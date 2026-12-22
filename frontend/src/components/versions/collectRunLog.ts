@@ -1,6 +1,8 @@
 // 수집 모달 공용 — SSH 수집을 SSE 스트림(`POST /clusters/{id}/collect-X/stream`, D-135)으로 실행한다.
-// 서버 오류·경고 줄은 실행이 끝날 때 토스트로 모아 뜬다(useRunLog). 결과는 모달의 결과 표가 보인다.
-import { streamLogged, type RunLog } from '@/hooks/useRunLog';
+// 끝나면 토스트는 실행 1건에 하나만(`toastCollected`) — 서버가 흘리는 호스트별 오류 줄은 결과(`hosts`)에 그대로 들어 있어
+// 따로 띄우지 않는다. 결과는 모달의 결과 표가 보인다.
+import type { useToast } from '@/components/common/Toast';
+import { streamLogged, summarizeLines, type RunLog } from '@/hooks/useRunLog';
 import { versionsCollectStreamUrl, type VersionsCollectKind } from '@/services/api';
 
 export interface CollectHostLike {
@@ -35,7 +37,8 @@ export async function streamCollect<R extends CollectResponseLike<CollectHostLik
   },
 ): Promise<R> {
   const { title, clusterId, kind, body, signal } = opts;
-  const r = await streamLogged<R>(runLog, {
+  const silent: Pick<RunLog, 'begin'> = { begin: (t) => ({ ...runLog.begin(t), log: () => {} }) };
+  const r = await streamLogged<R>(silent, {
     title,
     url: versionsCollectStreamUrl(clusterId, kind),
     body,
@@ -43,4 +46,17 @@ export async function streamCollect<R extends CollectResponseLike<CollectHostLik
   });
   if (!r.ok) throw r.error;
   return r.data;
+}
+
+/** 수집 끝 토스트 — 실패한 노드가 있으면 경고(사유), 없으면 `okText` 로 성공. */
+export function toastCollected(
+  toast: ReturnType<typeof useToast>, label: string, d: CollectResponseLike<CollectHostLike>, okText: string,
+): void {
+  const bad = d.hosts.filter((h) => h.error || (h.status && h.status !== 'ok'));
+  if (bad.length) {
+    toast.warning(`${label} 수집 — 성공 ${d.hosts.length - bad.length}대 · 실패 ${bad.length}대`,
+      summarizeLines(bad.map((h) => `${h.host} — ${h.error || h.rawStderr || h.status}`)));
+  } else {
+    toast.success(`${label} 수집 끝`, okText);
+  }
 }

@@ -78,7 +78,7 @@ def _flag(out: list[dict[str, Any]], level: str, code: str, title: str) -> None:
     out.append({"level": level, "code": code, "title": title})
 
 
-def _node_rows(node: str, ifaces: list[dict[str, Any]], cfg: dict[str, Any]) -> list[dict[str, Any]]:
+def _node_rows(node: str, ifaces: list[dict[str, Any]], cfg: dict[str, Any], host_ip: Optional[str] = None) -> list[dict[str, Any]]:
     by_name = {i["name"]: i for i in ifaces if i.get("name")}
     rows = []
     for it in ifaces:
@@ -116,8 +116,10 @@ def _node_rows(node: str, ifaces: list[dict[str, Any]], cfg: dict[str, Any]) -> 
                 if (lacp.get("partner_mac") or "").lower() == ZERO_MAC:
                     _flag(flags, "critical", "lacp_no_partner", "스위치와 LACP 협상 안 됨")
         rows.append({
-            "node": node, "iface": it["name"], "operstate": it.get("operstate"), "speed": it.get("speed"),
-            "bond": master if bond_if is not None else None, "mode": b.get("mode"),
+            "node": node, "host_ip": host_ip, "iface": it["name"], "operstate": it.get("operstate"), "speed": it.get("speed"),
+            "bond": master if bond_if is not None else None,
+            # bonding 드라이버로 읽지 못한 상위(team·OVS·브리지, 또는 수집에서 제외된 본딩) — LACP 칸이 비는 이유를 화면이 보인다
+            "upper": master if bond_if is None else None, "mode": b.get("mode"),
             "lacp_rate": b.get("lacp_rate"), "hash_policy": b.get("xmit_hash_policy"), "miimon": b.get("miimon"),
             "aggregator_id": lacp.get("aggregator_id"), "active_aggregator_id": (b.get("active") or {}).get("aggregator_id"),
             "partner_mac": lacp.get("partner_mac"),
@@ -150,7 +152,8 @@ def _changes(row: dict[str, Any], base: Optional[dict[str, Any]], base_known: bo
 def build_rows(states: list[dict[str, Any]], cfg: dict[str, Any],
                base_states: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
     """states: [{node, interfaces}] → 행. ``base_states`` 가 있으면 그 값과 비교한 ``changes`` 를 붙인다."""
-    rows = [r for st in sorted(states, key=lambda s: s["node"]) for r in _node_rows(st["node"], _inventory_ifaces(st["interfaces"]), cfg)]
+    rows = [r for st in sorted(states, key=lambda s: s["node"])
+            for r in _node_rows(st["node"], _inventory_ifaces(st["interfaces"]), cfg, st.get("host_ip"))]
     # 제조사가 클러스터 다수와 다른 NIC
     vendors = Counter(r["vendor"] for r in rows if r["vendor"])
     if len(vendors) > 1:
@@ -193,13 +196,16 @@ def cluster_inventory(db: Session, cluster: Cluster, day: Optional[date] = None,
     """``day`` 가 없으면 실시간(마지막 보고) — 변경은 가장 최근 일 스냅샷 대비. 있으면 그날 스냅샷 — 변경은 그 전 스냅샷 대비."""
     cfg = effective_settings(db, cluster)
     today = today_kst(now)
+    live = db.query(NodeNicState).filter(NodeNicState.cluster_id == cluster.id).all()
+    host_ips = {r.node: r.host_ip for r in live}
     if day is None:
-        live = db.query(NodeNicState).filter(NodeNicState.cluster_id == cluster.id).all()
         states = [{"node": r.node, "interfaces": r.interfaces or [], "collected_at": r.received_at} for r in live]
         base_day = _latest_day(db, cluster.id, today, inclusive=True)
     else:
         states = _snapshot_states(db, cluster.id, day)
         base_day = _latest_day(db, cluster.id, day, inclusive=False)
+    for st in states:
+        st["host_ip"] = host_ips.get(st["node"])
     base = _snapshot_states(db, cluster.id, base_day) if base_day else None
     rows = build_rows(states, cfg, base)
     stamps = [s["collected_at"] for s in states if s.get("collected_at")]

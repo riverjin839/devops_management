@@ -5,11 +5,11 @@ import type { NodeSummary } from '@/services/api';
 import type { NicCollectRequest, NicCollectResponse } from '@/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { summarizeLines, useRunLog } from '@/hooks/useRunLog';
+import { useRunLog } from '@/hooks/useRunLog';
 import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
+import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -91,9 +91,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
     onSuccess: (d) => {
       setResult(d);
       void qc.invalidateQueries({ queryKey: ['nic-watch'] });
-      const failed = d.hosts.length - d.changed;
-      if (failed > 0) toast.warning(`NIC 수집 — 저장 ${d.changed}대 · 실패 ${failed}대`, summarizeLines(d.hosts.filter((h) => h.status !== 'ok').map((h) => `${h.host} — ${h.error ?? h.status}`)));
-      else toast.success('NIC 수집 끝', `${d.changed}대 저장`);
+      toastCollected(toast, 'NIC', d, `${d.changed}대 저장`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));

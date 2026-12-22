@@ -6463,10 +6463,14 @@ export interface NicInterfaceDetail extends Omit<NicInterfaceRow, 'bond' | 'find
 /** K8S MANAGER ▸ NIC 탭 — 물리 NIC 인벤토리 행(본딩/LACP·제조사·ring·채널·전일 대비 변경). */
 export interface NicInventoryRow {
   node: string;
+  /** SSH 접속 주소(노드 IP). */
+  hostIp: string | null;
   iface: string;
   operstate: string | null;
   speed: number | null;
   bond: string | null;
+  /** bonding 드라이버로 읽지 못한 상위 인터페이스(team·OVS·브리지 등) — 이때 LACP 값이 없다. */
+  upper: string | null;
   mode: string | null;
   lacpRate: string | null;
   hashPolicy: string | null;
@@ -6490,6 +6494,50 @@ export interface NicInventoryRow {
   level: NicLevel;
   flags: { level: NicLevel; code: string; title: string }[];
   changes: { field: string; label: string; from: string | number | null; to: string | number | null }[];
+}
+/** NIC 튜닝 창 — 접속 정보는 요청에만 쓰고 저장하지 않는다. */
+export interface NicTuneTarget {
+  node: string;
+  iface: string;
+  port: number;
+  username: string;
+  password?: string;
+  privateKey?: string;
+  useSudo: boolean;
+}
+export interface NicTuneState {
+  node: string;
+  host: string;
+  iface: string;
+  bond: string | null;
+  redundant: boolean;
+  redundantWhy: string;
+  ringRx: number | null;
+  ringRxMax: number | null;
+  ringTx: number | null;
+  ringTxMax: number | null;
+  channels: number | null;
+  channelsMax: number | null;
+  ethtool: string;
+  rollbackActive: boolean;
+  nmConnection: string | null;
+  /** NetworkManager 가 지원하는 속성만. */
+  nmProps: { name: string; value: string }[];
+}
+export interface NicTuneConfirmation {
+  level: 'change' | 'link' | 'danger' | 'stop';
+  target: string;
+  redundant: boolean;
+  redundantWhy: string;
+  rollbackActive: boolean;
+  needTyped: boolean;
+  blocked: string | null;
+}
+export interface NicTuneRunResult {
+  confirmation: NicTuneConfirmation | null;
+  result: { status: string; exitCode: number | null; stdout: string; stderr: string; error: string | null } | null;
+  state: NicTuneState | null;
+  stateError: string | null;
 }
 export interface NicInventory {
   clusterId: string;

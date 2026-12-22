@@ -5,11 +5,12 @@ import type { NodeSummary } from '@/services/api';
 import type { EtcdSystemdCollectRequest, EtcdSystemdCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
+import { useToast } from '@/components/common/Toast';
 import { useRunLog } from '@/hooks/useRunLog';
 import { DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
+import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -64,6 +65,7 @@ export function EtcdSystemdModal({ open, clusterId, onClose }: Props) {
 
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
+  const toast = useToast();
   const runLog = useRunLog();
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
@@ -86,7 +88,10 @@ export function EtcdSystemdModal({ open, clusterId, onClose }: Props) {
 
         signal
       }),
-    onSuccess: (d) => setResult(d),
+    onSuccess: (d) => {
+      setResult(d);
+      toastCollected(toast, 'etcd', d, `${d.hosts.length}대 · 변경 ${d.changed}`);
+    },
   });
 
   const handleRun = () => collectMut.mutate();

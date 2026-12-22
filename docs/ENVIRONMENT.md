@@ -108,7 +108,7 @@
 | `ALLOWED_ORIGINS` | *(empty)* | `main.py` — 추가 CORS origin (콤마 구분) |
 | `LLM_WIKI_PATH_ROOTS` | *(empty)* | `services/llm_wiki/sources.py` — LLM 위키 「서버 경로」 소스가 읽을 수 있는 디렉터리 허용 목록(콤마 구분). 비우면 제한 없음 — 운영에서는 문서 볼륨 마운트 경로만 적는 것을 권장 |
 | `PEP_K9S_SSH_ENABLED` | `true` | `routers/k9s_ssh.py` — k9s 콘솔(SSH 웹 터미널) on/off. `false`\|`0`\|`no` 면 WS 를 4403 으로 거부 |
-| `PEP_NODE_SSH_ENABLED` | `true` | `routers/node_ssh.py` — 노드 SSH 터미널 on/off (위와 동일 규칙) |
+| `PEP_NODE_SSH_ENABLED` | `true` | `routers/node_ssh.py`·`routers/nic_tune.py` — 노드 SSH 터미널·NIC 튜닝 창 on/off (위와 동일 규칙) |
 | `K8S_API_TIMEOUT` | `30.0` | `services/k8s_client_pool.py` — 대상 K8s 호출에서 `_request_timeout` 을 지정하지 않은 요청에 주입하는 기본 read timeout(초). watch·로그 follow(`_preload_content=False`)에는 주입하지 않음 |
 | `K8S_API_CONNECT_TIMEOUT` | `5.0` | 동일 — 기본 connect timeout(초) |
 | `K8S_CLIENT_CACHE_TTL` | `300` (5m) | 동일 — 클러스터별 공유 `ApiClient` 캐시 수명(초). exec/OIDC 토큰 만료보다 짧게 둔다. kubeconfig 내용이 바뀌면 TTL 과 무관하게 즉시 재생성 |

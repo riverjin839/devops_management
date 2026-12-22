@@ -9,7 +9,7 @@ import { useRunLog } from '@/hooks/useRunLog';
 import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
+import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -98,7 +98,6 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
       }),
     onSuccess: (d) => {
       setResult(d);
-      const okCount = d.hosts.filter((h) => h.status === 'ok').length;
       // 백엔드가 cluster.node_ips / bond0_ip / bond1_ip / mac 들을 갱신하므로
       // 클러스터 캐시를 즉시 무효화해야 ClusterManagePage 표가 새 값으로 다시
       // 그려진다 (그렇지 않으면 useClusters 의 30s refetchInterval 전까지 stale).
@@ -110,22 +109,9 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
       // node_nics:{host} 스냅샷을 읽는 쿼리(['versions', …] 키) 무효화 — 수집 직후 화면이 새 값을 읽게.
       queryClient.invalidateQueries({ queryKey: ['versions'] });
 
-      const noNicCount = d.hosts.filter(
-        (h) => h.status === 'ok' && (h.interfaces?.length ?? 0) === 0,
-      ).length;
-      if (d.changed > 0) {
-        toast.success(
-          'NIC 수집됨',
-          `${okCount}개 노드 수집 · ${d.changed}건 변경 감지 · 표 갱신 완료`,
-        );
-      } else if (noNicCount > 0) {
-        toast.info(
-          'NIC 수집됨',
-          `${okCount}개 노드 · ${noNicCount}개 노드는 NIC 미검출 (raw 출력 확인)`,
-        );
-      } else {
-        toast.info('NIC 수집됨', `${okCount}개 노드 · 변경 없음`);
-      }
+      const noNicCount = d.hosts.filter((h) => h.status === 'ok' && !h.interfaces?.length).length;
+      toastCollected(toast, '노드 NIC', d,
+        [`${d.hosts.length}대`, d.changed ? `변경 ${d.changed}건` : '변경 없음', noNicCount && `NIC 없음 ${noNicCount}대`].filter(Boolean).join(' · '));
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));

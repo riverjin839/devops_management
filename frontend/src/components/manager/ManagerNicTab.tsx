@@ -4,15 +4,17 @@
 // 정상 노드는 접는다. 머리글을 누르면 그 열의 셀렉트 — 정렬과 값으로 거르기. 늘 마지막 보고를 보이고(1분마다 조용히 갱신),
 // 「변경」은 가장 최근 일 스냅샷(매일 00:30 KST) 대비.
 // 시트 안 「전체 | DIFF」 탭 — DIFF 는 Ring·채널·LACP 설정이 같은 NIC 를 한 줄로 묶어 설정이 몇 갈래인지 보인다.
-// 줄을 누르면 전체 탭이 그 묶음만 보인다.
-import { useMemo, useState } from 'react';
+// 줄을 누르면 그 자리에서 소속 NIC 를 펼친다. 노드·Iface 가 많아도 칸은 한 줄(「외 N」)로 줄여 폭이 늘지 않는다(전체는 hover·펼침).
+// 튜닝 아이콘은 Iface 줄마다 — 새 창(`/nic-tune/popup`)에서 SSH 로 Ring·채널을 바꾼다.
+import { Fragment, useMemo, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Radar, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Radar, Search, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import { NIC_GLOW_BG } from '@/lib/landing';
 import { MacCard } from '@/components/ui/MacCard';
+import { useToast } from '@/components/common/Toast';
 import { EmptyState } from '@/components/common/EmptyState';
 import { NicCollectModal } from '@/components/versions';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -21,7 +23,7 @@ import { BTN_ICON, SHEET_TD, SHEET_TH, sortClusters } from './shared';
 import type { ManagerCluster, NicInventoryRow, NicLevel } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-type ColKey = 'node' | 'bond' | 'iface' | 'vendor' | 'ringCur' | 'ringMax' | 'ch' | 'rate' | 'hash' | 'miimon' | 'agg' | 'chg' | 'link';
+type ColKey = 'node' | 'ip' | 'bond' | 'iface' | 'vendor' | 'ringCur' | 'ringMax' | 'ch' | 'rate' | 'hash' | 'miimon' | 'agg' | 'chg' | 'link';
 interface Sort { key: ColKey | null; dir: 1 | -1 }
 interface Col {
   label: string;
@@ -40,7 +42,8 @@ const isDown = (r: NicInventoryRow) => !!r.operstate && r.operstate !== 'up';
 
 const COLS: Record<ColKey, Col> = {
   node: { label: 'Node', title: '노드', sort: (r) => r.node, text: (r) => r.node },
-  bond: { label: 'Bond', title: '상위 본딩 — 노드 안에서 bond0 부터. 모드는 칸 hover', sort: (r) => r.bond, text: (r) => r.bond ?? '—' },
+  ip: { label: 'IP', title: '노드 IP — SSH 접속 주소', sort: (r) => r.hostIp, text: (r) => r.hostIp ?? '—' },
+  bond: { label: 'Bond', title: '상위 본딩 — 노드 안에서 bond0 부터. 모드는 칸 hover', sort: (r) => r.bond, text: (r) => r.bond ?? r.upper ?? '—' },
   iface: { label: 'Iface', title: '물리 인터페이스(본딩 하위 포함)', sort: (r) => r.iface, text: (r) => r.iface },
   vendor: { label: '제조사', title: 'PCI vendor — ID·드라이버·펌웨어는 칸 hover', sort: (r) => r.vendor, text: (r) => r.vendor ?? '—' },
   ringCur: { label: '현재', title: '현재 ring RX / TX — 최대보다 작으면 경고색', sort: (r) => r.ringRx, text: (r) => pair(r.ringRx, r.ringTx), numeric: true },
@@ -94,8 +97,12 @@ function flagLevel(r: NicInventoryRow, ...codes: string[]): NicLevel | null {
   return hit.length ? hit.reduce((m, f) => (LEVEL_RANK[f.level] < LEVEL_RANK[m] ? f.level : m), 'ok' as NicLevel) : null;
 }
 
+/** 본딩 드라이버로 읽지 못해 LACP 칸이 비는 이유 — 본딩이 아예 없으면 undefined. */
+const lacpBlank = (r: NicInventoryRow) =>
+  r.upper ? `상위 ${r.upper} — 리눅스 bonding 이 아니거나 수집에서 제외돼 LACP 를 읽지 못함(team·OVS·브리지)` : undefined;
+
 /** DIFF 묶음 키 — 본딩·제조사·Ring·채널·LACP 설정이 모두 같으면 한 묶음. */
-const groupKey = (r: NicInventoryRow) => [r.bond, r.vendor, r.ringRx, r.ringTx, r.ringRxMax, r.ringTxMax, r.channels, r.channelsMax,
+const groupKey = (r: NicInventoryRow) => [r.bond, r.upper, r.vendor, r.ringRx, r.ringTx, r.ringRxMax, r.ringTxMax, r.channels, r.channelsMax,
   r.bond ? r.lacpRate : null, r.bond ? r.hashPolicy : null, r.bond ? r.miimon : null].map((v) => v ?? '').join('|');
 
 interface NicGroup { key: string; first: NicInventoryRow; rows: NicInventoryRow[]; nodes: string[] }
@@ -132,6 +139,12 @@ function nodeRuns(nodes: string[]): string[] {
   }
   return out;
 }
+
+/** 앞 `n` 개만 보이고 나머지는 「외 N」 — 묶음이 커도 칸 폭이 늘지 않게. */
+const brief = (list: string[], n: number) => (list.length > n ? `${list.slice(0, n).join(', ')} 외 ${list.length - n}` : list.join(', '));
+
+/** 긴 이름은 앞을 줄인다 — 노드 이름은 끝 번호로 구분된다. */
+const tail = (name: string, n = 24) => (name.length > n ? `…${name.slice(1 - n)}` : name);
 
 const ITEM = 'flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-foreground outline-none data-[highlighted]:bg-secondary';
 const MENU = 'z-50 max-h-[60vh] min-w-40 overflow-y-auto rounded-xl border border-border bg-card p-1 text-sm shadow-md';
@@ -203,13 +216,37 @@ function ColTh({ k, rows, sort, setSort, filter, setFilter, className, colSpan, 
   );
 }
 
-function NicRow({ r, showNode, groupEnd }: { r: NicInventoryRow; showNode: boolean; groupEnd: boolean }) {
-  const td = cn(SHEET_TD, 'py-1', !groupEnd && 'border-b-border/40');
+interface TuneProps { canOperate: boolean; withHint: (t: string) => string; ariaWithHint: (l: string) => string; onTune: (r: NicInventoryRow) => void }
+
+function TuneCell({ r, className, tune }: { r: NicInventoryRow; className: string; tune: TuneProps }) {
+  const room = !!flagLevel(r, 'ring_below_max', 'channel_below_max');
+  return (
+    <td className={cn(className, 'text-center')}>
+      <button type="button" disabled={!tune.canOperate} onClick={() => tune.onTune(r)}
+        title={tune.withHint(room ? '튜닝 — 최대보다 작음' : '튜닝')} aria-label={tune.ariaWithHint(`${r.node} ${r.iface} 튜닝`)}
+        className={cn('inline-flex h-7 w-7 items-center justify-center rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+          room ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90' : 'border-border bg-card text-muted-foreground hover:bg-secondary')}>
+        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </td>
+  );
+}
+
+/** `inGroup` — DIFF 묶음 안의 줄: 노드 이름을 들여 쓰고 IP 를 같은 칸에 붙인다. */
+function NicRow({ r, showNode, groupEnd, tune, inGroup = false }: {
+  r: NicInventoryRow; showNode: boolean; groupEnd: boolean; tune: TuneProps; inGroup?: boolean;
+}) {
+  const td = cn(SHEET_TD, 'py-1', inGroup && 'px-2', !groupEnd && 'border-b-border/40');
   const tone = (...codes: string[]) => LEVEL_TEXT[flagLevel(r, ...codes) ?? 'ok'];
   return (
     <tr title={r.flags.map((f) => f.title).join(' · ') || undefined} className="hover:bg-secondary/40">
-      <td className={cn(td, 'whitespace-nowrap font-medium')}>{showNode ? r.node : ''}</td>
-      <td className={cn(td, 'whitespace-nowrap', tone('bond_mode'))} title={r.mode ?? undefined}>{r.bond ?? '—'}</td>
+      <td className={cn(td, 'whitespace-nowrap', inGroup ? 'pl-9' : 'font-medium')} title={inGroup ? r.node : undefined}>
+        {showNode && (inGroup ? tail(r.node) : r.node)}
+      </td>
+      <td className={cn(td, 'whitespace-nowrap font-mono text-xs')}>{showNode ? r.hostIp ?? '—' : ''}</td>
+      <td className={cn(td, 'whitespace-nowrap', tone('bond_mode'), !r.bond && 'text-muted-foreground')} title={r.mode ?? lacpBlank(r)}>
+        {COLS.bond.text(r)}
+      </td>
       <td className={cn(td, 'whitespace-nowrap')}>{r.iface}</td>
       <td className={cn(td, 'whitespace-nowrap', tone('vendor_diff'))}
         title={[r.pciVendor && `${r.pciVendor}:${r.pciDevice ?? ''}`, r.driver, r.driverVersion, r.firmware && `FW ${r.firmware}`, r.bus]
@@ -221,12 +258,13 @@ function NicRow({ r, showNode, groupEnd }: { r: NicInventoryRow; showNode: boole
       <td className={cn(td, 'border-l border-border whitespace-nowrap text-right tabular-nums', tone('channel_below_max'))}>
         {r.channels ?? '—'}<span className="text-muted-foreground"> / {r.channelsMax ?? '—'}</span>
       </td>
-      <td className={cn(td, 'border-l border-border whitespace-nowrap', tone('lacp_rate'))}>{r.bond ? r.lacpRate ?? '—' : ''}</td>
-      <td className={cn(td, 'whitespace-nowrap', tone('hash_policy'))}>{r.bond ? r.hashPolicy ?? '—' : ''}</td>
-      <td className={cn(td, 'text-right tabular-nums', tone('miimon_off'))}>{r.bond ? r.miimon ?? '—' : ''}</td>
+      <TuneCell r={r} className={td} tune={tune} />
+      <td className={cn(td, 'border-l border-border whitespace-nowrap', tone('lacp_rate'))} title={lacpBlank(r)}>{r.bond || r.upper ? r.lacpRate ?? '—' : ''}</td>
+      <td className={cn(td, 'whitespace-nowrap', tone('hash_policy'))}>{r.bond || r.upper ? r.hashPolicy ?? '—' : ''}</td>
+      <td className={cn(td, 'text-right tabular-nums', tone('miimon_off'))}>{r.bond || r.upper ? r.miimon ?? '—' : ''}</td>
       <td className={cn(td, 'whitespace-nowrap tabular-nums', tone('lacp_aggregator', 'lacp_no_partner'))}
         title={r.bond ? `활성 ${r.activeAggregatorId ?? '—'} · 상대 ${r.partnerMac ?? '—'}` : undefined}>
-        {r.bond ? r.aggregatorId ?? '—' : ''}
+        {r.bond || r.upper ? r.aggregatorId ?? '—' : ''}
       </td>
       <td className={cn(td, 'border-l border-border whitespace-nowrap text-xs')}>
         {r.changes.slice(0, 2).map((c) => (
@@ -243,27 +281,28 @@ function NicRow({ r, showNode, groupEnd }: { r: NicInventoryRow; showNode: boole
 
 const BORDER_L = 'border-l border-border';
 
-/** DIFF 탭 — 전체 시트와 같은 열, 한 줄 = 설정 묶음 하나. Node 칸은 이어지는 번호를 한 줄로 접고 ⌄ 로 전부 펼친다. */
-function DiffTable({ groups, picked, onPick }: { groups: NicGroup[]; picked: string | null; onPick: (key: string) => void }) {
-  const [open, setOpen] = useState<Set<string>>(new Set());
-  const toggle = (key: string) => setOpen((s) => {
-    const next = new Set(s);
-    if (next.has(key)) next.delete(key); else next.add(key);
-    return next;
-  });
+const GROUP_PAGE = 20;
+
+/** DIFF 탭 — 한 줄 = 설정 묶음 하나. 누르면 소속 NIC 가 아래로 펼쳐진다(큰 묶음은 20개씩). */
+function DiffTable({ groups, tune }: { groups: NicGroup[]; tune: TuneProps }) {
+  /** 펼친 묶음 → 보이는 NIC 수. */
+  const [open, setOpen] = useState<Record<string, number>>({});
+  const show = (key: string, n: number) => setOpen((o) => ({ ...o, [key]: n }));
   const th = (label: string, title?: string, extra?: string, rowSpan?: number) => (
-    <th scope="col" rowSpan={rowSpan} title={title} className={cn(SHEET_TH, extra)}>{label}</th>
+    <th scope="col" rowSpan={rowSpan} title={title} className={cn(SHEET_TH, 'px-2', extra)}>{label}</th>
   );
   return (
     <table className="w-full border-collapse text-sm">
       <thead>
         <tr>
-          {th('Node', '묶음에 든 노드 — 이어지는 번호는 한 줄로', undefined, 2)}
+          {th('Node', '묶음에 든 노드 — 이어지는 번호는 줄여서', undefined, 2)}
+          {th('노드', '묶음에 든 노드 수 — 펼친 줄은 IP', undefined, 2)}
           {th('Bond', COLS.bond.title, undefined, 2)}
           {th('Iface', '묶음에 든 인터페이스', undefined, 2)}
           {th('제조사', COLS.vendor.title, undefined, 2)}
           <th colSpan={2} scope="colgroup" className={cn(SHEET_TH, BORDER_L, 'text-center')}>Ring RX/TX</th>
           {th('채널', COLS.ch.title, cn(BORDER_L, 'text-right'), 2)}
+          {th('튜닝', 'Ring·채널 튜닝 — 펼친 NIC 마다', 'text-center', 2)}
           <th colSpan={4} scope="colgroup" className={cn(SHEET_TH, BORDER_L, 'text-center')}>LACP</th>
           {th('변경', '가장 최근 일 스냅샷 대비 바뀐 NIC 수', BORDER_L, 2)}
           {th('Link', '링크 down 인 NIC 수', undefined, 2)}
@@ -280,53 +319,58 @@ function DiffTable({ groups, picked, onPick }: { groups: NicGroup[]; picked: str
       <tbody>
         {groups.map((g) => {
           const r = g.first;
-          const td = cn(SHEET_TD, 'py-1 whitespace-nowrap');
+          const td = cn(SHEET_TD, 'px-2 py-1 whitespace-nowrap');
           const tone = (...codes: string[]) => LEVEL_TEXT[flagLevel(r, ...codes) ?? 'ok'];
-          const runs = nodeRuns(g.nodes);
-          const expanded = open.has(g.key);
+          const limit = open[g.key] ?? 0;
+          const expanded = limit > 0;
+          const runs = nodeRuns(g.nodes).length;
+          const ifaces = [...new Set(g.rows.map((x) => x.iface))].sort((a, b) => compare(a, b));
           const aggs = [...new Set(g.rows.map((x) => x.aggregatorId ?? '—'))].sort((a, b) => compare(a, b));
           const aggBad = g.rows.some((x) => flagLevel(x, 'lacp_aggregator', 'lacp_no_partner'));
           const changed = g.rows.filter((x) => x.changes.length).length;
           const down = g.rows.filter(isDown).length;
-          const on = picked === g.key;
           return (
-            <tr key={g.key} onClick={() => onPick(g.key)} title={`노드 ${g.nodes.length} · NIC ${g.rows.length}`}
-              className={cn('cursor-pointer hover:bg-secondary/40', on && 'bg-primary/10')}>
-              <td className={cn(SHEET_TD, 'py-1 align-top font-medium')}>
-                <div className="flex items-start gap-1.5">
-                  <div className="whitespace-nowrap">
-                    {(expanded ? g.nodes : runs).map((n) => <div key={n}>{n}</div>)}
-                  </div>
-                  {runs.length < g.nodes.length && (
-                    <button type="button" aria-expanded={expanded} title={expanded ? '접기' : `전체 ${g.nodes.length}대 펼침`}
-                      aria-label={expanded ? '접기' : `전체 ${g.nodes.length}대 펼침`}
-                      onClick={(e) => { e.stopPropagation(); toggle(g.key); }}
-                      className="mt-0.5 rounded text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', expanded && 'rotate-180')} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              </td>
-              <td className={td}>
-                <button type="button" aria-pressed={on} title="이 묶음만 전체 탭에서 보기"
-                  className="rounded hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  {r.bond ?? '—'}
+            <Fragment key={g.key}>
+            <tr onClick={() => show(g.key, expanded ? 0 : GROUP_PAGE)} title={`노드 ${g.nodes.length} · NIC ${g.rows.length}`}
+              className={cn('cursor-pointer hover:bg-secondary/40', expanded && 'bg-primary/10')}>
+              <td className={cn(td, 'max-w-56 font-medium')} title={g.nodes.join(', ')}>
+                <button type="button" aria-expanded={expanded}
+                  className="flex min-h-6 max-w-full items-center gap-1.5 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground', !expanded && '-rotate-90')} aria-hidden="true" />
+                  <span className="truncate">{tail(nodeRuns(g.nodes)[0])}{runs > 1 && ` 외 ${runs - 1}`}</span>
                 </button>
               </td>
-              <td className={td}>{[...new Set(g.rows.map((x) => x.iface))].sort((a, b) => compare(a, b)).join(', ')}</td>
+              <td className={cn(td, 'tabular-nums text-muted-foreground')}>{g.nodes.length}대</td>
+              <td className={cn(td, !r.bond && 'text-muted-foreground')} title={r.mode ?? lacpBlank(r)}>{COLS.bond.text(r)}</td>
+              <td className={cn(td, 'max-w-40 truncate')} title={ifaces.join(', ')}>{brief(ifaces, 2)}</td>
               <td className={cn(td, tone('vendor_diff'))}>{r.vendor ?? '—'}</td>
               <td className={cn(td, BORDER_L, 'text-right tabular-nums', tone('ring_below_max'))}>{pair(r.ringRx, r.ringTx)}</td>
               <td className={cn(td, 'text-right tabular-nums text-muted-foreground')}>{pair(r.ringRxMax, r.ringTxMax)}</td>
               <td className={cn(td, BORDER_L, 'text-right tabular-nums', tone('channel_below_max'))}>
                 {r.channels ?? '—'}<span className="text-muted-foreground"> / {r.channelsMax ?? '—'}</span>
               </td>
-              <td className={cn(td, BORDER_L, tone('lacp_rate'))}>{r.bond ? r.lacpRate ?? '—' : ''}</td>
-              <td className={cn(td, tone('hash_policy'))}>{r.bond ? r.hashPolicy ?? '—' : ''}</td>
-              <td className={cn(td, 'text-right tabular-nums', tone('miimon_off'))}>{r.bond ? r.miimon ?? '—' : ''}</td>
-              <td className={cn(td, 'tabular-nums', aggBad && 'font-semibold text-status-critical')}>{r.bond ? aggs.join(', ') : ''}</td>
+              <td className={td}>{'\u00a0'}</td>
+              <td className={cn(td, BORDER_L, tone('lacp_rate'))} title={lacpBlank(r)}>{r.bond || r.upper ? r.lacpRate ?? '—' : ''}</td>
+              <td className={cn(td, tone('hash_policy'))}>{r.bond || r.upper ? r.hashPolicy ?? '—' : ''}</td>
+              <td className={cn(td, 'text-right tabular-nums', tone('miimon_off'))}>{r.bond || r.upper ? r.miimon ?? '—' : ''}</td>
+              <td className={cn(td, 'tabular-nums', aggBad && 'font-semibold text-status-critical')}>{r.bond ? brief(aggs.map(String), 2) : ''}</td>
               <td className={cn(td, BORDER_L, 'text-status-info')}>{changed ? `${changed}건` : ''}</td>
               <td className={cn(td, down ? 'font-semibold text-status-critical' : 'text-muted-foreground')}>{down ? `down ${down}` : 'up'}</td>
             </tr>
+            {g.rows.slice(0, limit).map((x, i) => (
+              <NicRow key={`${x.node}/${x.iface}`} r={x} showNode={g.rows[i - 1]?.node !== x.node} groupEnd tune={tune} inGroup />
+            ))}
+            {expanded && g.rows.length > limit && (
+              <tr>
+                <td colSpan={15} className={cn(SHEET_TD, 'pl-9')}>
+                  <button type="button" onClick={() => show(g.key, limit + GROUP_PAGE * 5)}
+                    className="rounded text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    나머지 {g.rows.length - limit} ▸
+                  </button>
+                </td>
+              </tr>
+            )}
+            </Fragment>
           );
         })}
       </tbody>
@@ -338,6 +382,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
   const [params, setParams] = useSearchParams();
   const sorted = useMemo(() => sortClusters(clusters), [clusters]);
   const cluster = sorted.find((c) => c.id === params.get('cluster')) ?? sorted[0];
+  const toast = useToast();
   const [collectOpen, setCollectOpen] = useState(false);
   const { canOperate, withHint, ariaWithHint } = useCanOperate(cluster?.id);
   const [q, setQ] = useState('');
@@ -345,7 +390,6 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
   const [sort, setSort] = useState<Sort>({ key: null, dir: 1 });
   const [filters, setFilters] = useState<Partial<Record<ColKey, string>>>({});
   const [view, setView] = useState<'all' | 'diff'>('all');
-  const [group, setGroup] = useState<string | null>(null);
   const inv = useNicInventory(cluster?.id ?? '');
   const data = inv.data;
   const all = useMemo(() => data?.rows ?? [], [data]);
@@ -356,37 +400,40 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
     setParams(next, { replace: true });
     setUnfold(false);
     setFilters({});
-    setGroup(null);
   };
   const setFilter = (k: ColKey, v: string | undefined) => setFilters((f) => ({ ...f, [k]: v }));
 
   const groups = useMemo(() => groupRows(all), [all]);
-  const picked = groups.find((g) => g.key === group) ?? null;
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const active = (Object.entries(filters) as [ColKey, string | undefined][]).filter(([, v]) => v != null);
-    const list = all.filter((r) => (!needle || [r.node, r.iface, r.bond, r.vendor].some((v) => v?.toLowerCase().includes(needle)))
-      && active.every(([k, v]) => COLS[k].text(r) === v) && (!picked || groupKey(r) === picked.key));
+    const list = all.filter((r) => (!needle || [r.node, r.hostIp, r.iface, r.bond ?? r.upper, r.vendor].some((v) => v?.toLowerCase().includes(needle)))
+      && active.every(([k, v]) => COLS[k].text(r) === v));
     return sortRows(list, sort);
-  }, [all, q, filters, sort, picked]);
+  }, [all, q, filters, sort]);
   const badNodes = useMemo(() => new Set(rows.filter(isProblem).map((r) => r.node)), [rows]);
-  const shown = unfold || picked ? rows : rows.filter((r) => badNodes.has(r.node));
+  const shown = unfold ? rows : rows.filter((r) => badNodes.has(r.node));
   const folded = rows.length - shown.length;
   const foldedNodes = new Set(rows.filter((r) => !badNodes.has(r.node)).map((r) => r.node)).size;
   const grouped = !sort.key || sort.key === 'node';
 
   const exportCsv = () => {
-    const head = ['Node', 'Bond', '모드', 'Iface', '제조사', 'PCI', '드라이버', 'FW', 'Ring RX', 'Ring TX', 'Ring RX 최대', 'Ring TX 최대',
+    const head = ['Node', 'IP', 'Bond', '모드', 'Iface', '제조사', 'PCI', '드라이버', 'FW', 'Ring RX', 'Ring TX', 'Ring RX 최대', 'Ring TX 최대',
       '채널', '채널 최대', 'LACP Rate', '해시', 'miimon', 'Agg', '변경', 'Link', '판정', '사유'];
     downloadCsv(`nic-${cluster?.name ?? 'cluster'}.csv`, buildCsv(head, rows.map((r) => [
-      r.node, r.bond, r.mode, r.iface, r.vendor, r.pciVendor && `${r.pciVendor}:${r.pciDevice ?? ''}`, r.driver, r.firmware,
+      r.node, r.hostIp, r.bond ?? r.upper, r.mode, r.iface, r.vendor, r.pciVendor && `${r.pciVendor}:${r.pciDevice ?? ''}`, r.driver, r.firmware,
       r.ringRx, r.ringTx, r.ringRxMax, r.ringTxMax, r.channels, r.channelsMax, r.lacpRate, r.hashPolicy, r.miimon, r.aggregatorId,
       r.changes.map(changeText).join(' · '), COLS.link.text(r), r.level, r.flags.map((f) => f.title).join(' · '),
     ])));
   };
 
   if (!cluster) return <EmptyState title="등록된 클러스터 없음" />;
-  const pickGroup = (key: string) => { setGroup(key); setView('all'); };
+  const openTune = (r: NicInventoryRow) => {
+    const query = new URLSearchParams({ cluster: cluster.id, node: r.node, iface: r.iface, ip: r.hostIp ?? '' });
+    const win = window.open(`/nic-tune/popup?${query}`, `nic_tune_${r.node}_${r.iface}`, 'width=1180,height=760');
+    if (!win) toast.error('튜닝 창을 열지 못함', '브라우저가 팝업을 막았습니다 — 주소창에서 이 사이트의 팝업을 허용하세요');
+  };
+  const tune: TuneProps = { canOperate, withHint, ariaWithHint, onTune: openTune };
   const tab = (v: 'all' | 'diff', label: string, title?: string, extra?: number) => (
     <button type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} title={title}
       className={cn('-mb-px h-8 border-b-2 px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -413,9 +460,9 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
             </div>
             <span className="flex-1" />
             <label className={cn('relative', view === 'diff' && 'hidden')}>
-              <span className="sr-only">노드·인터페이스 검색</span>
+              <span className="sr-only">노드·IP·인터페이스 검색</span>
               <Search className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="노드·Iface·제조사" className={cn(INPUT, 'w-44 pl-7')} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="노드·IP·Iface" className={cn(INPUT, 'w-44 pl-7')} />
             </label>
             {data?.reportedAt && (
               <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground" title="마지막 보고">{formatRelativeTime(data.reportedAt)}</span>
@@ -439,35 +486,22 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
           <EmptyState title="NIC 보고 없음" action={canOperate ? { label: 'SSH 로 수집', onClick: () => setCollectOpen(true) } : undefined} />
         ) : view === 'diff' ? (
           <div className="overflow-x-auto">
-            <DiffTable groups={groups} picked={picked?.key ?? null} onPick={pickGroup} />
+            <DiffTable groups={groups} tune={tune} />
           </div>
         ) : (
           <>
-            {picked && (
-              <div className="flex items-center gap-2 border-b border-border bg-primary/5 px-4 py-1.5 text-xs text-muted-foreground">
-                <span>설정 묶음</span>
-                <span className="min-w-0 truncate text-foreground">
-                  {[picked.first.bond ?? '—', picked.first.vendor ?? '—', `Ring ${pair(picked.first.ringRx, picked.first.ringTx)}`,
-                    `채널 ${pair(picked.first.channels, picked.first.channelsMax)}`,
-                    picked.first.bond && [picked.first.lacpRate, picked.first.hashPolicy, `miimon ${picked.first.miimon ?? '—'}`].join(' · ')]
-                    .filter(Boolean).join(' · ')} — NIC {picked.rows.length}
-                </span>
-                <button type="button" onClick={() => setGroup(null)} aria-label="묶음 해제" title="묶음 해제"
-                  className="rounded text-primary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            )}
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>
                     {th('node', { rowSpan: 2 })}
+                    {th('ip', { rowSpan: 2 })}
                     {th('bond', { rowSpan: 2 })}
                     {th('iface', { rowSpan: 2 })}
                     {th('vendor', { rowSpan: 2 })}
                     <th colSpan={2} scope="colgroup" className={cn(SHEET_TH, 'border-l border-border text-center')} title="ethtool -g ring 크기 RX / TX">Ring RX/TX</th>
                     {th('ch', { rowSpan: 2, className: 'border-l border-border' })}
+                    <th scope="col" rowSpan={2} className={cn(SHEET_TH, 'text-center')} title="Ring·채널 튜닝 — 새 창">튜닝</th>
                     <th colSpan={4} scope="colgroup" className={cn(SHEET_TH, 'border-l border-border text-center')}
                       title={`본딩 LACP 설정 — 기준 ${data?.expected.lacpRate ?? '—'} · ${data?.expected.hashPolicy ?? '—'}`}>LACP</th>
                     {th('chg', { rowSpan: 2, className: 'border-l border-border' })}
@@ -485,14 +519,14 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
                 <tbody>
                   {shown.map((r, i) => (
                     <NicRow key={`${r.node}/${r.iface}`} r={r} showNode={!grouped || shown[i - 1]?.node !== r.node}
-                      groupEnd={!grouped || shown[i + 1]?.node !== r.node} />
+                      groupEnd={!grouped || shown[i + 1]?.node !== r.node} tune={tune} />
                   ))}
                   {!shown.length && !folded && (
-                    <tr><td colSpan={13} className={cn(SHEET_TD, 'py-6 text-center text-muted-foreground')}>검색 결과 없음</td></tr>
+                    <tr><td colSpan={15} className={cn(SHEET_TD, 'py-6 text-center text-muted-foreground')}>검색 결과 없음</td></tr>
                   )}
                   {folded > 0 && (
                     <tr>
-                      <td colSpan={13} className={SHEET_TD}>
+                      <td colSpan={15} className={SHEET_TD}>
                         <button type="button" onClick={() => setUnfold(true)}
                           className="rounded text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                           정상 노드 {foldedNodes}개 · NIC {folded} ▸
