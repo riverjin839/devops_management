@@ -1,4 +1,4 @@
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -114,7 +114,7 @@ export function CommandPalette() {
         c.status === 'critical' || c.status === 'warning' || c.status === 'healthy' ? c.status : 'unknown'
       }`),
       section: 'cluster' as const,
-      to: `${CLUSTER_BASE}/${c.id}`,
+      to: clusterHref(c.id),
       Icon: Server,
     }))
   ), [clusters, t]);

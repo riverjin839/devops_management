@@ -1,4 +1,4 @@
-# K8S 인스펙터 (`/manager/clusters/:id/inspector`)
+# K8S 인스펙터 (`/inspect/clusters/:id/inspector`, 옛 `/manager/clusters/:id/inspector`)
 
 > 화면 명세 — 그룹 「서버·인프라 / 네트워크 / 스토리지」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 

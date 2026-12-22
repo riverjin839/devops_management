@@ -6,11 +6,11 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, RefreshCw, Server } from 'lucide-react';
 import type { Cluster, ClusterManageUpdate } from '@/types';
 import { clustersApi } from '@/services/api';
-import { useClusters } from '@/hooks/useCluster';
+import { invalidateClusterViews, useClusters } from '@/hooks/useCluster';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useQueryClient } from '@tanstack/react-query';
 import { useOperationLevels } from '@/hooks/useOperationLevels';
-import { ConfirmDialog, Skeleton, useToast, EmptyState, InfoHint, PageHeader, PageShell } from '@/components/common';
+import { ConfirmDialog, Skeleton, useToast, EmptyState, InfoHint, PageHeader, PageShell, RegionSelect } from '@/components/common';
 import { SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
@@ -425,7 +425,7 @@ export function ClusterMetaFormPage() {
         observabilityEnabled,
       };
       await clustersApi.update(cluster.id, payload as Record<string, unknown>);
-      queryClient.invalidateQueries({ queryKey: ['clusters'] });
+      invalidateClusterViews(queryClient);
       // 저장 성공을 명시적으로 알린다 — 이전엔 목록으로 튕기기만 해 반영 여부가 불확실했다 (D-037)
       toast.success('클러스터 정보 저장됨', cluster.name);
       baselineRef.current = serialize(snapshot);   // 이탈 경고가 뜨지 않도록 기준 갱신
@@ -454,7 +454,7 @@ export function ClusterMetaFormPage() {
           <MacCard bodyPadding="p-0">
           <div className="divide-y divide-border">
             <FormRow label="지역" htmlFor={f('region')}>
-              <input id={f('region')} type="text" value={region} onChange={(e) => setRegion(e.target.value)} placeholder="서울" className={ic} />
+              <RegionSelect id={f('region')} value={region} onChange={setRegion} className={ic} />
             </FormRow>
             <FormRow label="운영레벨" htmlFor={f('opsLevel')}>
               <select id={f('opsLevel')} value={operationLevel} onChange={(e) => setLevel(e.target.value)} className={ic}>

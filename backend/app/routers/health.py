@@ -5,8 +5,10 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 from uuid import UUID
 
+from app.auth.deps import get_cluster_scope, get_current_user, require_operator
 from app.database import get_db
 from app.models import Cluster, Addon, CheckLog, StatusEnum, Playbook
+from app.models.user import User
 from app.schemas import (
     AddonCreate,
     AddonUpdate,
@@ -15,6 +17,8 @@ from app.schemas import (
     ClusterResponse,
     SummaryStatsResponse,
 )
+from app.services.cluster_access import ClusterScope, require_cluster_access
+from app.services.cluster_network_mask import mask_cluster, should_mask
 from app.services.health_checker import HealthChecker
 
 router = APIRouter(prefix="/health", tags=["health"])
@@ -25,7 +29,8 @@ _STATUS_KR = {"healthy": "정상", "warning": "주의", "critical": "이상", "u
 @router.post("/check/{cluster_id}")
 def run_health_check(
     cluster_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _: User = Depends(require_operator),
 ):
     """클러스터 헬스 체크 실행 (동기 – threadpool에서 실행)"""
     cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
@@ -73,6 +78,7 @@ def run_single_addon_check(
     cluster_id: UUID,
     addon_id: UUID,
     db: Session = Depends(get_db),
+    _: User = Depends(require_operator),
 ):
     """특정 addon 헬스 체크 실행"""
     cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
@@ -110,14 +116,16 @@ def run_single_addon_check(
     }
 
 @router.get("/status/{cluster_id}", response_model=ClusterResponse)
-def get_cluster_status(cluster_id: UUID, db: Session = Depends(get_db)):
-    """클러스터 현재 상태 조회"""
+def get_cluster_status(cluster_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """클러스터 현재 상태 조회 — `/clusters/{id}` 와 같은 viewer 네트워크 정보 숨김 정책을 따른다."""
     cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
     if not cluster:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Cluster not found"
         )
+    if should_mask(db, user):
+        return mask_cluster(cluster)
     return cluster
 
 
@@ -136,8 +144,9 @@ def get_cluster_addons(cluster_id: UUID, db: Session = Depends(get_db)):
 
 
 @router.post("/addons", response_model=AddonResponse, status_code=status.HTTP_201_CREATED)
-def create_addon(addon_data: AddonCreate, db: Session = Depends(get_db)):
+def create_addon(addon_data: AddonCreate, db: Session = Depends(get_db), user: User = Depends(require_operator)):
     """애드온 생성"""
+    require_cluster_access(db, user, addon_data.cluster_id)
     cluster = db.query(Cluster).filter(Cluster.id == addon_data.cluster_id).first()
     if not cluster:
         raise HTTPException(
@@ -164,7 +173,7 @@ def create_addon(addon_data: AddonCreate, db: Session = Depends(get_db)):
 
 
 @router.delete("/addons/{addon_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_addon(addon_id: UUID, db: Session = Depends(get_db)):
+def delete_addon(addon_id: UUID, db: Session = Depends(get_db), user: User = Depends(require_operator)):
     """애드온 삭제"""
     addon = db.query(Addon).filter(Addon.id == addon_id).first()
     if not addon:
@@ -172,13 +181,19 @@ def delete_addon(addon_id: UUID, db: Session = Depends(get_db)):
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Addon not found"
         )
+    require_cluster_access(db, user, addon.cluster_id)
     db.delete(addon)
     db.commit()
     return None
 
 
 @router.put("/addons/{addon_id}", response_model=AddonResponse)
-def update_addon(addon_id: UUID, addon_data: AddonUpdate, db: Session = Depends(get_db)):
+def update_addon(
+    addon_id: UUID,
+    addon_data: AddonUpdate,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_operator),
+):
     """애드온 수정"""
     addon = db.query(Addon).filter(Addon.id == addon_id).first()
     if not addon:
@@ -186,6 +201,7 @@ def update_addon(addon_id: UUID, addon_data: AddonUpdate, db: Session = Depends(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Addon not found"
         )
+    require_cluster_access(db, user, addon.cluster_id)
 
     update_data = addon_data.model_dump(exclude_unset=True)
 
@@ -211,9 +227,9 @@ def update_addon(addon_id: UUID, addon_data: AddonUpdate, db: Session = Depends(
 
 
 @router.get("/summary", response_model=SummaryStatsResponse)
-def get_summary_stats(db: Session = Depends(get_db)):
-    """전체 클러스터 요약 통계"""
-    clusters = db.query(Cluster).all()
+def get_summary_stats(db: Session = Depends(get_db), scope: ClusterScope = Depends(get_cluster_scope)):
+    """볼 수 있는 클러스터의 요약 통계"""
+    clusters = scope.apply(db.query(Cluster), Cluster.id).all()
     
     total = len(clusters)
     healthy = sum(1 for c in clusters if c.status == StatusEnum.healthy)
@@ -233,9 +249,10 @@ def export_daily_report(
     cluster_id: UUID | None = Query(default=None),
     fmt: str = Query(default="md", regex="^(md|csv)$"),
     db: Session = Depends(get_db),
+    scope: ClusterScope = Depends(get_cluster_scope),
 ):
     """Daily Report 내보내기 (addon + playbook 결과)"""
-    query = db.query(Cluster)
+    query = scope.apply(db.query(Cluster), Cluster.id)
     if cluster_id:
         query = query.filter(Cluster.id == cluster_id)
     clusters = query.order_by(Cluster.name).all()

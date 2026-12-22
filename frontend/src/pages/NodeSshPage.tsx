@@ -25,6 +25,7 @@ import {
 } from '@/components/node-ssh';
 import { useNavigate } from 'react-router-dom';
 import { useK8sHub } from '@/lib/k8sHub';
+import { parseClusterPath } from '@/lib/clusterHref';
 import { useClusterSwitchGuard } from '@/stores/clusterSwitchGuardStore';
 import { openNodeSshPopout } from '@/lib/nodeSshPopout';
 import { judgeCommand } from '@/lib/dangerCommand';
@@ -233,7 +234,7 @@ export function NodeSshPage() {
   // 같은 뷰로의 클러스터 전환은 그대로 보내고, 다른 탭으로 떠날 때만 확인한다.
   useClusterSwitchGuard(({ path }) => {
     if (liveCount === 0) return false;
-    if (path.split('/')[3] === 'node-ssh') return false;
+    if (parseClusterPath(path).view === 'node-ssh') return false;
     setPendingLeave(path);
     return true;
   }, !!hub);

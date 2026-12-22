@@ -21,6 +21,8 @@ import { UserFeedbackPanel, USER_FEEDBACK_TAB_TITLE, type UserFeedbackTab } from
 import { FlyoutShell, FlyoutAction } from './NavFlyout';
 import { TOPBAR_ACCOUNT_SLOT_ID } from './AppTopBar';
 import { cn } from '@/lib/utils';
+import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
+import { RailTooltip } from './RailTooltip';
 import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
@@ -188,7 +190,8 @@ export function Sidebar() {
 
   // 홈 버튼 — 항상 홈으로 이동만 한다. 예전엔 이미 홈에 있을 때 work/platform 모드를
   // 토글하는 이중 동작이었지만(D-055), 모드 개념 자체가 폐지되며 순수 홈 이동 버튼이 됐다.
-  const handleHomeClick = () => navigate('/');
+  const { go: guardedGo } = useGuardedNavigate();
+  const handleHomeClick = () => guardedGo('/');
 
   // 홈 버튼 아이콘 — Settings(화면 UI 설정 → 홈 아이콘)에서 커스텀 가능, 미설정 시 기본 Home.
   // 과거 work/platform 모드별로 아이콘이 갈리던 것을 모드 폐지와 함께 단일화했다.
@@ -299,24 +302,25 @@ export function Sidebar() {
         <RailIndicator navStyle={navStyle} width={navWidth} />
         {/* 로고 — 클릭 시 홈(DevOps 랜딩)으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). 펼친 레일은 아이콘을 키우고 옆에 「DEVOPS / MANAGER」 두 줄. */}
         <div className={cn('flex items-center py-3 border-b border-border flex-shrink-0', railExpanded ? 'px-2' : 'justify-center')}>
-          <button
-            type="button"
-            onClick={handleHomeClick}
-            title={t('shell.homeButton')}
-            aria-label={t('shell.homeButton')}
-            className={cn('flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              railExpanded && 'w-full px-0.5 hover:bg-secondary')}
-          >
-            <span className={cn('home-clay flex-none rounded-home flex items-center justify-center',
-              railExpanded ? 'h-11 w-11' : 'h-9 w-9')}>
-              {renderHomeButtonIcon()}
-            </span>
-            {railExpanded && (
-              <span className="flex min-w-0 flex-col text-left text-sm font-semibold leading-tight text-foreground" aria-hidden="true">
-                <span className="truncate">DEVOPS</span><span className="truncate">MANAGER</span>
+          <RailTooltip label={t('shell.homeButton')} disabled={railExpanded}>
+            <button
+              type="button"
+              onClick={handleHomeClick}
+              aria-label={t('shell.homeButton')}
+              className={cn('flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                railExpanded && 'w-full px-0.5 hover:bg-secondary')}
+            >
+              <span className={cn('home-clay flex-none rounded-home flex items-center justify-center',
+                railExpanded ? 'h-11 w-11' : 'h-9 w-9')}>
+                {renderHomeButtonIcon()}
               </span>
-            )}
-          </button>
+              {railExpanded && (
+                <span className="flex min-w-0 flex-col text-left text-sm font-semibold leading-tight text-foreground" aria-hidden="true">
+                  <span className="truncate">DEVOPS</span><span className="truncate">MANAGER</span>
+                </span>
+              )}
+            </button>
+          </RailTooltip>
         </div>
 
         {/* 서비스 레일. 등록 클러스터는 2026-12-17 레일에서 K8S MANAGER 상단바 셀렉트(ManagerClusterSelect)로 옮겼다. */}
@@ -333,16 +337,17 @@ export function Sidebar() {
         </nav>
 
         <div className={cn('flex flex-shrink-0 border-t border-border py-1.5', railExpanded ? 'justify-end px-2' : 'justify-center')}>
-          <button
-            type="button"
-            onClick={toggleRail}
-            aria-expanded={railExpanded}
-            title={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
-            aria-label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
-            className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <MorphChevron kind="chevrons" on={railExpanded} className="h-4 w-4" />
-          </button>
+          <RailTooltip label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}>
+            <button
+              type="button"
+              onClick={toggleRail}
+              aria-expanded={railExpanded}
+              aria-label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <MorphChevron kind="chevrons" on={railExpanded} className="h-4 w-4" />
+            </button>
+          </RailTooltip>
         </div>
       </aside>
 
