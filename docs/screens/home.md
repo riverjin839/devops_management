@@ -2,6 +2,8 @@
 
 > 화면 명세 — 그룹 「홈 / 인증 / 시스템」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
+> **[2026-12-22] 회색 바탕(D-308)** — 라이트에서 바탕은 연회색, 상단바는 조금 진한 회색, 서비스 카드는 거의 불투명한 흰 면(`bg-card/90`, 다크는 `/50` 그대로).
+
 > **[2026-12-22] 카드 6장 — K8S 를 운영·점검으로(D-305)** — `K8S 운영`(→ `/manager`) · `K8S 점검`(→ `/inspect`) · CICD · NEXUS · KEYCLOAK · DOCUMENT(3열 2줄). 아래 설명의 「카드 5장」·「K8S MANAGER」는 이력이다. 정의는 레일과 함께 쓰는 `components/layout/devopsServices.ts`.
 
 > **[2026-12-21] NEXUS 카드 새 탭** — 공통 서비스에 등록된 Nexus 웹 주소가 있으면 카드가 그 주소를 새 탭으로 연다.

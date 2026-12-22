@@ -123,7 +123,7 @@ function RailIconButton({ label, Icon, active, highlighted, onClick, suppressToo
         onBlur={hideTooltip}
         className={topbar ? cn(
           'flex items-center justify-center w-8 h-8 rounded-lg border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          highlighted ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+          highlighted ? 'bg-secondary text-foreground' : 'bg-card text-muted-foreground hover:bg-secondary hover:text-foreground dark:bg-transparent dark:hover:bg-secondary',
         ) : `relative flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
           active
             ? ACTIVE_CLASS[navStyle]
@@ -290,7 +290,7 @@ export function Sidebar() {
 
   return (
     <>
-      {/* 메인 레일 — 상단바와 같은 바탕색의 떠 있는 바. 화면 왼쪽·위·아래에서 NAV_GAP 만큼 떨어지고
+      {/* 메인 레일 — 떠 있는 바(라이트는 회색 바탕 위 흰 면, D-308). 화면 왼쪽·위·아래에서 NAV_GAP 만큼 떨어지고
           그림자(--rail-shadow)로 입체감을 준다. 위치 숫자는 본문 여백(NAV_OFFSET)과 맞물려 인라인으로 둔다. */}
       <aside
         style={{ width: navWidth, top: NAV_GAP, left: NAV_GAP, bottom: NAV_GAP }}

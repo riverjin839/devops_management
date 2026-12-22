@@ -12,6 +12,8 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
+import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── Nodes 패널 (Lens 식 컬럼) ─────────────────────────────────────────────────
 interface NodesPanelProps {
@@ -66,7 +68,7 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
     >
       <div className="overflow-x-auto">
       <div className="min-w-[720px]">
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={gridStyle}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={gridStyle}>
         <span>이름</span>
         {visibleCols.map((c) => <span key={c.key} className={c.key === 'age' ? 'text-right' : ''}>{c.label}</span>)}
         <span className="text-right pr-2">동작</span>

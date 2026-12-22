@@ -31,7 +31,7 @@ export function AppTopBar() {
 
   return (
     <header className={cn(
-      'sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b bg-background',
+      'sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b bg-topbar',
       // 홈은 히어로가 상단바 바로 아래에서 시작해 밑줄 없이 이어 보이게 한다(목업 「main 기준 + 히어로」).
       onHome ? 'border-transparent' : 'border-border',
     )}>
@@ -48,7 +48,7 @@ export function AppTopBar() {
               'flex items-center justify-center w-8 h-8 rounded-lg border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               onAssistant
                 ? 'bg-primary/10 text-primary'
-                : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+                : 'bg-card text-muted-foreground hover:bg-secondary hover:text-foreground dark:bg-transparent dark:hover:bg-secondary',
             )}
           >
             <Bot className="w-4 h-4" />
