@@ -9,7 +9,9 @@
 
 ## [Unreleased]
 
-2.8.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.9.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.9.0] - 2026-12-22
 
 ### Added
 - K8S ▸ NIC 의 LACP 칸이 team(teamd)·OVS 본딩도 읽는다 — SSH 수집 때 `teamdctl`·`ovs-appctl` 로 조회하고, 명령 경로는 NIC 설정에서 바꾼다.
