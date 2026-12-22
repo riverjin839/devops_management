@@ -64,6 +64,7 @@ from app.routers import (
     infra_nodes_router,
     dc_inventory_router,
     tcpdump_router,
+    tcpdump_session_router,
     analyze_router,
     versions_router,
     bulk_exec_router,
@@ -2898,7 +2899,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.14.1",
+    version="2.15.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3122,6 +3123,8 @@ app.include_router(k9s_ssh_router, prefix="/api/v1")
 # 개별 노드 SSH 터미널(WebSocket) — 위와 동일. REST 인 /node-ssh/test 는 엔드포인트에서
 # require_operator 를 직접 건다.
 app.include_router(node_ssh_router, prefix="/api/v1")
+# TCPDUMP 캡처 세션(WebSocket) — 위와 동일.
+app.include_router(tcpdump_session_router, prefix="/api/v1")
 # metric-trend — 일일점검 리뷰: 리소스 수 추세 체크리스트(자동/수동 스냅샷 + 체크 + 항목 CRUD).
 app.include_router(metric_trend_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # service-topology — 서비스 동작 플로우 가시화(자동 그래프 + 수동 연계 + 실트래픽).
@@ -3148,7 +3151,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.14.1",
+        "version": "2.15.0",
         "status": "running"
     }
 

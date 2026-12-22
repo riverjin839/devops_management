@@ -29,6 +29,7 @@ from app.routers.isilon_nfs import router as isilon_nfs_router
 from app.routers.infra_nodes import router as infra_nodes_router
 from app.routers.dc_inventory import router as dc_inventory_router
 from app.routers.tcpdump import router as tcpdump_router
+from app.routers.tcpdump_session import router as tcpdump_session_router
 from app.routers.analyze import router as analyze_router
 from app.routers.versions import router as versions_router
 from app.routers.bulk_exec import router as bulk_exec_router
@@ -178,6 +179,7 @@ __all__ = [
     "infra_nodes_router",
     "dc_inventory_router",
     "tcpdump_router",
+    "tcpdump_session_router",
     "analyze_router",
     "versions_router",
     "bulk_exec_router",
