@@ -11,6 +11,11 @@
 
 2.12.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- 배포 파일에 적혀 있던 사내 레지스트리·클러스터 주소를 예시 주소(`registry.company.internal:5000`)로 바꿨다. 이 기본값에 기대던 Jenkins·Helm·ArgoCD 배포는
+  `REGISTRY` 환경변수나 `global.imageRegistry` 에 실제 주소를 넣어야 한다. `deploy-airgap.sh` 는 입력한 레지스트리를 모든 이미지에 적용하고,
+  `init-cluster.sh` 는 `CLUSTER_IP` 를 반드시 받는다.
+
 ## [2.12.0] - 2026-12-22
 
 ### Changed

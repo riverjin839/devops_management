@@ -8,41 +8,39 @@ resources:
 
 # ============================================
 # 폐쇄망 K8s 클러스터 설정
-# 대상 클러스터: 10.61.162.101
-# API Server: https://10.61.162.101:6443
 # ============================================
 
-# 내부 레지스트리 이미지로 교체 (레지스트리 주소 수정 필요)
+# 내부 레지스트리 이미지로 교체 — registry.company.internal:5000 은 예시다. 실제 주소로 바꿔 쓰되 공개 저장소에 커밋하지 않는다.
 images:
   - name: k8s-daily-monitor/backend
-    newName: 10.61.162.101:5000/k8s-monitor/backend
+    newName: registry.company.internal:5000/k8s-monitor/backend
     newTag: latest
   - name: k8s-daily-monitor/frontend
-    newName: 10.61.162.101:5000/k8s-monitor/frontend
+    newName: registry.company.internal:5000/k8s-monitor/frontend
     newTag: latest
   - name: postgres:15-alpine
-    newName: 10.61.162.101:5000/library/postgres
+    newName: registry.company.internal:5000/library/postgres
     newTag: 15-alpine
   - name: redis:7-alpine
-    newName: 10.61.162.101:5000/library/redis
+    newName: registry.company.internal:5000/library/redis
     newTag: 7-alpine
   # Monitoring stack images
   - name: prom/prometheus:v2.51.0
-    newName: 10.61.162.101:5000/prom/prometheus
+    newName: registry.company.internal:5000/prom/prometheus
     newTag: v2.51.0
   - name: grafana/grafana:10.4.0
-    newName: 10.61.162.101:5000/grafana/grafana
+    newName: registry.company.internal:5000/grafana/grafana
     newTag: "10.4.0"
   - name: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0
-    newName: 10.61.162.101:5000/kube-state-metrics/kube-state-metrics
+    newName: registry.company.internal:5000/kube-state-metrics/kube-state-metrics
     newTag: v2.12.0
   - name: prom/node-exporter:v1.7.0
-    newName: 10.61.162.101:5000/prom/node-exporter
+    newName: registry.company.internal:5000/prom/node-exporter
     newTag: v1.7.0
   # Air-gap: custom Ollama image with qwen2.5-coder:7b pre-baked
   # (built by .github/workflows/ollama-qwen2.5-coder.yml from docker/ollama-qwen2.5-coder/)
   - name: ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder
-    newName: 10.61.162.101:5000/ollama-qwen2.5-coder
+    newName: registry.company.internal:5000/ollama-qwen2.5-coder
     newTag: "7b"
 
 patches:
