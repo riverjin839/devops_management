@@ -27,6 +27,7 @@ from app.auth.deps import get_cluster_scope, get_current_user, get_tenant_scope,
 from app.database import get_db
 from app.models.chart_maker import ChartMakerChart, ChartMakerVersion
 from app.models.cluster import Cluster
+from app.models.node_metric import NodeMetricState
 from app.models.user import User
 from app.models.work_guide import WorkGuide
 from app.services.guide_access import filter_visible
@@ -35,6 +36,7 @@ from app.services.chart_maker import (
     KINDS, MAX_DOCS, ChartSourceError, guides_to_docs, list_k8s, prom_call, prometheus_url_for,
 )
 from app.services.cluster_access import ClusterScope, require_cluster_access
+from app.services.node_metrics import query as node_query
 from app.services.tenant_scope import TenantScope
 
 router = APIRouter(prefix="/chart-maker", tags=["chart-maker"])
@@ -162,16 +164,44 @@ def _add_version(db: Session, c: ChartMakerChart, spec: dict, message: Optional[
 def meta(db: Session = Depends(get_db), scope: ClusterScope = Depends(get_cluster_scope),
          user: User = Depends(get_current_user)):
     clusters = scope.apply(db.query(Cluster), Cluster.id).order_by(Cluster.seq, Cluster.name).all()
+    reporting = {cid for (cid,) in db.query(NodeMetricState.cluster_id).distinct()}
     return {
         "user": _who(user),
         "can_delete": user.role in ("admin", "operator"),
         "doc_sources": ["pep"],
         "clusters": [{"id": str(c.id), "name": c.name, "prometheus": bool(c.prometheus_enabled),
-                      "kubeconfig": bool(c.kubeconfig_content or c.kubeconfig_path)} for c in clusters],
+                      "kubeconfig": bool(c.kubeconfig_content or c.kubeconfig_path),
+                      "node_metrics": c.id in reporting} for c in clusters],
     }
 
 
 # ── 원본 조회 ────────────────────────────────────────────────────────────────
+def _check_steps(body: PromRangeQuery) -> None:
+    if body.end <= body.start:
+        raise HTTPException(status_code=422, detail="end 는 start 보다 뒤여야 합니다")
+    if (body.end - body.start) / body.step > MAX_POINTS:
+        raise HTTPException(status_code=422, detail=f"기간 ÷ 간격이 {MAX_POINTS:,}점을 넘습니다 — 간격을 늘리세요")
+
+
+@router.post("/clusters/{cluster_id}/node-metrics/query")
+def node_metric_query(cluster_id: UUID, body: PromQuery, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    c = _cluster(db, user, cluster_id)
+    try:
+        return _raw(node_query.query_instant(db, c.id, body.expr, body.time))
+    except node_query.QueryError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.post("/clusters/{cluster_id}/node-metrics/query_range")
+def node_metric_query_range(cluster_id: UUID, body: PromRangeQuery, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    _check_steps(body)
+    c = _cluster(db, user, cluster_id)
+    try:
+        return _raw(node_query.query_range(db, c.id, body.expr, body.start, body.end, body.step))
+    except node_query.QueryError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
 @router.post("/clusters/{cluster_id}/prom/query")
 def prom_query(cluster_id: UUID, body: PromQuery, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     c = _cluster(db, user, cluster_id)
@@ -185,10 +215,7 @@ def prom_query(cluster_id: UUID, body: PromQuery, db: Session = Depends(get_db),
 @router.post("/clusters/{cluster_id}/prom/query_range")
 def prom_query_range(cluster_id: UUID, body: PromRangeQuery, db: Session = Depends(get_db),
                      user: User = Depends(get_current_user)):
-    if body.end <= body.start:
-        raise HTTPException(status_code=422, detail="end 는 start 보다 뒤여야 합니다")
-    if (body.end - body.start) / body.step > MAX_POINTS:
-        raise HTTPException(status_code=422, detail=f"기간 ÷ 간격이 {MAX_POINTS:,}점을 넘습니다 — 간격을 늘리세요")
+    _check_steps(body)
     c = _cluster(db, user, cluster_id)
     try:
         params = {"query": body.expr, "start": str(body.start), "end": str(body.end), "step": str(body.step)}

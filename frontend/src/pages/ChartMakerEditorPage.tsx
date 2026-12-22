@@ -1,7 +1,7 @@
 // 차트메이커 편집 — 좌: 스펙 양식(유형·클러스터·기간·필드) / 우: 미리보기(실데이터).
 // 데이터는 여는 사람의 클러스터 권한으로 PEP 백엔드를 거쳐 읽고, 변환·그리기는 브라우저(vendor/chart-maker)에서 한다.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { History, Loader2, Play, Save } from 'lucide-react';
 import type { ChartMakerChart, ChartMakerVersion } from '@/types';
@@ -12,7 +12,9 @@ import { fieldClass } from '@/components/ui/input';
 import { BTN, ChartCanvas, ChartSpecForm, ChartVersionsDialog, PRIMARY, type ProbeState } from '@/components/chart-maker';
 import { useChartMakerChart, useChartMakerMeta } from '@/hooks/useChartMaker';
 import { chartMakerApi } from '@/services/api';
-import { chartData, probe, usesCluster, usesMetrics } from '@/lib/chartMaker';
+import { useNodeMetricDefinitions } from '@/hooks/useNodeMetrics';
+import { chartData, probe, usesNodeMetrics, usesPrometheus } from '@/lib/chartMaker';
+import { applyNodeMetric, clearNodeMetric, tooLong } from '@/lib/nodeMetricExpr';
 import { cn, formatApiError } from '@/lib/utils';
 import { ChartSpec } from '@/vendor/chart-maker/core/spec';
 import { fieldForIssue, switchChart, template, type ChartKind } from '@/vendor/chart-maker/editor/fields';
@@ -40,11 +42,16 @@ interface Live { key: string; spec: ChartSpec; data: unknown; at: Date }
 
 export function ChartMakerEditorPage() {
   const { id } = useParams<{ id: string }>();
+  // 노드 메트릭 화면의 「차트」가 붙여 여는 값 — 새 차트의 시작 내용으로 한 번만 쓴다
+  const [params] = useSearchParams();
+  const [fromMetric, fromCluster] = [params.get('metric'), params.get('cluster')];
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
   const meta = useChartMakerMeta();
   const chartQ = useChartMakerChart(id);
+  const nodeDefsQ = useNodeMetricDefinitions();
+  const nodeDefs = nodeDefsQ.data;
   const clusters = useMemo(() => meta.data?.clusters ?? [], [meta.data]);
 
   const [draft, setDraft] = useState<ChartSpec>(() => template('candlestick'));
@@ -107,11 +114,18 @@ export function ChartMakerEditorPage() {
   }, []);
 
   useEffect(() => {
-    if (id || !meta.data || initFor.current === 'new') return;
+    if (id || !meta.data || initFor.current === 'new' || (fromMetric && nodeDefsQ.isLoading)) return;
     initFor.current = 'new';
-    const t = template('candlestick');
-    load({ ...t, cluster: meta.data.clusters[0]?.name ?? '' } as ChartSpec, null);
-  }, [id, meta.data, load]);
+    const cluster = (meta.data.clusters.find((c) => c.id === fromCluster) ?? meta.data.clusters[0])?.name ?? '';
+    const def = nodeDefs?.metrics.find((m) => m.key === fromMetric);
+    if (!nodeDefs || !def) {
+      load({ ...template('candlestick'), cluster } as ChartSpec, null);
+      return;
+    }
+    const spec = applyNodeMetric({ ...template('horizon'), cluster } as ChartSpec, 'query.expr', def, nodeDefs.metrics, nodeDefs.settings.historyHours);
+    load(spec, null);
+    void draw(spec);
+  }, [id, meta.data, load, draw, fromMetric, fromCluster, nodeDefs, nodeDefsQ.isLoading]);
 
   useEffect(() => {
     if (!id || !chartQ.data || !meta.data || initFor.current === id) return;
@@ -133,6 +147,11 @@ export function ChartMakerEditorPage() {
   /* ── 편집 ── */
   const docSources = useMemo(() => meta.data?.docSources ?? [], [meta.data]);
   const set = useCallback((path: string, value: unknown) => setDraft((d) => fitDocSource(setAt(d, path, value), docSources)), [docSources]);
+  const setNodeMetric = useCallback((path: string, key: string | null) => {
+    if (!nodeDefs) return;
+    const def = nodeDefs.metrics.find((m) => m.key === key);
+    setDraft((d) => (def ? applyNodeMetric(d, path, def, nodeDefs.metrics, nodeDefs.settings.historyHours) : clearNodeMetric(d, path, nodeDefs.metrics)));
+  }, [nodeDefs]);
   const setChart = useCallback((chart: ChartKind) => {
     setDraft((d) => fitDocSource(switchChart(d, chart), docSources));
     setProbes(new Map());
@@ -199,7 +218,7 @@ export function ChartMakerEditorPage() {
   if (dirty && saved) state.push('변경 있음');
   if (check.count) state.push(`오류 ${check.count}`);
   const stale = !!live && !!check.spec && JSON.stringify(check.spec) !== live.key;
-  const needsCluster = usesCluster(draft);
+  const nodeBased = usesNodeMetrics(draft);
   const clusterRef = clusters.find((c) => c.name === draft.cluster);
 
   return (
@@ -235,7 +254,7 @@ export function ChartMakerEditorPage() {
               {check.loose.map((m) => <p key={m} className="text-xs text-status-critical">{m}</p>)}
             </div>
           )}
-          <ChartSpecForm spec={draft} clusters={clusters} docSources={docSources} issues={check.byField} probes={probes} set={set} setChart={setChart} runProbe={runProbe} />
+          <ChartSpecForm spec={draft} clusters={clusters} docSources={docSources} issues={check.byField} probes={probes} set={set} setChart={setChart} nodeMetrics={nodeDefs} setNodeMetric={setNodeMetric} runProbe={runProbe} />
         </MacCard>
 
         <MacCard
@@ -247,8 +266,14 @@ export function ChartMakerEditorPage() {
             </button>
           )}
         >
-          {needsCluster && usesMetrics(draft) && clusterRef && !clusterRef.prometheus && (
+          {usesPrometheus(draft) && clusterRef && !clusterRef.prometheus && (
             <p className="mb-2 text-xs text-status-warning">{clusterRef.name} — Prometheus 꺼짐</p>
+          )}
+          {nodeBased && clusterRef && !clusterRef.nodeMetrics && (
+            <p className="mb-2 text-xs text-status-warning">{clusterRef.name} — 노드 메트릭 보고 없음</p>
+          )}
+          {nodeBased && nodeDefs && tooLong(draft, nodeDefs.settings.historyHours) && (
+            <p className="mb-2 text-xs text-status-warning" title="그보다 앞은 비어 보입니다. 보관 시간은 노드 메트릭 ▸ 설정에서 72시간까지 늘립니다.">노드 메트릭 보관 {nodeDefs.settings.historyHours}시간</p>
           )}
           {live ? (
             <ChartCanvas spec={live.spec} data={live.data} className={cn((stale || drawing) && 'opacity-60')} />

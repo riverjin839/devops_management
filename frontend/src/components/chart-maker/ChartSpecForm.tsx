@@ -2,12 +2,14 @@
 // 필드 경로 = 스펙 경로라 zod 검증 오류를 그 필드 아래에 바로 보인다.
 import { useId, useState, type ReactNode } from 'react';
 import { Loader2, Plus, X } from 'lucide-react';
-import type { ChartMakerClusterRef } from '@/types';
+import type { ChartMakerClusterRef, NodeMetricDefinitions } from '@/types';
 import { InfoHint, SwitchToggle } from '@/components/common';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { NodeMetricPicker } from './NodeMetricPicker';
 import { chip, SMALL_BTN } from './styles';
-import { usesCluster } from '@/lib/chartMaker';
+import { usesCluster, usesNodeMetrics, usesPrometheus } from '@/lib/chartMaker';
+import { isNodeExpr, takesNodeMetric } from '@/lib/nodeMetricExpr';
 import type { ChartSpec } from '@/vendor/chart-maker/core/spec';
 import type { LabelProbe } from '@/vendor/chart-maker/resolve/resolvers';
 import { CHARTS, FIELDS, GROUP_LABEL, RANGE_PRESETS, type ChartKind, type Field, type Group } from '@/vendor/chart-maker/editor/fields';
@@ -20,11 +22,15 @@ interface Props {
   clusters: ChartMakerClusterRef[];
   /** 이 화면이 읽을 수 있는 문서 원천(meta.docSources) — 나머지 선택지는 숨긴다 */
   docSources: string[];
+  /** 노드 메트릭 정의 — 못 읽으면 고르기 칸을 숨긴다 */
+  nodeMetrics?: NodeMetricDefinitions;
   /** 필드 경로 → 오류 문구 */
   issues: Map<string, string[]>;
   probes: Map<string, ProbeState>;
   set: (path: string, value: unknown) => void;
   setChart: (chart: ChartKind) => void;
+  /** key 가 null 이면 PromQL 로 되돌린다 */
+  setNodeMetric: (path: string, key: string | null) => void;
   runProbe: (exprPath: string) => void;
 }
 
@@ -146,7 +152,7 @@ const toLocal = (iso?: string) => {
 };
 const fromLocal = (v: string) => (v ? new Date(v).toISOString() : '');
 
-export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set, setChart, runProbe }: Props) {
+export function ChartSpecForm({ spec, clusters, docSources, nodeMetrics, issues, probes, set, setChart, setNodeMetric, runProbe }: Props) {
   const uid = useId();
   const fid = (path: string) => `${uid}-${path.replace(/\./g, '-')}`;
   const [customRange, setCustomRange] = useState(false);
@@ -196,13 +202,28 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
           </Row>
         );
       }
-      case 'promql':
+      case 'promql': {
+        const pickable = nodeMetrics && takesNodeMetric(spec, f.path);
+        const fromNodes = isNodeExpr(v);
+        const first = nodeMetrics?.metrics.find((m) => m.enabled && m.inTable) ?? nodeMetrics?.metrics[0];
         return (
-          <Row id={id} label={f.label} help={f.help} errors={err(f.path)} extra={probeStatus(f.path)}>
+          <Row id={id} label={fromNodes ? f.label.replace('PromQL', '조회식') : f.label} help={f.help} errors={err(f.path)} extra={probeStatus(f.path)}>
+            {pickable && first && (
+              <div className="flex gap-1.5" role="radiogroup" aria-label={`${f.label} 원천`}>
+                <button type="button" role="radio" aria-checked={!fromNodes} className={chip(!fromNodes, 'sm')} onClick={() => { if (fromNodes) setNodeMetric(f.path, null); }}>PromQL</button>
+                <button type="button" role="radio" aria-checked={fromNodes} className={chip(fromNodes, 'sm')} title={`노드 에이전트가 보고한 값 — Prometheus 없이 그립니다. 최근 ${nodeMetrics.settings.historyHours}시간 보관`}
+                  onClick={() => { if (!fromNodes) setNodeMetric(f.path, first.key); }}>노드 메트릭</button>
+              </div>
+            )}
+            {pickable && fromNodes && (
+              <NodeMetricPicker expr={v} label={f.label} clusterId={clusters.find((c) => c.name === spec.cluster)?.id ?? ''} defs={nodeMetrics}
+                onMetric={(key) => setNodeMetric(f.path, key)} onExpr={(expr) => set(f.path, expr)} />
+            )}
             <textarea id={id} rows={3} spellCheck={false} className={AREA} value={typeof v === 'string' ? v : ''} onChange={(e) => set(f.path, f.optional && e.target.value === '' ? undefined : e.target.value)} />
             <button type="button" className={SMALL_BTN} disabled={probes.get(f.path)?.loading} onClick={() => runProbe(f.path)} title="쿼리를 실행해 결과 라벨을 아래 매핑 필드의 선택지로">라벨 확인</button>
           </Row>
         );
+      }
       case 'number':
         return (
           <Row id={id} label={f.label} help={f.help} errors={err(f.path)}>
@@ -343,7 +364,7 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
             </select>
           </Row>
         )}
-        {needsCluster && (
+        {needsCluster && (usesPrometheus(spec) || !usesNodeMetrics(spec)) && (
           <Row id={fid('namespaces')} label="네임스페이스" help="쉼표로 구분 · 비우면 전체. PromQL 의 $namespace 가 이 값으로 바뀝니다" errors={err('namespaces')}>
             {tagsInput('namespaces', '비우면 전체')}
           </Row>
