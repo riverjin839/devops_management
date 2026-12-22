@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, PanelRight, Users, X } from 'lucide-react';
+import { Lock, PanelRightClose, PanelRightOpen, Users } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { workGuidesApi } from '@/services/api';
 import type { DocType, DocVisibility, WorkGuide, WorkGuideCreate, WorkGuideUpdate } from '@/types';
@@ -296,11 +296,6 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
               {dangerAction && <span className="mr-3 border-r border-border pr-3">{dangerAction}</span>}
               <Button type="button" variant="outline" onClick={() => requestLeave(backTo)}>취소</Button>
               <Button type="submit" disabled={saving} title="Ctrl+S">{saving ? '저장 중…' : '저장'}</Button>
-              {!panelOpen && (
-                <Button type="button" size="icon" variant="ghost" onClick={() => togglePanel(true)} title="속성 열기" aria-label="속성 열기">
-                  <PanelRight />
-                </Button>
-              )}
             </>
           )}
         />
@@ -332,6 +327,24 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
           </div>
         </div>
 
+        {!panelOpen && (
+          // 접힌 속성 — 오른쪽 끝 좁은 띠. 띠 전체가 펼치기 버튼이다(D-276 가장자리 대상).
+          <button
+            type="button"
+            onClick={() => togglePanel(true)}
+            title="속성 펼치기"
+            aria-label="속성 펼치기"
+            aria-expanded={false}
+            className={cn(
+              'flex shrink-0 items-center gap-2 border-border py-3 text-xs font-semibold text-muted-foreground transition-colors hover:bg-row-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
+              'lg:w-10 lg:flex-col lg:self-stretch lg:border-l lg:pt-5',
+              DOC_PANEL_STICKY,
+            )}
+          >
+            <PanelRightOpen className="h-4 w-4" />
+            <span className="lg:[writing-mode:vertical-rl]">속성</span>
+          </button>
+        )}
         {panelOpen && (
           <aside
             aria-label="속성"
@@ -342,8 +355,8 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-semibold">속성</span>
-              <Button type="button" size="icon" variant="ghost" onClick={() => togglePanel(false)} title="속성 닫기" aria-label="속성 닫기">
-                <X />
+              <Button type="button" size="icon" variant="ghost" onClick={() => togglePanel(false)} title="속성 접기" aria-label="속성 접기" aria-expanded>
+                <PanelRightClose />
               </Button>
             </div>
 
