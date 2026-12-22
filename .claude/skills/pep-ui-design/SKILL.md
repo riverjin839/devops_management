@@ -5,8 +5,8 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 # PEP UI 디자인 — 시트 우선 · 핵심 단어만 · 영역 패턴 먼저
 
-이 스킬은 **사용자 결정(2026-12-09)** 세 가지를 화면 작업 절차로 묶은 것이다. 불변 규칙의 원천은
-`DESIGN_SYSTEM.md` §12(특히 §12.12 조합 규칙 · §12.12.1 설명은 hover · §12.12.3 영역 패턴 · §12.12.4 시트 우선)이고,
+이 스킬은 사용자가 정한 화면 원칙 6가지를 작업 절차로 묶은 것이다. 불변 규칙의 원천은
+`DESIGN_SYSTEM.md` §12(특히 §12.0 기본 화면 패턴 · §12.12 조합 규칙 · §12.12.1 설명은 hover · §12.12.3 영역 패턴 · §12.12.4 시트 우선 · §12.17 박스 입체감)이고,
 이 문서는 "그리기 전에 무엇을 확인하고 어떤 모양을 고르나"를 다룬다.
 
 ## 기본 모양 (D-311 — 모든 화면 공통, `DESIGN_SYSTEM.md` §12.0)
@@ -15,7 +15,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 굵은 가운데 항목명(`SHEET_TH`, 격자 목록은 `SHEET_HEAD`) → 흰 행 + 연한 바이올렛 hover(시트 자동, 격자·누르는 줄은 `hover:bg-row-hover`).
 색을 화면에서 따로 정하지 않는다. 확인: `python3 scripts/ui/check_page_pattern.py`.
 
-## 원칙 3가지
+## 원칙 6가지
 
 ### 1. 카드 말고 시트 (엑셀처럼)
 여러 대상(클러스터·노드·서비스·검사·이력…)을 보여 주면 **행 = 대상, 열 = 속성인 표**로 그린다.
@@ -42,12 +42,12 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
   행마다 같은 설명이 반복되면 머리글 hover 하나로 모은다.
 - 보조 정보(담당·시작일·출처·설명)는 열로 만들 가치가 없으면 행 hover(`title`/`Tooltip`)나 상세로 내린다.
 - 같은 뜻 중복 표시 금지(아이콘 + 같은 뜻 글자, 배지 + 같은 숫자 문장).
-- **숨기지 않는 것**: 값·상태·결과, 오류·검증 실패(한 줄), 위험 경고, 빈 상태(`EmptyState`), 실행 로그.
+- **숨기지 않는 것**: 값·상태·결과, 오류·검증 실패(한 줄), 위험 경고, 빈 상태(`EmptyState`). 실행 로그 화면은 두지 않고 실행 오류는 토스트로 띄운다(D-261).
 
 ### 3. 영역 패턴 먼저
 - 그리기 전에 **같은 영역 기존 화면 2~3개**를 읽고 공용 컴포넌트·상수를 찾는다(`DESIGN_SYSTEM.md` §12.12.3 표).
   - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelSr·CountBadge)·shared.ts(LEVEL_TEXT),ManagerLines.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
-  - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
+  - 클러스터 화면 실행형: §12.6.1 실행 → 결과 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 
 ### 4. 바뀌는 순간은 움직여서 보여 준다 (D-268)
