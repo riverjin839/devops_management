@@ -247,11 +247,8 @@ def _agent_snapshot(db: Session, cluster_id: Any, fid: str, node: str, host: str
     return "kubelet", None, {**base, "config_content": content, "collected_at": now.isoformat()}
 
 
-def _save_file_errors(db: Session, cluster_id: Any, node: str, seen: dict[str, Optional[str]]) -> None:
+def _save_file_errors(agent: Any, seen: dict[str, Optional[str]]) -> None:
     """파일마다 읽지 못한 사유를 남긴다 — 못 읽는 동안에는 변경을 알 수 없어 화면에 보여야 한다."""
-    from app.models.node_param_watch import NodeParamAgent
-
-    agent = db.query(NodeParamAgent).filter(NodeParamAgent.cluster_id == cluster_id, NodeParamAgent.node == node).first()
     if agent is None:
         return
     errors = {k: v for k, v in {**(agent.file_errors or {}), **seen}.items() if v} or None
@@ -261,6 +258,7 @@ def _save_file_errors(db: Session, cluster_id: Any, node: str, seen: dict[str, O
 
 def ingest_agent_files(db: Session, cluster: Cluster, node: str, host_ip: Optional[str], files: Any) -> dict[str, Any]:
     """에이전트 보고의 ``files`` — {id: {sha256, content?, path?, error?}}. 내용이 온 파일만 스냅샷·변경 비교. fail-safe."""
+    from app.models.node_param_watch import NodeParamAgent
     from app.services.node_health import config_change
 
     out: dict[str, Any] = {"stored": [], "errors": []}
@@ -269,6 +267,8 @@ def ingest_agent_files(db: Session, cluster: Cluster, node: str, host_ip: Option
     host = host_ip or node
     now = datetime.utcnow()
     seen: dict[str, Optional[str]] = {}
+    agent = db.query(NodeParamAgent).filter(NodeParamAgent.cluster_id == cluster.id, NodeParamAgent.node == node).first()
+    unread = set(agent.file_errors or {}) if agent else set()
     for fid, f in files.items():
         if fid not in AGENT_FILE_IDS or not isinstance(f, dict):
             continue
@@ -276,10 +276,15 @@ def ingest_agent_files(db: Session, cluster: Cluster, node: str, host_ip: Option
             seen[fid] = str(f["error"])[:200]
             continue
         content = f.get("content")
-        if not isinstance(content, str) or len(content) > AGENT_FILE_MAX:
-            continue
         path = str(f.get("path") or "")[:300] or None
         component = f"{AGENT_FILE_IDS[fid]}:{host}"
+        if content is None and fid in unread:
+            # 못 읽던 파일이 같은 내용으로 돌아오면 해시만 온다
+            before = config_change.previous(db, cluster.id, component, path)
+            if before and before.get("sha256") == f.get("sha256"):
+                seen[fid] = None
+        if not isinstance(content, str) or len(content) > AGENT_FILE_MAX:
+            continue
         try:
             category, version, data = _agent_snapshot(db, cluster.id, fid, node, host, path, content, now)
             before = config_change.previous(db, cluster.id, component, path)
@@ -293,7 +298,7 @@ def ingest_agent_files(db: Session, cluster: Cluster, node: str, host_ip: Option
             db.rollback()
             seen[fid] = f"해석 실패 {str(exc)[:160]}"
     out["errors"] = [f"{fid}: {e}" for fid, e in seen.items() if e]
-    _save_file_errors(db, cluster.id, node, seen)
+    _save_file_errors(agent, seen)
     db.commit()
     return out
 

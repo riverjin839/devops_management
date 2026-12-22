@@ -1,4 +1,5 @@
 """노드 상태 판정 — 규칙·연속 판정, 구간·기록, 알림(묶음·중복·유지보수·복구), K8S 목록, API(실제 DB)."""
+import hashlib
 import os
 import uuid
 from datetime import datetime, timedelta
@@ -483,6 +484,17 @@ def test_config_change_ignores_other_sources_paths_and_broken_files(db, cluster)
     assert "containerd: 해석 실패" in V.overview(db, cluster.id, 1)["unread_configs"][0]["detail"]   # 내용이 다시 올 때까지 남는다
     files(db, cluster, "w1", path="/etc/other", containerd=CTD % ("true", "p"), kubelet=KUBELET % 120)
     assert V.overview(db, cluster.id, 1)["unread_configs"] == [] and log(db, cluster) == []
+
+
+def test_unread_config_clears_when_file_returns_unchanged(db, cluster):
+    from app.services.service_config import watch as W
+    agents(db, cluster, "w1")
+    text = KUBELET % 110
+    files(db, cluster, "w1", kubelet=text)
+    for report, unread in (({"error": "PermissionDenied"}, 1), ({"sha256": "other"}, 1),
+                           ({"sha256": hashlib.sha256(text.encode()).hexdigest()}, 0)):   # 이미 보낸 내용이면 에이전트는 해시만 보낸다
+        W.ingest_agent_files(db, cluster, "w1", None, {"kubelet": {"path": "/etc/kubelet", **report}})
+        assert len(V.overview(db, cluster.id, 1)["unread_configs"]) == unread
 
 
 def test_config_rule_threshold_and_off(db, cluster):
