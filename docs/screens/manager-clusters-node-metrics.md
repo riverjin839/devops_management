@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **[2026-12-22] 신설(D-296).** Cloudera Manager 호스트 메트릭 중 CPU·부하, 메모리·스왑, 파일시스템, 시스템 공통, 에이전트, 보고 전송(50개)과
+> **[2026-12-22] 신설(D-297).** Cloudera Manager 호스트 메트릭 중 CPU·부하, 메모리·스왑, 파일시스템, 시스템 공통, 에이전트, 보고 전송(50개)과
 > K8S 노드에서 자주 보는 값(6개)을 노드 에이전트로 모은다. 디스크 입출력·네트워크·TCP 와 알림은 다음 단계.
 
 - **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,MetricsTab,SourcesTab,SettingsTab,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)

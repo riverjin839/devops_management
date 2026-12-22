@@ -521,6 +521,8 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
   depth(멀티레이어 섀도+hover lift) — Tailwind `shadow-card` / `hover:shadow-card-hover`(토큰
   `--card-shadow(-hover)`)만 쓴다. `Card` 기본 컴포넌트가 이미 달고 있으니 개별 shadow 클래스를 만들지 않는다.
   CSS 에서 `[class*="…"]` 처럼 클래스 이름 부분 문자열로 요소를 고르는 선택자는 쓰지 않는다(P3 에서 제거).
+- **기호 버튼(D-296)**: 글자 없는 버튼은 Manager `BTN_ICON`(`components/manager/shared.ts`, 32px) — 그림자 1단계 3D(`index.css` `.btn-raised`: 밝은 윗면·그늘진 아랫면
+  + 얕은 그림자). hover 는 떠오르지 않고 색만, 누르면 1px 내려가며 안쪽 그림자, 비활성은 그림자 없음. `title`·`aria-label` 필수.
 - **Section titles inside MacCard**: 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **탭·토글·스위치**: 내용을 바꾸는 탭과 기준값 토글은 `components/common/SegTabs`(`mode="tabs"` / `"toggle"`),
   켜기/끄기는 `components/common/SwitchToggle`(`role="switch"`, 비활성 사유 `hint`)을 쓴다. 화면마다 밑줄 탭·스위치를 손으로 만들지 않는다.
