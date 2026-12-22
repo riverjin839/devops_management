@@ -41,6 +41,8 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [reports/ai-dev-report.html](reports/ai-dev-report.html) — **AI 개발 리포트**(HTML, 매월 자동 갱신 — `scripts/report/`, `.github/workflows/ai-dev-report.yml`). 2026-10 PPT 판은 git 에 두지 않는다 — `node docs/reports/build_ai_dev_report.js` 로 생성(pptxgenjs)
 - [reports/ai-dev-report-script.md](reports/ai-dev-report-script.md) — AI 개발 리포트 **팀 발표 구두 스크립트**(발표 모드 43장 순서, 슬라이드별 멘트·시간 배분·예상 Q&A)
 - [reports/node-metrics-report.pptx](reports/node-metrics-report.pptx) — **LAKE K8S 노드 운영 관리**(PPT 18장, v2.11.0 기준·부하 시험 v2.16.1 다음 릴리스): 수집 항목·동작 방식·CM 비교·상태 판정과 알림, 노드 수별 부하(100~1,000대), 메트릭 사용법(보기·추가·기준·알림·차트). 화면은 시험용 데이터
+- [reports/k8s-operations-report.pptx](reports/k8s-operations-report.pptx) — **K8S 운영 고도화 통합 보고서**(PPT 18장): 일상점검은 K8S 인스펙터(항목 → 그룹 → 노드 수행 → 결과), 모니터링은 K8S METRIC AGENT(15~60초 수집 → 판정 → 알림), 두 도구를 잇는 운영 흐름과 주기표, 지금 되는 것과 다음에 만들 것(예약 실행·보고서 발송). 화면은 시험용 클러스터
+- [reports/k8s-inspector-day3-report.pptx](reports/k8s-inspector-day3-report.pptx) — **K8S 인스펙터 기능 설명**(PPT 22장, 고객 설명용, DAY3 고도화 단계 기준, v2.18.0 다음 릴리스 화면): 사용법 여섯 단계, 내부 구조 해부도(구성·실행 흐름·판정)와 조회 전용 장치, 탭 7개의 뜻과 사용법, 시작 순서. 화면은 시험용 클러스터
 - [reports/metric/node-metrics-checklist.xlsx](reports/metric/node-metrics-checklist.xlsx) — **노드 메트릭 점검 항목**(엑셀, v2.14.1 코드 기본값 기준): 전체 100개, 경고·위험 기준 17개, 노드 상태 판정 규칙, 읽기 명령
 
 ## 아키텍처 / 로드맵
