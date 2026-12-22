@@ -23,6 +23,7 @@ from app.models.cluster import Cluster
 from app.models.node_nic import NodeNicState
 from app.models.node_param_watch import NodeParamAgent
 from app.services.nic_watch import analyze as A
+from app.services.nic_watch import lag as LG
 from app.services.nic_watch.settings import get_cluster_settings
 
 MIN_AGENT_VERSION = "1.2.0"
@@ -84,6 +85,8 @@ def _clean_iface(raw: dict[str, Any]) -> Optional[dict[str, Any]]:
     it["counters"] = _clean_counters(raw.get("counters"))
     lacp = raw.get("lacp")
     it["lacp"] = _clean_slave_state(lacp) if isinstance(lacp, dict) else None
+    if isinstance(raw.get("lag"), dict):
+        it["lag"] = LG.clean(raw["lag"])
     bond = raw.get("bond")
     if isinstance(bond, dict):
         active = bond.get("active") if isinstance(bond.get("active"), dict) else {}
@@ -128,6 +131,16 @@ def ingest(db: Session, cluster: Cluster, node: str, host_ip: Optional[str], age
     if collected > now + timedelta(minutes=5):  # 노드 시계가 크게 앞서면 받은 시각을 쓴다
         collected = now
     row = db.query(NodeNicState).filter(NodeNicState.cluster_id == cluster.id, NodeNicState.node == node).first()
+    for it in ifaces:
+        if it.get("lag"):
+            it["lag"]["at"] = now.isoformat()
+    if source == "agent" and row is not None:
+        # 에이전트는 team·OVS 데몬에 물을 수 없다 — SSH 로 읽어 둔 값을 상위가 그대로인 동안 유지한다
+        prev = {p.get("name"): p for p in (row.interfaces or []) if isinstance(p, dict)}
+        for it in ifaces:
+            p = prev.get(it["name"]) or {}
+            if p.get("lag") and p.get("master") == it["master"]:
+                it["lag"] = p["lag"]
     if row is None:
         row = NodeNicState(cluster_id=cluster.id, node=node, history=[])
         db.add(row)

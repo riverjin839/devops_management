@@ -97,12 +97,16 @@ function flagLevel(r: NicInventoryRow, ...codes: string[]): NicLevel | null {
   return hit.length ? hit.reduce((m, f) => (LEVEL_RANK[f.level] < LEVEL_RANK[m] ? f.level : m), 'ok' as NicLevel) : null;
 }
 
-/** 본딩 드라이버로 읽지 못해 LACP 칸이 비는 이유 — 본딩이 아예 없으면 undefined. */
+/** LACP 칸이 비는 이유 — 상위가 아예 없으면 undefined. */
 const lacpBlank = (r: NicInventoryRow) =>
-  r.upper ? `상위 ${r.upper} — 리눅스 bonding 이 아니거나 수집에서 제외돼 LACP 를 읽지 못함(team·OVS·브리지)` : undefined;
+  r.upper ? `상위 ${r.upper} — ${r.upperError ?? 'LACP 를 읽지 못함(브리지, 수집에서 제외된 본딩, 또는 SSH 로 수집하지 않은 team·OVS)'}` : undefined;
+const bondTitle = (r: NicInventoryRow) =>
+  [r.mode, r.lagDriver, r.lagAt && `SSH ${formatRelativeTime(r.lagAt)}`].filter(Boolean).join(' · ') || lacpBlank(r);
+const aggTitle = (r: NicInventoryRow) =>
+  !r.bond ? undefined : r.lagDriver ? `상대 ${r.partnerMac ?? '—'}` : `활성 ${r.activeAggregatorId ?? '—'} · 상대 ${r.partnerMac ?? '—'}`;
 
 /** DIFF 묶음 키 — 본딩·제조사·Ring·채널·LACP 설정이 모두 같으면 한 묶음. */
-const groupKey = (r: NicInventoryRow) => [r.bond, r.upper, r.vendor, r.ringRx, r.ringTx, r.ringRxMax, r.ringTxMax, r.channels, r.channelsMax,
+const groupKey = (r: NicInventoryRow) => [r.bond, r.upper, r.lagDriver, r.vendor, r.ringRx, r.ringTx, r.ringRxMax, r.ringTxMax, r.channels, r.channelsMax,
   r.bond ? r.lacpRate : null, r.bond ? r.hashPolicy : null, r.bond ? r.miimon : null].map((v) => v ?? '').join('|');
 
 interface NicGroup { key: string; first: NicInventoryRow; rows: NicInventoryRow[]; nodes: string[] }
@@ -244,7 +248,7 @@ function NicRow({ r, showNode, groupEnd, tune, inGroup = false }: {
         {showNode && (inGroup ? tail(r.node) : r.node)}
       </td>
       <td className={cn(td, 'whitespace-nowrap font-mono text-xs')}>{showNode ? r.hostIp ?? '—' : ''}</td>
-      <td className={cn(td, 'whitespace-nowrap', tone('bond_mode'), !r.bond && 'text-muted-foreground')} title={r.mode ?? lacpBlank(r)}>
+      <td className={cn(td, 'whitespace-nowrap', tone('bond_mode'), !r.bond && 'text-muted-foreground')} title={bondTitle(r)}>
         {COLS.bond.text(r)}
       </td>
       <td className={cn(td, 'whitespace-nowrap')}>{r.iface}</td>
@@ -263,7 +267,7 @@ function NicRow({ r, showNode, groupEnd, tune, inGroup = false }: {
       <td className={cn(td, 'whitespace-nowrap', tone('hash_policy'))}>{r.bond || r.upper ? r.hashPolicy ?? '—' : ''}</td>
       <td className={cn(td, 'text-right tabular-nums', tone('miimon_off'))}>{r.bond || r.upper ? r.miimon ?? '—' : ''}</td>
       <td className={cn(td, 'whitespace-nowrap tabular-nums', tone('lacp_aggregator', 'lacp_no_partner'))}
-        title={r.bond ? `활성 ${r.activeAggregatorId ?? '—'} · 상대 ${r.partnerMac ?? '—'}` : undefined}>
+        title={aggTitle(r)}>
         {r.bond || r.upper ? r.aggregatorId ?? '—' : ''}
       </td>
       <td className={cn(td, 'border-l border-border whitespace-nowrap text-xs')}>
@@ -341,7 +345,7 @@ function DiffTable({ groups, tune }: { groups: NicGroup[]; tune: TuneProps }) {
                 </button>
               </td>
               <td className={cn(td, 'tabular-nums text-muted-foreground')}>{g.nodes.length}대</td>
-              <td className={cn(td, !r.bond && 'text-muted-foreground')} title={r.mode ?? lacpBlank(r)}>{COLS.bond.text(r)}</td>
+              <td className={cn(td, !r.bond && 'text-muted-foreground')} title={bondTitle(r)}>{COLS.bond.text(r)}</td>
               <td className={cn(td, 'max-w-40 truncate')} title={ifaces.join(', ')}>{brief(ifaces, 2)}</td>
               <td className={cn(td, tone('vendor_diff'))}>{r.vendor ?? '—'}</td>
               <td className={cn(td, BORDER_L, 'text-right tabular-nums', tone('ring_below_max'))}>{pair(r.ringRx, r.ringTx)}</td>

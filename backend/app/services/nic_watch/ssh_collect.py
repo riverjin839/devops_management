@@ -1,6 +1,6 @@
 """NIC SSH 수집 — 노드에서 돌릴 조회 셸 스크립트와 그 출력 파서(순수 함수, 단위 테스트 대상).
 
-노드에서는 **조회 명령만** 실행한다(``cat`` sysfs·``/proc/net/bonding``, ``ethtool -g/-l/-k/-i/-S``). 파싱은 백엔드가 하므로
+노드에서는 **조회 명령만** 실행한다(``cat`` sysfs·``/proc/net/bonding``, ``ethtool -g/-l/-k/-i/-S``, team·OVS 는 ``lag.py``). 파싱은 백엔드가 하므로
 노드에 python 이 필요 없다. 결과는 에이전트 보고(``node_param_agent/nic.collect``)와 **같은 형태**라
 ``nic_watch.service.ingest(..., source="ssh")`` 로 그대로 저장한다.
 
@@ -19,6 +19,7 @@ import re
 from typing import Any, Optional
 
 from app.node_param_agent.nic import DRIVER_STAT_RE, MAX_DRIVER_STATS, SYSFS_COUNTERS, parse_proc_bonding
+from app.services.nic_watch import lag as LG
 
 # ethtool -k 이름 → 커널 기능 이름(에이전트 형태와 맞춘다)
 ETHTOOL_K_TO_KERNEL = {
@@ -39,12 +40,15 @@ AD_SYSFS = {"ad_aggregator": "aggregator_id", "ad_num_ports": "ports", "ad_actor
 _STAT_GREP = "miss|no_?buf|out_of_buffer|discard|fifo|drop|crc|over|err|alloc_fail"
 
 
-def build_script(exclude_names: list[str], ethtool: str = "ethtool") -> str:
+def build_script(exclude_names: list[str], ethtool: str = "ethtool", *, teamdctl: str = "teamdctl",
+                 ovs_appctl: str = "ovs-appctl") -> str:
     """노드에서 실행할 POSIX sh. 제외 이름은 ``case`` 패턴으로(설정 검증을 통과한 glob 만), 경로는 문자 검증."""
     globs = [g for g in exclude_names if _SAFE_GLOB.match(g)] or ["lo"]
     eth = ethtool if _SAFE_PATH.match(ethtool or "") else "ethtool"
+    team = teamdctl if _SAFE_PATH.match(teamdctl or "") else "teamdctl"
+    ovs = ovs_appctl if _SAFE_PATH.match(ovs_appctl or "") else "ovs-appctl"
     stats = " ".join(SYSFS_COUNTERS)
-    return f"""E={eth}; command -v "$E" >/dev/null 2>&1 || E=""
+    return f"""M=""; E={eth}; command -v "$E" >/dev/null 2>&1 || E=""
 [ -z "$E" ] && echo "@@WARN ethtool 없음 — ring·채널·offload 는 읽지 않는다"
 for d in /sys/class/net/*; do
   n=${{d##*/}}
@@ -55,7 +59,8 @@ for d in /sys/class/net/*; do
   [ -e "$d/device/vendor" ] && echo "pci_vendor=$(cat "$d/device/vendor")" && echo "pci_device=$(cat "$d/device/device" 2>/dev/null)"
   [ -d "$d/bonding" ] && echo bonding=1
   [ -d "$d/bridge" ] && echo bridge=1
-  m=$(readlink "$d/master" 2>/dev/null) && echo "master=${{m##*/}}"
+  m=$(readlink "$d/master" 2>/dev/null) && m=${{m##*/}} && echo "master=$m"
+  [ -n "$m" ] && [ -e "$d/device" ] && case " $M " in *" $m "*) ;; *) M="$M $m";; esac
   for l in "$d"/lower_*; do [ -e "$l" ] && echo "lower=${{l##*/lower_}}"; done
   grep -h '^DEVTYPE=' "$d/uevent" 2>/dev/null
   for s in {stats}; do v=$(cat "$d/statistics/$s" 2>/dev/null) && echo "stat.$s=$v"; done
@@ -68,7 +73,7 @@ for d in /sys/class/net/*; do
     echo "@@ETH S"; "$E" -S "$n" 2>/dev/null | grep -Ei '{_STAT_GREP}' | head -{MAX_DRIVER_STATS}; echo "@@END"
   fi
 done
-"""
+""" + LG.script(team, ovs)
 
 
 def _int(v: Any) -> Optional[int]:
@@ -162,6 +167,7 @@ def _kind(attrs: dict[str, Any]) -> str:
 
 def parse_output(text: str, cfg: dict[str, Any]) -> dict[str, Any]:
     """스크립트 출력 → {interfaces, errors} (에이전트 보고와 같은 형태). ``cfg`` 는 NIC 설정(수집 대상 선택)."""
+    text, sep, lag_text = text.partition("@@LAG ")
     errors: list[str] = []
     blocks: list[tuple[str, list[str]]] = []
     for raw in text.splitlines():
@@ -266,4 +272,5 @@ def parse_output(text: str, cfg: dict[str, Any]) -> dict[str, Any]:
                 by[sname]["lacp"] = st
                 if st.get("link_failures") is not None:
                     by[sname].setdefault("counters", {})["bond_link_failures"] = st["link_failures"]
+    errors += LG.attach(ifaces, sep + lag_text)
     return {"interfaces": ifaces, "errors": errors}
