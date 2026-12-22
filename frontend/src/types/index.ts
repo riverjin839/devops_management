@@ -347,7 +347,7 @@ export interface PlaybookRunProgress {
   next: number;
 }
 
-/** Playbook 실행 시 휘발성으로 전달되는 SSH 자격증명 — 서버에 저장되지 않음. */
+/** Playbook 실행 시 요청에 싣는 SSH 자격증명 — DB 에 저장되지 않음. */
 export interface PlaybookSshCreds {
   ssh_username?: string;
   ssh_password?: string;

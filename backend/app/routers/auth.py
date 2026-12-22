@@ -2,7 +2,7 @@
 import logging
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -19,7 +19,7 @@ from app.auth.security import (
     utcnow_naive,
     verify_password,
 )
-from app.auth.deps import get_current_user, oauth2_scheme, require_admin
+from app.auth.deps import get_current_user, oauth2_scheme, require_admin, require_operator
 from app.schemas.auth import (
     LoginRequest,
     TokenResponse,
@@ -36,6 +36,7 @@ from app.schemas.auth import (
     UnlockVerifyResponse,
     LockoutSettingsIn,
     LockoutSettingsOut,
+    SshSessionOut,
 )
 from app.services import account_lockout
 from app.services import command_trace
@@ -43,6 +44,7 @@ from app.services import audit_logger
 from app.services import ldap_service
 from app.services import login_rate_limiter
 from app.services import signup_service
+from app.services import ssh_session
 from app.services.ldap_service import LdapError, LdapIdentity
 
 logger = logging.getLogger("k8s_monitor.auth")
@@ -475,8 +477,68 @@ def refresh_token(
             detail="세션 최대 유지 시간이 지났습니다. 다시 로그인하세요.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    new_token = create_access_token(subject=user.username, role=user.role, auth_time=auth_time)
+    new_token = create_access_token(
+        subject=user.username, role=user.role, auth_time=auth_time, sid=payload.get("sid"),
+    )
+    if payload.get("sid"):
+        ssh_session.extend(payload["sid"], (decode_access_token(new_token) or {}).get("exp", 0))
     return TokenResponse(access_token=new_token, user=_user_out(db, user))
+
+
+# ── 로그아웃 · 세션에 보관한 SSH 계정 ─────────────────────────────────────────
+
+
+def _drop_ssh_session(token: str, drop) -> None:  # noqa: ANN001
+    sid = (decode_access_token(token) or {}).get("sid")
+    if not sid:
+        return
+    try:
+        drop(sid)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("auth: 보관된 SSH 계정 삭제 실패 — %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="보관된 SSH 계정을 지우지 못했습니다(Redis 연결 오류). 세션이 만료되면 사라집니다.",
+        ) from exc
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(response: Response, token: str = Depends(oauth2_scheme), _: User = Depends(get_current_user)):
+    """이 로그인 세션에 보관한 SSH 계정과 그 키(쿠키)를 폐기한다."""
+    _drop_ssh_session(token, ssh_session.close)
+    response.delete_cookie(ssh_session.COOKIE, path=ssh_session.COOKIE_PATH)
+
+
+@router.post("/ssh-session", response_model=SshSessionOut)
+def open_ssh_session(
+    request: Request,
+    response: Response,
+    token: str = Depends(oauth2_scheme),
+    _: User = Depends(require_operator),
+):
+    """보관된 SSH 계정의 사용자명(비밀번호는 돌려주지 않는다). 키 쿠키가 없으면 만들어 준다.
+
+    조회지만 POST 다 — 브라우저가 ``Origin`` 을 붙여야 TLS 를 앞단에서 끝내는 배포에서도 Secure 여부를 안다.
+    """
+    cookie = request.cookies.get(ssh_session.COOKIE)
+    if ssh_session.decode_key(cookie) is None:
+        response.set_cookie(
+            ssh_session.COOKIE,
+            ssh_session.new_key(),
+            path=ssh_session.COOKIE_PATH,
+            httponly=True,
+            samesite="strict",
+            secure=request.headers.get("origin", "").startswith("https://"),
+        )
+        return SshSessionOut()
+    session = ssh_session.from_token(token, cookie)
+    cred = ssh_session.load(session) if session else None
+    return SshSessionOut(username=cred["username"] if cred else None)
+
+
+@router.delete("/ssh-session", status_code=status.HTTP_204_NO_CONTENT)
+def forget_ssh_session(token: str = Depends(oauth2_scheme), _: User = Depends(get_current_user)):
+    _drop_ssh_session(token, ssh_session.forget)
 
 
 @router.post("/me/password", response_model=PasswordChangeResponse)
@@ -484,6 +546,7 @@ def change_my_password(
     payload: SelfPasswordChangeRequest,
     request: Request,
     db: Session = Depends(get_db),
+    token: str = Depends(oauth2_scheme),
     user: User = Depends(get_current_user),
 ):
     source = _auth_source(db, user)
@@ -540,6 +603,10 @@ def change_my_password(
     # 이 시각 이전에 로그인한 토큰(다른 브라우저·탭의 세션, 그리고 이 요청의 토큰)은 무효가 된다.
     user.password_changed_at = utcnow_naive()
     db.commit()
+    try:
+        _drop_ssh_session(token, ssh_session.close)
+    except HTTPException:
+        pass  # 비밀번호는 이미 바뀌었다 — 옛 세션은 토큰이 무효라 보관분도 쓸 수 없고 TTL 로 사라진다
     db.refresh(user)
     audit_logger.record(
         db,

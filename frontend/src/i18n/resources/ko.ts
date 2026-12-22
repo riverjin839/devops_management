@@ -111,6 +111,10 @@ export const ko = {
       profile: '내 정보 변경',
       theme: '테마',
       settings: '설정',
+      forgetSsh: 'SSH 계정 지우기 ({{account}})',
+      forgetSshHint: '접속에 성공해 로그아웃할 때까지 보관 중인 SSH 계정을 지금 지웁니다. 다음에 접속한 계정이 새로 보관됩니다.',
+      forgetSshDone: 'SSH 계정을 지웠습니다',
+      forgetSshFailed: 'SSH 계정 지우기 실패',
       logout: '로그아웃',
     },
     logout: {

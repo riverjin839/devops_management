@@ -11,6 +11,7 @@ import { InfoHint, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, BTN_PRIMARY, LEVEL_TEXT } from '@/components/manager/shared';
 import type { InspectorExecutor, InspectorGroup, InspectorItem, InspectorItemInput, InspectorSpec, InspectorTestResult } from '@/types';
+import { useSshLogin } from '@/hooks/useSshLogin';
 import { AREAS, AREA_LABEL, BLANK, EXECUTORS, EX_LABEL, INPUT, LABEL, MONO, STATUS_LABEL, STATUS_LEVEL, toInput } from './inspectorMeta';
 
 const ACCEPT: Record<InspectorExecutor, string> = { bash: '.sh,.bash,.txt', ansible: '.yml,.yaml', python: '.py', k8s_api: '.json,.yaml,.yml,.txt' };
@@ -60,8 +61,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onDeleted }: {
   const [errors, setErrors] = useState<string[] | null>(null);
   const [test, setTest] = useState<InspectorTestResult | null>(null);
   const [testing, setTesting] = useState(false);
-  const [sshUser, setSshUser] = useState('root');
-  const [sshPw, setSshPw] = useState('');
+  const { username: sshUser, setUsername: setSshUser, password: sshPw, setPassword: setSshPw } = useSshLogin();
 
   const ex = d.executor;
   const builtin = ex === 'python' && !!d.spec.builtin;

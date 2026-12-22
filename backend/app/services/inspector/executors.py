@@ -32,7 +32,7 @@ import yaml
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
-from app.services import command_trace
+from app.services import command_trace, ssh_session
 
 Log = Callable[[str, str], None]
 Obs = dict[str, Any]
@@ -257,7 +257,11 @@ def _ansible_once(ctx: RunCtx, cfg: dict[str, Any], binary: str, it: Any, tasks:
             os.chmod(key_path, 0o600)
             inv["all"]["vars"]["ansible_ssh_private_key_file"] = key_path
         if creds.password:
-            secret_vars = {"ansible_password": creds.password, "ansible_become_password": creds.password}
+            try:
+                password = ssh_session.reveal(creds.password, creds.username, None)
+            except ssh_session.SessionCredentialError as e:
+                return [{"name": h, "error": str(e)} for h in hosts]
+            secret_vars = {"ansible_password": password, "ansible_become_password": password}
         paths = {"inv": os.path.join(tmp, "inv.yml"), "play": os.path.join(tmp, "play.yml"),
                  "vars": os.path.join(tmp, "vars.json")}
         become = bool(creds.use_sudo and creds.username != "root")

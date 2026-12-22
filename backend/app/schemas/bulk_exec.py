@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.services.ssh_session import SshPassword
+
 
 class NodeSummary(BaseModel):
     name: str
@@ -39,7 +41,7 @@ class BulkExecRequest(BaseModel):
     # SSH / SCP 공용 인증
     username: str = Field(default="root", min_length=1, max_length=64)
     port: int = Field(default=22, ge=1, le=65535)
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
 
     # ssh
@@ -92,7 +94,7 @@ class FetchFileRequest(BaseModel):
     host: str = Field(..., description="읽어올 원본 노드 — IP 또는 FQDN")
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     remote_path: str = Field(..., min_length=1, max_length=4096)
     connect_timeout: int = Field(default=8, ge=1, le=60)

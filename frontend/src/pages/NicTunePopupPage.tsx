@@ -13,6 +13,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input, Textarea } from '@/components/ui/input';
 import { BTN, BTN_ICON, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import type { NicTuneConfirmation, NicTuneState } from '@/types';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 const STEPS = ['접속', '현재 값', '원복 준비', '튜닝', '확인', '저장'];
 const RISK_TITLE: Record<NicTuneConfirmation['level'], string> = {
@@ -35,7 +37,8 @@ export function NicTunePopupPage() {
   const iface = sp.get('iface') ?? '';
   const toast = useToast();
 
-  const [cred, setCred] = useState({ username: 'root', port: 22, password: '', privateKey: '', useSudo: false });
+  const [cred, setCred] = useState({ port: 22, privateKey: '', useSudo: false });
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [useKey, setUseKey] = useState(false);
   const [base, setBase] = useState<NicTuneState | null>(null);
   const [state, setState] = useState<NicTuneState | null>(null);
@@ -53,8 +56,8 @@ export function NicTunePopupPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const target = {
-    node, iface, port: cred.port, username: cred.username, useSudo: cred.useSudo,
-    ...(useKey ? { privateKey: cred.privateKey } : { password: cred.password }),
+    node, iface, port: cred.port, username, useSudo: cred.useSudo,
+    ...(useKey ? { privateKey: cred.privateKey } : { password }),
   };
 
   useEffect(() => { document.title = `튜닝 · ${node} ${iface}`; }, [node, iface]);
@@ -166,7 +169,7 @@ export function NicTunePopupPage() {
     id: label, label,
     status: i < step ? 'done' : i === step ? 'running' : 'pending',
     sub: i > step || !base ? undefined
-      : [`${cred.username}@${base.host}`, `Ring ${ringPair(base)} · 채널 ${base.channels ?? '—'}`, armed ? '타이머 켜짐' : undefined,
+      : [`${username}@${base.host}`, `Ring ${ringPair(base)} · 채널 ${base.channels ?? '—'}`, armed ? '타이머 켜짐' : undefined,
         touched ? `Ring ${ringPair(state)} · 채널 ${state?.channels ?? '—'}` : undefined,
         i < step ? (state?.bond ? `${state.bond} 정상` : '값 확인') : undefined,
         i < step ? (volatile ? '재부팅하면 원래 값' : 'NetworkManager') : undefined][i],
@@ -204,7 +207,7 @@ export function NicTunePopupPage() {
       }
       const res = r.result;
       const text = [res?.stdout, res?.stderr].filter(Boolean).join('\n').trimEnd();
-      setOutput((o) => `${o}[${cred.username}@${node}]$ ${cmd}\n${text ? `${text}\n` : ''}`);
+      setOutput((o) => `${o}[${username}@${node}]$ ${cmd}\n${text ? `${text}\n` : ''}`);
       setPending(null);
       setCommand('');
       const ok = res?.status === 'ok';
@@ -294,7 +297,7 @@ export function NicTunePopupPage() {
               <h2 className="text-sm font-semibold">SSH 접속</h2>
               <div className="flex gap-2.5">
                 <label htmlFor="nic-tune-user" className={cn(field, 'flex-1')}>사용자
-                  <Input id="nic-tune-user" value={cred.username} required onChange={(e) => setCred({ ...cred, username: e.target.value })} className="font-mono font-normal" />
+                  <Input id="nic-tune-user" value={username} required onChange={(e) => setUsername(e.target.value)} className="font-mono font-normal" />
                 </label>
                 <label htmlFor="nic-tune-port" className={cn(field, 'w-24')}>포트
                   <Input id="nic-tune-port" type="number" min={1} max={65535} value={cred.port} onChange={(e) => setCred({ ...cred, port: Number(e.target.value) || 22 })} className="font-mono font-normal" />
@@ -303,8 +306,8 @@ export function NicTunePopupPage() {
               <label htmlFor="nic-tune-secret" className={field}>{useKey ? '개인키' : '비밀번호'}
                 {useKey
                   ? <Textarea id="nic-tune-secret" rows={4} required value={cred.privateKey} onChange={(e) => setCred({ ...cred, privateKey: e.target.value })} className="font-mono font-normal" />
-                  : <Input id="nic-tune-secret" type="password" required autoComplete="off" value={cred.password} placeholder="저장하지 않음"
-                    onChange={(e) => setCred({ ...cred, password: e.target.value })} className="font-normal" />}
+                  : <Input id="nic-tune-secret" type="password" required autoComplete="off" value={password} title={SSH_KEEP_NOTE}
+                    onChange={(e) => setPassword(e.target.value)} className="font-normal" />}
               </label>
               <div className="flex items-center gap-4 text-sm">
                 <label className="flex items-center gap-1.5"><input type="checkbox" checked={useKey} onChange={(e) => setUseKey(e.target.checked)} />개인키</label>

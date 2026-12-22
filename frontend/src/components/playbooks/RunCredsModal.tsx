@@ -4,9 +4,9 @@ import type { PlaybookSshCreds } from '@/types';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { useSshLogin } from '@/hooks/useSshLogin';
 import { buttonVariants } from '@/components/ui/button';
-
-const SESSION_KEY = 'k8s:playbook-ssh-creds';
 
 interface RunCredsModalProps {
   open: boolean;
@@ -17,43 +17,21 @@ interface RunCredsModalProps {
 
 /** Playbook 실행 직전 SSH 자격증명을 받는 모달.
  *
- * - "이 세션 동안 기억하기"를 켠 경우에만 sessionStorage 에 저장돼 같은 탭/세션 동안 자동으로 채워짐.
- *   비밀번호·개인키가 평문으로 남으므로 기본은 꺼 둔다. 끄고 실행하면 저장된 값도 지운다.
- * - 서버에는 휘발성으로 전달되며 DB 에 보관되지 않음.
+ * - 계정·비밀번호는 세션에 보관된 SSH 계정으로 자동 입력된다(`useSshLogin`).
  * - 노드에 이미 매니지드 inventory(ansible_user/pass 포함) 가 설정돼 있다면
- *   비워두고 실행해도 무방하다.
+ *   개인키 쪽을 비워두고 실행해도 무방하다.
  */
 export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsModalProps) {
-  const [username, setUsername] = useState('root');
-  const [password, setPassword] = useState('');
+  const { username, setUsername, password, setPassword, resetPassword } = useSshLogin();
   const [privateKey, setPrivateKey] = useState('');
   const [port, setPort] = useState<number | ''>(22);
   const [become, setBecome] = useState(true);
   const [becomePass, setBecomePass] = useState('');
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [remember, setRemember] = useState(false);
   const titleId = useId();
   const dialogRef = useModalA11y(open, onClose);
 
-  // 세션에 저장된 값 자동 복원
-  useEffect(() => {
-    if (!open) return;
-    try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
-      // 앞서 기억하기를 켜 둔 세션이면 그 선택을 유지한다.
-      setRemember(!!raw);
-      if (raw) {
-        const c = JSON.parse(raw) as PlaybookSshCreds & { authMode?: 'password' | 'key' };
-        if (c.ssh_username) setUsername(c.ssh_username);
-        if (c.ssh_password) setPassword(c.ssh_password);
-        if (c.ssh_private_key) setPrivateKey(c.ssh_private_key);
-        if (c.ssh_port) setPort(c.ssh_port);
-        if (c.become !== undefined) setBecome(!!c.become);
-        if (c.become_password) setBecomePass(c.become_password);
-        if (c.authMode) setAuthMode(c.authMode);
-      }
-    } catch { /* ignore */ }
-  }, [open]);
+  useEffect(() => { if (open) resetPassword(); }, [open, resetPassword]);
 
   if (!open) return null;
 
@@ -66,11 +44,6 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
     if (authMode === 'password' && password) creds.ssh_password = password;
     if (authMode === 'key' && privateKey.trim()) creds.ssh_private_key = privateKey.trim();
     if (become && becomePass) creds.become_password = becomePass;
-
-    try {
-      if (remember) sessionStorage.setItem(SESSION_KEY, JSON.stringify({ ...creds, authMode }));
-      else sessionStorage.removeItem(SESSION_KEY);
-    } catch { /* ignore */ }
 
     onRun(creds);
   };
@@ -97,7 +70,7 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
         <div className="px-5 py-4 space-y-3">
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{playbookName}</span> 을 노드에서 실행합니다.
-            인증 정보는 서버에 저장되지 않으며 (선택 시) 브라우저 세션 동안만 캐싱됩니다.
+            {SSH_KEEP_NOTE}
           </p>
 
           <div className="grid grid-cols-3 gap-2">
@@ -155,10 +128,6 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
                   placeholder="(NOPASSWD 면 비워둠)" />
               </label>
             )}
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              <span>이 세션 동안 기억하기 (비밀번호·키를 브라우저 sessionStorage 에 저장)</span>
-            </label>
           </div>
         </div>
 

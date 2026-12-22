@@ -28,6 +28,8 @@ import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { formatApiError, cn } from '@/lib/utils';
 import { Playbook } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { useSessionSshAccount } from '@/hooks/useSshLogin';
+import { SESSION_SSH_PASSWORD } from '@/lib/sshSession';
 
 // manual = 드래그로 정한 순서(useLocalOrder). 다른 기준이면 정렬이 드래그 순서를 덮으므로, 드래그하면 manual 로 바뀐다.
 type PlaybookSortKey = 'manual' | 'name' | 'status' | 'lastRunAt';
@@ -63,21 +65,6 @@ function SortableCardCell({ playbook, isRunning, clusterName, onRun, onEdit, onD
       />
     </div>
   );
-}
-
-const SESSION_CREDS_KEY = 'k8s:playbook-ssh-creds';
-
-function readSessionCreds(): PlaybookSshCreds | null {
-  try {
-    const raw = sessionStorage.getItem(SESSION_CREDS_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as PlaybookSshCreds & { authMode?: string };
-    // 비어있는 객체는 자격증명으로 취급하지 않음
-    if (!parsed.ssh_username && !parsed.ssh_password && !parsed.ssh_private_key) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
 }
 
 export function PlaybooksPage() {
@@ -126,7 +113,6 @@ export function PlaybooksPage() {
     return level === undefined || level === 'operate';
   };
   // 실행·삭제 확인(D-141·D-142) — 무엇을 어디에 실행/삭제하는지 보여준 뒤 진행한다.
-  const [runConfirm, setRunConfirm] = useState<{ pb: Playbook; creds: PlaybookSshCreds } | null>(null);
   const [runAllConfirm, setRunAllConfirm] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Playbook | null>(null);
   // 플레이북 실행 로그(D-135) — 단건 ▶ · 자격증명 모달 · Run All · 리포트 내보내기가 공유한다.
@@ -262,16 +248,9 @@ export function PlaybooksPage() {
     fn: (run) => runPlaybook.mutateAsync({ id: pb.id, creds, run })
   });
 
-  // 카드의 ▶ 버튼 클릭 — 세션에 저장된 자격증명이 있으면 확인 다이얼로그(D-141) 후 실행, 없으면 자격증명 모달
-  // (모달 자체가 대상·자격증명을 확인하는 단계다).
+  // 카드의 ▶ 버튼 클릭 — 자격증명 모달이 대상·계정을 확인하는 단계다(D-141).
   const handleRunOne = (pb: Playbook) => {
-    if (runningIds.has(pb.id)) return;
-    const cached = readSessionCreds();
-    if (cached) {
-      setRunConfirm({ pb, creds: cached });
-    } else {
-      setCredsTarget(pb);
-    }
+    if (!runningIds.has(pb.id)) setCredsTarget(pb);
   };
 
   // Run All 확인 문구용 — 대상(실행 중 제외)과 클러스터별 건수.
@@ -282,7 +261,13 @@ export function PlaybooksPage() {
     for (const p of runAllTargets) m.set(p.clusterId, (m.get(p.clusterId) ?? 0) + 1);
     return [...m.entries()].map(([id, n]) => ({ id, name: clusterNameMap[id] ?? id, n }));
   })();
-  const runAllCreds = runAllConfirm ? readSessionCreds() : null;
+  // 인벤토리가 있으면 그 안의 계정을 덮지 않게 두고, 노드 목록으로 실행하는 것만 세션 SSH 계정을 쓴다.
+  const sshAccount = useSessionSshAccount();
+  const runAllCreds = (p: Playbook): PlaybookSshCreds | undefined => (
+    sshAccount && !p.inventoryName && !p.inventoryPath
+      ? { ssh_username: sshAccount, ssh_password: SESSION_SSH_PASSWORD, become: true }
+      : undefined
+  );
   // 확인 창이 열린 사이 대상이 0개가 되면(전부 실행 중) 창을 닫는다 — 예전엔 busy 로 "처리 중"에 굳었다.
   const noRunAllTargets = runAllTargets.length === 0;
   useEffect(() => {
@@ -291,7 +276,6 @@ export function PlaybooksPage() {
 
   // Run All — 표시 중인 플레이북을 병렬 실행. 한 개 실패가 나머지를 막지 않는다(allSettled).
   const handleRunAll = async () => {
-    const cached = readSessionCreds();
     const targets = runAllTargets;
     if (targets.length === 0) return;
     const results: { status: string | null }[] = [];
@@ -299,7 +283,7 @@ export function PlaybooksPage() {
       title: `플레이북 일괄 실행 — ${targets.length}개`,
       fn: (run) => Promise.allSettled(targets.map(async (p) => {
         try {
-          const { data } = await runPlaybook.mutateAsync({ id: p.id, creds: cached ?? undefined, run, prefix: p.name });
+          const { data } = await runPlaybook.mutateAsync({ id: p.id, creds: runAllCreds(p), run, prefix: p.name });
           for (const [lv, msg] of playbookRunLines(data, p.name).slice(0, 2)) runLog.log(lv, msg);
           results.push({ status: data.status });
           return data;
@@ -599,36 +583,6 @@ export function PlaybooksPage() {
       {/* 실행 로그 상세 다이얼로그 */}
       <PlaybookLogDialog playbook={logTarget} onClose={() => setLogTarget(null)} />
 
-      {/* 단건 실행 확인(D-141) — 세션 자격증명으로 모달 없이 바로 나가던 경로 */}
-      <ConfirmDialog
-        open={!!runConfirm}
-        title="플레이북 실행"
-        description={runConfirm
-          ? `"${runConfirm.pb.name}" 을(를) ${clusterNameMap[runConfirm.pb.clusterId] ?? runConfirm.pb.clusterId} 클러스터 대상으로 실행합니다. 인벤토리의 호스트에 ansible-playbook 이 바로 실행됩니다.`
-          : undefined}
-        confirmLabel="실행"
-        danger
-        busy={!!runConfirm && runningIds.has(runConfirm.pb.id)}
-        onConfirm={() => {
-          if (!runConfirm) return;
-          const { pb, creds } = runConfirm;
-          setRunConfirm(null);
-          void runOneLogged(pb, creds);
-        }}
-        onCancel={() => setRunConfirm(null)}
-      >
-        {runConfirm && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">인벤토리</dt>
-            <dd className="font-mono truncate">{runConfirm.pb.inventoryName || runConfirm.pb.inventoryPath || '기본 인벤토리'}</dd>
-            <dt className="text-muted-foreground">플레이북</dt>
-            <dd className="font-mono truncate">{runConfirm.pb.playbookFileName || runConfirm.pb.playbookPath || '—'}</dd>
-            <dt className="text-muted-foreground">자격증명</dt>
-            <dd>세션에 저장된 SSH 자격증명{runConfirm.creds.ssh_username ? ` (${runConfirm.creds.ssh_username})` : ''}</dd>
-          </dl>
-        )}
-      </ConfirmDialog>
-
       {/* 전체 실행 확인(D-141) — 클러스터 미선택 = 전체 클러스터라 범위를 강조한다 */}
       <ConfirmDialog
         open={runAllConfirm}
@@ -660,7 +614,7 @@ export function PlaybooksPage() {
             ))}
           </ul>
           <p className="text-muted-foreground">
-            자격증명: {runAllCreds ? `세션에 저장된 SSH 자격증명${runAllCreds.ssh_username ? ` (${runAllCreds.ssh_username})` : ''}` : '세션 자격증명 없음 — 인벤토리/서버 기본값 사용'}
+            자격증명: 인벤토리에 있는 계정{sshAccount ? ` · 인벤토리가 없는 플레이북은 세션 SSH 계정 (${sshAccount})` : ''}
           </p>
         </div>
       </ConfirmDialog>

@@ -3,6 +3,8 @@ from typing import Optional, Any
 from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
+from app.services.ssh_session import SshPassword
+
 
 class PlaybookBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
@@ -71,7 +73,7 @@ class PlaybookRunRequest(BaseModel):
     - 비어있는 채로 실행하면 동적 inventory 만 채워지고 인증 실패가 날 수 있음.
     """
     ssh_username: Optional[str] = Field(default=None, max_length=64)
-    ssh_password: Optional[str] = Field(default=None, max_length=255)
+    ssh_password: Optional[SshPassword] = Field(default=None, max_length=255)
     ssh_private_key: Optional[str] = Field(default=None)  # PEM 본문
     ssh_port: Optional[int] = Field(default=None, ge=1, le=65535)
     become: Optional[bool] = Field(default=None, description="sudo 권한 상승 (true) / 일반 사용자 (false)")

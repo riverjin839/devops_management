@@ -24,6 +24,7 @@ from app.services.request_id_middleware import RequestIdMiddleware
 from app.services import command_trace
 from app.services.command_trace import CommandTraceMiddleware
 from app.services.memory_watch import MemoryWatchMiddleware
+from app.services.ssh_session import SshSessionMiddleware
 from app.services.dc_inventory.errors import DcError
 from app.services.dc_inventory.importer import FileError as DcFileError
 from app.database import engine, Base, SessionLocal
@@ -2917,6 +2918,8 @@ if extra_origins:
 app.add_middleware(RequestIdMiddleware)
 # 실행 명령 추적 — 관리자 요청에서 노드·클러스터에 나간 명령을 X-PEP-Commands 헤더로 돌려준다(services/command_trace.py).
 app.add_middleware(CommandTraceMiddleware)
+# 세션에 보관한 SSH 계정(services/ssh_session.py) — 요청 모델 검증 때 지금 세션을 찾을 수 있게 scope 를 걸어 둔다.
+app.add_middleware(SshSessionMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
