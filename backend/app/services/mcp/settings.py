@@ -9,7 +9,7 @@ SETTINGS_KEY = "mcp.settings"
 MAX_TOKEN_DAYS = (1, 730)
 
 
-def normalize(stored: Any, tool_names: tuple[str, ...]) -> dict[str, Any]:
+def normalize(stored: Any, tool_defaults: dict[str, bool]) -> dict[str, Any]:
     src = stored if isinstance(stored, dict) else {}
     tools = src.get("tools") if isinstance(src.get("tools"), dict) else {}
     try:
@@ -19,30 +19,30 @@ def normalize(stored: Any, tool_names: tuple[str, ...]) -> dict[str, Any]:
     lo, hi = MAX_TOKEN_DAYS
     return {
         "enabled": src.get("enabled") is True,
-        "tools": {t: tools.get(t) is not False for t in tool_names},
+        "tools": {t: tools[t] if isinstance(tools.get(t), bool) else on for t, on in tool_defaults.items()},
         "max_token_days": days if lo <= days <= hi else 365,
     }
 
 
-def get_settings(db: Session, tool_names: tuple[str, ...]) -> dict[str, Any]:
+def get_settings(db: Session, tool_defaults: dict[str, bool]) -> dict[str, Any]:
     from app.models.app_setting import AppSetting
 
     try:
         row = db.query(AppSetting).filter(AppSetting.key == SETTINGS_KEY).first()
     except Exception:  # noqa: BLE001
         db.rollback()
-        return normalize(None, tool_names)
-    return normalize(row.value if row else None, tool_names)
+        return normalize(None, tool_defaults)
+    return normalize(row.value if row else None, tool_defaults)
 
 
-def set_settings(db: Session, patch: dict[str, Any], tool_names: tuple[str, ...]) -> dict[str, Any]:
+def set_settings(db: Session, patch: dict[str, Any], tool_defaults: dict[str, bool]) -> dict[str, Any]:
     from app.models.app_setting import AppSetting
 
     row = db.query(AppSetting).filter(AppSetting.key == SETTINGS_KEY).first()
-    cur = normalize(row.value if row else None, tool_names)
+    cur = normalize(row.value if row else None, tool_defaults)
     if isinstance(patch.get("tools"), dict):
         patch = {**patch, "tools": {**cur["tools"], **patch["tools"]}}
-    value = normalize({**cur, **patch}, tool_names)
+    value = normalize({**cur, **patch}, tool_defaults)
     if row:
         row.value = value
     else:

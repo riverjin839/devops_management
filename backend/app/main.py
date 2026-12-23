@@ -548,6 +548,8 @@ def _run_migrations():
         _safe_add_column("tenants", "llm_routing", "JSONB")
         # 멀티테넌시 5단계 — 테넌트별 백그라운드 실행 동시성 상한 (NULL = 제한 없음)
         _safe_add_column("tenants", "max_concurrent_runs", "INTEGER")
+    if "mcp_tokens" in _existing_tables:
+        _safe_add_column("mcp_tokens", "can_write", "BOOLEAN NOT NULL DEFAULT false")
     for _t in TENANT_SCOPED_TABLES:
         if _t in _existing_tables:
             _safe_add_column(_t, "tenant_id", "UUID REFERENCES tenants(id) ON DELETE RESTRICT")
