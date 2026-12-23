@@ -146,7 +146,7 @@
     --card-foreground: 220 10% 96%;
     --popover: 220 17% 10%;
     --popover-foreground: 220 10% 96%;
-    --primary: 245 61.9% 57.8%;       /* #5c51d6 — 라이트와 같은 액션 색(D-320) */
+    --primary: 245 61.9% 57.8%;       /* #5c51d6 — 라이트와 같은 액션 색(D-322) */
     --primary-foreground: 0 0% 100%;
     /* P0 대비: 글자 전용 파생 토큰 — text-primary / text-status-* 가 참조(면색과 분리, 4.5:1 이상) */
     --primary-text: 212 100% 63%;
@@ -228,7 +228,7 @@
     --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-    /* 공통 디자인 규칙(D-320)의 다크 값 — 역할은 라이트와 같고 어두운 바탕에서 읽히는 값만 다르다 */
+    /* 공통 디자인 규칙(D-322)의 다크 값 — 역할은 라이트와 같고 어두운 바탕에서 읽히는 값만 다르다 */
     --primary-hover: 245 42.9% 31.6%;
     --action-text: 245 85% 78%;
     --text-subtle: rgb(255 255 255 / 0.65);
@@ -243,7 +243,7 @@
   }
 
   /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연회색 바탕 위 흰 행·카드(D-309) · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
-     링크 파랑 hsl(240 100% 47%) · 액션 보라 #5c51d6(D-320) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
+     링크 파랑 hsl(240 100% 47%) · 액션 보라 #5c51d6(D-322) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
      - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-312 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
@@ -330,7 +330,7 @@
     --surface-container-high: 0 0% 94.5%;
     --surface-container-highest: 0 0% 92%;
 
-    /* 공통 디자인 규칙(D-320) — 아래 「공통 디자인 규칙」 블록이 쓴다 */
+    /* 공통 디자인 규칙(D-322) — 아래 「공통 디자인 규칙」 블록이 쓴다 */
     --primary-hover: 245 42.9% 31.6%;     /* #342e73 */
     --action-text: 245 61.9% 57.8%;       /* #5c51d6 — 글자에는 hover 때만 */
     --text-subtle: rgb(0 0 0 / 0.65);
@@ -429,7 +429,7 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 }
 :where(button:disabled) { --tw-shadow: 0 0 #0000; box-shadow: none; }
 
-/* ── 공통 디자인 규칙 (D-320, DESIGN_SYSTEM §12.18) ──────────────────────────
+/* ── 공통 디자인 규칙 (D-322, DESIGN_SYSTEM §12.18) ──────────────────────────
    화면마다 손으로 쓴 버튼·모달·입력도 같은 모양이 되도록 여기서 한 번에 입힌다. 값은 테마 블록의 토큰이다. */
 /* 버튼 — 버튼 규격은 rounded-xl(D-281). 상태색 글자(위험·경고)를 단 버튼은 hover 에도 그 색을 지킨다. */
 :is(button, a, label).border.border-border.rounded-xl { border-color: var(--button-border); }
