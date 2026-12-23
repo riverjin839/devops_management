@@ -11,16 +11,16 @@
 
 2.33.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
-## [2.33.1] - 2026-12-23
-
-### Fixed
-- 같은 클러스터에서 GitLab MR 두 개를 같은 초에 만들면 작업 브랜치 이름이 겹쳐 「GitLab 오류 400」으로 실패하던 것을 고쳤다.
-
 ### Fixed
 - **K8S·Helm 으로 새로 설치하면 로그인부터 500 이던 문제** — DB 이미지에 pgvector 가 없어 테이블이 만들어지지 않았다. dev·prod·kind·vagrant·airgap overlay 와 Helm 기본값을 pgvector 포함 이미지
   (`postgres-pgvector:pg15`)로 바꿨다. 이미 운영 중인 곳은 다음 배포 때 DB 파드가 한 번 재시작한다. 폐쇄망은 배포 전에 `deploy-airgap.sh push` 로 새 이미지를 먼저 올린다.
   Helm 값 파일에 `postgresql.image.repository` 를 직접 적어 쓰면 새 이미지로 고친다(기본 태그가 `pg15` 로 바뀌었다).
 - pgvector 이미지를 arm64 로도 빌드한다 — Apple Silicon Mac 의 kind·vagrant 용.
+
+## [2.33.1] - 2026-12-23
+
+### Fixed
+- 같은 클러스터에서 GitLab MR 두 개를 같은 초에 만들면 작업 브랜치 이름이 겹쳐 「GitLab 오류 400」으로 실패하던 것을 고쳤다.
 
 ## [2.33.0] - 2026-12-23
 
