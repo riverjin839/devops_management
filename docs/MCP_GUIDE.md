@@ -5,7 +5,7 @@ AI 클라이언트가 PEP 의 점검·모니터링·대응·작업 기능을 쓰
 ## 켜기
 
 1. **설정 ▸ MCP** 에서 「사용」을 켠다(관리자).
-2. 쓸 도구를 허용한다. 실행 도구 6개는 처음에 꺼져 있다.
+2. 쓸 도구를 허용한다. 실행 도구 7개는 처음에 꺼져 있다.
 3. 토큰을 발급한다. 실행 도구까지 쓰려면 「실행 허용」을 고른다(운영자 이상).
 
 실행 도구는 세 조건이 모두 맞아야 목록에 나온다 — 관리자 허용, 「실행 허용」 토큰, 토큰 소유자가 운영자 이상.
@@ -37,12 +37,13 @@ python3 pep_mcp.py chat --area 점검 "ops-prod 정기 점검에서 문제만 �
 
 | 영역 | 조회 | 실행 |
 |---|---|---|
-| 운영 점검 | `list_clusters` `best_practices` `upgrade_impact` `inspection_groups` `inspection_results` `inspection_jobs` `inspection_run` | `run_inspection` `save_inspection_job` |
+| 운영 점검 | `list_clusters` `best_practices` `upgrade_impact` `inspection_groups` `inspection_results` `inspection_jobs` `inspection_run` `gitlab_changes` | `run_inspection` `save_inspection_job` `create_gitlab_mr` |
 | 운영 모니터링 | `priority_metrics` `query_metrics`(운영자 이상) `node_health` `service_status` | — |
 | 운영 대응 | `service_path` `incidents` `search_wiki` | `update_incident` `propose_wiki_page` |
 | 운영 작업 | `get_resource` `list_changes` `gitops_apps` `work_items` `member_work` | `create_work_item` `update_work_item` |
 
 - `run_inspection` 은 정기 실행에 등록된 (클러스터, 그룹)만 돌린다. JOB 의 SSH 계정은 화면에서만 넣는다.
+- `create_gitlab_mr` 은 MR 만 만든다. 승인·병합은 GitLab 에서, 가져오기는 PEP 화면에서 사람이 한다.
 - `propose_wiki_page` 는 변경 제안만 만든다. 관리자가 LLM 위키에서 승인해야 반영된다. 새 페이지는 관리자 토큰만 만든다.
 - 클러스터 리소스를 바꾸거나 배포하는 도구는 없다.
 

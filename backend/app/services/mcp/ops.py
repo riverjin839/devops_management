@@ -15,7 +15,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_cluster_scope, get_tenant_scope
-from app.models.inspector import InspectorGroup, InspectorRun, InspectorSchedule
+from app.models.inspector import InspectorRun, InspectorSchedule
 from app.models.llm_ops import LlmWikiPage, LlmWikiProposal
 from app.models.metric_card import MetricCard
 from app.models.user import User
@@ -49,12 +49,12 @@ def _iso(dt: Optional[datetime]) -> Optional[str]:
 
 # ── 운영 점검 ─────────────────────────────────────────────────────────────────
 
-def _group(db: Session, args: dict[str, Any]) -> InspectorGroup:
+def _group_key(view: CAT.ClusterView, args: dict[str, Any]) -> str:
     ref = text_arg(args, "group")
-    g = db.get(InspectorGroup, ref) or db.query(InspectorGroup).filter(InspectorGroup.name == ref).first()
-    if g is None:
+    key = next((g.key for g in view.groups if ref in (g.key, g.name)), None)
+    if key is None:
         raise ToolError(f"점검 그룹 {ref} 이(가) 없습니다")
-    return g
+    return key
 
 
 def inspection_groups(db: Session, user: User, args: dict[str, Any]) -> Any:
@@ -66,11 +66,12 @@ def inspection_groups(db: Session, user: User, args: dict[str, Any]) -> Any:
 
 def inspection_results(db: Session, user: User, args: dict[str, Any]) -> Any:
     c = cluster_of(db, user, args.get("cluster"))
-    group = _group(db, args).key if args.get("group") else None
+    view = CAT.cluster_view(db, c.id)
+    group = _group_key(view, args) if args.get("group") else None
     found = INS.results_of(db, c.id)
     out = []
-    for it in CAT.load_items(db):
-        if not it.enabled or not CAT.applies_to(it, c.id) or (group and group not in (it.groups or [])):
+    for it in view.items:
+        if not it.enabled or (group and group not in it.groups):
             continue
         r = INS.result_out(it.key, found.get(it.key))
         if r["status"] not in _PROBLEM and not args.get("all"):
@@ -106,21 +107,44 @@ def inspection_run(db: Session, user: User, args: dict[str, Any]) -> Any:
 def run_inspection(db: Session, user: User, args: dict[str, Any]) -> Any:
     from app.routers.inspector import run_schedule
 
-    c, g = cluster_of(db, user, args.get("cluster"), "operate"), _group(db, args)
-    run = run_schedule(c.id, g.key, None, db, user)["run"]
+    c = cluster_of(db, user, args.get("cluster"), "operate")
+    run = run_schedule(c.id, _group_key(CAT.cluster_view(db, c.id), args), None, db, user)["run"]
     return {**_pick(run, "seq", "status", "item_count", "skipped_ssh"), "next": "inspection_run 으로 결과를 확인하세요"}
 
 
 def save_inspection_job(db: Session, user: User, args: dict[str, Any]) -> Any:
     from app.routers.inspector import ScheduleBody, put_schedule
 
-    c, g = cluster_of(db, user, args.get("cluster"), "operate"), _group(db, args)
+    c = cluster_of(db, user, args.get("cluster"), "operate")
+    group = _group_key(CAT.cluster_view(db, c.id), args)
     cur = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == c.id,
-                                             InspectorSchedule.group_key == g.key).first()
+                                             InspectorSchedule.group_key == group).first()
     body = ScheduleBody(cron=text_arg(args, "cron"), enabled=args.get("enabled", True),
                         affects_status=cur.affects_status if cur else True)
-    out = put_schedule(c.id, g.key, body, None, db, user)["schedule"]
+    out = put_schedule(c.id, group, body, None, db, user)["schedule"]
     return _pick(out, "cluster_name", "group_name", "cron", "enabled", "item_count", "ssh_item_count", "next_run_at")
+
+
+def gitlab_changes(db: Session, user: User, args: dict[str, Any]) -> Any:
+    from app.routers.gitlab_sync import changes, merge_requests
+
+    c = cluster_of(db, user, args.get("cluster"))
+    out = changes(c.id, db, user)
+    if out["error"]:
+        raise ToolError(out["error"])
+    return {**_pick(out, "branch", "head", "checked_at"),
+            "changes": [_pick(r, "path", "kind", "name", "dir", "summary", "mr", "error") for r in out["rows"][:200]],
+            "total": len(out["rows"]),
+            "merge_requests": [_pick(m, "iid", "url", "title", "state", "approvers", "author")
+                               for m in merge_requests(c.id, db, user)["rows"][:20]]}
+
+
+def create_gitlab_mr(db: Session, user: User, args: dict[str, Any]) -> Any:
+    from app.routers.gitlab_sync import PathsInput, export_mr
+
+    c = cluster_of(db, user, args.get("cluster"), "operate")
+    body = PathsInput(paths=args.get("paths") or [], head=text_arg(args, "head"), title=str(args.get("title") or ""))
+    return export_mr(c.id, body, None, db, user)
 
 
 # ── 운영 모니터링 ─────────────────────────────────────────────────────────────
@@ -357,6 +381,14 @@ OPS_TOOLS: dict[str, Tool] = {
         schema(("cluster", "group", "cron"), cluster=CLUSTER, group=_GROUP,
                cron={"type": "string", "description": "분 시 일 월 요일. 예: 0 9 * * 1-5"},
                enabled={"type": "boolean", "default": True}), save_inspection_job, write=True),
+    "gitlab_changes": Tool(
+        "inspect", "GitLab 과 다른 점검·메트릭 정의와 MR 목록. dir: out=PEP 에서 고침, in=Git 에서 고침, both=충돌",
+        schema(("cluster",), cluster=CLUSTER), gitlab_changes),
+    "create_gitlab_mr": Tool(
+        "inspect", "PEP 에서 고친 정의(dir=out)를 GitLab MR 로 올린다. 승인·병합·가져오기는 사람이 화면에서 한다",
+        schema(("cluster", "paths", "head"), cluster=CLUSTER, title=_S,
+               paths={"type": "array", "items": _S, "description": "gitlab_changes 의 path"},
+               head={"type": "string", "description": "gitlab_changes 의 head"}), create_gitlab_mr, write=True),
     "priority_metrics": Tool("monitor", "우선 지표(메트릭 카드)의 현재 값", schema(), priority_metrics),
     "query_metrics": Tool("monitor", "클러스터 Prometheus 에 PromQL 즉시 조회(운영자 이상)",
                           schema(("cluster", "promql"), cluster=CLUSTER, promql=_S), query_metrics),

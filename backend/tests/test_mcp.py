@@ -185,6 +185,51 @@ def test_inspection_job_register_run_and_read(write_env, monkeypatch):
     assert _ok(client, raw, "inspection_run", cluster=cluster.name, seq=run["seq"])["trigger"] == "job"
 
 
+def test_inspection_results_use_cluster_values(write_env):
+    from app.models.cluster_definition import ClusterDefinitionOverride
+
+    db, client, raw, _read, _user, cluster = write_env
+    db.add(ClusterDefinitionOverride(cluster_id=cluster.id, kind="item", key="os.swappiness", mode="patch", patch={"expected": "3"}))
+    db.commit()
+    rows = {r["key"]: r for r in _ok(client, raw, "inspection_results", cluster=cluster.name, all=True)}
+    assert rows["os.swappiness"]["condition"] == "첫 숫자 ≤ 3"
+
+
+def test_gitlab_changes_and_mr(write_env, monkeypatch):
+    from app.models.app_setting import AppSetting
+    from app.models.cluster_definition import ClusterDefinitionOverride
+    from app.services import secret_box
+    from app.services.gitlab_sync import settings as ST
+    from app.services.gitlab_sync.client import Gitlab
+
+    from .fake_gitlab import FakeGitlab
+
+    db, client, raw, read_raw, user, cluster = write_env
+    off = _tool(client, raw, "gitlab_changes", cluster=cluster.name)["result"]
+    assert off["isError"] and off["content"][0]["text"]
+
+    fake = FakeGitlab()
+    monkeypatch.setattr("app.routers.gitlab_sync.connect", lambda cfg: Gitlab(cfg, fake.transport()))
+    db.add(AppSetting(key=ST.SETTINGS_KEY, value={**ST.DEFAULTS, "url": "https://gitlab.test", "project": "platform/pep-config",
+                                                  "token_encrypted": secret_box.encrypt("glpat-good")}))
+    db.commit()
+    try:
+        from app.routers.gitlab_sync import create_branch
+
+        create_branch(cluster.id, None, db, user)
+        db.add(ClusterDefinitionOverride(cluster_id=cluster.id, kind="item", key="os.swappiness", mode="patch", patch={"expected": "3"}))
+        db.commit()
+        seen = _ok(client, read_raw, "gitlab_changes", cluster=cluster.name)
+        assert [(c["path"], c["dir"]) for c in seen["changes"]] == [("inspector/items/os.swappiness.yaml", "out")]
+        args = {"cluster": cluster.name, "paths": [seen["changes"][0]["path"]], "head": seen["head"], "title": "기준 강화"}
+        assert _tool(client, read_raw, "create_gitlab_mr", **args)["error"]["code"] == -32602
+        made = _ok(client, raw, "create_gitlab_mr", **args)
+        assert _ok(client, raw, "gitlab_changes", cluster=cluster.name)["merge_requests"][0]["iid"] == made["iid"] and fake.mrs[0]["state"] == "opened"
+    finally:
+        db.query(AppSetting).filter(AppSetting.key == ST.SETTINGS_KEY).delete()
+        db.commit()
+
+
 def test_work_item_create_update_and_member_summary(write_env):
     _db, client, raw, _read, user, cluster = write_env
     made = _ok(client, raw, "create_work_item", title="nexus 디스크 증설", content="PVC 확장", type="issue",
