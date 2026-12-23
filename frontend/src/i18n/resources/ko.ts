@@ -78,7 +78,7 @@ export const ko = {
     },
     /** GROUPS 의 `descriptionKey` — 설명이 있는 그룹만. */
     groupDesc: {
-      k8s: 'DevOps Manager 에서 클러스터를 골라 노드·상세 관리·자원·점검·구성·콘솔을 한 화면에서',
+      k8s: 'DevOps Manager 에서 클러스터를 골라 노드·메트릭·상세 관리·자원·점검·구성·콘솔을 한 화면에서',
       observe: '상태를 본다 — 읽기 전용',
       operate: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것',
       configure: '클러스터 등록·자원·권한·노드 자산을 관리한다',

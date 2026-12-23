@@ -58,7 +58,7 @@ kubectl -n k8s-monitor set env deployment/backend --from=secret/k8s-monitor-secr
 
 ## 3. 에이전트 설치
 
-1. PEP ▸ K8S 허브 ▸ 노드 ▸ 메트릭 ▸ **설정** ▸ 에이전트 매니페스트를 연다. 클러스터 UUID 와 PEP 주소는 채워져 있다.
+1. PEP ▸ K8S 허브 ▸ 메트릭 ▸ **설정** ▸ 에이전트 매니페스트를 연다. 클러스터 UUID 와 PEP 주소는 채워져 있다.
    늘 같은 이미지·네임스페이스·PEP 주소를 쓰면 왼쪽 「에이전트 기본값」에 저장해 둔다.
 2. 화면에서 아래를 고친 뒤 **복사** 또는 **받기**. 고친 내용은 PEP 에 저장되지 않는다.
 
@@ -84,7 +84,7 @@ GitOps 로 관리하면 화면 대신 `deploy/k8s/node-param-agent/` 의 템플�
 kubectl -n k8s-monitor-agent logs ds/node-param-agent --tail=20
 ```
 
-`보고 완료 …` 가 주기마다 한 줄씩 찍히고, 노드 ▸ 메트릭 ▸ **현황**에 노드가 보이면 끝이다.
+`보고 완료 …` 가 주기마다 한 줄씩 찍히고, 메트릭 ▸ **현황**에 노드가 보이면 끝이다.
 
 ## 파드·etcd 메트릭
 

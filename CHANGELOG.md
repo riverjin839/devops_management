@@ -19,6 +19,9 @@
   Helm 값 파일에 `postgresql.image.repository` 를 직접 적어 쓰면 새 이미지로 고친다(기본 태그가 `pg15` 로 바뀌었다).
 - pgvector 이미지를 arm64 로도 빌드한다 — Apple Silicon Mac 의 kind·vagrant 용.
 
+### Changed
+- **클러스터 화면의 「메트릭」을 독립 탭으로** — 「노드」 탭의 펼침 메뉴에 있던 노드 메트릭을 「노드」 옆 탭으로 꺼냈다. 「노드」는 누르면 바로 열린다. 주소는 그대로다.
+
 ## [2.33.1] - 2026-12-23
 
 ### Fixed

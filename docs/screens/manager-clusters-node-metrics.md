@@ -13,6 +13,8 @@
 >
 > **[2026-12-23] 클러스터별 정의(D-321)** — 메트릭·명령 탭 머리의 「이 클러스터 | 공통」(`?defs=common`)으로 고칠 곳을 고른다. 이 클러스터에서 고치면 다른 값만 저장되고 이름 옆에 「다름」, 이 클러스터에만 있으면 「전용」. 「공통값」으로 되돌린다. 추가는 공통에서만 한다. GitLab 버튼은 [`manager-clusters-gitlab.md`](manager-clusters-gitlab.md) 로 간다.
 
+> **[2026-12-23] 「노드」 탭의 하위 메뉴에서 클러스터 화면의 독립 탭 「메트릭」으로 옮겼다.** 주소와 접근 권한(노드와 같은 키)은 그대로다.
+
 - **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,AgentDefaultsCard,ManifestCard,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
 - **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 공통 한 벌이고 클러스터마다 다른 값만 따로 저장한다(D-321).
 - **UI 구성** (`SegTabs` 6개, `?scope=`):
