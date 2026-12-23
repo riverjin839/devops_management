@@ -5,7 +5,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.inspector import InspectorGroup, InspectorItem
+from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorSchedule
 from app.services import cluster_defs as CD
 from app.services.inspector import catalog as CAT
 
@@ -17,6 +17,7 @@ def save_item(db: Session, cluster_id: Any, key: str, value: Optional[dict[str, 
         common = None
     if value is None:
         _remove(db, cluster_id, "item", key, common is not None, user)
+        _forget_result(db, cluster_id, key)
     elif common is None:
         CD.put(db, cluster_id, "item", key, "own", value, user)
     else:
@@ -52,6 +53,20 @@ def _remove(db: Session, cluster_id: Any, kind: str, key: str, has_common: bool,
         CD.put(db, cluster_id, kind, key, "off", {}, user)
     else:
         CD.drop(db, cluster_id, kind, key)
+
+
+def reset(db: Session, cluster_id: Any, kind: str, key: str) -> None:
+    """이 클러스터의 차이를 지운다. 공통에 없어 정의가 사라지면 항목의 마지막 결과·그룹의 정기 실행도 지운다."""
+    CD.drop(db, cluster_id, kind, key)
+    view = CAT.cluster_view(db, cluster_id)
+    if kind == "item" and key not in {it.key for it in view.items}:
+        _forget_result(db, cluster_id, key)
+    elif kind == "group" and key not in {g.key for g in view.groups}:
+        db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.group_key == key).delete()
+
+
+def _forget_result(db: Session, cluster_id: Any, key: str) -> None:
+    db.query(InspectorResult).filter(InspectorResult.cluster_id == cluster_id, InspectorResult.item_key == key).delete()
 
 
 def set_item_groups(db: Session, cluster_id: Any, key: str, groups: list[str], user: str) -> None:
