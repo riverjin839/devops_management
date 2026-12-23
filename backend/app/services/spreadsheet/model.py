@@ -34,6 +34,8 @@ MAX_TABS = 50
 MAX_CELLS_PER_TAB = 1_000_000
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_VERSIONS = 50
+# 틀 고정 한도(행·열 각각 0 <= n < MAX_FREEZE) — 화면 frontend/src/components/sheets/store.ts MAX_FREEZE 와 같다.
+MAX_FREEZE = 1000
 
 _STYLE_KEYS = {
     "bold", "italic", "underline", "strike", "color", "size", "font", "fill",
@@ -163,8 +165,8 @@ def normalize_tab(raw: Any, index: int) -> dict:
 
     fr = raw.get("freeze") or {}
     freeze = {
-        "rows": fr.get("rows") if isinstance(fr.get("rows"), int) and 0 <= fr.get("rows") < 1000 else 0,
-        "cols": fr.get("cols") if isinstance(fr.get("cols"), int) and 0 <= fr.get("cols") < 1000 else 0,
+        "rows": fr.get("rows") if isinstance(fr.get("rows"), int) and 0 <= fr.get("rows") < MAX_FREEZE else 0,
+        "cols": fr.get("cols") if isinstance(fr.get("cols"), int) and 0 <= fr.get("cols") < MAX_FREEZE else 0,
     }
     return {
         "name": name,

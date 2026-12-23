@@ -100,6 +100,19 @@ def test_import_xlsx_reads_values_formulas_styles_and_layout():
     assert not {w["kind"] for w in out["warnings"]} & {"conditional_format", "data_validation", "comment"}
 
 
+def test_import_xlsx_warns_when_freeze_beyond_limit():
+    wb = Workbook()
+    ws = wb.active
+    ws["A1"] = 1
+    ws.freeze_panes = "C1201"  # 1200행 고정(한도 밖) · 2열 고정(한도 안)
+    buf = io.BytesIO()
+    wb.save(buf)
+    out = import_xlsx(buf.getvalue())
+    assert out["tabs"][0]["freeze"] == {"rows": 0, "cols": 2}
+    w = [x for x in out["warnings"] if x["kind"] == "freeze"]
+    assert len(w) == 1 and "C1201" in w[0]["detail"] and "행 1,200" in w[0]["detail"]
+
+
 def test_xlsx_round_trip_keeps_values_formulas_styles():
     tabs = import_xlsx(_sample_xlsx())["tabs"]
     wb = load_workbook(io.BytesIO(export_xlsx(tabs)))
