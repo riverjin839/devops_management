@@ -24,13 +24,14 @@ from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult,
 from app.models.user import User
 from app.routers.node_inspector import SshAuth, _creds
 from app.services import audit_logger, command_trace, run_control
+from app.services import gitlab_service as GL
 from app.services.cluster_access import ClusterScope
 from app.services.cluster_status_service import recompute
 from app.services.inspector import catalog as CAT
 from app.services.inspector import checks as CHK
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
-from app.services.inspector import git_compare, health
+from app.services.inspector import git_compare, git_export, health
 from app.services.inspector import schedule as SCH
 from app.services.inspector import service as svc
 from app.services.inspector import settings as ST
@@ -487,8 +488,39 @@ def cancel_run(cluster_id: UUID, run_id: UUID, request: Request, db: Session = D
 
 @router.get("/clusters/{cluster_id}/git")
 async def git_status(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
-    """클러스터 브랜치와 지금 설정의 비교 — 읽기만 한다. GitLab 오류도 200 과 ``status``·``detail`` 로 돌려준다."""
+    """클러스터 브랜치와 지금 설정의 비교. GitLab 오류도 200 과 ``status``·``detail`` 로 돌려준다."""
     return await git_compare.compare_cluster(db, _cluster(db, cluster_id))
+
+
+class GitPick(BaseModel):
+    path: str = Field(max_length=200)
+    rev: str = Field(max_length=64)
+
+
+class GitRequestBody(BaseModel):
+    title: str = Field(min_length=1, max_length=200, pattern=r"\S")
+    note: str = Field(default="", max_length=2000)
+    head: Optional[str] = Field(default=None, max_length=64)
+    files: list[GitPick] = Field(min_length=1, max_length=1000)
+
+
+@router.post("/clusters/{cluster_id}/git/requests")
+async def create_git_request(cluster_id: UUID, body: GitRequestBody, request: Request, db: Session = Depends(get_db),
+                             user: User = Depends(require_operator)) -> dict[str, Any]:
+    """고른 변경으로 MR 을 만든다 — 클러스터 브랜치가 없으면 기본 브랜치에서 만든다."""
+    try:
+        out = await git_export.create_request(
+            db, _cluster(db, cluster_id), username=user.username, title=body.title, note=body.note, head=body.head,
+            revs={f.path: f.rev for f in body.files})
+    except git_export.StaleError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from None
+    except git_export.RejectedError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+    except GL.GitLabError as e:
+        raise HTTPException(status_code=502, detail=str(e)) from None
+    audit_logger.record(db, action="inspector.git.request", actor=user, target_type="cluster", target_id=str(cluster_id),
+                        details=out, request=request)
+    return out
 
 
 # ── 정기 실행 ─────────────────────────────────────────────────────────────────

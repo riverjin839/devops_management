@@ -23,7 +23,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 const testText = (r: GitlabTestResult) => [
   r.detail, r.version && `GitLab ${r.version}`, r.access && `권한 ${r.access}`, r.scopes?.length && `토큰 범위 ${r.scopes.join(', ')}`,
-  r.expiresAt && `토큰 만료 ${r.expiresAt}`,
+  r.expiresAt && `토큰 만료 ${r.expiresAt}`, r.readOnly && '비교만 가능(MR 만들기 불가)',
 ].filter(Boolean).join(' · ');
 
 function GitlabForm({ config }: { config: GitlabConfig }) {
@@ -38,7 +38,7 @@ function GitlabForm({ config }: { config: GitlabConfig }) {
   const [token, setToken] = useState<string>();
   const set = <K extends keyof typeof draft>(key: K, value: (typeof draft)[K]) => setEdits((d) => ({ ...d, [key]: value }));
   const dirty = token !== undefined || JSON.stringify(draft) !== JSON.stringify(saved);
-  const text = (key: 'baseUrl' | 'project' | 'branchPattern' | 'path', placeholder: string, mono = false) => (
+  const text = (key: 'baseUrl' | 'project' | 'branchPattern' | 'workPrefix' | 'path', placeholder: string, mono = false) => (
     <input className={cn(INPUT, mono && 'font-mono')} value={draft[key]} placeholder={placeholder} disabled={!isAdmin} onChange={(e) => set(key, e.target.value)} />
   );
   const save = () => saveM.mutate({ ...draft, token }, {
@@ -56,12 +56,12 @@ function GitlabForm({ config }: { config: GitlabConfig }) {
   });
   return (
     <MacCard title="GitLab 연동"
-      titleExtra={<InfoHint label="GitLab 연동" text="K8S 인스펙터의 점검 항목·그룹·정기 실행을 클러스터마다 브랜치 하나와 비교합니다. 지금은 읽기만 하고 GitLab 에 쓰지 않습니다." />}
+      titleExtra={<InfoHint label="GitLab 연동" text="K8S 인스펙터의 점검 항목·그룹·정기 실행을 클러스터마다 브랜치 하나와 비교합니다. PEP 에서 고친 것은 MR 로 올리고, 클러스터 브랜치에 직접 쓰지 않습니다." />}
       actions={<SwitchToggle checked={draft.enabled} onChange={(v) => set('enabled', v)} label="사용" disabled={!isAdmin} hint="관리자만 바꿀 수 있습니다" />}>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="주소">{text('baseUrl', 'https://gitlab.example.com')}</Field>
         <Field label="프로젝트" hint="그룹/프로젝트 경로 또는 숫자 ID">{text('project', 'group/project')}</Field>
-        <Field label="토큰" hint="프로젝트 액세스 토큰 — 비교만 할 때는 read_api 범위로 충분. 암호화해 저장하고 다시 보여 주지 않는다. 주소를 바꾸면 다시 입력">
+        <Field label="토큰" hint="프로젝트 액세스 토큰 — MR 을 만들려면 api 범위와 Developer 이상 역할. 비교만 하면 read_api 로 충분. 암호화해 저장하고 다시 보여 주지 않는다. 주소를 바꾸면 다시 입력">
           <span className="flex gap-2">
             <input className={INPUT} type="password" autoComplete="new-password" value={token ?? ''} disabled={!isAdmin}
               placeholder={token === '' ? '저장하면 삭제' : hasToken ? '저장됨' : ''} onChange={(e) => setToken(e.target.value || undefined)} />
@@ -69,6 +69,7 @@ function GitlabForm({ config }: { config: GitlabConfig }) {
           </span>
         </Field>
         <Field label="클러스터 브랜치" hint="{cluster} 자리에 클러스터 이름이 들어간다">{text('branchPattern', 'cluster/{cluster}', true)}</Field>
+        <Field label="작업 브랜치" hint="MR 을 올릴 때 만드는 브랜치의 머리말 — 머리말/클러스터/시각. 병합하면 지워진다">{text('workPrefix', 'pep', true)}</Field>
         <Field label="폴더" hint="저장소 안에서 파일을 둘 위치. 비우면 맨 위">{text('path', 'inspector', true)}</Field>
         <Field label="사내 인증서(CA)" hint="사설 인증서로 HTTPS 를 쓰면 CA 인증서(PEM)를 붙여 넣는다. 비우면 시스템 신뢰 저장소">
           <textarea className={cn(fieldClass, 'block w-full px-3 py-1.5 font-mono text-xs disabled:opacity-50')} rows={2} value={draft.caCertPem}

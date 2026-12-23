@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { inspectorApi } from '@/services/api';
-import type { ClusterCheckSummary, InspectorExecutor, InspectorItemInput, InspectorScheduleInput } from '@/types';
+import type { ClusterCheckSummary, InspectorExecutor, InspectorGitRequestInput, InspectorItemInput, InspectorScheduleInput } from '@/types';
 
 const inspectorKeys = {
   all: ['inspector'] as const,
@@ -67,6 +67,15 @@ export function useInspectorGit(clusterId: string) {
     queryFn: async () => (await inspectorApi.git(clusterId)).data,
     enabled: !!clusterId,
     refetchOnWindowFocus: false,
+  });
+}
+
+export function useCreateInspectorGitRequest(clusterId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: InspectorGitRequestInput) => (await inspectorApi.createGitRequest(clusterId, body)).data,
+    // 실패해도 다시 읽는다 — 그 사이 바뀌어 거절됐거나, 브랜치까지는 만들어졌을 수 있다.
+    onSettled: () => qc.invalidateQueries({ queryKey: inspectorKeys.git(clusterId) }),
   });
 }
 

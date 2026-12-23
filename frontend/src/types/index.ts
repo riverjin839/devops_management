@@ -889,6 +889,8 @@ export interface GitlabConfig {
   project: string;
   /** `{cluster}` 자리에 클러스터 이름이 들어간다. */
   branchPattern: string;
+  /** MR 을 올릴 때 만드는 브랜치의 머리말. */
+  workPrefix: string;
   path: string;
   verifyTls: boolean;
   caCertPem: string;
@@ -903,6 +905,7 @@ export interface GitlabTestResult {
   access?: string | null;
   scopes?: string[];
   expiresAt?: string | null;
+  readOnly?: boolean;
 }
 
 export interface ServiceNowConfigUpdate {
@@ -7744,20 +7747,37 @@ export interface InspectorSchedule {
 }
 export interface InspectorScheduleInput { cron: string; enabled: boolean; affectsStatus: boolean; ssh?: InspectorSshAuth | null; clearSsh?: boolean }
 export type InspectorGitKind = 'item' | 'group' | 'cluster' | 'schedule';
-/** 어느 쪽에 있나 — 동기화 기록이 없어 누가 나중에 바꿨는지는 모른다. */
-export type InspectorGitSide = 'pep' | 'git' | 'both';
+/** 마지막으로 같았던 뒤에 바뀐 쪽 — export = PEP, import = GitLab, conflict = 양쪽(기록이 없는데 다른 것 포함). */
+export type InspectorGitSide = 'export' | 'import' | 'conflict';
 export interface InspectorGitEntry {
   path: string;
   side: InspectorGitSide;
+  op: 'add' | 'edit' | 'delete';
   kind: InspectorGitKind;
   name: string;
   summary: string;
   /** GitLab 파일을 읽지 못한 사유. */
   error: string | null;
-  /** 통합 diff — `-` GitLab · `+` PEP. */
+  /** 통합 diff — import 는 PEP → GitLab, 나머지는 GitLab → PEP. */
   diff: string;
+  /** PEP 내용의 id — MR 을 만들 때 화면에서 본 내용인지 확인한다. */
+  rev: string;
+  secretLines: number[];
+  /** 이 파일이 든 열린 MR. stale = MR 을 만든 뒤 PEP 값이 또 바뀜. */
+  request: { iid: number; url: string; stale: boolean } | null;
   updatedBy: string | null;
   updatedAt: string | null;
+}
+export interface InspectorGitRequest {
+  iid: number;
+  url: string;
+  title: string;
+  state: 'opened' | 'merged' | 'closed';
+  conflict: boolean;
+  files: number;
+  createdBy: string | null;
+  createdAt: string;
+  closedAt: string | null;
 }
 export interface InspectorGitStatus {
   status: 'ok' | 'disabled' | 'error';
@@ -7766,9 +7786,17 @@ export interface InspectorGitStatus {
   branchUrl: string | null;
   exists: boolean;
   protected: boolean | null;
+  head: string | null;
   commit: { id: string; title: string | null; author: string | null; at: string | null } | null;
   same: number;
   entries: InspectorGitEntry[];
+  requests: InspectorGitRequest[];
+}
+export interface InspectorGitRequestInput {
+  title: string;
+  note: string;
+  head: string | null;
+  files: { path: string; rev: string }[];
 }
 export interface InspectorTestResult {
   status: InspectorStatus;

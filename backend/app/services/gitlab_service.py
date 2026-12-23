@@ -1,4 +1,4 @@
-"""사내 GitLab 연동 — 연결 설정과 REST(v4) 조회 클라이언트.
+"""사내 GitLab 연동 — 연결 설정과 REST(v4) 클라이언트.
 
 설정은 AppSetting ``gitlab_integration`` 한 행이다. 토큰은 ``secret_box`` 로 암호화해 ``token_encrypted`` 에만 두고
 화면·로그·감사 기록에는 저장 여부만 남긴다. 저장된 토큰이 다른 서버로 나가지 않게, 주소를 바꾸거나 인증서 확인을 끌 때는
@@ -22,7 +22,7 @@ SETTINGS_KEY = "gitlab_integration"
 CLUSTER_SLOT = "{cluster}"
 DEFAULTS: dict[str, Any] = {
     "enabled": False, "base_url": "", "project": "", "branch_pattern": f"cluster/{CLUSTER_SLOT}", "path": "inspector",
-    "verify_tls": True, "ca_cert_pem": "", "token_encrypted": None,
+    "work_prefix": "pep", "verify_tls": True, "ca_cert_pem": "", "token_encrypted": None,
 }
 ACCESS_LABEL = {10: "Guest", 15: "Planner", 20: "Reporter", 30: "Developer", 40: "Maintainer", 50: "Owner"}
 MAX_FILES = 2000
@@ -93,6 +93,10 @@ def merge_config(cfg: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"브랜치 이름에는 {CLUSTER_SLOT} 가 한 번 들어가야 합니다.")
         if _bad_ref(out["branch_pattern"].replace(CLUSTER_SLOT, "x")):
             raise ValueError("브랜치 이름에 쓸 수 없는 글자가 있습니다.")
+    if patch.get("work_prefix") is not None:
+        out["work_prefix"] = patch["work_prefix"].strip().strip("/")
+        if _bad_ref(out["work_prefix"]):
+            raise ValueError("작업 브랜치 이름에 쓸 수 없는 글자가 있습니다.")
     if patch.get("path") is not None:
         out["path"] = patch["path"].strip().strip("/")
         if out["path"] and (not _PATH_RE.match(out["path"]) or ".." in out["path"]):
@@ -139,10 +143,22 @@ def branch_for(cfg: dict[str, Any], cluster_name: str) -> str:
     return branch
 
 
+def _message(r: httpx.Response) -> str:
+    """GitLab 이 쓰기를 거절한 사유 — 문자열·목록·필드별 dict 로 온다."""
+    try:
+        body = r.json()
+    except ValueError:
+        return ""
+    msg = body.get("message") or body.get("error") if isinstance(body, dict) else None
+    if isinstance(msg, dict):
+        msg = [f"{k}: {v}" for k, v in msg.items()]
+    return " ".join(("; ".join(map(str, msg)) if isinstance(msg, list) else str(msg or "")).split())[:200]
+
+
 # ── 클라이언트 ────────────────────────────────────────────────────────────────
 
 class GitLabClient:
-    """프로젝트 하나를 읽는다. 실패는 전부 ``GitLabError``."""
+    """프로젝트 하나를 다룬다. 실패는 전부 ``GitLabError``."""
 
     def __init__(self, cfg: dict[str, Any], *, transport: Optional[httpx.AsyncBaseTransport] = None):
         try:
@@ -167,22 +183,29 @@ class GitLabClient:
 
     async def _get(self, path: str, params: Optional[dict[str, Any]] = None, *, ok404: bool = False) -> Optional[httpx.Response]:
         """404 는 ``ok404`` 일 때 ``None``."""
+        return await self._send("GET", path, params=params, ok404=ok404)
+
+    async def _send(self, method: str, path: str, *, params: Optional[dict[str, Any]] = None, json: Any = None,
+                    ok404: bool = False) -> Optional[httpx.Response]:
         try:
-            r = await self._http.get(path, params=params)
+            r = await self._http.request(method, path, params=params, json=json)
         except httpx.TimeoutException:
             raise GitLabError("GitLab 응답 시간 초과") from None
         except httpx.HTTPError as e:
             if "CERTIFICATE_VERIFY_FAILED" in str(e):
                 raise GitLabError("GitLab 인증서를 확인할 수 없습니다 — 사내 인증서(CA)를 넣으세요.") from None
             raise GitLabError(f"GitLab 에 연결할 수 없습니다: {str(e)[:200] or type(e).__name__}") from None
-        if r.status_code == 200:
+        if r.is_success:
             return r
         if r.status_code == 404 and ok404:
             return None
         reason = {401: "토큰이 틀렸거나 만료됨", 403: "토큰 권한 부족", 404: "프로젝트를 찾을 수 없음", 429: "요청이 너무 많음"}
         if r.is_redirect:
             raise GitLabError(f"GitLab 이 다른 주소로 넘깁니다({r.status_code}) — 주소를 확인하세요.")
-        raise GitLabError(f"{reason.get(r.status_code, 'GitLab 오류')} (HTTP {r.status_code})")
+        if method != "GET" and r.status_code == 403:
+            raise GitLabError("토큰으로 쓸 수 없음 — api 범위와 Developer 이상 역할이 필요합니다. (HTTP 403)")
+        why = _message(r) if method != "GET" and r.status_code != 401 else ""
+        raise GitLabError(f"{why or reason.get(r.status_code, 'GitLab 오류')} (HTTP {r.status_code})")
 
     async def _json(self, path: str, params: Optional[dict[str, Any]] = None, *, ok404: bool = False) -> Any:
         r = await self._get(path, params, ok404=ok404)
@@ -240,6 +263,35 @@ class GitLabClient:
 
         return dict(await asyncio.gather(*(one(i) for i in set(ids))))
 
+    async def merge_request(self, iid: int) -> Optional[dict[str, Any]]:
+        return await self._json(f"{self._project}/merge_requests/{iid}", ok404=True)
+
+    async def create_branch(self, name: str) -> str:
+        """기본 브랜치에서 새 브랜치를 만들고 그 커밋 id 를 돌려준다."""
+        base = (await self.project()).get("default_branch")
+        if not base:
+            raise GitLabError("저장소가 비어 있습니다 — GitLab 에서 파일(README)을 하나 만든 뒤 다시 하세요.")
+        r = await self._send("POST", f"{self._project}/repository/branches", params={"branch": name, "ref": base})
+        return r.json()["commit"]["id"]
+
+    async def commit(self, branch: str, *, start_sha: str, message: str, actions: list[dict[str, str]]) -> None:
+        """``start_sha`` 에서 새 브랜치를 만들어 커밋 하나로 올린다."""
+        await self._send("POST", f"{self._project}/repository/commits",
+                         json={"branch": branch, "start_sha": start_sha, "commit_message": message, "actions": actions})
+
+    async def create_merge_request(self, *, source: str, target: str, title: str, description: str) -> dict[str, Any]:
+        r = await self._send("POST", f"{self._project}/merge_requests", json={
+            "source_branch": source, "target_branch": target, "title": title, "description": description,
+            "remove_source_branch": True})
+        return r.json()
+
+    async def delete_branch(self, name: str) -> None:
+        """뒷정리 — 실패해도 원래 오류를 가리지 않는다."""
+        try:
+            await self._send("DELETE", f"{self._project}/repository/branches/{quote(name, safe='')}")
+        except GitLabError:
+            pass
+
 
 async def check_connection(cfg: dict[str, Any], *, transport: Optional[httpx.AsyncBaseTransport] = None) -> dict[str, Any]:
     try:
@@ -250,4 +302,5 @@ async def check_connection(cfg: dict[str, Any], *, transport: Optional[httpx.Asy
     perms = project.get("permissions") or {}
     level = max(((perms.get(k) or {}).get("access_level") or 0 for k in ("project_access", "group_access")), default=0)
     return {"ok": True, "detail": "연결됨", "version": version, "access": ACCESS_LABEL.get(level),
-            "scopes": token.get("scopes") or [], "expires_at": token.get("expires_at")}
+            "scopes": token.get("scopes") or [], "expires_at": token.get("expires_at"),
+            "read_only": level < 30 or bool(token.get("scopes")) and "api" not in token["scopes"]}

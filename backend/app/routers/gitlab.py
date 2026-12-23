@@ -21,6 +21,7 @@ class ConfigBody(BaseModel):
     base_url: Optional[str] = Field(default=None, max_length=500)
     project: Optional[str] = Field(default=None, max_length=300)
     branch_pattern: Optional[str] = Field(default=None, max_length=120)
+    work_prefix: Optional[str] = Field(default=None, max_length=80)
     path: Optional[str] = Field(default=None, max_length=200)
     verify_tls: Optional[bool] = None
     ca_cert_pem: Optional[str] = Field(default=None, max_length=65536)

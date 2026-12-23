@@ -29,7 +29,7 @@ const HEAD_BTN = 'h-8 inline-flex items-center gap-1.5 rounded-xl border border-
 type Scope = 'run' | 'items' | 'groups' | 'schedule' | 'exec' | 'node' | 'audit' | 'upgrade' | 'git';
 const SCOPES = ['run', 'items', 'groups', 'schedule', 'exec', 'node', 'audit', 'upgrade', 'git'] as const;
 // 보기를 바꾸면 다른 보기의 쿼리는 버린다 — 보기마다 `tab`·`run` 같은 키를 다른 뜻으로 쓴다.
-const BLANK_PARAMS = { panel: '', mode: '', tab: '', run: '', filter: '', view: '', groups: '', item: '', area: '', ex: '', group: '', job: '', all: '', side: '', file: '' };
+const BLANK_PARAMS = { panel: '', mode: '', tab: '', run: '', filter: '', view: '', groups: '', item: '', area: '', ex: '', group: '', job: '', all: '', side: '', file: '', git: '' };
 const CLEAR = Object.fromEntries(Object.keys(BLANK_PARAMS).map((k) => [k, null])) as Record<keyof typeof BLANK_PARAMS, null>;
 
 /** 보기 본문 — 탭을 오가도 그룹 탭에서 정한 실행 설정이 남도록 여기서 쥔다. 클러스터가 바뀌면 key 로 초기화한다. */
@@ -45,7 +45,7 @@ function InspectorBody({ clusterId, clusterName, scope, onRun, onGroups, onItem 
     case 'schedule': return <ScheduleTab clusterId={clusterId} />;
     case 'exec': return <ExecutorsTab />;
     case 'audit': return <AuditTab clusterId={clusterId} />;
-    case 'git': return <GitTab clusterId={clusterId} />;
+    case 'git': return <GitTab clusterId={clusterId} clusterName={clusterName} />;
     case 'upgrade': return <UpgradeTab clusterId={clusterId} />;
     default: return <RunTab clusterId={clusterId} clusterName={clusterName} opts={opts} onGroups={onGroups} />;
   }

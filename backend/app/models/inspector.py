@@ -128,3 +128,31 @@ class InspectorSchedule(Base):
     updated_by = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class InspectorGitSync(Base):
+    """클러스터 브랜치와 마지막으로 같았던 내용 — 어느 쪽이 바뀌었는지 가르는 기준."""
+    __tablename__ = "inspector_git_syncs"
+
+    cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), primary_key=True)
+    target = Column(Text, nullable=False)                               # 주소·프로젝트·브랜치·폴더 — 바뀌면 기록을 버린다
+    base = Column(JSONB, nullable=False, default=dict)                  # {경로: 파일 내용}
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class InspectorGitRequest(Base):
+    """PEP 가 만든 GitLab MR."""
+    __tablename__ = "inspector_git_requests"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False, index=True)
+    target = Column(Text, nullable=False)
+    iid = Column(Integer, nullable=False)
+    url = Column(Text, nullable=False)
+    title = Column(String(200), nullable=False)
+    branch = Column(String(255), nullable=False)
+    state = Column(String(16), nullable=False, default="opened")        # opened | merged | closed
+    files = Column(JSONB, nullable=False, default=dict)                 # {경로: 올린 내용, 지운 파일은 null}
+    created_by = Column(String(128), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    closed_at = Column(DateTime, nullable=True)

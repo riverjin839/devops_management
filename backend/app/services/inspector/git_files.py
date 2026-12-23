@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import difflib
 import hashlib
+import re
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.inspector import InspectorSchedule
+from app.services.command_mask import MASK, mask_command
 from app.services.inspector import catalog as CAT
 
 CLUSTER_FILE, SCHEDULES_FILE = "cluster.yaml", "schedules.yaml"
@@ -191,6 +193,22 @@ def parse(path: str, raw: bytes) -> Doc:
     data = _item(data) if kind == "item" else _schedules(data) if kind == "schedule" else _pick(data, _FIELDS[kind])
     name = "정기 실행" if kind == "schedule" else data.get("title") or data.get("name") or path
     return Doc(kind, str(name), dump(data), data)
+
+
+# 셸·Python 이 실행할 때 채우는 참조는 비밀값이 아니다.
+_REF_RE = re.compile(r"""["']?(?:\$\([^()]*\)|\$\{?\w+\}?)["']?""")
+_ASSIGN_RE = re.compile(r"""(?:password|passwd|secret|token|api_?key)["']?\s*[:=]\s*["'][^"'*]{4,}["']""", re.IGNORECASE)
+_KEY_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bglpat-[\w-]{10,}")
+
+
+def secret_lines(text: str) -> list[int]:
+    """비밀값으로 보이는 글자가 있는 줄 번호(1부터)."""
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        line = _REF_RE.sub(MASK, line)
+        if mask_command(line) != line or _ASSIGN_RE.search(line) or _KEY_RE.search(line):
+            out.append(n)
+    return out
 
 
 def blob_id(text: str, like: str) -> str:

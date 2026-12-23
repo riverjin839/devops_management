@@ -2609,6 +2609,8 @@ export const inspectorApi = {
     api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params }),
   /** GitLab 응답을 기다리므로 넉넉히. */
   git: (clusterId: string) => api.get<import('@/types').InspectorGitStatus>(`/inspector/clusters/${clusterId}/git`, { timeout: 90_000 }),
+  createGitRequest: (clusterId: string, body: import('@/types').InspectorGitRequestInput) =>
+    api.post<{ iid: number; url: string }>(`/inspector/clusters/${clusterId}/git/requests`, body, { timeout: 120_000 }),
   summary: () => api.get<ClusterCheckSummary[]>('/inspector/summary'),
   schedules: () => api.get<{ timezone: string; items: import('@/types').InspectorSchedule[] }>('/inspector/schedules'),
   saveSchedule: (clusterId: string, groupKey: string, body: import('@/types').InspectorScheduleInput) =>
