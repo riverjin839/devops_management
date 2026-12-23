@@ -9,21 +9,21 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.inspector import InspectorItem, InspectorResult, InspectorSchedule
-from app.services.inspector.catalog import applies_to, load_items
+from app.models.inspector import InspectorResult, InspectorSchedule
+from app.services.inspector.catalog import cluster_view
 
 DEFAULT_GROUP = "regular"
 LEVEL = {"pass": "healthy", "na": "healthy", "warn": "warning", "fail": "critical", "error": "none"}
 
 
-def monitored(db: Session, cluster_id: Any) -> list[tuple[InspectorItem, Optional[InspectorResult]]]:
+def monitored(db: Session, cluster_id: Any) -> list[tuple[Any, Optional[InspectorResult]]]:
     """상태에 반영하는 항목과 최신 결과."""
     groups = {k for (k,) in db.query(InspectorSchedule.group_key).filter(
         InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.enabled.is_(True),
         InspectorSchedule.affects_status.is_(True))} or {DEFAULT_GROUP}
     results = {r.item_key: r for r in db.query(InspectorResult).filter(InspectorResult.cluster_id == cluster_id)}
-    return [(it, results.get(it.key)) for it in load_items(db, include_disabled=False)
-            if groups & set(it.groups or []) and applies_to(it, cluster_id)]
+    return [(it, results.get(it.key)) for it in cluster_view(db, cluster_id).items
+            if it.enabled and groups & set(it.groups)]
 
 
 def check_summary(db: Session, cluster_id: Any, *, skip_builtin: Optional[str] = None) -> dict[str, Any]:

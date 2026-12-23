@@ -10,9 +10,11 @@
 > **[2026-12-22] containerd·kubelet 설정 변경 알림(D-308).** 「알림」의 규칙 「설정 변경」과 「상태」 기록의 「변경」을 더했다.
 >
 > **[2026-12-23] 파드·etcd 메트릭(D-320).** 파드 17개, etcd 19개를 더했다(에이전트 2.3.0 이상).
+>
+> **[2026-12-23] 클러스터별 정의(D-321)** — 메트릭·명령 탭 머리의 「이 클러스터 | 공통」(`?defs=common`)으로 고칠 곳을 고른다. 이 클러스터에서 고치면 다른 값만 저장되고 이름 옆에 「다름」, 이 클러스터에만 있으면 「전용」. 「공통값」으로 되돌린다. 추가는 공통에서만 한다. GitLab 버튼은 [`manager-clusters-gitlab.md`](manager-clusters-gitlab.md) 로 간다.
 
 - **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,AgentDefaultsCard,ManifestCard,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
-- **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 모든 클러스터가 함께 쓴다.
+- **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 공통 한 벌이고 클러스터마다 다른 값만 따로 저장한다(D-321).
 - **UI 구성** (`SegTabs` 6개, `?scope=`):
   - **현황**: 좌 노드 시트(표에 보이는 메트릭 · 문제 · 보고 — 기준을 넘은 노드 먼저, 메트릭 없는 노드 뒤) / 우 고른 노드의 메트릭 전부(영역별). 디스크·NIC 처럼 대상이 5개 이상이면 접힌 행에는 나쁜 순으로 3개만 보인다. 메트릭을 누르면 대상 전부와 추이(Recharts, 기준선, 값이 큰 8개, 「차트」 = 같은 메트릭의 노드별 차트를 차트메이커에서 열기)와 과정(명령 → 원문 → 꺼낸 값(지금·직전) → 계산 → 결과 → 노드 셸 확인 명령)이 펼쳐진다. 값이 하나도 없는 영역(워커 노드의 etcd)은 보이지 않고, 에이전트가 오래돼 읽지 못하는 메트릭이 있으면 위에 안내가 보인다.
   - **상태**: 좌 노드 시트(문제 · 시작 · 기록(시간대 막대) · 정상 비율 · 보낸 알림 수, 24시간|7일|30일 — 위험·경고 먼저) / 우 기록(발생·악화·완화·복구와 설정 변경, 종 표시 = 알림을 보냄). 노드를 고르면 그 노드의 지금 문제와 기록만 보이고, 메트릭 문제를 누르면 현황의 과정으로 간다. 판정이 3분 넘게 멈추거나 설정 파일을 읽지 못한 노드가 있으면 위에 사유가 보인다.
@@ -21,8 +23,8 @@
   - **알림**: 보내기(처음에는 꺼짐 — 기록만) · 받는 역할 · 연속(회) · 묶기(대) · 규칙 시트(켜기·경고·위험). 「내 채널」은 알림 화면의 메일·메신저 선택으로 간다.
   - **설정**: 좌 수집 켜기 · 보고 주기(노드 에이전트 공통) · 이력 보관 시간, 에이전트 기본값(이미지 · 네임스페이스 · PEP 주소 · 인증서 검증 — 모든 클러스터 공통, `GET|PUT /node-params/settings`) / 우 에이전트 설치 매니페스트 — 화면에서 보고 고쳐 복사하거나 파일로 받는다(되돌리기 = 처음 내용). 토큰을 붙여 넣을 수 있어 고친 내용은 PEP·브라우저에 저장하지 않으며, 클러스터·탭을 바꾸면 사라진다.
   - 권한: 조회는 누구나, 고치기·시험은 관리자(그 밖에는 비활성 + 사유).
-- **URL 상태**: `?scope=`(status|health|metrics|sources|alerts|settings) · `hours`(24|168|720) · `node` · `metric` · `source`(`__new__` = 새로 만들기).
-- **Backend**: `routers/node_metrics.py` → `services/node_metrics/`. `GET /node-metrics/definitions` · `POST|PUT|DELETE /node-metrics/{metrics|sources}/{key}` · `POST …/{key}/reset` · `PUT /node-metrics/settings`(감사 `node_metrics.*`) ·
+- **URL 상태**: `?scope=`(status|health|metrics|sources|alerts|settings) · `hours`(24|168|720) · `node` · `defs`(common = 공통) · `metric` · `source`(`__new__` = 새로 만들기).
+- **Backend**: 클러스터별 정의는 `GET /node-metrics/clusters/{id}/definitions` · `PUT|DELETE …/{metrics|sources}/{key}`. `routers/node_metrics.py` → `services/node_metrics/`. `GET /node-metrics/definitions` · `POST|PUT|DELETE /node-metrics/{metrics|sources}/{key}` · `POST …/{key}/reset` · `PUT /node-metrics/settings`(감사 `node_metrics.*`) ·
   `GET /node-metrics/clusters/{id}/nodes[/{node}[/history|/raw|/process]]` · `POST …/{node}/process`(저장 전 정의 시험).
   상태: `services/node_health/`(`settings` 규칙 · `observe` K8S 노드 목록 · `config_change` 설정 변경 기록 · `judge` 판정·알림 · `view` 조회) — `GET /node-metrics/clusters/{id}/health?hours=` · `GET …/health/events?node=&before=&limit=` · `GET|PUT /node-metrics/alerts`(감사 `node_metrics.alerts.update`).
   beat `node-health-judge`(30초)·`node-health-observe-dispatcher`(매분). 모델 `node_health_clusters`·`node_health_states`·`node_health_spans`·`node_health_events`. 설정 AppSetting `node_health.settings`.
