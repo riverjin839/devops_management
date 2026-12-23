@@ -16,6 +16,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [LLM_CHATBOT_SETUP.md](LLM_CHATBOT_SETUP.md) — Ollama 챗봇 연동 트러블슈팅 + K8s 운영 전용 모델(`pep-k8s-ops`)·챗봇 셋팅 가이드 (구성도 `diagrams/llm-chatbot-flow.drawio`)
 - [AIRGAP_LLM_ARCHITECTURE.md](AIRGAP_LLM_ARCHITECTURE.md) — 폐쇄망 LLM 아키텍처 상세(내부 모델 서빙, K8s 로그 자동 분석·조치 가이드, PEP 지식 RAG)
 - [LLM_AGENT_K8S_OPS.md](LLM_AGENT_K8S_OPS.md) — LLM 에이전트로 K8s 운영하기: GPU 서빙 모델(`ai-serving`) 연결, 용도별 라우팅, 자동화 단계(L0 분석 → L3 제한 자동 실행), 런북 승인·RBAC·보안 체크리스트
+- [MCP_GUIDE.md](MCP_GUIDE.md) — **MCP 가이드**: 로컬 LLM·AI 클라이언트로 PEP 의 점검·모니터링·대응·작업 도구를 쓰는 방법, 도구 목록, 권한, `pep_mcp.py` 사용법
 - [ADMIN_MANUAL.md](ADMIN_MANUAL.md) — 관리자 매뉴얼
 - [BACKUP_RESTORE_GUIDE.md](BACKUP_RESTORE_GUIDE.md) — 데이터 백업·복구(JSON export/import, merge/replace)
 - [DEEP_CHECKER_GUIDE.md](DEEP_CHECKER_GUIDE.md) — K8S 인스펙터 내장 점검(Python 체커) 구조·목록·SSH 스냅샷 경로
@@ -43,6 +44,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [reports/node-metrics-report.pptx](reports/node-metrics-report.pptx) — **LAKE K8S 노드 운영 관리**(PPT 18장, v2.11.0 기준·부하 시험 v2.16.1 다음 릴리스): 수집 항목·동작 방식·CM 비교·상태 판정과 알림, 노드 수별 부하(100~1,000대), 메트릭 사용법(보기·추가·기준·알림·차트). 화면은 시험용 데이터
 - [reports/k8s-operations-report.pptx](reports/k8s-operations-report.pptx) — **K8S 운영 고도화 통합 보고서**(PPT 18장): 일상점검은 K8S 인스펙터(항목 → 그룹 → 노드 수행 → 결과), 모니터링은 K8S METRIC AGENT(15~60초 수집 → 판정 → 알림), 두 도구를 잇는 운영 흐름과 주기표, 지금 되는 것과 다음에 만들 것(예약 실행·보고서 발송). 화면은 시험용 클러스터
 - [reports/k8s-inspector-day3-report.pptx](reports/k8s-inspector-day3-report.pptx) — **K8S 인스펙터 기능 설명**(PPT 22장, 고객 설명용, DAY3 고도화 단계 기준, v2.18.0 다음 릴리스 화면): 사용법 여섯 단계, 내부 구조 해부도(구성·실행 흐름·판정)와 조회 전용 장치, 탭 7개의 뜻과 사용법, 시작 순서. 화면은 시험용 클러스터
+- [reports/k8s-ops-advancement/](reports/k8s-ops-advancement/k8s-ops-advancement.html) — **K8S 운영 고도화 보고서**(Confluence 형식, v2.32.0 다음 릴리스): 점검·모니터링·대응·작업별 가능 여부, 안 되는 것의 설계 6개, MCP 사용법. `*.confluence.xml` 은 소스 편집기용, `.html` 은 복사·보기용, `k8s-ops-item-group-sheet.xlsx` 는 점검 항목·그룹·지표 시트. 화면은 시험용 환경, 「설계안」 그림은 아직 없는 화면
 - [reports/metric/node-metrics-checklist.xlsx](reports/metric/node-metrics-checklist.xlsx) — **노드 메트릭 점검 항목**(엑셀, v2.14.1 코드 기본값 기준): 전체 100개, 경고·위험 기준 17개, 노드 상태 판정 규칙, 읽기 명령
 
 ## 아키텍처 / 로드맵

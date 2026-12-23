@@ -3110,6 +3110,6 @@ export const mcpApi = {
   saveSettings: (body: { enabled?: boolean; maxTokenDays?: number; tools?: Record<string, boolean> }) =>
     api.put<import('@/types').McpSettings>('/mcp/settings', body),
   tokens: () => api.get<import('@/types').McpToken[]>('/mcp/tokens'),
-  createToken: (body: { name: string; days: number }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
+  createToken: (body: { name: string; days: number; canWrite: boolean }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
   revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
 };
