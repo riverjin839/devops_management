@@ -1,135 +1,78 @@
-"""클러스터별 값 — 공용 항목·그룹 위에 이 클러스터만 다른 칸을 덮는다.
-
-공용 행을 그대로 두고 다른 칸만 ``InspectorOverride.patch`` 에 둔다. 덮지 않은 칸은 공용 값을 따라간다.
-내장 점검의 기준값만 다를 때는 원래 자리(``spec.cluster_params``)를 쓴다. 이 클러스터에만 있는 항목·그룹은
-덮어쓰기가 아니라 공용 행의 ``cluster_ids`` 로 나타낸다.
-"""
+"""클러스터별 항목·그룹 저장 — 공통 정의와 다른 값만 남긴다(D-321). commit 은 부르는 쪽이 한다."""
 from __future__ import annotations
 
-from types import SimpleNamespace
-from typing import Any, Iterable, Optional
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.inspector import InspectorGroup, InspectorItem, InspectorOverride, InspectorResult
+from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorSchedule
+from app.services import cluster_defs as CD
 from app.services.inspector import catalog as CAT
 
-ITEM_FIELDS = ("title", "area", "executor", "spec", "target", "node_glob", "parse", "parse_arg", "op", "expected", "severity",
-               "groups", "hint", "remediation", "enabled")
-GROUP_FIELDS = ("name", "hint", "sort_order")
-_JUDGE = ("parse", "parse_arg", "op", "expected")
-Own = dict[tuple[str, str], InspectorOverride]      # {(item|group, key): 덮어쓰기}
+
+def save_item(db: Session, cluster_id: Any, key: str, value: Optional[dict[str, Any]], user: str) -> None:
+    """``value`` 는 ``CAT.ITEM_FIELDS`` 전체, None 이면 이 클러스터에서 뺀다."""
+    common = db.query(InspectorItem).filter(InspectorItem.key == key).first()
+    if common is not None and not CAT.applies_to(common, cluster_id):
+        common = None
+    if value is None:
+        _remove(db, cluster_id, "item", key, common is not None, user)
+        _forget_result(db, cluster_id, key)
+    elif common is None:
+        CD.put(db, cluster_id, "item", key, "own", value, user)
+    else:
+        base = CAT.item_values(common, cluster_id)
+        CD.put(db, cluster_id, "item", key, "patch", CD.diff({f: base[f] for f in CAT.ITEM_FIELDS}, value), user)
 
 
-# ── 읽기 ──────────────────────────────────────────────────────────────────────
-
-def load(db: Session, cluster_id: Any) -> Own:
-    return load_all(db, [cluster_id]).get(cluster_id, {})
-
-
-def load_all(db: Session, cluster_ids: Iterable[Any]) -> dict[Any, Own]:
-    out: dict[Any, Own] = {}
-    for o in db.query(InspectorOverride).filter(InspectorOverride.cluster_id.in_(list(cluster_ids))):
-        out.setdefault(o.cluster_id, {})[o.kind, o.key] = o
-    return out
-
-
-def _merged(row: Any, own: Optional[InspectorOverride]) -> Any:
-    if own is None or not own.patch:
-        return row
-    data = {c.key: getattr(row, c.key) for c in row.__table__.columns} | own.patch
-    if own.updated_at > row.updated_at:
-        data |= {"updated_at": own.updated_at, "updated_by": own.updated_by}
-    return SimpleNamespace(**data)
-
-
-def view(kind: str, rows: Iterable[Any], cluster_id: Any, own: Own) -> list[Any]:
-    """이 클러스터에서 실제로 쓰는 항목·그룹."""
-    return [_merged(r, own.get((kind, r.key))) for r in rows if CAT.applies_to(r, cluster_id)
-            and not ((o := own.get((kind, r.key))) and o.removed)]
-
-
-def cluster_items(db: Session, cluster_id: Any) -> list[Any]:
-    return view("item", CAT.load_items(db), cluster_id, load(db, cluster_id))
-
-
-def cluster_groups(db: Session, cluster_id: Any) -> list[Any]:
-    groups = view("group", CAT.load_groups(db), cluster_id, load(db, cluster_id))
-    return sorted(groups, key=lambda g: (g.sort_order, g.key))
-
-
-# ── 쓰기 (commit 은 호출한 쪽) ────────────────────────────────────────────────
-
-def _same(field: str, a: Any, b: Any) -> bool:
-    if field == "groups":
-        return set(a or []) == set(b or [])
-    return (a or None) == (b or None) if not isinstance(a, (bool, int)) else a == b
-
-
-def _store(db: Session, cluster_id: Any, kind: str, key: str, own: Own, *, patch: dict[str, Any], removed: bool, by: str) -> None:
-    row = own.get((kind, key))
-    if not patch and not removed:
-        if row is not None:
-            db.delete(row)
+def save_group(db: Session, cluster_id: Any, key: str, value: Optional[dict[str, Any]], user: str) -> None:
+    """``value`` 는 {name, hint, sort_order, items}. 소속은 공통 소속과의 차이(add·remove)로 남긴다."""
+    common = db.get(InspectorGroup, key)
+    if value is None:
+        if common is not None and common.stage:
+            raise ValueError(f"{common.name} 은 단계 전환 관문이라 뺄 수 없습니다")
+        _remove(db, cluster_id, "group", key, common is not None, user)
         return
-    if row is None:
-        row = InspectorOverride(cluster_id=cluster_id, kind=kind, key=key)
-        db.add(row)
-    row.patch, row.removed, row.updated_by = patch, removed, by
+    want, fields = set(value["items"]), {f: value[f] for f in CAT.GROUP_FIELDS}
+    if common is None:
+        CD.put(db, cluster_id, "group", key, "own", {**fields, "add": sorted(want)}, user)
+        return
+    items = CD.rows(db, [cluster_id], ("item",))[cluster_id]["item"]
+    base = {it.key for it in CAT.load_items(db) if key in (it.groups or []) and CAT.applies_to(it, cluster_id)
+            and not (it.key in items and items[it.key].mode == "off")}
+    patch = CD.diff({f: getattr(common, f) for f in CAT.GROUP_FIELDS}, fields)
+    if want - base:
+        patch["add"] = sorted(want - base)
+    if base - want:
+        patch["remove"] = sorted(base - want)
+    CD.put(db, cluster_id, "group", key, "patch", patch, user)
 
 
-def _own_params(it: InspectorItem, cluster_id: Any, spec: dict[str, Any]) -> bool:
-    """내장 점검의 기준값만 다르면 ``cluster_params`` 에 넣는다. 못 넣으면 이 클러스터 몫을 비우고 ``False``."""
-    shared = it.spec or {}
-    params, common = spec.get("params") or {}, shared.get("params") or {}
-    fits = CAT.is_builtin_spec(it.executor, shared) and spec.get("builtin") == shared["builtin"] and set(common) <= set(params)
-    rest = [c for c in shared.get("cluster_params") or [] if str(c.get("cluster_id")) != str(cluster_id)]
-    diff = {k: v for k, v in params.items() if k not in common or common[k] != v} if fits else {}
-    if diff:
-        rest.append({"cluster_id": str(cluster_id), "params": diff})
-    new = {k: v for k, v in shared.items() if k != "cluster_params"} | ({"cluster_params": rest} if rest else {})
-    if new != shared:
-        it.spec = new
-    return fits
+def _remove(db: Session, cluster_id: Any, kind: str, key: str, has_common: bool, user: str) -> None:
+    if has_common:
+        CD.put(db, cluster_id, kind, key, "off", {}, user)
+    else:
+        CD.drop(db, cluster_id, kind, key)
 
 
-def set_item(db: Session, cluster_id: Any, it: InspectorItem, data: dict[str, Any], own: Own, by: str) -> None:
-    """이 클러스터에서 ``it`` 이 ``data`` 가 되게 한다. 다른 클러스터의 값은 그대로다."""
-    _include(it, cluster_id)
-    builtin = CAT.is_builtin_spec(data["executor"], data["spec"])
-    patch = {f: data[f] for f in ITEM_FIELDS if not _same(f, data[f], getattr(it, f)) and not (builtin and f in _JUDGE)}
-    if data["executor"] == it.executor and _own_params(it, cluster_id, data["spec"]):
-        patch.pop("spec", None)
-    _store(db, cluster_id, "item", it.key, own, patch=patch, removed=False, by=by)
+def reset(db: Session, cluster_id: Any, kind: str, key: str) -> None:
+    """이 클러스터의 차이를 지운다. 공통에 없어 정의가 사라지면 항목의 마지막 결과·그룹의 정기 실행도 지운다."""
+    CD.drop(db, cluster_id, kind, key)
+    view = CAT.cluster_view(db, cluster_id)
+    if kind == "item" and key not in {it.key for it in view.items}:
+        _forget_result(db, cluster_id, key)
+    elif kind == "group" and key not in {g.key for g in view.groups}:
+        db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.group_key == key).delete()
 
 
-def set_group(db: Session, cluster_id: Any, g: InspectorGroup, data: dict[str, Any], own: Own, by: str) -> None:
-    _include(g, cluster_id)
-    patch = {f: data[f] for f in GROUP_FIELDS if not _same(f, data[f], getattr(g, f))}
-    _store(db, cluster_id, "group", g.key, own, patch=patch, removed=False, by=by)
+def _forget_result(db: Session, cluster_id: Any, key: str) -> None:
+    db.query(InspectorResult).filter(InspectorResult.cluster_id == cluster_id, InspectorResult.item_key == key).delete()
 
 
-def _include(row: Any, cluster_id: Any) -> None:
-    if not CAT.applies_to(row, cluster_id):
-        row.cluster_ids = [*row.cluster_ids, str(cluster_id)]
-
-
-def remove(db: Session, cluster_id: Any, kind: str, row: Any, own: Own, by: str) -> None:
-    """이 클러스터에서만 뺀다 — 이 클러스터에만 있던 것이면 지운다."""
-    ids = [c for c in row.cluster_ids or [] if c != str(cluster_id)]
-    if ids:
-        row.cluster_ids = ids
-    elif row.cluster_ids:
-        db.delete(row)
-    _store(db, cluster_id, kind, row.key, own, patch={}, removed=not row.cluster_ids, by=by)
-    if kind == "item":
-        db.query(InspectorResult).filter(InspectorResult.cluster_id == cluster_id, InspectorResult.item_key == row.key).delete()
-
-
-def drop(db: Session, kind: str, key: str) -> None:
-    """공용 항목·그룹을 지울 때 남는 덮어쓰기를 정리한다."""
-    db.query(InspectorOverride).filter(InspectorOverride.kind == kind, InspectorOverride.key == key).delete()
-    if kind == "group":
-        for o in db.query(InspectorOverride).filter(InspectorOverride.kind == "item"):
-            if key in o.patch.get("groups", ()):
-                o.patch = {**o.patch, "groups": [g for g in o.patch["groups"] if g != key]}
+def set_item_groups(db: Session, cluster_id: Any, key: str, groups: list[str], user: str) -> None:
+    """항목 창에서 고른 그룹 — 바뀐 그룹의 소속만 고친다."""
+    view = CAT.cluster_view(db, cluster_id)
+    for g in view.groups:
+        members = {it.key for it in view.items if g.key in it.groups}
+        if (key in members) != (g.key in groups):
+            save_group(db, cluster_id, g.key, {**{f: getattr(g, f) for f in CAT.GROUP_FIELDS}, "items": members ^ {key}}, user)

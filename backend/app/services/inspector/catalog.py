@@ -6,9 +6,12 @@
 """
 from __future__ import annotations
 
-from typing import Any, Optional
+from types import SimpleNamespace
+from typing import Any, NamedTuple, Optional
 
 from sqlalchemy.orm import Session
+
+from app.services import cluster_defs as CD
 
 AREAS = {"linux": "LINUX OS", "k8s": "K8S", "hw": "OS HW", "core": "코어 서비스", "ops": "운영 체계"}
 EXECUTOR_LABEL = {"bash": "Bash", "ansible": "Ansible", "python": "Python", "k8s_api": "K8S API"}
@@ -19,6 +22,10 @@ SEEDED_KEY = "inspector.seeded"
 # 기본 그룹 설명의 옛 문구 — 운영자가 고치지 않은 행만 새 문구로 바꾼다.
 _OLD_HINTS = {"day3": "고도화 — 튜닝·자동화"}
 
+# 클러스터마다 다르게 둘 수 있는 값
+ITEM_FIELDS = ("title", "area", "executor", "spec", "target", "node_glob", "parse", "parse_arg", "op", "expected", "severity", "hint",
+               "remediation", "enabled", "sort_order")
+GROUP_FIELDS = ("name", "hint", "sort_order")
 STAGE_GROUPS = ("day0", "day1", "day2", "day3")
 DEFAULT_GROUPS: list[dict[str, Any]] = [
     {"key": "day0", "name": "DAY0", "stage": "day0", "hint": "설계 — 대역·문서·권한·HW 기준"},
@@ -337,20 +344,52 @@ def applies_to(it: Any, cluster_id: Any) -> bool:
     return not it.cluster_ids or str(cluster_id) in it.cluster_ids
 
 
+class ClusterView(NamedTuple):
+    items: list[Any]
+    groups: list[Any]
+
+
+def cluster_views(db: Session, cluster_ids: list[Any]) -> dict[Any, ClusterView]:
+    """클러스터가 실제로 쓰는 항목·그룹 — 공통 정의에 클러스터별 차이(D-321)를 합친 값."""
+    common, groups = load_items(db), load_groups(db)
+    over = CD.rows(db, cluster_ids, ("item", "group"))
+    return {cid: _view(cid, common, groups, over[cid]) for cid in cluster_ids}
+
+
+def cluster_view(db: Session, cluster_id: Any) -> ClusterView:
+    return cluster_views(db, [cluster_id])[cluster_id]
+
+
+def _view(cluster_id: Any, common: list[Any], groups: list[Any], over: CD.Rows) -> ClusterView:
+    items = CD.apply({it.key: item_values(it, cluster_id) for it in common if applies_to(it, cluster_id)}, over["item"])
+    merged = CD.apply({g.key: {**{f: getattr(g, f) for f in GROUP_FIELDS}, "key": g.key, "stage": g.stage, "builtin": g.builtin}
+                       for g in groups}, over["group"])
+    off = {g.key for g in groups} - merged.keys()
+    for it in items.values():
+        it["groups"] = [g for g in it.get("groups", []) if g not in off and it["key"] not in merged.get(g, {}).get("remove", [])]
+        it["groups"] += [g for g, v in merged.items() if it["key"] in v.get("add", []) and g not in it["groups"]]
+        it.setdefault("origin", "custom")
+        it["cluster_ids"] = []
+    by_order = lambda v: (v["sort_order"], v["key"])  # noqa: E731
+    return ClusterView([SimpleNamespace(**i) for i in sorted(items.values(), key=by_order)],
+                       [SimpleNamespace(**{"stage": None, **g}) for g in sorted(merged.values(), key=by_order)])
+
+
+def item_values(it: Any, cluster_id: Any) -> dict[str, Any]:
+    """공통 항목의 값. 판정기의 클러스터별 기준(``cluster_params``)은 이 클러스터 값으로 푼다."""
+    spec = {k: v for k, v in (it.spec or {}).items() if k != "cluster_params"}
+    own = next((c.get("params") for c in (it.spec or {}).get("cluster_params") or [] if str(c.get("cluster_id")) == str(cluster_id)), None)
+    if own:
+        spec["params"] = {**(spec.get("params") or {}), **own}
+    return {**{f: getattr(it, f) for f in ITEM_FIELDS}, "key": it.key, "spec": spec, "groups": list(it.groups or []),
+            "origin": it.origin, "updated_by": it.updated_by, "updated_at": it.updated_at}
+
+
 def load_groups(db: Session) -> list[Any]:
     from app.models.inspector import InspectorGroup
 
     ensure_seeded(db)
     return db.query(InspectorGroup).order_by(InspectorGroup.sort_order, InspectorGroup.key).all()
-
-
-def effective_spec(spec: Any, cluster_id: Any) -> dict[str, Any]:
-    """클러스터별 기준값을 합친 명령."""
-    out = {k: v for k, v in (spec or {}).items() if k != "cluster_params"}
-    own = cluster_params(spec, cluster_id)
-    if own:
-        out["params"] = {**(out.get("params") or {}), **own}
-    return out
 
 
 def item_out(it: Any, *, is_admin: bool = True) -> dict[str, Any]:
@@ -364,22 +403,12 @@ def item_out(it: Any, *, is_admin: bool = True) -> dict[str, Any]:
         "condition": "판정기 결과" if is_builtin(it) else condition_text(it.parse, it.parse_arg, it.op, it.expected),
         "severity": it.severity, "groups": list(it.groups or []), "hint": it.hint, "remediation": it.remediation,
         "cluster_ids": list(it.cluster_ids or []), "enabled": bool(it.enabled), "origin": it.origin, "sort_order": it.sort_order, "updated_by": it.updated_by,
-        "updated_at": it.updated_at.isoformat() if it.updated_at else None,
+        "updated_at": it.updated_at.isoformat() if it.updated_at else None, "scope": getattr(it, "scope", "common"),
     }
 
 
 def is_builtin(it: Any) -> bool:
-    return is_builtin_spec(it.executor, it.spec)
-
-
-def is_builtin_spec(executor: Any, spec: Any) -> bool:
-    return executor == "python" and isinstance(spec, dict) and bool(spec.get("builtin"))
-
-
-def cluster_params(spec: Any, cluster_id: Any) -> dict[str, Any]:
-    """이 클러스터만 다른 기준 값 — 공통 ``params`` 위에 덮는다."""
-    return next((c.get("params") or {} for c in (spec or {}).get("cluster_params") or []
-                 if str(c.get("cluster_id")) == str(cluster_id)), {})
+    return it.executor == "python" and bool((it.spec or {}).get("builtin"))
 
 
 def command_text(executor: str, spec: dict[str, Any]) -> str:
@@ -400,4 +429,4 @@ def command_text(executor: str, spec: dict[str, Any]) -> str:
 def group_out(g: Any, items: list[Any]) -> dict[str, Any]:
     keys = [it.key for it in items if g.key in (it.groups or [])]
     return {"key": g.key, "name": g.name, "hint": g.hint, "stage": g.stage, "builtin": bool(g.builtin),
-            "sort_order": g.sort_order, "cluster_ids": list(g.cluster_ids or []), "item_keys": keys}
+            "sort_order": g.sort_order, "item_keys": keys, "scope": getattr(g, "scope", "common")}

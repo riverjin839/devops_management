@@ -53,12 +53,10 @@ def overview(db: Session, clusters: list[Cluster]) -> dict[str, Any]:
     from app.models.inspector import InspectorRun
     from app.models.llm_ops import LlmOpsFinding
     from app.services.inspector import catalog as ICAT
-    from app.services.inspector import overrides as IOV
     from app.services.inspector import service as ISVC
 
-    items = ICAT.load_items(db)
     ids = [c.id for c in clusters]
-    own = IOV.load_all(db, ids)
+    views = ICAT.cluster_views(db, ids)
     states = {s.cluster_id: s for s in db.query(LifecycleClusterState).filter(
         LifecycleClusterState.cluster_id.in_(ids)).all()} if clusters else {}
     res = ISVC.results_map(db, ids)
@@ -77,8 +75,7 @@ def overview(db: Session, clusters: list[Cluster]) -> dict[str, Any]:
     for c in clusters:
         st = state_out(states.get(c.id))
         rs = res.get(c.id, {})
-        mine = IOV.view("item", items, c.id, own.get(c.id, {}))
-        groups = {s: ISVC.group_stats(s, mine, rs) for s in CAT.STAGES}
+        groups = {s: ISVC.group_stats(s, views[c.id].items, rs) for s in CAT.STAGES}
         cur = groups[st["stage"]]
         problems = [{**p, "status": "pending" if p["status"] == "error" else p["status"]}
                     for p in cur["blockers"] + cur["warns"]]
@@ -89,4 +86,4 @@ def overview(db: Session, clusters: list[Cluster]) -> dict[str, Any]:
             "problems": problems[:20], "last_run_at": _iso(last_runs.get(c.id)),
             "open_findings": findings.get(c.id, 0),
         })
-    return {"clusters": out, "checks": [{"key": it.key, "title": it.title} for it in items], "stages": list(CAT.STAGES)}
+    return {"clusters": out, "checks": [{"key": it.key, "title": it.title} for it in ICAT.load_items(db)], "stages": list(CAT.STAGES)}

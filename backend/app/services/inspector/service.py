@@ -21,13 +21,12 @@ from typing import Any, Callable, Optional
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
-from app.models.inspector import InspectorItem, InspectorResult, InspectorRun
+from app.models.inspector import InspectorResult, InspectorRun
 from app.services import command_trace, run_control
 from app.services.cluster_status_service import recompute
 from app.services.inspector import catalog as CAT
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
-from app.services.inspector import overrides as OV
 from app.services.inspector.settings import get_settings
 from app.services.lifecycle import service as LS
 
@@ -73,7 +72,7 @@ def result_out(key: str, r: Optional[InspectorResult]) -> dict[str, Any]:
             "checked_at": _iso(r.checked_at)}
 
 
-def group_stats(group_key: str, items: list[InspectorItem], results: dict[str, InspectorResult]) -> dict[str, Any]:
+def group_stats(group_key: str, items: list[Any], results: dict[str, InspectorResult]) -> dict[str, Any]:
     mine = [it for it in items if it.enabled and group_key in (it.groups or [])]
     counts = {s: 0 for s in (*CAT.STATUSES, "pending")}
     blockers, warns = [], []
@@ -93,8 +92,7 @@ def group_stats(group_key: str, items: list[InspectorItem], results: dict[str, I
 
 
 def cluster_detail(db: Session, cluster: Cluster) -> dict[str, Any]:
-    items = OV.cluster_items(db, cluster.id)
-    groups = OV.cluster_groups(db, cluster.id)
+    items, groups = CAT.cluster_view(db, cluster.id)
     res = results_of(db, cluster.id)
     state = LS.state_out(LS.state_of(db, cluster.id))
     last = db.query(InspectorRun).filter(InspectorRun.cluster_id == cluster.id) \
@@ -116,7 +114,7 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
     if st.stage not in CAT.STAGE_GROUPS[:-1]:
         raise InspectorError(409, "마지막 단계입니다.")
     nxt = CAT.STAGE_GROUPS[CAT.STAGE_GROUPS.index(st.stage) + 1]
-    g = group_stats(st.stage, OV.cluster_items(db, cluster.id), results_of(db, cluster.id))
+    g = group_stats(st.stage, CAT.cluster_view(db, cluster.id).items, results_of(db, cluster.id))
     if g["total"] == 0:
         raise InspectorError(409, f"{st.stage.upper()} 그룹에 항목이 없습니다 — 항목 탭에서 그룹을 지정하세요.")
     if g["blockers"]:
@@ -131,9 +129,10 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
 
 # ── 선택·실행 ─────────────────────────────────────────────────────────────────
 
-def resolve(db: Session, cluster: Cluster, group_keys: list[str], item_keys: Optional[list[str]]) -> list[InspectorItem]:
-    items = [it for it in OV.cluster_items(db, cluster.id) if it.enabled]
-    known = {g.key for g in OV.cluster_groups(db, cluster.id)}
+def resolve(db: Session, cluster: Cluster, group_keys: list[str], item_keys: Optional[list[str]]) -> list[Any]:
+    view = CAT.cluster_view(db, cluster.id)
+    items = [it for it in view.items if it.enabled]
+    known = {g.key for g in view.groups}
     bad = [g for g in group_keys if g not in known]
     if bad:
         raise InspectorError(422, f"알 수 없는 그룹: {', '.join(bad[:5])}")
@@ -152,11 +151,11 @@ def resolve(db: Session, cluster: Cluster, group_keys: list[str], item_keys: Opt
     return pool
 
 
-def needs_ssh(pool: list[InspectorItem]) -> bool:
+def needs_ssh(pool: list[Any]) -> bool:
     return any(it.executor in ("bash", "ansible") for it in pool)
 
 
-def create_run(db: Session, cluster: Cluster, group_keys: list[str], pool: list[InspectorItem],
+def create_run(db: Session, cluster: Cluster, group_keys: list[str], pool: list[Any],
                requested_by: Optional[str], options: dict[str, Any], *, trigger: str = "manual",
                status: str = "running") -> InspectorRun:
     """클러스터마다 한 번에 하나 — 결과가 항목마다 한 행이라 함께 돌면 서로 덮어쓴다. ``queued`` 는 앞 실행이 끝나면 시작한다."""
@@ -193,7 +192,7 @@ def _upsert(db: Session, cluster_id: Any, key: str, res: dict[str, Any], run_id:
     r.checked_at = datetime.utcnow()
 
 
-def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[InspectorItem], creds: Any,
+def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], creds: Any,
              emit: Emit, watch: run_control.RunWatch) -> None:
     lines: list[list[str]] = []
     steps: list[dict[str, Any]] = []
@@ -279,7 +278,7 @@ def run_sync(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
     """실행 — 실패해도 run 행은 ``failed`` 로 남긴다."""
     run = db.get(InspectorRun, run_id)
     cluster = db.get(Cluster, run.cluster_id)
-    by_key = {it.key: it for it in OV.cluster_items(db, cluster.id)}
+    by_key = {it.key: it for it in CAT.cluster_view(db, cluster.id).items}
     pool = [by_key[k] for k in run.item_keys or [] if k in by_key]
     emit({"type": "run", "id": str(run.id), "seq": run.seq})
     try:

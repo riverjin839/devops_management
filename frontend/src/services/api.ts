@@ -1124,12 +1124,6 @@ export const serviceNowApi = {
     api.post<import('@/types').ServiceNowRegisterResult>(`/servicenow/register/${itemId}`, undefined, { timeout: 2 * 60_000 }),
 };
 
-export const gitlabApi = {
-  getConfig: () => api.get<import('@/types').GitlabConfig>('/gitlab/config'),
-  updateConfig: (body: import('@/types').GitlabConfigInput) => api.put<import('@/types').GitlabConfig>('/gitlab/config', body),
-  test: () => api.post<import('@/types').GitlabTestResult>('/gitlab/test'),
-};
-
 // Today work items summary — task + issue 모두 대상 (백엔드 동일).
 // primary_assignee 와 secondary_assignee 둘 다 그룹 키로 등록되므로 같은 아이템이
 // 두 사람의 그룹에 중복 노출될 수 있다 (협업자 가시성용).
@@ -2552,6 +2546,11 @@ export const nodeHubApi = {
 const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
 export const nodeMetricsApi = {
   definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').NodeMetricClusterDefinitions>(`/node-metrics/clusters/${clusterId}/definitions`),
+  saveCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string, body: import('@/types').NodeMetricInput | import('@/types').NodeMetricSourceInput) =>
+    api.put(`/node-metrics/clusters/${clusterId}/${kind}/${encodeURIComponent(key)}`, body),
+  resetCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string) =>
+    api.delete(`/node-metrics/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
   overview: (clusterId: string) => api.get<import('@/types').NodeMetricOverview>(`/node-metrics/clusters/${clusterId}/nodes`),
   node: (clusterId: string, node: string) => api.get<import('@/types').NodeMetricDetail>(nodeMetricPath(clusterId, node)),
   history: (clusterId: string, node: string, metric: string, minutes: number) =>
@@ -2587,13 +2586,14 @@ export const lifecycleApi = {
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
-  items: () => api.get<import('@/types').InspectorCatalog>('/inspector/items'),
-  /** 이 클러스터에서 실제로 쓰는 값. */
-  clusterItems: (clusterId: string) => api.get<import('@/types').InspectorCatalog>(`/inspector/clusters/${clusterId}/items`),
+  items: () => api.get<import('@/types').InspectorDefinitions>('/inspector/items'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions`),
   updateClusterItem: (clusterId: string, key: string, body: import('@/types').InspectorItemInput) =>
-    api.put<{ item: import('@/types').InspectorItem }>(`/inspector/clusters/${clusterId}/items/${encodeURIComponent(key)}`, body),
-  deleteOverride: (clusterId: string, kind: 'item' | 'group', key: string) =>
-    api.delete<{ ok: boolean }>(`/inspector/clusters/${clusterId}/overrides/${kind}/${encodeURIComponent(key)}`),
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/items/${encodeURIComponent(key)}`, body),
+  updateClusterGroup: (clusterId: string, key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/groups/${encodeURIComponent(key)}`, body),
+  resetClusterDef: (clusterId: string, kind: 'items' | 'groups', key: string) =>
+    api.delete<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
   createItem: (body: import('@/types').InspectorItemInput) => api.post<{ item: import('@/types').InspectorItem }>('/inspector/items', body),
   updateItem: (key: string, body: import('@/types').InspectorItemInput) =>
     api.put<{ item: import('@/types').InspectorItem }>(`/inspector/items/${encodeURIComponent(key)}`, body),
@@ -2602,9 +2602,9 @@ export const inspectorApi = {
     api.post<{ items: { index: number; key: string | null; exists: boolean; errors: string[] }[] }>('/inspector/items/validate', { items }),
   importItems: (items: import('@/types').InspectorItemInput[], overwrite: boolean) =>
     api.post<{ created: number; updated: number }>('/inspector/items/import', { items, overwrite }),
-  createGroup: (body: { name: string; hint: string; itemKeys?: string[]; clusterId?: string }) =>
+  createGroup: (body: { name: string; hint: string; itemKeys?: string[] }) =>
     api.post<{ group: import('@/types').InspectorGroup }>('/inspector/groups', body),
-  updateGroup: (key: string, body: { name: string; hint: string; itemKeys?: string[]; clusterId?: string }) =>
+  updateGroup: (key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
     api.put<{ group: import('@/types').InspectorGroup }>(`/inspector/groups/${encodeURIComponent(key)}`, body),
   deleteGroup: (key: string) => api.delete<{ ok: boolean }>(`/inspector/groups/${encodeURIComponent(key)}`),
   executors: () => api.get<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors'),
@@ -2613,18 +2613,6 @@ export const inspectorApi = {
   cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
   runs: (clusterId: string, params: { limit?: number; group_key?: string; jobs?: boolean } = {}) =>
     api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params }),
-  /** GitLab 응답을 기다리므로 넉넉히. */
-  git: (clusterId: string) => api.get<import('@/types').InspectorGitStatus>(`/inspector/clusters/${clusterId}/git`, { timeout: 90_000 }),
-  createGitRequest: (clusterId: string, body: import('@/types').InspectorGitRequestInput) =>
-    api.post<{ iid: number; url: string }>(`/inspector/clusters/${clusterId}/git/requests`, body, { timeout: 120_000 }),
-  applyGit: (clusterId: string, body: { head: string; files: import('@/types').InspectorGitPick[] }) =>
-    api.post<{ commit: string; files: number }>(`/inspector/clusters/${clusterId}/git/apply`, body, { timeout: 120_000 }),
-  gitVersions: (clusterId: string) =>
-    api.get<{ head: string | null; items: import('@/types').InspectorGitVersion[] }>(`/inspector/clusters/${clusterId}/git/versions`, { timeout: 90_000 }),
-  gitVersion: (clusterId: string, sha: string, against: 'prev' | 'head') =>
-    api.get<{ files: import('@/types').InspectorGitChange[] }>(`/inspector/clusters/${clusterId}/git/versions/${sha}`, { params: { against }, timeout: 90_000 }),
-  rollbackGit: (clusterId: string, sha: string, body: { title: string; note: string; head: string }) =>
-    api.post<{ iid: number; url: string }>(`/inspector/clusters/${clusterId}/git/versions/${sha}/rollback`, body, { timeout: 120_000 }),
   summary: () => api.get<ClusterCheckSummary[]>('/inspector/summary'),
   schedules: () => api.get<{ timezone: string; items: import('@/types').InspectorSchedule[] }>('/inspector/schedules'),
   saveSchedule: (clusterId: string, groupKey: string, body: import('@/types').InspectorScheduleInput) =>
@@ -2641,6 +2629,31 @@ export const inspectorApi = {
     api.post<{ result: import('@/types').InspectorTestResult }>(`/inspector/clusters/${clusterId}/test`, body),
   advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
     api.post<{ state: import('@/types').LifecycleState }>(`/inspector/clusters/${clusterId}/advance`, body),
+};
+
+// ── GitLab 동기화(D-321) ────────────────────────────────────────────────────────
+const gitlabPath = (clusterId: string) => `/gitlab-sync/clusters/${clusterId}`;
+type GitlabPick = { paths: string[]; head: string; title?: string };
+export const gitlabSyncApi = {
+  settings: () => api.get<import('@/types').GitlabSettings>('/gitlab-sync/settings'),
+  saveSettings: (body: import('@/types').GitlabSettingsInput & { token: string | null }) =>
+    api.put<import('@/types').GitlabSettings>('/gitlab-sync/settings', body),
+  test: () => api.post<{ ok: boolean; detail: string; expiresAt: string | null }>('/gitlab-sync/settings/test'),
+  overview: () => api.get<{ rows: import('@/types').GitlabClusterRow[] }>('/gitlab-sync/overview'),
+  exportMany: (clusterIds: string[], title: string) =>
+    api.post<{ rows: { clusterId: string; name: string; iid: number | null; error: string | null }[] }>('/gitlab-sync/export', { clusterIds, title }),
+  createBranch: (clusterId: string) => api.post<{ branch: string; note: string | null }>(`${gitlabPath(clusterId)}/branch`),
+  unlink: (clusterId: string) => api.delete(`${gitlabPath(clusterId)}/branch`),
+  changes: (clusterId: string) => api.get<import('@/types').GitlabChanges>(`${gitlabPath(clusterId)}/changes`),
+  exportMr: (clusterId: string, body: GitlabPick) =>
+    api.post<{ iid: number; url: string; updated: boolean; count: number }>(`${gitlabPath(clusterId)}/export`, body),
+  importGit: (clusterId: string, body: GitlabPick) => api.post<{ applied: number }>(`${gitlabPath(clusterId)}/import`, body),
+  keepPep: (clusterId: string, body: GitlabPick) => api.post<{ ok: boolean }>(`${gitlabPath(clusterId)}/keep`, body),
+  mrs: (clusterId: string) => api.get<import('@/types').GitlabMrs>(`${gitlabPath(clusterId)}/merge-requests`),
+  versions: (clusterId: string) => api.get<import('@/types').GitlabVersions>(`${gitlabPath(clusterId)}/versions`),
+  version: (clusterId: string, sha: string) => api.get<import('@/types').GitlabVersionDetail>(`${gitlabPath(clusterId)}/versions/${sha}`),
+  rollback: (clusterId: string, body: { sha: string; head: string; emergency: boolean }) =>
+    api.post<import('@/types').GitlabRollbackResult>(`${gitlabPath(clusterId)}/rollback`, body),
 };
 
 export const nodeInspectorApi = {

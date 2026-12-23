@@ -20,7 +20,6 @@ from app.models.cluster import Cluster
 from app.models.inspector import InspectorGroup, InspectorRun, InspectorSchedule
 from app.services import run_control
 from app.services.inspector import catalog as CAT
-from app.services.inspector import overrides as OV
 from app.services.inspector import service as svc
 from app.services.node_inspector.ssh_collect import SshCreds
 from app.services.secret_box import decrypt
@@ -60,6 +59,22 @@ def next_fire(expr: str, after_utc: datetime) -> datetime:
     local = after_utc.replace(tzinfo=timezone.utc).astimezone(tz).replace(tzinfo=None)
     fire = croniter(expr, local).get_next(datetime)
     return fire.replace(tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def save(db: Session, cluster_id: Any, group_key: str, value: dict[str, Any], user: str) -> InspectorSchedule:
+    """cron·켜짐·상태 반영 저장(SSH 접속 정보는 그대로). commit 은 부르는 쪽이 한다. 잘못된 cron 은 ``ValueError``."""
+    cron = " ".join(value["cron"].split())
+    validate_cron(cron)
+    sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.group_key == group_key).first()
+    if sch is None:
+        sch = InspectorSchedule(cluster_id=cluster_id, group_key=group_key, enabled=False)
+        db.add(sch)
+    # 새 주기·다시 켠 스케줄은 지난 시각을 따라잡아 바로 돌지 않게 지금을 기준점으로 삼는다.
+    if sch.cron != cron or (value["enabled"] and not sch.enabled):
+        sch.last_run_at = datetime.utcnow()
+        sch.last_note = None
+    sch.cron, sch.enabled, sch.affects_status, sch.updated_by = cron, value["enabled"], value["affects_status"], user
+    return sch
 
 
 def creds_of(sch: InspectorSchedule) -> Optional[SshCreds]:
@@ -203,29 +218,15 @@ def dispatch(db: Session) -> list[str]:
     return queued
 
 
-def save(db: Session, cluster_id: Any, group_key: str, *, cron: str, enabled: bool, affects_status: bool, by: str) -> InspectorSchedule:
-    """주기·사용 여부 — 저장된 SSH 접속 정보는 그대로 둔다. commit 은 호출한 쪽이 한다."""
-    sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.group_key == group_key).first()
-    if sch is None:
-        sch = InspectorSchedule(cluster_id=cluster_id, group_key=group_key, enabled=False)
-        db.add(sch)
-    # 새 주기·다시 켠 스케줄은 지난 시각을 따라잡아 바로 돌지 않게 지금을 기준점으로 삼는다.
-    if sch.cron != cron or (enabled and not sch.enabled):
-        sch.last_run_at = datetime.utcnow()
-        sch.last_note = None
-    sch.cron, sch.enabled, sch.affects_status, sch.updated_by = cron, enabled, affects_status, by
-    return sch
-
-
 # ── 조회·시드 ─────────────────────────────────────────────────────────────────
 
 # 목록에는 쓰지 않는 큰 열.
 LIGHT = (defer(InspectorRun.results), defer(InspectorRun.steps), defer(InspectorRun.log_lines))
 
 
-def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, group: Optional[InspectorGroup],
-                 items: list[Any]) -> dict[str, Any]:
-    mine = [it for it in items if it.enabled and sch.group_key in (it.groups or [])]
+def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, view: CAT.ClusterView) -> dict[str, Any]:
+    mine = [it for it in view.items if it.enabled and sch.group_key in it.groups]
+    group = next((g for g in view.groups if g.key == sch.group_key), None)
     recent = [svc.run_out(r, is_admin=False, detail=False)
               for r in _jobs(db, sch).order_by(InspectorRun.started_at.desc()).limit(RECENT)]
     try:
@@ -246,13 +247,12 @@ def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, group: O
 
 def list_out(db: Session, clusters: Iterable[Cluster]) -> list[dict[str, Any]]:
     by_id = {c.id: c for c in clusters}
-    groups, items = CAT.load_groups(db), CAT.load_items(db)
-    own = OV.load_all(db, by_id)
-    mine = {c: ({g.key: g for g in OV.view("group", groups, c, own.get(c, {}))}, OV.view("item", items, c, own.get(c, {}))) for c in by_id}
+    views = CAT.cluster_views(db, list(by_id))
     rows = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id.in_(by_id)).all()
     order = list(by_id)
-    rows.sort(key=lambda s: (order.index(s.cluster_id), getattr(mine[s.cluster_id][0].get(s.group_key), "sort_order", 0)))
-    return [schedule_out(db, s, by_id[s.cluster_id], mine[s.cluster_id][0].get(s.group_key), mine[s.cluster_id][1]) for s in rows]
+    seq = {(cid, g.key): i for cid, v in views.items() for i, g in enumerate(v.groups)}
+    rows.sort(key=lambda s: (order.index(s.cluster_id), seq.get((s.cluster_id, s.group_key), 0)))
+    return [schedule_out(db, s, by_id[s.cluster_id], views[s.cluster_id]) for s in rows]
 
 
 def seed(db: Session) -> int:

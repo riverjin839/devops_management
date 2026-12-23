@@ -98,9 +98,9 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
 
 def _inspector(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
     from app.models.inspector import InspectorResult
-    from app.services.inspector.overrides import cluster_items
+    from app.services.inspector.catalog import cluster_view
 
-    items = {it.key: it for it in cluster_items(db, cluster_id) if it.enabled}
+    items = {it.key: it for it in cluster_view(db, cluster_id).items if it.enabled}
     rows = [(r, items[r.item_key]) for r in db.query(InspectorResult).filter(
         InspectorResult.cluster_id == cluster_id, InspectorResult.checked_at >= since) if r.item_key in items]
     snap.counts["inspector"] = len(rows)

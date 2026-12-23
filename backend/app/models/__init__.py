@@ -59,6 +59,8 @@ from app.models.lake_service_type import LakeServiceType
 from app.models.service_category import ServiceCategory
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
+from app.models.cluster_definition import ClusterDefinitionOverride
+from app.models.gitlab_sync import GitlabSyncRequest, GitlabSyncState
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_health import NodeHealthCluster, NodeHealthEvent, NodeHealthSpan, NodeHealthState
 from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, ManagerOsService
@@ -67,10 +69,7 @@ from app.models.node_nic import NodeNicState
 from app.models.node_nic_daily import NodeNicDailySnapshot
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
-from app.models.inspector import (
-    InspectorGitRequest, InspectorGitSync, InspectorGroup, InspectorItem, InspectorOverride, InspectorResult, InspectorRun,
-    InspectorSchedule,
-)
+from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun, InspectorSchedule
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -182,6 +181,9 @@ __all__ = [
     "NodeHealthEvent",
     "NodeHealthSpan",
     "NodeHealthState",
+    "ClusterDefinitionOverride",
+    "GitlabSyncRequest",
+    "GitlabSyncState",
     "NodeMetricDef",
     "NodeMetricSample",
     "NodeMetricSource",
@@ -198,12 +200,9 @@ __all__ = [
     "LifecycleClusterState",
     "InspectorItem",
     "InspectorGroup",
-    "InspectorOverride",
     "InspectorResult",
     "InspectorRun",
     "InspectorSchedule",
-    "InspectorGitSync",
-    "InspectorGitRequest",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

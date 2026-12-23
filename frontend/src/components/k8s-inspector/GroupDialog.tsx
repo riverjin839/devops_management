@@ -1,6 +1,6 @@
 // 그룹 만들기·고치기 — 이름·설명 + 항목 풀(영역별)에서 항목을 골라 묶는다. DAY 그룹은 이름만 바꾸고 지울 수 없다(전환 관문).
 import { useMemo, useState } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import { RotateCcw, Search, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn, formatApiError } from '@/lib/utils';
 import { InfoHint } from '@/components/common/InfoHint';
@@ -12,10 +12,11 @@ import { fieldClass } from '@/components/ui/input';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-2.5');
 
-export function GroupDialog({ initial, items, clusterId, part, onClose, onSaved, onDelete }: {
-  initial: InspectorGroup | null; items: InspectorItem[]; /** 화면에서 보는 클러스터 — 이 클러스터만 다른 그룹·항목은 그 값만 고친다. */ clusterId: string;
+export function GroupDialog({ initial, items, part, clusterId, removal, onClose, onSaved, onRemove }: {
+  initial: InspectorGroup | null; items: InspectorItem[];
   /** 고칠 때 보일 부분 — 이름·설명(+삭제) 또는 항목. 만들 때는 둘 다. */ part?: 'info' | 'items';
-  onClose: () => void; onSaved?: (key: string) => void; onDelete?: () => void;
+  /** 주면 이 클러스터에서만 바꾼다. */ clusterId?: string; removal?: '삭제' | '공통값으로';
+  onClose: () => void; onSaved?: (key: string) => void; onRemove?: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [hint, setHint] = useState(initial?.hint ?? '');
@@ -23,7 +24,7 @@ export function GroupDialog({ initial, items, clusterId, part, onClose, onSaved,
   const [q, setQ] = useState('');
   const [error, setError] = useState<string | null>(null);
   const saveM = useSaveInspectorGroup();
-  const filtered = useMemo(() => items.filter((it) => !it.own?.removed).filter((it) => !q || it.title.includes(q) || it.key.includes(q)), [items, q]);
+  const filtered = useMemo(() => items.filter((it) => !q || it.title.includes(q) || it.key.includes(q)), [items, q]);
   const toggle = (k: string) => setKeys((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const busy = saveM.isPending;
   const valid = name.trim().length > 0;
@@ -31,8 +32,8 @@ export function GroupDialog({ initial, items, clusterId, part, onClose, onSaved,
   const save = () => {
     if (!valid || busy) return;
     setError(null);
-    saveM.mutate({ key: initial?.key, body: { name: name.trim(), hint: hint.trim(), clusterId: clusterId || undefined, ...(part === 'info' ? {} : { itemKeys: [...keys] }) } },
-      { onSuccess: (g) => { onSaved?.(g.key); onClose(); }, onError: (e) => setError(formatApiError(e)) });
+    saveM.mutate({ key: initial?.key, clusterId, body: { name: name.trim(), hint: hint.trim(), ...(part === 'info' ? {} : { itemKeys: [...keys] }) } },
+      { onSuccess: (key) => { onSaved?.(key); onClose(); }, onError: (e) => setError(formatApiError(e)) });
   };
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -95,9 +96,9 @@ export function GroupDialog({ initial, items, clusterId, part, onClose, onSaved,
         </div>
         {error && <p className="px-5 text-sm text-status-critical" role="alert">{error}</p>}
         <DialogFooter className="justify-end">
-          {onDelete && (
-            <button type="button" className={cn(BTN, 'mr-auto text-status-critical')} onClick={() => { onClose(); onDelete(); }} disabled={busy}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" />삭제
+          {onRemove && (
+            <button type="button" className={cn(BTN, 'mr-auto', removal === '삭제' && 'text-status-critical')} onClick={() => { onClose(); onRemove(); }} disabled={busy}>
+              {removal === '삭제' ? <Trash2 className="h-4 w-4" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}{removal}
             </button>
           )}
           <button type="button" className={BTN} onClick={onClose} disabled={busy}>취소</button>

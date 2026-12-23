@@ -882,32 +882,6 @@ export interface ServiceNowConfig {
   priorityMap: Record<string, string>;
 }
 
-// ── GitLab 연동 (인스펙터 설정을 클러스터 브랜치와 비교) ──────────────────────────
-export interface GitlabConfig {
-  enabled: boolean;
-  baseUrl: string;
-  project: string;
-  /** `{cluster}` 자리에 클러스터 이름이 들어간다. */
-  branchPattern: string;
-  /** MR 을 올릴 때 만드는 브랜치의 머리말. */
-  workPrefix: string;
-  path: string;
-  verifyTls: boolean;
-  caCertPem: string;
-  hasToken: boolean;
-}
-/** `token` — 없으면 저장된 값을 그대로 둔다. */
-export type GitlabConfigInput = Omit<GitlabConfig, 'hasToken'> & { token?: string };
-export interface GitlabTestResult {
-  ok: boolean;
-  detail: string;
-  version?: string | null;
-  access?: string | null;
-  scopes?: string[];
-  expiresAt?: string | null;
-  readOnly?: boolean;
-}
-
 export interface ServiceNowConfigUpdate {
   baseUrl?: string;
   enabled?: boolean;
@@ -6664,7 +6638,10 @@ export interface NodeMetricInput {
   enabled: boolean;
   description: string;
 }
-interface NodeMetricOwned { key: string; builtin: boolean; /** 기본값에서 고쳤다. */ changed: boolean; updatedBy: string | null; updatedAt: string | null }
+/** 클러스터별 정의(D-321) — common 은 공통 그대로, patch 는 일부 값만 다름, own 은 그 클러스터에만 있음. */
+export type ClusterDefScope = 'common' | 'patch' | 'own';
+export interface ClusterDefOff { key: string; name: string; updatedBy: string | null }
+interface NodeMetricOwned { key: string; /** 클러스터 정의를 읽었을 때만. */ scope?: ClusterDefScope; builtin: boolean; /** 기본값에서 고쳤다. */ changed: boolean; updatedBy: string | null; updatedAt: string | null }
 export interface NodeMetricDef extends NodeMetricInput, NodeMetricOwned {}
 export interface NodeMetricSourceInput { name: string; command: string; description: string }
 export interface NodeMetricSource extends NodeMetricSourceInput, NodeMetricOwned { /** 이 읽기를 쓰는 메트릭 수. */ used: number }
@@ -6677,6 +6654,9 @@ export interface NodeMetricDefinitions {
   commands: { command: string; label: string }[];
   functions: { name: string; label: string }[];
   settings: NodeMetricSettings;
+}
+export interface NodeMetricClusterDefinitions extends Pick<NodeMetricDefinitions, 'metrics' | 'sources'> {
+  off: { metrics: ClusterDefOff[]; sources: ClusterDefOff[] };
 }
 export interface NodeMetricRawItem { instance: string; target: string; raw: string | null; error: string | null }
 export interface NodeMetricRaw { command: string; receivedAt: string; waiting: string | null; items: NodeMetricRawItem[] }
@@ -7670,16 +7650,14 @@ export interface InspectorItemInput {
   /** 비우면 모든 클러스터. */
   clusterIds: string[];
 }
-/** 이 클러스터에서만 다르게 쓰는 값. `fields` 는 다른 칸의 이름, `removed` 는 이 클러스터에서 뺀 것. */
-export interface InspectorOwn { fields: string[]; removed: boolean }
 export interface InspectorItem extends InspectorItemInput {
   key: string;
-  own?: InspectorOwn | null;
   /** 목록에 보이는 한 줄 명령. */
   command: string;
   /** 사람이 읽는 통과 조건 — 「첫 숫자 ≤ 85」. */
   condition: string;
   origin: 'builtin' | 'custom';
+  scope: ClusterDefScope;
   sortOrder: number;
   updatedBy: string | null;
   updatedAt: string | null;
@@ -7691,17 +7669,15 @@ export interface InspectorGroup {
   /** day0~day3 — 단계 전환 관문 그룹만. */
   stage: LifecycleStage | null;
   builtin: boolean;
+  scope: ClusterDefScope;
   sortOrder: number;
-  /** 비우면 모든 클러스터. */
-  clusterIds: string[];
   itemKeys: string[];
-  own?: InspectorOwn | null;
 }
-export interface InspectorCatalog {
+export interface InspectorDefinitions {
   items: InspectorItem[];
   groups: InspectorGroup[];
-  /** 이 클러스터에서 뺀 공용 그룹. */
-  removedGroups?: { key: string; name: string }[];
+  /** 이 클러스터에서 뺀 것 — 공통 정의를 읽으면 없다. */
+  off?: { items: ClusterDefOff[]; groups: ClusterDefOff[] };
 }
 export interface InspectorNodeHit { name: string; value: string; status: InspectorStatus }
 export interface InspectorResult {
@@ -7770,82 +7746,6 @@ export interface InspectorSchedule {
   recent: InspectorRun[];
 }
 export interface InspectorScheduleInput { cron: string; enabled: boolean; affectsStatus: boolean; ssh?: InspectorSshAuth | null; clearSsh?: boolean }
-export type InspectorGitKind = 'item' | 'group' | 'cluster' | 'schedule';
-/** 마지막으로 같았던 뒤에 바뀐 쪽 — export = PEP, import = GitLab, conflict = 양쪽(기록이 없는데 다른 것 포함). */
-export type InspectorGitSide = 'export' | 'import' | 'conflict';
-export type InspectorGitOp = 'add' | 'edit' | 'delete';
-export interface InspectorGitChange {
-  path: string;
-  op: InspectorGitOp;
-  kind: InspectorGitKind;
-  name: string;
-  summary: string;
-  /** GitLab 파일을 읽지 못한 사유. */
-  error: string | null;
-  diff: string;
-}
-/** diff 는 import 면 PEP → GitLab, 나머지는 GitLab → PEP. */
-export interface InspectorGitEntry extends InspectorGitChange {
-  side: InspectorGitSide;
-  /** 충돌에서 GitLab 값을 고를 때 PEP 에서 바뀌는 내용. */
-  apply: { op: InspectorGitOp; summary: string } | null;
-  /** GitLab 값을 적용할 수 없는 사유. */
-  blocked: string | null;
-  /** 적용하면 함께 없어지는 것. */
-  warning: string | null;
-  /** PEP 내용의 id — MR 을 만들 때 화면에서 본 내용인지 확인한다. */
-  rev: string;
-  secretLines: number[];
-  /** 이 파일이 든 열린 MR. stale = MR 을 만든 뒤 PEP 값이 또 바뀜. */
-  request: { iid: number; url: string; stale: boolean } | null;
-  updatedBy: string | null;
-  updatedAt: string | null;
-}
-export interface InspectorGitRequest {
-  iid: number;
-  url: string;
-  kind: 'export' | 'rollback';
-  title: string;
-  state: 'opened' | 'merged' | 'closed';
-  conflict: boolean;
-  files: number;
-  createdBy: string | null;
-  createdAt: string;
-  closedAt: string | null;
-}
-export interface InspectorGitStatus {
-  status: 'ok' | 'disabled' | 'error';
-  detail: string | null;
-  branch: string | null;
-  branchUrl: string | null;
-  exists: boolean;
-  protected: boolean | null;
-  head: string | null;
-  commit: { id: string; title: string | null; author: string | null; at: string | null } | null;
-  same: number;
-  entries: InspectorGitEntry[];
-  requests: InspectorGitRequest[];
-}
-export interface InspectorGitPick { path: string; rev: string }
-export interface InspectorGitRequestInput {
-  title: string;
-  note: string;
-  head: string | null;
-  files: InspectorGitPick[];
-}
-/** 인스펙터 폴더를 바꾼 커밋(병합) 하나 = 버전 하나. */
-export interface InspectorGitVersion {
-  sha: string;
-  id: string;
-  /** 커밋이 너무 많아 끝까지 세지 못하면 없다. */
-  number: number | null;
-  title: string;
-  author: string | null;
-  at: string | null;
-  url: string | null;
-  /** 병합된 MR 번호. */
-  request: number | null;
-}
 export interface InspectorTestResult {
   status: InspectorStatus;
   value: string;
@@ -8054,3 +7954,87 @@ export interface McpToken {
   createdAt: string; expiresAt: string | null; lastUsedAt: string | null;
   token?: string;
 }
+
+// ── GitLab 동기화(D-321) ─────────────────────────────────────────────────────
+export type GitlabTarget = 'metrics' | 'items' | 'groups' | 'schedules';
+export interface GitlabSettingsInput {
+  url: string;
+  project: string;
+  verifyTls: boolean;
+  caCert: string;
+  branch: string;
+  workBranch: string;
+  targets: GitlabTarget[];
+  approvals: number;
+  intervalMin: number;
+  autoImport: boolean;
+}
+export interface GitlabSettings extends GitlabSettingsInput {
+  configured: boolean;
+  tokenSaved: boolean;
+  tokenExpiresAt: string | null;
+  targetOptions: { value: GitlabTarget; label: string }[];
+}
+export interface GitlabClusterRow {
+  clusterId: string;
+  name: string;
+  branch: string | null;
+  out: number;
+  in: number;
+  both: number;
+  mrs: { iid: number; url: string }[];
+  applied: string | null;
+  checkedAt: string | null;
+  syncedAt: string | null;
+  error: string | null;
+}
+/** [부호, 내용, 옛 줄, 새 줄] — 부호 「…」는 건너뛴 자리. */
+export type GitlabDiffLine = [string, string, number | null, number | null];
+export type GitlabDirection = 'out' | 'in' | 'both';
+export interface GitlabChange {
+  path: string;
+  kind: string;
+  name: string;
+  dir: GitlabDirection;
+  summary: string;
+  error: string | null;
+  /** 같은 내용으로 이미 열려 있는 MR. */
+  mr: number | null;
+  diffs: { label: string; lines: GitlabDiffLine[] }[];
+  adminOnly: boolean;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+/** 조회는 GitLab 이 멈춰도 200 이고 사유는 `error` 에 온다. */
+interface GitlabView<R> { error: string | null; head: string | null; rows: R[] }
+export interface GitlabChanges extends GitlabView<GitlabChange> { branch?: string; applied?: string | null; checkedAt?: string | null; ignored?: string[] }
+export interface GitlabMr {
+  iid: number;
+  url: string;
+  title: string;
+  kind: string;
+  /** waiting = 병합됐지만 PEP 에 아직 가져오지 않음. */
+  state: 'opened' | 'waiting' | 'merged' | 'closed' | 'locked';
+  approvers: string[] | null;
+  count: number | null;
+  author: string | null;
+  updatedAt: string | null;
+}
+export interface GitlabMrs extends GitlabView<GitlabMr> { need?: number }
+export interface GitlabVersion {
+  version: number;
+  sha: string;
+  title: string;
+  iid: number | null;
+  url: string | null;
+  at: string;
+  author: string | null;
+  state: '' | 'applied' | 'waiting';
+}
+export type GitlabVersions = GitlabView<GitlabVersion>;
+export interface GitlabVersionDetail extends GitlabView<{ path: string; kind: string; name: string; summary: string; lines: GitlabDiffLine[] }> {
+  version?: number;
+  /** 긴급 적용하면 PEP 에서 바뀔 정의 수. null 이면 지금 PEP 가 읽지 못하는 옛 파일. */
+  pepChanges?: number | null;
+}
+export interface GitlabRollbackResult { version: number; applied: number; iid: number | null; url: string | null; mrError: string | null }

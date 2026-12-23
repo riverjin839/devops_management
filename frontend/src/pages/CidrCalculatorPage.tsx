@@ -413,7 +413,7 @@ export function CidrCalculatorPage() {
                 </span>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded bg-primary" />
+                    <span className="w-2 h-2 rounded bg-foreground" />
                     네트워크 비트 ({info.prefix})
                   </span>
                   <span className="inline-flex items-center gap-1.5">
@@ -434,7 +434,7 @@ export function CidrCalculatorPage() {
                             key={j}
                             className={
                               isNetwork
-                                ? 'text-primary font-semibold'
+                                ? 'text-foreground font-semibold'
                                 : 'text-muted-foreground'
                             }
                           >

@@ -45,7 +45,6 @@ from app.routers import (
     jira_router,
     confluence_router,
     servicenow_router,
-    gitlab_router,
     projects_router,
     sprints_router,
     ui_settings_router,
@@ -106,6 +105,7 @@ from app.routers import (
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
@@ -1397,7 +1397,6 @@ def _run_migrations():
         _safe_add_column("agent_messages", "feedback_at", "TIMESTAMP")
     if "inspector_items" in inspector.get_table_names():
         _safe_add_column("inspector_items", "cluster_ids", "JSONB NOT NULL DEFAULT '[]'::jsonb")
-        _safe_add_column("inspector_groups", "cluster_ids", "JSONB NOT NULL DEFAULT '[]'::jsonb")
         # 자동 점검 통합(2026-12) — 판정기 이름이 바뀐 기본 항목. 인증서는 스냅샷까지 읽는 등록 점검으로 바뀌었다.
         _safe_exec(
             "UPDATE inspector_items SET spec = jsonb_set(spec, '{builtin}', to_jsonb(CASE spec->>'builtin' "
@@ -2705,7 +2704,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.31.0",
+    version="2.32.2",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2818,7 +2817,6 @@ app.include_router(work_items_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(jira_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(confluence_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(servicenow_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(gitlab_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(projects_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sprints_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ui_settings_router, prefix="/api/v1", dependencies=_auth)
@@ -2889,6 +2887,7 @@ app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
@@ -2949,7 +2948,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.31.0",
+        "version": "2.32.2",
         "status": "running"
     }
 

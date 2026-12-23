@@ -7,7 +7,6 @@
   모두 통과해야 다음 단계로 전환). 단계·담당자는 ``LifecycleClusterState`` 를 그대로 쓴다.
 - ``InspectorResult`` : (클러스터, 항목) 당 최신 판정 1행 — 실행이 덮어쓴다. 그룹 통과 n/m·전환 관문의 근거.
 - ``InspectorRun``    : 실행 1회 = 1행(로그성, 365일). 항목별 결과·단계·실행 로그(cmd 줄은 관리자만).
-- ``InspectorOverride``: 이 클러스터만 다른 항목·그룹 값(``services/inspector/overrides.py``).
 - ``InspectorSchedule``: (클러스터, 그룹) 당 정기 실행 1개 — cron·켜짐·마지막 JOB·무인 실행용 SSH 접속 정보.
 
 화면에서 누른 실행의 SSH 접속 정보는 저장하지 않는다. 정기 실행만 배치잡과 같은 방식으로 암호화해 둔다
@@ -63,7 +62,6 @@ class InspectorGroup(Base):
     hint = Column(String(300), nullable=False, default="")
     stage = Column(String(8), nullable=True)                           # day0..day3 — 전환 관문 그룹만
     builtin = Column(Boolean, nullable=False, default=False)
-    cluster_ids = Column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))  # 이 클러스터에만 있는 그룹. 비우면 전체
     sort_order = Column(Integer, nullable=False, default=0)
     created_by = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
@@ -130,47 +128,3 @@ class InspectorSchedule(Base):
     updated_by = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
-
-class InspectorOverride(Base):
-    """이 클러스터만 다른 값 — 공용 항목·그룹 위에 덮는다."""
-    __tablename__ = "inspector_overrides"
-    __table_args__ = (UniqueConstraint("cluster_id", "kind", "key", name="uq_inspector_override"),)
-
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False, index=True)
-    kind = Column(String(8), nullable=False)                            # item | group
-    key = Column(String(64), nullable=False)
-    patch = Column(JSONB, nullable=False, default=dict)                 # {열: 이 클러스터의 값}
-    removed = Column(Boolean, nullable=False, default=False)            # 이 클러스터에서는 쓰지 않음
-    updated_by = Column(String(128), nullable=True)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
-
-class InspectorGitSync(Base):
-    """클러스터 브랜치와 마지막으로 같았던 내용 — 어느 쪽이 바뀌었는지 가르는 기준."""
-    __tablename__ = "inspector_git_syncs"
-
-    cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), primary_key=True)
-    target = Column(Text, nullable=False)                               # 주소·프로젝트·브랜치·폴더 — 바뀌면 기록을 버린다
-    base = Column(JSONB, nullable=False, default=dict)                  # {경로: 파일 내용}
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
-
-class InspectorGitRequest(Base):
-    """PEP 가 만든 GitLab MR."""
-    __tablename__ = "inspector_git_requests"
-
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False, index=True)
-    target = Column(Text, nullable=False)
-    iid = Column(Integer, nullable=False)
-    url = Column(Text, nullable=False)
-    kind = Column(String(8), nullable=False, default="export")          # export | rollback — 되돌리기는 병합돼도 PEP 값과 다르다
-    title = Column(String(200), nullable=False)
-    branch = Column(String(255), nullable=False)
-    state = Column(String(16), nullable=False, default="opened")        # opened | merged | closed
-    files = Column(JSONB, nullable=False, default=dict)                 # {경로: 올린 내용, 지운 파일은 null}
-    created_by = Column(String(128), nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    closed_at = Column(DateTime, nullable=True)
