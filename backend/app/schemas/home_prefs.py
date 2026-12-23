@@ -1,9 +1,11 @@
 from typing import Literal, Optional
+from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 MAX_PINNED_PATHS = 30
 MAX_INSTALLED_APPS = 200
+MAX_HOME_LINKS = 30
 # 테마 id 는 프론트 `stores/themeStore.ts` 의 THEMES 가 원천이다 — 목록이 자주 늘어서 여기서는 모양만
 # 검사하고, 모르는 값은 화면이 무시하고 자기 값으로 덮어쓴다(서버가 테마 추가를 따라 배포될 필요 없음).
 THEME_PATTERN = r"^[a-z0-9-]{1,40}$"
@@ -16,6 +18,17 @@ HOME_PREFS_LAYOUT_VERSION = 3
 # 앱을 직접 고른 적 없고 조직 기본값(Settings ▸ 기본 앱 구성)도 저장된 적 없을 때의 구성 — 빈 레일.
 # 첫 화면(`/`)이 DevOps Manager 이고 클러스터 화면은 그 안에서 열린다(2026-12-09 — 예전 기본값 `/k8s` 앱 제거).
 BUILTIN_DEFAULT_INSTALLED_APPS: list[str] = []
+
+
+class HomeLink(BaseModel):
+    """DevOps 홈의 개인 링크 카드. 주소는 http/https 만 — `javascript:` 같은 주소가 카드로 열리지 않게."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    id: str = Field(default_factory=lambda: uuid4().hex, min_length=1, max_length=64)
+    name: str = Field(min_length=1, max_length=40)
+    url: str = Field(max_length=2000, pattern=r"(?i)^https?://[^\s/]\S*$")
+    open_in: Literal["tab", "window"] = "tab"
 
 
 class HomePrefs(BaseModel):
@@ -40,6 +53,7 @@ class HomePrefs(BaseModel):
     # 어느 권한 판정도 이 값을 보지 않는다. 화면 차단은 feature_access(Settings → 접근 제어)·역할·
     # 테넌트 바인딩으로 한다(DESIGN_SYSTEM.md "접근 제어가 아니다").
     installed_apps: Optional[list[str]] = Field(None, max_length=MAX_INSTALLED_APPS)
+    links: list[HomeLink] = Field(default_factory=list)
     # 서버 관리 필드 — 클라이언트가 바꿀 수 없다(HomePrefsUpdate 에 없음). 새로 저장되는 행에는
     # 최신 버전이 찍혀 이후 부팅 이관 대상에서 영구히 빠진다.
     layout_version: int = HOME_PREFS_LAYOUT_VERSION
@@ -69,6 +83,9 @@ class HomePrefsUpdate(BaseModel):
     installed_apps_reset: Optional[bool] = None
     # 순서 변경(드래그) — 한 항목만 옮기는 원자적 연산이라 다른 기기의 추가/제거와 충돌하지 않는다.
     installed_apps_move: Optional["InstalledAppMove"] = None
+    # 홈 링크도 한 건씩 바꾼다 — save 는 같은 id 가 있으면 고치고 없으면 끝에 추가, remove 는 없으면 무시.
+    link_save: Optional[HomeLink] = None
+    link_remove: Optional[str] = None
 
 
 class InstalledAppMove(BaseModel):
