@@ -69,7 +69,7 @@ export interface GroupPayload { ringRxMax: number | null; ringTxMax: number | nu
 /** 0 = 바꾸지 않음. */
 export interface GroupGoal { ringRx: number; ringTx: number; channels: number; rollbackSec: number; persist: boolean }
 export interface TuneOutcome { status: 'done' | 'skipped'; note: string; state: NicTuneState; /** 값을 바꾼 NIC 만 — 바꾸기 전. */ before?: NicTuneState }
-/** 원복 타이머를 건 뒤의 실패 — `before` 는 바꾸기 전 값. */
+/** 값을 건드린 뒤의 실패 — `before` 는 바꾸기 전 값. 타이머를 이미 해제한 저장 실패에는 `rollback` 이 없다. */
 export interface TuneFailure { rollback?: 'auto' | 'unknown'; before?: NicTuneState }
 
 const STORE = 'nic-tune-group:';
@@ -147,7 +147,13 @@ export async function tuneNic(clusterId: string, target: NicTuneTarget, goal: Gr
   if (!goal.persist) return { status: 'done', before, note: changing ? '재부팅하면 원래 값' : '이미 목표 값', state };
   const goals = nmGoals(rx, tx, ch);
   const unsaved = nmUnsaved(state, goals);
-  if (unsaved.length && state.nmConnection) state = await exec(saveCommand(state.nmConnection, unsaved), '저장');
+  if (unsaved.length && state.nmConnection) {
+    try {
+      state = await exec(saveCommand(state.nmConnection, unsaved), '저장');
+    } catch (e) {
+      throw Object.assign(e as Error, { before } satisfies TuneFailure);
+    }
+  }
   const volatile = nmUnsupported(state, goals) || !state.nmConnection;
   return { status: 'done', before, note: volatile ? '재부팅하면 원래 값' : changing || unsaved.length ? '' : '이미 목표 값', state };
 }
