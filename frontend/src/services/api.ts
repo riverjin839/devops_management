@@ -2587,7 +2587,13 @@ export const lifecycleApi = {
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
-  items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
+  items: () => api.get<import('@/types').InspectorCatalog>('/inspector/items'),
+  /** 이 클러스터에서 실제로 쓰는 값. */
+  clusterItems: (clusterId: string) => api.get<import('@/types').InspectorCatalog>(`/inspector/clusters/${clusterId}/items`),
+  updateClusterItem: (clusterId: string, key: string, body: import('@/types').InspectorItemInput) =>
+    api.put<{ item: import('@/types').InspectorItem }>(`/inspector/clusters/${clusterId}/items/${encodeURIComponent(key)}`, body),
+  deleteOverride: (clusterId: string, kind: 'item' | 'group', key: string) =>
+    api.delete<{ ok: boolean }>(`/inspector/clusters/${clusterId}/overrides/${kind}/${encodeURIComponent(key)}`),
   createItem: (body: import('@/types').InspectorItemInput) => api.post<{ item: import('@/types').InspectorItem }>('/inspector/items', body),
   updateItem: (key: string, body: import('@/types').InspectorItemInput) =>
     api.put<{ item: import('@/types').InspectorItem }>(`/inspector/items/${encodeURIComponent(key)}`, body),
@@ -2596,9 +2602,9 @@ export const inspectorApi = {
     api.post<{ items: { index: number; key: string | null; exists: boolean; errors: string[] }[] }>('/inspector/items/validate', { items }),
   importItems: (items: import('@/types').InspectorItemInput[], overwrite: boolean) =>
     api.post<{ created: number; updated: number }>('/inspector/items/import', { items, overwrite }),
-  createGroup: (body: { name: string; hint: string; itemKeys?: string[] }) =>
+  createGroup: (body: { name: string; hint: string; itemKeys?: string[]; clusterId?: string }) =>
     api.post<{ group: import('@/types').InspectorGroup }>('/inspector/groups', body),
-  updateGroup: (key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
+  updateGroup: (key: string, body: { name: string; hint: string; itemKeys?: string[]; clusterId?: string }) =>
     api.put<{ group: import('@/types').InspectorGroup }>(`/inspector/groups/${encodeURIComponent(key)}`, body),
   deleteGroup: (key: string) => api.delete<{ ok: boolean }>(`/inspector/groups/${encodeURIComponent(key)}`),
   executors: () => api.get<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors'),
@@ -2611,6 +2617,14 @@ export const inspectorApi = {
   git: (clusterId: string) => api.get<import('@/types').InspectorGitStatus>(`/inspector/clusters/${clusterId}/git`, { timeout: 90_000 }),
   createGitRequest: (clusterId: string, body: import('@/types').InspectorGitRequestInput) =>
     api.post<{ iid: number; url: string }>(`/inspector/clusters/${clusterId}/git/requests`, body, { timeout: 120_000 }),
+  applyGit: (clusterId: string, body: { head: string; files: import('@/types').InspectorGitPick[] }) =>
+    api.post<{ commit: string; files: number }>(`/inspector/clusters/${clusterId}/git/apply`, body, { timeout: 120_000 }),
+  gitVersions: (clusterId: string) =>
+    api.get<{ head: string | null; items: import('@/types').InspectorGitVersion[] }>(`/inspector/clusters/${clusterId}/git/versions`, { timeout: 90_000 }),
+  gitVersion: (clusterId: string, sha: string, against: 'prev' | 'head') =>
+    api.get<{ files: import('@/types').InspectorGitChange[] }>(`/inspector/clusters/${clusterId}/git/versions/${sha}`, { params: { against }, timeout: 90_000 }),
+  rollbackGit: (clusterId: string, sha: string, body: { title: string; note: string; head: string }) =>
+    api.post<{ iid: number; url: string }>(`/inspector/clusters/${clusterId}/git/versions/${sha}/rollback`, body, { timeout: 120_000 }),
   summary: () => api.get<ClusterCheckSummary[]>('/inspector/summary'),
   schedules: () => api.get<{ timezone: string; items: import('@/types').InspectorSchedule[] }>('/inspector/schedules'),
   saveSchedule: (clusterId: string, groupKey: string, body: import('@/types').InspectorScheduleInput) =>

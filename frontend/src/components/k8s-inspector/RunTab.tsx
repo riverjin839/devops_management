@@ -101,7 +101,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
 }) {
   const detailQ = useInspectorCluster(clusterId);
   const detail = detailQ.data && detailQ.data.cluster.id === clusterId ? detailQ.data : undefined;
-  const itemsQ = useInspectorItems();
+  const itemsQ = useInspectorItems(clusterId);
   const items = useMemo(() => (itemsQ.data?.items ?? []).filter((it) => it.enabled), [itemsQ.data]);
   const groups = useMemo(() => itemsQ.data?.groups ?? [], [itemsQ.data]);
   const groupNames = useMemo(() => Object.fromEntries(groups.map((g) => [g.key, g.name])), [groups]);

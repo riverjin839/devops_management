@@ -12,8 +12,8 @@ import { fieldClass } from '@/components/ui/input';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-2.5');
 
-export function GroupDialog({ initial, items, part, onClose, onSaved, onDelete }: {
-  initial: InspectorGroup | null; items: InspectorItem[];
+export function GroupDialog({ initial, items, clusterId, part, onClose, onSaved, onDelete }: {
+  initial: InspectorGroup | null; items: InspectorItem[]; /** 화면에서 보는 클러스터 — 이 클러스터만 다른 그룹·항목은 그 값만 고친다. */ clusterId: string;
   /** 고칠 때 보일 부분 — 이름·설명(+삭제) 또는 항목. 만들 때는 둘 다. */ part?: 'info' | 'items';
   onClose: () => void; onSaved?: (key: string) => void; onDelete?: () => void;
 }) {
@@ -23,7 +23,7 @@ export function GroupDialog({ initial, items, part, onClose, onSaved, onDelete }
   const [q, setQ] = useState('');
   const [error, setError] = useState<string | null>(null);
   const saveM = useSaveInspectorGroup();
-  const filtered = useMemo(() => items.filter((it) => !q || it.title.includes(q) || it.key.includes(q)), [items, q]);
+  const filtered = useMemo(() => items.filter((it) => !it.own?.removed).filter((it) => !q || it.title.includes(q) || it.key.includes(q)), [items, q]);
   const toggle = (k: string) => setKeys((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const busy = saveM.isPending;
   const valid = name.trim().length > 0;
@@ -31,7 +31,7 @@ export function GroupDialog({ initial, items, part, onClose, onSaved, onDelete }
   const save = () => {
     if (!valid || busy) return;
     setError(null);
-    saveM.mutate({ key: initial?.key, body: { name: name.trim(), hint: hint.trim(), ...(part === 'info' ? {} : { itemKeys: [...keys] }) } },
+    saveM.mutate({ key: initial?.key, body: { name: name.trim(), hint: hint.trim(), clusterId: clusterId || undefined, ...(part === 'info' ? {} : { itemKeys: [...keys] }) } },
       { onSuccess: (g) => { onSaved?.(g.key); onClose(); }, onError: (e) => setError(formatApiError(e)) });
   };
   return (

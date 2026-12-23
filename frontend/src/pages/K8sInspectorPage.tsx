@@ -29,7 +29,7 @@ const HEAD_BTN = 'h-8 inline-flex items-center gap-1.5 rounded-xl border border-
 type Scope = 'run' | 'items' | 'groups' | 'schedule' | 'exec' | 'node' | 'audit' | 'upgrade' | 'git';
 const SCOPES = ['run', 'items', 'groups', 'schedule', 'exec', 'node', 'audit', 'upgrade', 'git'] as const;
 // 보기를 바꾸면 다른 보기의 쿼리는 버린다 — 보기마다 `tab`·`run` 같은 키를 다른 뜻으로 쓴다.
-const BLANK_PARAMS = { panel: '', mode: '', tab: '', run: '', filter: '', view: '', groups: '', item: '', area: '', ex: '', group: '', job: '', all: '', side: '', file: '', git: '' };
+const BLANK_PARAMS = { panel: '', mode: '', tab: '', run: '', filter: '', view: '', groups: '', item: '', area: '', ex: '', group: '', job: '', all: '', side: '', file: '', git: '', ver: '', vs: '' };
 const CLEAR = Object.fromEntries(Object.keys(BLANK_PARAMS).map((k) => [k, null])) as Record<keyof typeof BLANK_PARAMS, null>;
 
 /** 보기 본문 — 탭을 오가도 그룹 탭에서 정한 실행 설정이 남도록 여기서 쥔다. 클러스터가 바뀌면 key 로 초기화한다. */
@@ -101,7 +101,7 @@ export function K8sInspectorPage() {
                   options={[['run', '실행', '내가 만든 그룹 실행·결과'], ['items', '항목', '점검 항목 — EXECUTOR 별 명령·통과 조건'],
                     ['groups', '그룹', '그룹 항목 관리·최근 결과·이력·DAY 전환'], ['schedule', '정기 실행', '그룹별 주기·JOB 성공 이력'], ['exec', 'EXECUTOR', 'Bash·Ansible·Python·K8S API 설정'],
                     ['node', '노드', '노드 추가 전 검사·노드 검사 관리'], ['audit', '모범 사례', '워크로드 보안·안정성·자원 규칙 감사'],
-                    ['upgrade', '업그레이드 영향', '목표 버전에서 제거되는 API·kubelet 버전 차이'], ['git', 'GitLab', '클러스터 브랜치와 지금 설정 비교']] as const} />
+                    ['upgrade', '업그레이드 영향', '목표 버전에서 제거되는 API·kubelet 버전 차이'], ['git', 'GitLab', '클러스터 브랜치와 비교·MR·적용·버전']] as const} />
                 {nodeActions}
               </span>
             )} />

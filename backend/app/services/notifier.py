@@ -194,7 +194,7 @@ def send_via_channel(
 
 def notify_for_inspector_run(db: Session, run: Any) -> list[NotificationLog]:
     """인스펙터 정기 실행 결과 — 실패·경고·JOB 실패를 심각도가 맞는 채널로 보낸다."""
-    from app.models.inspector import InspectorItem
+    from app.services.inspector.overrides import cluster_items
     from app.services.inspector.service import run_level
 
     counts = run.summary or {}
@@ -202,7 +202,7 @@ def notify_for_inspector_run(db: Session, run: Any) -> list[NotificationLog]:
     if level == "healthy":
         return []
     cluster = db.get(Cluster, run.cluster_id)
-    titles = dict(db.query(InspectorItem.key, InspectorItem.title).all())
+    titles = {it.key: it.title for it in cluster_items(db, run.cluster_id)}
     lines = [f"클러스터: {cluster.name}", f"그룹: {', '.join(run.group_keys)} · 실행 #{run.seq}",
              f"실패 {counts.get('fail', 0)} · 경고 {counts.get('warn', 0)} · 수집 실패 {counts.get('error', 0)}"
              f" · 통과 {counts.get('pass', 0) + counts.get('na', 0)}"]

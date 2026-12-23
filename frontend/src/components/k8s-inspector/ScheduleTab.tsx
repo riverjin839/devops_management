@@ -110,7 +110,7 @@ type JobFilter = 'all' | 'bad' | 'done';
 
 function JobHistory({ s }: { s: InspectorSchedule }) {
   const [filter, setFilter] = useState<JobFilter>('all');
-  const itemsQ = useInspectorItems();
+  const itemsQ = useInspectorItems(s.clusterId);
   const q = useInspectorRuns(s.clusterId, { groupKey: s.groupKey, jobs: true, limit: 100, poll: isActive(s.recent[0]) });
   if (q.isLoading) return <LoadingState compact />;
   if (q.isError) return <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />;
@@ -134,7 +134,7 @@ function JobHistory({ s }: { s: InspectorSchedule }) {
 export function ScheduleTab({ clusterId }: { clusterId: string }) {
   const [params, setParams] = useUrlParams({ job: '', view: '', all: '' });
   const q = useInspectorSchedules();
-  const itemsQ = useInspectorItems();
+  const itemsQ = useInspectorItems(clusterId);
   const { canOperate, withHint } = useCanOperate(clusterId);
   if (q.isLoading) return <LoadingState />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;

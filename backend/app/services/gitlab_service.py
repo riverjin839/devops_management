@@ -26,6 +26,7 @@ DEFAULTS: dict[str, Any] = {
 }
 ACCESS_LABEL = {10: "Guest", 15: "Planner", 20: "Reporter", 30: "Developer", 40: "Maintainer", 50: "Owner"}
 MAX_FILES = 2000
+MAX_COMMITS = 1000
 MAX_BLOB_BYTES = 256 * 1024
 _CONCURRENCY = 8
 _PROJECT_RE = re.compile(r"^[\w.-]+(/[\w.-]+)+$|^\d+$")
@@ -262,6 +263,17 @@ class GitLabClient:
             return blob_id, r.content
 
         return dict(await asyncio.gather(*(one(i) for i in set(ids))))
+
+    async def commits(self, ref: str, path: str) -> tuple[list[dict[str, Any]], bool]:
+        """(``path`` 를 바꾼 커밋, 끝까지 읽었는가) — 최신부터. 병합은 병합 커밋 하나로 센다."""
+        out: list[dict[str, Any]] = []
+        page: Optional[str] = "1"
+        while page and len(out) < MAX_COMMITS:
+            r = await self._get(f"{self._project}/repository/commits", params={
+                "ref_name": ref, "first_parent": "true", "per_page": 100, "page": page} | ({"path": path} if path else {}))
+            out += r.json()
+            page = r.headers.get("x-next-page")
+        return out, not page
 
     async def merge_request(self, iid: int) -> Optional[dict[str, Any]]:
         return await self._json(f"{self._project}/merge_requests/{iid}", ok404=True)

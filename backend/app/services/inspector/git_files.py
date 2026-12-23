@@ -20,6 +20,7 @@ from app.models.cluster import Cluster
 from app.models.inspector import InspectorSchedule
 from app.services.command_mask import MASK, mask_command
 from app.services.inspector import catalog as CAT
+from app.services.inspector import overrides as OV
 
 CLUSTER_FILE, SCHEDULES_FILE = "cluster.yaml", "schedules.yaml"
 _ITEM = ("key", "title", "area", "executor", "spec", "target", "node_glob", "parse", "parse_arg", "op", "expected",
@@ -27,17 +28,20 @@ _ITEM = ("key", "title", "area", "executor", "spec", "target", "node_glob", "par
 _GROUP = ("key", "name", "hint", "order")
 _CLUSTER = ("name", "region", "operation_level")
 _SCHEDULE = ("cron", "enabled", "affects_status")
+# 파일에서 생략한 칸의 값 — 편집기 기본값과 같다.
+_DEFAULTS = {"item": {"target": "node", "parse": "first_line", "op": "eq", "severity": "fail"}, "group": {"order": 0}}
 _FIELDS = {"item": _ITEM, "group": _GROUP, "cluster": _CLUSTER}
 # YAML 이 숫자·불리언으로 읽는 값(`expected: 80`)도 글자로 다루는 칸.
 _TEXT = {"key", "title", "area", "executor", "target", "node_glob", "parse", "parse_arg", "op", "expected", "severity", "hint",
          "remediation", "name", "region", "operation_level", "cron"}
 
 # 바뀐 칸을 화면에 적을 때의 이름 — 없는 키(내장 점검 기준값 등)는 키 그대로.
-_LABEL = {
+FIELD_LABEL = {
     "title": "이름", "name": "이름", "area": "영역", "executor": "EXECUTOR", "command": "명령", "tasks": "작업",
     "source": "코드", "path": "경로", "target": "대상", "node_glob": "대상 노드", "parse": "출력 해석", "parse_arg": "해석 인자",
     "op": "연산자", "expected": "기준값", "severity": "심각도", "groups": "그룹", "hint": "설명", "remediation": "조치 명령",
-    "enabled": "사용", "order": "순서", "region": "지역", "operation_level": "운영레벨", "cron": "주기", "affects_status": "상태 반영",
+    "enabled": "사용", "order": "순서", "sort_order": "순서", "spec": "명령", "region": "지역",
+    "operation_level": "운영레벨", "cron": "주기", "affects_status": "상태 반영",
 }
 
 
@@ -119,14 +123,6 @@ def _schedules(data: dict[str, Any]) -> dict[str, Any]:
 
 # ── PEP → 파일 ────────────────────────────────────────────────────────────────
 
-def _effective_spec(it: Any, cluster_id: Any) -> dict[str, Any]:
-    spec = {k: v for k, v in (it.spec or {}).items() if k != "cluster_params"}
-    own = CAT.cluster_params(it.spec, cluster_id)
-    if own:
-        spec["params"] = {**(spec.get("params") or {}), **own}
-    return spec
-
-
 def _iso(v: Any) -> Optional[str]:
     return v.isoformat() if v else None
 
@@ -143,13 +139,12 @@ def local_docs(db: Session, cluster: Cluster) -> dict[str, Doc]:
         last = max(schedules, key=lambda s: s.updated_at)
         add(SCHEDULES_FILE, "schedule", "정기 실행",
             _schedules({s.group_key: {k: getattr(s, k) for k in _SCHEDULE} for s in schedules}), last.updated_by, last.updated_at)
-    for g in CAT.load_groups(db):
+    for g in OV.cluster_groups(db, cluster.id):
         add(f"groups/{g.key}.yaml", "group", g.name,
             _pick({"key": g.key, "name": g.name, "hint": g.hint, "order": g.sort_order}, _GROUP), None, g.updated_at)
-    for it in CAT.load_items(db):
-        if CAT.applies_to(it, cluster.id):
-            data = {k: getattr(it, k) for k in _ITEM if k != "spec"} | {"spec": _effective_spec(it, cluster.id)}
-            add(f"items/{it.key}.yaml", "item", it.title, _item(data), it.updated_by, it.updated_at)
+    for it in OV.cluster_items(db, cluster.id):
+        data = {k: getattr(it, k) for k in _ITEM if k != "spec"} | {"spec": CAT.effective_spec(it.spec, cluster.id)}
+        add(f"items/{it.key}.yaml", "item", it.title, _item(data), it.updated_by, it.updated_at)
     return docs
 
 
@@ -188,6 +183,7 @@ def parse(path: str, raw: bytes) -> Doc:
         unknown = set(data) - set(_FIELDS[kind])
     if unknown:
         raise FileError(f"알 수 없는 칸: {', '.join(sorted(map(str, unknown))[:5])}")
+    data = _DEFAULTS.get(kind, {}) | data
     if kind in ("item", "group") and data.get("key") != path.partition("/")[2].removesuffix(".yaml"):
         raise FileError("파일 이름과 key 가 다릅니다.")
     data = _item(data) if kind == "item" else _schedules(data) if kind == "schedule" else _pick(data, _FIELDS[kind])
@@ -242,9 +238,9 @@ def summarize(git: dict[str, Any], pep: dict[str, Any]) -> str:
     if len(changed) == 1:
         p = changed[0]
         before, after = _show(a.get(p)), _show(b.get(p))
-        name = _LABEL.get(p[-1], p[-1])
+        name = FIELD_LABEL.get(p[-1], p[-1])
         return f"{name} {before} → {after}" if before and after else f"{name} 변경"
-    names = list(dict.fromkeys(_LABEL.get(p[-1], p[-1]) for p in changed))
+    names = list(dict.fromkeys(FIELD_LABEL.get(p[-1], p[-1]) for p in changed))
     return ", ".join(names[:3]) + (f" 외 {len(names) - 3}" if len(names) > 3 else "")
 
 

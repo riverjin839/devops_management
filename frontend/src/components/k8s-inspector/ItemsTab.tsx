@@ -17,7 +17,7 @@ import { ItemEditor } from './ItemEditor';
 import {
   AREAS, AREA_LABEL, EXECUTORS, EX_LABEL, LAYOUT, ROW, TABLE, toInput,
 } from './inspectorMeta';
-import { CmdCell, PassCell } from './InspectorCells';
+import { CmdCell, OwnMark, PassCell } from './InspectorCells';
 
 /* 좁은 화면에서는 아이콘만 — 거르기와 버튼이 한 줄에 남게. */
 const WIDE = 'max-[1399px]:sr-only';
@@ -26,7 +26,7 @@ const SELECT = cn(fieldClass, 'h-8 px-2 text-xs');
 interface Pending { items: InspectorItemInput[]; fresh: number; overwrite: number; errors: string[] }
 
 export function ItemsTab({ clusterId }: { clusterId: string }) {
-  const itemsQ = useInspectorItems();
+  const itemsQ = useInspectorItems(clusterId);
   const all = useMemo(() => itemsQ.data?.items ?? [], [itemsQ.data]);
   const groups = useMemo(() => itemsQ.data?.groups ?? [], [itemsQ.data]);
   const [params, setParams] = useUrlParams({ item: '', area: '', ex: '', group: '' });
@@ -44,8 +44,12 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
     && (!params.group || it.groups.includes(params.group))
     && (!needle || it.title.toLowerCase().includes(needle) || it.key.includes(needle) || it.command.toLowerCase().includes(needle)));
 
-  const exportJson = () => {
-    const body = JSON.stringify(rows.map(toInput), null, 2);
+  // 다른 곳에 옮기는 파일이라 이 클러스터만의 값이 아니라 공통 값을 담는다.
+  const exportJson = async () => {
+    let shared;
+    try { shared = (await inspectorApi.items()).data.items; } catch (e) { toast.error('항목 내보내기 실패', formatApiError(e)); return; }
+    const shown = new Set(rows.map((it) => it.key));
+    const body = JSON.stringify(shared.filter((it) => shown.has(it.key)).map(toInput), null, 2);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
     a.download = 'inspector-items.json';
@@ -78,7 +82,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
   const addToGroup = (key: string) => {
     const g = groups.find((x) => x.key === key);
     if (!g) return;
-    groupM.mutate({ key, body: { name: g.name, hint: g.hint, itemKeys: [...new Set([...g.itemKeys, ...picked])] } }, {
+    groupM.mutate({ key, body: { name: g.name, hint: g.hint, itemKeys: [...new Set([...g.itemKeys, ...picked])], clusterId: clusterId || undefined } }, {
       onSuccess: () => { toast.success(`${g.name} 에 ${picked.size}개 넣음`); setPicked(new Set()); },
       onError: (e) => toast.error('그룹에 넣기 실패', formatApiError(e)),
     });
@@ -113,7 +117,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
               </span>
             ) : (
               <span className="flex items-center gap-1.5">
-                <button type="button" className={BTN} onClick={exportJson} title="보이는 항목을 JSON 으로"><Download className="h-4 w-4" aria-hidden /><span className={WIDE}>내보내기</span></button>
+                <button type="button" className={BTN} onClick={() => void exportJson()} title="보이는 항목의 공통 값을 JSON 으로"><Download className="h-4 w-4" aria-hidden /><span className={WIDE}>내보내기</span></button>
                 <label className={cn(BTN, 'cursor-pointer focus-within:ring-2 focus-within:ring-ring', !canOperate && 'pointer-events-none opacity-50')} title={canOperate ? '항목 JSON 가져오기' : withHint('가져오기')}>
                   <Upload className="h-4 w-4" aria-hidden /><span className={WIDE}>가져오기</span>
                   <input type="file" accept=".json" className="sr-only" aria-label="항목 JSON 가져오기" disabled={!canOperate}
@@ -161,7 +165,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
                       onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(it.key)) n.delete(it.key); else n.add(it.key); return n; })} />
                   </td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{AREA_LABEL[it.area]}</td>
-                  <td className={cn(SHEET_TD, 'truncate')} title={`${it.key}\n${it.hint}`}>{it.title}{!it.enabled && <span className="ml-1.5 text-xs">끔</span>}</td>
+                  <td className={cn(SHEET_TD, 'truncate')} title={`${it.key}\n${it.hint}`}>{it.title}<OwnMark own={it.own} />{!it.enabled && !it.own?.removed && <span className="ml-1.5 text-xs">끔</span>}</td>
                   <td className={SHEET_TD}>{EX_LABEL[it.executor]}</td>
                   <CmdCell item={it} />
                   <PassCell item={it} />

@@ -2,14 +2,14 @@
 import { useState } from 'react';
 import { GitPullRequest, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/common';
-import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { fieldClass } from '@/components/ui/input';
 import { useCreateInspectorGitRequest } from '@/hooks/useInspector';
 import { cn, formatApiError } from '@/lib/utils';
 import type { InspectorGitEntry, InspectorGitStatus } from '@/types';
-import { INPUT, TABLE } from './inspectorMeta';
-import { changeText, KIND_LABEL } from './gitMeta';
+import { GitChangeList } from './GitChangeList';
+import { INPUT } from './inspectorMeta';
 
 export function GitRequestDialog({ clusterId, clusterName, data, picked, onClose, onCreated }: {
   clusterId: string; clusterName: string; data: InspectorGitStatus; picked: InspectorGitEntry[]; onClose: () => void; onCreated: () => void;
@@ -36,15 +36,7 @@ export function GitRequestDialog({ clusterId, clusterName, data, picked, onClose
             <input className={INPUT} value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></label>
           <label className="block"><span className="mb-1 block font-semibold">설명</span>
             <textarea className={cn(fieldClass, 'block w-full px-2.5 py-1.5')} rows={2} value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} /></label>
-          <div className="max-h-[40vh] overflow-auto rounded-xl border border-border">
-            <table className={TABLE}>
-              <thead><tr>{['종류', '이름', '변경'].map((h) => <th key={h} className={cn(SHEET_TH, 'sticky top-0')}>{h}</th>)}</tr></thead>
-              <tbody>{picked.map((e) => (
-                <tr key={e.path}><td className={cn(SHEET_TD, 'text-muted-foreground')}>{KIND_LABEL[e.kind]}</td><td className={SHEET_TD} title={e.path}>{e.name}</td>
-                  <td className={SHEET_TD}>{changeText(e)}</td></tr>
-              ))}</tbody>
-            </table>
-          </div>
+          <GitChangeList rows={picked} />
         </div>
         <DialogFooter className="justify-end">
           <button type="button" className={BTN} onClick={onClose} disabled={createM.isPending}>취소</button>

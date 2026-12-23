@@ -2,11 +2,11 @@
 // 처음엔 보기 상태로 전부 잠겨 있고 「수정」을 눌러야 고친다. 이 항목에 해당하지 않는 칸은 숨기지 않고 `NotApplicable` 로 잠근다.
 // 저장 전에 서버 검사(`/inspector/items/validate`)를 그대로 보여 준다 — 쓰기 명령·변경 모듈·허용 안 된 import 는 저장 불가.
 import { useState, type DragEvent, type ReactNode } from 'react';
-import { Check, FileText, FlaskConical, Pencil, Save, Trash2, Upload, X } from 'lucide-react';
+import { Check, FileText, FlaskConical, Pencil, RotateCcw, Save, Trash2, Upload, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusters } from '@/hooks/useCluster';
-import { useDeleteInspectorItem, useInspectorMeta, useSaveInspectorItem } from '@/hooks/useInspector';
+import { useDeleteInspectorItem, useDropInspectorOverride, useInspectorMeta, useSaveInspectorItem } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import { ConfirmDialog, InfoHint, SegTabs, useToast } from '@/components/common';
@@ -17,6 +17,7 @@ import { afterModalClose } from '@/components/service-config/afterModalClose';
 import type { InspectorExecutor, InspectorGroup, InspectorItem, InspectorItemInput, InspectorSpec, InspectorTestResult } from '@/types';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { BuiltinParams } from './BuiltinParams';
+import { OwnMark } from './InspectorCells';
 import { AREAS, AREA_LABEL, BLANK, EXECUTORS, EX_LABEL, INPUT, STATUS_LABEL, STATUS_LEVEL, SUBTITLE, toInput } from './inspectorMeta';
 
 const ACCEPT: Record<InspectorExecutor, string> = { bash: '.sh,.bash,.txt', ansible: '.yml,.yaml', python: '.py', k8s_api: '.json,.yaml,.yml,.txt' };
@@ -86,6 +87,9 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
   const { data: clusters = [] } = useClusters();
   const saveM = useSaveInspectorItem();
   const delM = useDeleteInspectorItem();
+  const dropM = useDropInspectorOverride(clusterId);
+  // 이미 이 클러스터만 다른 항목은 이 클러스터의 값만 고친다. 내장 판정기의 기준 값은 자기 칸에서 범위를 고른다.
+  const [scope, setScope] = useState<'all' | 'one'>('all');
   const [deleting, setDeleting] = useState(false);
   const [draft, setD] = useState<InspectorItemInput>(item ? toInput(item) : BLANK);
   const [editing, setEditing] = useState(!item);
@@ -99,6 +103,8 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
   const ex = d.executor;
   const builtin = ex === 'python' && !!d.spec.builtin;
   const sshEx = ex === 'bash' || ex === 'ansible';
+  const onlyHere = !!item?.own || (scope === 'one' && !builtin);
+  const canScope = editing && !!item && !item.own && !!clusterId && !builtin && (!item.clusterIds.length || item.clusterIds.includes(clusterId));
   const lockedPy = ex === 'python' && !builtin && !isAdmin;
   const needArg = !!meta?.argParses.includes(d.parse);
   const noExpected = !!meta?.noExpectedOps.includes(d.op);
@@ -115,7 +121,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
     });
     setFile(null);
   };
-  const busy = saveM.isPending || delM.isPending;
+  const busy = saveM.isPending || delM.isPending || dropM.isPending;
 
   const validate = async (body: InspectorItemInput) => {
     try {
@@ -137,13 +143,13 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
   };
   const onDrop = (e: DragEvent) => { e.preventDefault(); if (editing && !lockedPy) void loadFile(e.dataTransfer.files[0]); };
 
-  const edit = () => { if (item) setD(toInput(item)); setTest(null); setEditing(true); };
+  const edit = () => { if (item) setD(toInput(item)); setScope('all'); setTest(null); setEditing(true); };
   const cancel = () => {
     if (!item) { onClose(); return; }
     setErrors(null); setFile(null); setTest(null); setEditing(false);
   };
   const save = () => {
-    saveM.mutate({ key: item?.key, body: d }, {
+    saveM.mutate({ key: item?.key, body: d, onlyCluster: onlyHere ? clusterId : undefined }, {
       onSuccess: (saved) => { toast.success(`${saved.title} 저장`); setErrors(null); setFile(null); setEditing(false); onSaved(saved.key); },
       onError: (e) => { const msg = formatApiError(e); setErrors(msg.split('; ')); toast.error('항목 저장 실패', msg); },
     });
@@ -159,6 +165,13 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
     } catch (e) {
       toast.error('항목 삭제 실패', formatApiError(e));
     }
+  };
+  const dropOwn = () => {
+    if (!item) return;
+    dropM.mutate({ kind: 'item', key: item.key }, {
+      onSuccess: () => { toast.success(`${item.title} 공통 값으로 되돌림`); setEditing(false); },
+      onError: (e) => toast.error('공통 값으로 되돌리지 못함', formatApiError(e)),
+    });
   };
   const runTest = async () => {
     if (!clusterId) return;
@@ -177,7 +190,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
   const valid = !!d.title.trim() && (builtin || !!specText(ex, d.spec).trim());
 
   return (
-    <MacCard title={item ? '항목 상세' : '새 항목'} titleExtra={item && <span className="max-w-48 truncate font-mono text-xs text-muted-foreground" title={item.key}>{item.key}</span>}
+    <MacCard title={item ? '항목 상세' : '새 항목'} titleExtra={item && <span className="max-w-48 truncate text-xs"><span className="font-mono text-muted-foreground" title={item.key}>{item.key}</span><OwnMark own={item.own} /></span>}
       rootClassName="flex min-h-0 flex-col" bodyPadding="p-0" className="flex min-h-0 flex-1 flex-col"
       actions={editing ? (
         <span className="flex items-center gap-1.5">
@@ -189,15 +202,27 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
           </button>
         </span>
       ) : (
-        <button type="button" className={BTN} onClick={edit} disabled={!canOperate || lockedPy}
-          title={!canOperate ? withHint('수정') : lockedPy ? 'Python 코드 항목은 관리자 전용' : undefined}>
-          <Pencil className="h-4 w-4" aria-hidden />수정
-        </button>
+        <span className="flex items-center gap-1.5">
+          {item?.own && (
+            <button type="button" className={BTN} onClick={dropOwn} disabled={!canOperate || busy} title={withHint('이 클러스터만의 값을 지우고 공통 값을 따릅니다')}>
+              <RotateCcw className="h-4 w-4" aria-hidden />공통 값으로
+            </button>
+          )}
+          <button type="button" className={BTN} onClick={edit} disabled={!canOperate || lockedPy || !!item?.own?.removed}
+            title={!canOperate ? withHint('수정') : lockedPy ? 'Python 코드 항목은 관리자 전용' : item?.own?.removed ? '이 클러스터에서 쓰지 않는 항목' : undefined}>
+            <Pencil className="h-4 w-4" aria-hidden />수정
+          </button>
+        </span>
       )}>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
       <ConfirmDialog open={deleting} danger title={`${item?.title ?? ''} 항목 삭제`} description="모든 그룹에서 빠지고 최근 결과도 지웁니다." confirmLabel="삭제"
         busy={delM.isPending} onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
       <fieldset disabled={!editing} className="min-w-0 space-y-4" aria-label="항목 설정">
+        {canScope && (
+          <Field label="저장 범위" hint="「이 클러스터」로 저장하면 공통 값과 다른 칸만 이 클러스터에 따로 적용되고, 나머지는 공통 값을 따릅니다.">
+            <div><SegTabs label="저장 범위" value={scope} onChange={setScope} options={[['all', '공통'], ['one', '이 클러스터']] as const} /></div>
+          </Field>
+        )}
         <Field label="이름"><input className={FIELD} value={d.title} onChange={(e) => set({ title: e.target.value })} aria-label="이름" /></Field>
         <div className="grid grid-cols-[1fr_2fr] gap-2">
           <Field label="영역">
@@ -217,7 +242,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
           </Field>
         </div>
         <Field label="클러스터" hint="고른 클러스터에서만 실행합니다.">
-          <div className="flex flex-wrap items-center gap-1">
+          {onlyHere ? <NotApplicable label="클러스터 지정" /> : <div className="flex flex-wrap items-center gap-1">
             <SegTabs label="적용 클러스터" className={SEG_VIEW} value={d.clusterIds.length ? 'some' : 'all'} onChange={(v) => set({ clusterIds: v === 'all' ? [] : [clusterId || clusters[0]?.id].filter(Boolean) })}
               options={[['all', '모두'], ['some', '지정']] as const} />
             {d.clusterIds.length > 0 && clusters.map((c) => {
@@ -225,7 +250,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
               return <button key={c.id} type="button" aria-pressed={on} className={chipClass(on)}
                 onClick={() => set({ clusterIds: on ? d.clusterIds.filter((x) => x !== c.id) : [...d.clusterIds, c.id] })}>{c.name}</button>;
             })}
-          </div>
+          </div>}
         </Field>
         <Field label="그룹">
           <div className="flex flex-wrap gap-1">
@@ -255,7 +280,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
               <select className={FIELD} value={d.spec.builtin} onChange={(e) => setSpec({ builtin: e.target.value, params: {} })} aria-label="내장 판정기">
                 {(meta?.builtins ?? []).map((b) => <option key={b} value={b}>{builtinLabel(b)}</option>)}
               </select>
-              <BuiltinParams key={`${String(editing)}:${d.spec.builtin}`} spec={d.spec} clusterId={clusterId} onChange={setSpec}
+              <BuiltinParams key={`${String(editing)}:${d.spec.builtin}`} spec={d.spec} clusterId={item?.own ? '' : clusterId} onChange={setSpec}
                 fields={meta?.builtinFields.find((b) => b.key === d.spec.builtin)?.fields ?? []} inputClass={VIEW} codeClass={CODE} segClass={SEG_VIEW} />
             </div>
           ) : (
@@ -356,7 +381,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
             title={!clusterId ? '클러스터를 고르세요' : !canOperate ? withHint('시험') : '선택한 클러스터에 실행만 하고 저장하지 않습니다'}>
             <FlaskConical className="h-4 w-4" aria-hidden />{testing ? '시험 중' : '시험'}
           </button>
-          {item && editing && (
+          {item && editing && !onlyHere && (
             <button type="button" className={cn(BTN, 'ml-auto text-status-critical')} onClick={() => setDeleting(true)} disabled={busy || !canOperate || (!!item.spec.source && !isAdmin)}
               title={!canOperate ? withHint('삭제') : undefined}>
               <Trash2 className="h-4 w-4" aria-hidden />삭제

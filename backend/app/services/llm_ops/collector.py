@@ -97,11 +97,12 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
 
 
 def _inspector(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
-    from app.models.inspector import InspectorItem, InspectorResult
+    from app.models.inspector import InspectorResult
+    from app.services.inspector.overrides import cluster_items
 
-    rows = (db.query(InspectorResult, InspectorItem).join(InspectorItem, InspectorItem.key == InspectorResult.item_key)
-            .filter(InspectorResult.cluster_id == cluster_id, InspectorResult.checked_at >= since,
-                    InspectorItem.enabled.is_(True)).all())
+    items = {it.key: it for it in cluster_items(db, cluster_id) if it.enabled}
+    rows = [(r, items[r.item_key]) for r in db.query(InspectorResult).filter(
+        InspectorResult.cluster_id == cluster_id, InspectorResult.checked_at >= since) if r.item_key in items]
     snap.counts["inspector"] = len(rows)
     for res, item in rows:
         # error 는 어긋난 것이 아니라 값을 못 읽은 것이다(SSH 미입력 등)

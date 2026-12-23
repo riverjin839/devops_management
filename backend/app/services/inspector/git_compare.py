@@ -24,7 +24,16 @@ from app.services.inspector import git_files as F
 
 _KIND_ORDER = {"cluster": 0, "schedule": 1, "group": 2, "item": 3}
 _MR_LIMIT = 20
+File = Optional["F.Doc | F.FileError"]
 Remote = dict[str, "F.Doc | F.FileError"]
+
+
+class StaleError(Exception):
+    """화면에서 본 뒤에 설정이나 브랜치가 바뀌었다."""
+
+
+class RejectedError(Exception):
+    """받아들일 수 없는 사유."""
 
 
 @dataclass
@@ -33,6 +42,7 @@ class Request:
     iid: int
     url: str
     files: dict[str, Optional[str]]
+    kind: str = "export"
 
 
 @dataclass
@@ -43,6 +53,7 @@ class Sync:
     learned: dict[str, Optional[str]] = field(default_factory=dict)
     closed: dict[int, tuple[str, Optional[datetime]]] = field(default_factory=dict)
     conflicts: set[int] = field(default_factory=set)
+    remote: Remote = field(default_factory=dict)
 
     def learn(self, path: str, text: Optional[str]) -> None:
         if self.base.get(path) == text:
@@ -72,7 +83,8 @@ async def _refresh_requests(gl: GL.GitLabClient, branch: str, sync: Sync) -> Non
             if mr.get("has_conflicts"):
                 sync.conflicts.add(req.iid)
             continue
-        if state == "merged" and mr.get("target_branch") == branch:
+        # 되돌리기 MR 의 내용은 PEP 값과 다르다 — 병합되면 가져올 것으로 남아야 한다.
+        if state == "merged" and mr.get("target_branch") == branch and req.kind == "export":
             merged.append((_when(mr.get("merged_at")) or datetime.min, req))
         sync.closed[req.iid] = (state, _when(mr.get("merged_at") or mr.get("closed_at")) if mr else None)
     for _at, req in sorted(merged, key=lambda m: (m[0], m[1].iid)):
@@ -81,22 +93,26 @@ async def _refresh_requests(gl: GL.GitLabClient, branch: str, sync: Sync) -> Non
     sync.open = [r for r in sync.open if r.iid not in sync.closed]
 
 
-async def _remote(gl: GL.GitLabClient, ref: str, path: str, docs: dict[str, F.Doc]) -> Remote:
-    """브랜치의 파일. 내용이 지금 설정과 똑같은 파일은 내려받지 않는다."""
-    tree = {p: i for p, i in (await gl.tree(ref, path)).items() if F.kind_of(p)}
-    same = {p for p, i in tree.items() if p in docs and F.blob_id(docs[p].text, i) == i}
+async def read_files(gl: GL.GitLabClient, tree: dict[str, str], known: dict[str, F.Doc]) -> Remote:
+    """``tree``({경로: blob id})의 파일. 내용이 ``known`` 과 똑같은 파일은 내려받지 않는다."""
+    same = {p for p, i in tree.items() if p in known and F.blob_id(known[p].text, i) == i}
     raw = await gl.blobs([i for p, i in tree.items() if p not in same])
-    out: Remote = {p: docs[p] for p in same}
+    out: Remote = {}
     for p, i in tree.items():
-        if p in same:
-            continue
         try:
+            if p in same:
+                out[p] = known[p]
+                continue
             if len(raw[i]) > GL.MAX_BLOB_BYTES:
                 raise F.FileError(f"파일이 {GL.MAX_BLOB_BYTES // 1024}KB 를 넘습니다.")
             out[p] = F.parse(p, raw[i])
         except F.FileError as e:
             out[p] = e
     return out
+
+
+async def tree_of(gl: GL.GitLabClient, ref: str, path: str) -> dict[str, str]:
+    return {p: i for p, i in (await gl.tree(ref, path)).items() if F.kind_of(p)}
 
 
 # ── 비교 ──────────────────────────────────────────────────────────────────────
@@ -112,25 +128,56 @@ def _side(path: str, pep: Optional[str], git: Optional[str], base: Optional[str]
     return "export" if base == git else "conflict"
 
 
-def _entry(path: str, pep: Optional[F.Doc], git: Optional[F.Doc | F.FileError], sync: Sync) -> dict[str, Any]:
-    error = str(git) if isinstance(git, F.FileError) else None
-    remote = None if isinstance(git, F.FileError) else git
-    texts = (pep.text if pep else None, remote.text if remote else None)
-    side = _side(path, *texts, sync.base.get(path)) if not error else "conflict" if pep else "import"
+def text_of(doc: File) -> Optional[str]:
+    return doc.text if isinstance(doc, F.Doc) else None
+
+
+def change(path: str, before: File, after: File) -> dict[str, Any]:
+    """``before`` → ``after`` 로 바뀌는 내용 한 줄."""
+    error = next((str(d) for d in (after, before) if isinstance(d, F.FileError)), None)
+    docs = [d if isinstance(d, F.Doc) else None for d in (before, after)]
+    doc = docs[1] or docs[0]
+    return {
+        "path": path, "kind": doc.kind if doc else F.kind_of(path), "name": doc.name if doc else path,
+        "op": "edit" if before and after else "add" if after else "delete",
+        "summary": F.summarize(docs[0].data, docs[1].data) if all(docs) else "", "error": error,
+        "diff": "" if error else F.unified(text_of(before) or "", text_of(after) or ""),
+    }
+
+
+def order(c: dict[str, Any]) -> tuple[Any, ...]:
+    return not c["error"], _KIND_ORDER[c["kind"]], c["name"]
+
+
+def _entry(path: str, pep: Optional[F.Doc], git: File, sync: Sync) -> dict[str, Any]:
+    if isinstance(git, F.FileError):
+        side = "conflict" if pep else "import"
+    else:
+        side = _side(path, text_of(pep), text_of(git), sync.base.get(path))
     # 바꾸면 결과가 되는 쪽 — 가져오기는 PEP 에, 나머지는 GitLab 에 적용한다.
-    before, after = (pep, remote) if side == "import" else (remote, pep)
-    doc = pep or remote
+    out = change(path, pep, git) if side == "import" else change(path, git, pep)
+    # 충돌에서 GitLab 값을 고르면 반대로 바뀐다.
+    back = change(path, pep, git) if side == "conflict" else None
     req = next((r for r in reversed(sync.open) if path in r.files), None)
     return {
-        "path": path, "side": side, "kind": doc.kind if doc else F.kind_of(path), "name": doc.name if doc else path,
-        "op": "edit" if error or (before and after) else "add" if after else "delete",
-        "summary": F.summarize(before.data, after.data) if before and after else "", "error": error,
-        "diff": "" if error else F.unified(before.text if before else "", after.text if after else ""),
+        **out, "side": side, "name": pep.name if pep else out["name"],
+        "apply": {"op": back["op"], "summary": back["summary"]} if back else None,
         "rev": F.blob_id(pep.text, "") if pep else "",
         "secret_lines": F.secret_lines(pep.text) if pep and side != "import" else [],
-        "request": {"iid": req.iid, "url": req.url, "stale": req.files[path] != texts[0]} if req else None,
+        "request": {"iid": req.iid, "url": req.url, "stale": req.kind == "export" and req.files[path] != text_of(pep)} if req else None,
         "updated_by": pep.updated_by if pep else None, "updated_at": pep.updated_at if pep else None,
     }
+
+
+def own_branch(cfg: dict[str, Any], cluster_name: str, others: list[str]) -> str:
+    branch = GL.branch_for(cfg, cluster_name)
+    if any(GL.cluster_slug(n) == GL.cluster_slug(cluster_name) for n in others):
+        raise GL.GitLabError(f"다른 클러스터와 브랜치 이름이 같습니다: {branch}")
+    return branch
+
+
+def other_names(db: Session, cluster_id: Any) -> list[str]:
+    return [n for (n,) in db.query(Cluster.name).filter(Cluster.id != cluster_id)]
 
 
 async def compare(cfg: dict[str, Any], cluster_name: str, others: list[str], docs: dict[str, F.Doc], sync: Sync, *,
@@ -139,11 +186,9 @@ async def compare(cfg: dict[str, Any], cluster_name: str, others: list[str], doc
                            "head": None, "commit": None, "same": 0, "entries": []}
     if not cfg["enabled"]:
         return {**out, "status": "disabled"}
-    remote: Remote = {}
     try:
         out["branch"] = branch = GL.branch_for(cfg, cluster_name)
-        if any(GL.cluster_slug(n) == GL.cluster_slug(cluster_name) for n in others):
-            raise GL.GitLabError(f"다른 클러스터와 브랜치 이름이 같습니다: {branch}")
+        own_branch(cfg, cluster_name, others)
         async with GL.GitLabClient(cfg, transport=transport) as gl:
             await _refresh_requests(gl, branch, sync)
             info = await gl.branch(branch)
@@ -156,18 +201,18 @@ async def compare(cfg: dict[str, Any], cluster_name: str, others: list[str], doc
                 out |= {"exists": True, "branch_url": info.get("web_url"), "protected": info.get("protected"), "head": commit["id"],
                         "commit": {"id": commit["short_id"], "title": commit.get("title"), "author": commit.get("author_name"),
                                    "at": commit.get("committed_date")}}
-                remote = await _remote(gl, commit["id"], cfg["path"], docs)
+                sync.remote = await read_files(gl, await tree_of(gl, commit["id"], cfg["path"]), docs)
     except GL.GitLabError as e:
         return {**out, "status": "error", "detail": str(e)}
     entries = []
-    for path in {**docs, **remote, **sync.base}:
-        pep, git = docs.get(path), remote.get(path)
-        if not isinstance(git, F.FileError) and (pep.text if pep else None) == (git.text if git else None):
-            sync.learn(path, pep.text if pep else None)
+    for path in {**docs, **sync.remote, **sync.base}:
+        pep, git = docs.get(path), sync.remote.get(path)
+        if not isinstance(git, F.FileError) and text_of(pep) == text_of(git):
+            sync.learn(path, text_of(pep))
         else:
             entries.append(_entry(path, pep, git, sync))
     out["same"] = len(docs) - sum(1 for e in entries if e["path"] in docs)
-    out["entries"] = sorted(entries, key=lambda e: (not e["error"], _KIND_ORDER[e["kind"]], e["name"]))
+    out["entries"] = sorted(entries, key=order)
     return out
 
 
@@ -190,10 +235,10 @@ def _load_sync(db: Session, cluster_id: Any, target: str) -> Sync:
     row = db.get(InspectorGitSync, cluster_id)
     opened = _requests(db, cluster_id, target).filter(InspectorGitRequest.state == "opened").order_by(InspectorGitRequest.iid)
     return Sync(base=dict(row.base) if row and row.target == target else {},
-                open=[Request(r.iid, r.url, dict(r.files)) for r in opened])
+                open=[Request(r.iid, r.url, dict(r.files), r.kind) for r in opened])
 
 
-def _save_sync(db: Session, cluster_id: Any, target: str, sync: Sync) -> None:
+def save_sync(db: Session, cluster_id: Any, target: str, sync: Sync) -> None:
     if sync.closed:
         for r in _requests(db, cluster_id, target).filter(InspectorGitRequest.iid.in_(sync.closed)):
             r.state, r.closed_at = sync.closed[r.iid]
@@ -206,27 +251,40 @@ def _save_sync(db: Session, cluster_id: Any, target: str, sync: Sync) -> None:
 
 
 def _request_out(r: InspectorGitRequest, conflicts: set[int]) -> dict[str, Any]:
-    return {"iid": r.iid, "url": r.url, "title": r.title, "state": r.state, "conflict": r.iid in conflicts, "files": len(r.files),
-            "created_by": r.created_by, "created_at": r.created_at.isoformat(), "closed_at": r.closed_at.isoformat() if r.closed_at else None}
+    return {"iid": r.iid, "url": r.url, "kind": r.kind, "title": r.title, "state": r.state,
+            "conflict": r.iid in conflicts, "files": len(r.files), "created_by": r.created_by,
+            "created_at": r.created_at.isoformat(), "closed_at": r.closed_at.isoformat() if r.closed_at else None}
 
 
-async def load(db: Session, cluster: Cluster, *, transport: Optional[httpx.AsyncBaseTransport] = None,
-               ) -> tuple[dict[str, Any], dict[str, F.Doc], dict[str, Any]]:
-    """(설정, PEP 쪽 파일, 비교 결과). 비교하며 알게 된 동기화 기록과 MR 상태를 저장한다."""
+@dataclass
+class Loaded:
+    cfg: dict[str, Any]
+    docs: dict[str, F.Doc]              # PEP 쪽 파일
+    remote: Remote                      # 클러스터 브랜치의 파일
+    out: dict[str, Any]                 # 화면에 주는 비교 결과
+
+    def pick(self, head: Optional[str], revs: dict[str, str]) -> list[dict[str, Any]]:
+        """화면에서 고른 변경. ``head`` 와 ``revs``({경로: 화면에서 본 PEP 내용의 id})가 지금과 다르면 거절한다."""
+        if self.out["status"] != "ok":
+            raise GL.GitLabError(self.out["detail"] or "GitLab 연동이 꺼져 있습니다.")
+        entries = {e["path"]: e for e in self.out["entries"]}
+        if self.out["head"] != head or any(p not in entries or entries[p]["rev"] != rev for p, rev in revs.items()):
+            raise StaleError("그 사이 설정이나 브랜치가 바뀌었습니다 — 다시 읽은 뒤 고르세요.")
+        return [entries[p] for p in revs]
+
+
+async def load(db: Session, cluster: Cluster, *, transport: Optional[httpx.AsyncBaseTransport] = None) -> Loaded:
+    """비교하며 알게 된 동기화 기록과 MR 상태를 저장한다."""
     cfg = GL.load_config(db)
     if not cfg["enabled"]:
-        return cfg, {}, {**await compare(cfg, cluster.name, [], {}, Sync()), "requests": []}
+        return Loaded(cfg, {}, {}, {**await compare(cfg, cluster.name, [], {}, Sync()), "requests": []})
     cluster_id, name, target = cluster.id, cluster.name, target_of(cfg, cluster.name)
     docs = F.local_docs(db, cluster)
-    others = [n for (n,) in db.query(Cluster.name).filter(Cluster.id != cluster_id)]
+    others = other_names(db, cluster_id)
     sync = _load_sync(db, cluster_id, target)
     db.rollback()   # GitLab 을 기다리는 동안 DB 접속을 잡고 있지 않는다
     out = await compare(cfg, name, others, docs, sync, transport=transport)
     if out["status"] == "ok":
-        _save_sync(db, cluster_id, target, sync)
+        save_sync(db, cluster_id, target, sync)
     rows = _requests(db, cluster_id, target).order_by(InspectorGitRequest.iid.desc()).limit(_MR_LIMIT)
-    return cfg, docs, {**out, "requests": [_request_out(r, sync.conflicts) for r in rows]}
-
-
-async def compare_cluster(db: Session, cluster: Cluster) -> dict[str, Any]:
-    return (await load(db, cluster))[2]
+    return Loaded(cfg, docs, sync.remote, {**out, "requests": [_request_out(r, sync.conflicts) for r in rows]})

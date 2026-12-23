@@ -10,7 +10,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from app.models.inspector import InspectorItem, InspectorResult, InspectorSchedule
-from app.services.inspector.catalog import applies_to, load_items
+from app.services.inspector.overrides import cluster_items
 
 DEFAULT_GROUP = "regular"
 LEVEL = {"pass": "healthy", "na": "healthy", "warn": "warning", "fail": "critical", "error": "none"}
@@ -22,8 +22,7 @@ def monitored(db: Session, cluster_id: Any) -> list[tuple[InspectorItem, Optiona
         InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.enabled.is_(True),
         InspectorSchedule.affects_status.is_(True))} or {DEFAULT_GROUP}
     results = {r.item_key: r for r in db.query(InspectorResult).filter(InspectorResult.cluster_id == cluster_id)}
-    return [(it, results.get(it.key)) for it in load_items(db, include_disabled=False)
-            if groups & set(it.groups or []) and applies_to(it, cluster_id)]
+    return [(it, results.get(it.key)) for it in cluster_items(db, cluster_id) if it.enabled and groups & set(it.groups or [])]
 
 
 def check_summary(db: Session, cluster_id: Any, *, skip_builtin: Optional[str] = None) -> dict[str, Any]:

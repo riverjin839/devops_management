@@ -2,19 +2,21 @@
 // 실행(SSE)은 화면이 `streamLogged` 로 돌리고 끝나면 `useInvalidateInspector` 로 여기 키를 무효화한다.
 import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/hooks/useCluster';
 import { inspectorApi } from '@/services/api';
-import type { ClusterCheckSummary, InspectorExecutor, InspectorGitRequestInput, InspectorItemInput, InspectorScheduleInput } from '@/types';
+import type { ClusterCheckSummary, InspectorExecutor, InspectorGitPick, InspectorGitRequestInput, InspectorItemInput, InspectorScheduleInput } from '@/types';
 
 const inspectorKeys = {
   all: ['inspector'] as const,
   meta: ['inspector', 'meta'] as const,
-  items: ['inspector', 'items'] as const,
+  items: (clusterId: string) => ['inspector', 'items', clusterId] as const,
   executors: ['inspector', 'executors'] as const,
   cluster: (clusterId: string) => ['inspector', 'cluster', clusterId] as const,
   runs: (clusterId: string, limit: number, groupKey?: string, jobs?: boolean) => ['inspector', 'runs', clusterId, limit, groupKey ?? '', !!jobs] as const,
   schedules: ['inspector', 'schedules'] as const,
   summary: ['inspector', 'summary'] as const,
   git: (clusterId: string) => ['inspector', 'git', clusterId] as const,
+  gitVersions: (clusterId: string) => ['inspector', 'git', clusterId, 'versions'] as const,
   run: (clusterId: string, runId: string) => ['inspector', 'run', clusterId, runId] as const,
 };
 
@@ -22,8 +24,13 @@ export function useInspectorMeta() {
   return useQuery({ queryKey: inspectorKeys.meta, queryFn: async () => (await inspectorApi.meta()).data, staleTime: Infinity });
 }
 
-export function useInspectorItems() {
-  return useQuery({ queryKey: inspectorKeys.items, queryFn: async () => (await inspectorApi.items()).data, staleTime: 30_000 });
+/** 이 클러스터에서 쓰는 항목·그룹. 클러스터가 없으면 공용 값. */
+export function useInspectorItems(clusterId: string) {
+  return useQuery({
+    queryKey: inspectorKeys.items(clusterId),
+    queryFn: async () => (await (clusterId ? inspectorApi.clusterItems(clusterId) : inspectorApi.items())).data,
+    staleTime: 30_000,
+  });
 }
 
 export function useInspectorExecutors() {
@@ -70,12 +77,53 @@ export function useInspectorGit(clusterId: string) {
   });
 }
 
-export function useCreateInspectorGitRequest(clusterId: string) {
+/** 비교·버전을 GitLab 에서 다시 읽는다. */
+export function useRefreshInspectorGit(clusterId: string) {
   const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: inspectorKeys.git(clusterId) });
+}
+
+export function useCreateInspectorGitRequest(clusterId: string) {
+  const refresh = useRefreshInspectorGit(clusterId);
   return useMutation({
     mutationFn: async (body: InspectorGitRequestInput) => (await inspectorApi.createGitRequest(clusterId, body)).data,
     // 실패해도 다시 읽는다 — 그 사이 바뀌어 거절됐거나, 브랜치까지는 만들어졌을 수 있다.
-    onSettled: () => qc.invalidateQueries({ queryKey: inspectorKeys.git(clusterId) }),
+    onSettled: refresh,
+  });
+}
+
+/** GitLab 값을 이 클러스터에 적용한다 — 지역·운영레벨도 바뀔 수 있어 클러스터 목록까지 다시 읽는다. */
+export function useApplyInspectorGit(clusterId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { head: string; files: InspectorGitPick[] }) => (await inspectorApi.applyGit(clusterId, body)).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.clusters }),
+    onSettled: () => qc.invalidateQueries({ queryKey: inspectorKeys.all }),
+  });
+}
+
+export function useInspectorGitVersions(clusterId: string) {
+  return useQuery({
+    queryKey: inspectorKeys.gitVersions(clusterId),
+    queryFn: async () => (await inspectorApi.gitVersions(clusterId)).data,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** 한 버전에서 바뀐 파일(prev), 또는 지금 브랜치를 그 버전으로 되돌릴 때 바뀌는 파일(head). */
+export function useInspectorGitVersion(clusterId: string, sha: string, against: 'prev' | 'head') {
+  return useQuery({
+    queryKey: [...inspectorKeys.gitVersions(clusterId), sha, against],
+    queryFn: async () => (await inspectorApi.gitVersion(clusterId, sha, against)).data.files,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useRollbackInspectorGit(clusterId: string) {
+  const refresh = useRefreshInspectorGit(clusterId);
+  return useMutation({
+    mutationFn: async ({ sha, ...body }: { sha: string; title: string; note: string; head: string }) => (await inspectorApi.rollbackGit(clusterId, sha, body)).data,
+    onSettled: refresh,
   });
 }
 
@@ -110,8 +158,9 @@ export function useInvalidateInspector() {
 export function useSaveInspectorItem() {
   const invalidate = useInvalidateInspector();
   return useMutation({
-    mutationFn: async (v: { key?: string; body: InspectorItemInput }) =>
-      (v.key ? await inspectorApi.updateItem(v.key, v.body) : await inspectorApi.createItem(v.body)).data.item,
+    mutationFn: async ({ key, body, onlyCluster }: { key?: string; body: InspectorItemInput; /** 이 클러스터의 값만 고친다. */ onlyCluster?: string }) =>
+      (!key ? await inspectorApi.createItem(body)
+        : onlyCluster ? await inspectorApi.updateClusterItem(onlyCluster, key, body) : await inspectorApi.updateItem(key, body)).data.item,
     onSuccess: invalidate,
   });
 }
@@ -119,6 +168,15 @@ export function useSaveInspectorItem() {
 export function useDeleteInspectorItem() {
   const invalidate = useInvalidateInspector();
   return useMutation({ mutationFn: async (key: string) => (await inspectorApi.deleteItem(key)).data, onSuccess: invalidate });
+}
+
+/** 이 클러스터만 다른 값을 지워 공통 값으로 되돌린다. */
+export function useDropInspectorOverride(clusterId: string) {
+  const invalidate = useInvalidateInspector();
+  return useMutation({
+    mutationFn: async (v: { kind: 'item' | 'group'; key: string }) => (await inspectorApi.deleteOverride(clusterId, v.kind, v.key)).data,
+    onSuccess: invalidate,
+  });
 }
 
 export function useImportInspectorItems() {
@@ -132,7 +190,7 @@ export function useImportInspectorItems() {
 export function useSaveInspectorGroup() {
   const invalidate = useInvalidateInspector();
   return useMutation({
-    mutationFn: async (v: { key?: string; body: { name: string; hint: string; itemKeys?: string[] } }) =>
+    mutationFn: async (v: { key?: string; body: { name: string; hint: string; itemKeys?: string[]; clusterId?: string } }) =>
       (v.key ? await inspectorApi.updateGroup(v.key, v.body) : await inspectorApi.createGroup(v.body)).data.group,
     onSuccess: invalidate,
   });

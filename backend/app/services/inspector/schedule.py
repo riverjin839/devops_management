@@ -20,6 +20,7 @@ from app.models.cluster import Cluster
 from app.models.inspector import InspectorGroup, InspectorRun, InspectorSchedule
 from app.services import run_control
 from app.services.inspector import catalog as CAT
+from app.services.inspector import overrides as OV
 from app.services.inspector import service as svc
 from app.services.node_inspector.ssh_collect import SshCreds
 from app.services.secret_box import decrypt
@@ -202,6 +203,20 @@ def dispatch(db: Session) -> list[str]:
     return queued
 
 
+def save(db: Session, cluster_id: Any, group_key: str, *, cron: str, enabled: bool, affects_status: bool, by: str) -> InspectorSchedule:
+    """주기·사용 여부 — 저장된 SSH 접속 정보는 그대로 둔다. commit 은 호출한 쪽이 한다."""
+    sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.group_key == group_key).first()
+    if sch is None:
+        sch = InspectorSchedule(cluster_id=cluster_id, group_key=group_key, enabled=False)
+        db.add(sch)
+    # 새 주기·다시 켠 스케줄은 지난 시각을 따라잡아 바로 돌지 않게 지금을 기준점으로 삼는다.
+    if sch.cron != cron or (enabled and not sch.enabled):
+        sch.last_run_at = datetime.utcnow()
+        sch.last_note = None
+    sch.cron, sch.enabled, sch.affects_status, sch.updated_by = cron, enabled, affects_status, by
+    return sch
+
+
 # ── 조회·시드 ─────────────────────────────────────────────────────────────────
 
 # 목록에는 쓰지 않는 큰 열.
@@ -210,7 +225,7 @@ LIGHT = (defer(InspectorRun.results), defer(InspectorRun.steps), defer(Inspector
 
 def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, group: Optional[InspectorGroup],
                  items: list[Any]) -> dict[str, Any]:
-    mine = [it for it in items if it.enabled and sch.group_key in (it.groups or []) and CAT.applies_to(it, cluster.id)]
+    mine = [it for it in items if it.enabled and sch.group_key in (it.groups or [])]
     recent = [svc.run_out(r, is_admin=False, detail=False)
               for r in _jobs(db, sch).order_by(InspectorRun.started_at.desc()).limit(RECENT)]
     try:
@@ -231,12 +246,13 @@ def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, group: O
 
 def list_out(db: Session, clusters: Iterable[Cluster]) -> list[dict[str, Any]]:
     by_id = {c.id: c for c in clusters}
-    groups = {g.key: g for g in CAT.load_groups(db)}
-    items = CAT.load_items(db)
+    groups, items = CAT.load_groups(db), CAT.load_items(db)
+    own = OV.load_all(db, by_id)
+    mine = {c: ({g.key: g for g in OV.view("group", groups, c, own.get(c, {}))}, OV.view("item", items, c, own.get(c, {}))) for c in by_id}
     rows = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id.in_(by_id)).all()
     order = list(by_id)
-    rows.sort(key=lambda s: (order.index(s.cluster_id), groups[s.group_key].sort_order if s.group_key in groups else 0))
-    return [schedule_out(db, s, by_id[s.cluster_id], groups.get(s.group_key), items) for s in rows]
+    rows.sort(key=lambda s: (order.index(s.cluster_id), getattr(mine[s.cluster_id][0].get(s.group_key), "sort_order", 0)))
+    return [schedule_out(db, s, by_id[s.cluster_id], mine[s.cluster_id][0].get(s.group_key), mine[s.cluster_id][1]) for s in rows]
 
 
 def seed(db: Session) -> int:

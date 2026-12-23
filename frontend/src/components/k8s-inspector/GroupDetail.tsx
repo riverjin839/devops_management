@@ -1,9 +1,9 @@
 // K8S 인스펙터 ▸ 그룹 상세 — 항목(최근 결과와 함께 보고 넣고 뺀다) · 이력(이 그룹이 들어간 실행) · 설정(영역·EXECUTOR·SSH).
 // 현재 DAY 그룹이면 아래에 다음 DAY 전환 줄이 붙는다.
 import { Fragment, useState } from 'react';
-import { ArrowRight, Minus, Pencil, Play, Plus, Search } from 'lucide-react';
+import { ArrowRight, Minus, Pencil, Play, Plus, RotateCcw, Search } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useAdvanceInspector, useDeleteInspectorGroup, useInspectorRuns, useSaveInspectorGroup } from '@/hooks/useInspector';
+import { useAdvanceInspector, useDeleteInspectorGroup, useDropInspectorOverride, useInspectorRuns, useSaveInspectorGroup } from '@/hooks/useInspector';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { cn, formatApiError } from '@/lib/utils';
 import { ConfirmDialog, LoadingState, SegTabs, useToast } from '@/components/common';
@@ -15,7 +15,7 @@ import { afterModalClose } from '@/components/service-config/afterModalClose';
 import type { InspectorClusterDetail, InspectorGroup, InspectorItem, InspectorResult } from '@/types';
 import { GroupDialog } from './GroupDialog';
 import { GroupSettings } from './GroupSettings';
-import { ResultDetail } from './InspectorCells';
+import { OwnMark, ResultDetail } from './InspectorCells';
 import { AREAS, AREA_LABEL, ROW, STATUS_LABEL, STATUS_LEVEL, STATUS_RANK, TABLE, fmtTime } from './inspectorMeta';
 import { RunHistory } from './RunHistory';
 import type { RunOptions } from './runOptions';
@@ -33,6 +33,7 @@ export function GroupDetail({ clusterId, group, groups, items, detail, opts, onR
   const [dialog, setDialog] = useState<'info' | 'items' | null>(null);
   const [deleting, setDeleting] = useState(false);
   const delM = useDeleteInspectorGroup();
+  const dropM = useDropInspectorOverride(clusterId);
   const toast = useToast();
   const { canOperate, withHint } = useCanOperate(clusterId || null);
   const mine = items.filter((it) => it.groups.includes(group.key));
@@ -47,32 +48,41 @@ export function GroupDetail({ clusterId, group, groups, items, detail, opts, onR
       toast.error('그룹 삭제 실패', formatApiError(e));
     }
   };
+  const dropOwn = () => dropM.mutate({ kind: 'group', key: group.key }, {
+    onSuccess: () => toast.success(`${group.name} 공통 값으로 되돌림`),
+    onError: (e) => toast.error('공통 값으로 되돌리지 못함', formatApiError(e)),
+  });
   return (
     <MacCard title={group.name} description={group.hint} rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="flex min-h-0 flex-1 flex-col"
       actions={(
         <>
           <SegTabs mode="tabs" label="그룹 보기" value={view} onChange={(v) => setParams({ view: v === 'items' ? null : v })}
             options={[['items', '항목'], ['history', '이력'], ['settings', '설정']] as const} />
+          {group.own && (
+            <button type="button" className={BTN} onClick={dropOwn} disabled={!canOperate || dropM.isPending} title={withHint(`이 클러스터만 다른 값(${group.own.fields.join(', ')})을 지우고 공통 값을 따릅니다`)}>
+              <RotateCcw className="h-4 w-4" aria-hidden />공통 값으로
+            </button>
+          )}
           <button type="button" className={BTN_ICON} onClick={() => setDialog('info')} disabled={!canOperate} title={withHint('이름·설명 고치기')} aria-label="이름·설명 고치기"><Pencil className="h-4 w-4" aria-hidden /></button>
           <button type="button" className={BTN} onClick={onRun} disabled={!mine.length} title="실행 탭에서 이 그룹을 고른 채로 엽니다"><Play className="h-4 w-4" aria-hidden />실행</button>
         </>
       )}>
-      {dialog && <GroupDialog initial={group} items={items} part={dialog} onClose={() => setDialog(null)}
-        onDelete={dialog === 'info' && !group.stage ? () => afterModalClose(() => setDeleting(true)) : undefined} />}
+      {dialog && <GroupDialog initial={group} items={items} clusterId={clusterId} part={dialog} onClose={() => setDialog(null)}
+        onDelete={dialog === 'info' && !group.stage && !group.own ? () => afterModalClose(() => setDeleting(true)) : undefined} />}
       <ConfirmDialog open={deleting} danger title={`${group.name} 그룹 삭제`} description="묶음만 지웁니다. 항목과 실행 이력은 남습니다." confirmLabel="삭제"
         busy={delM.isPending} onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
       <div className="min-h-0 flex-1 overflow-auto">
         {view === 'history' ? <GroupHistory clusterId={clusterId} group={group} groups={groups} items={items} />
           : view === 'settings' ? <GroupSettings groupKey={group.key} items={items} opts={opts} />
-          : <GroupItems group={group} items={mine} detail={detail} canOperate={canOperate} withHint={withHint} onAdd={() => setDialog('items')} onItem={onItem} />}
+          : <GroupItems clusterId={clusterId} group={group} items={mine} detail={detail} canOperate={canOperate} withHint={withHint} onAdd={() => setDialog('items')} onItem={onItem} />}
       </div>
       {view === 'items' && detail?.state.stage === group.key && <StageGate clusterId={clusterId} group={group} detail={detail} />}
     </MacCard>
   );
 }
 
-function GroupItems({ group, items, detail, canOperate, withHint, onAdd, onItem }: {
-  group: InspectorGroup; items: InspectorItem[]; detail: InspectorClusterDetail | undefined;
+function GroupItems({ clusterId, group, items, detail, canOperate, withHint, onAdd, onItem }: {
+  clusterId: string; group: InspectorGroup; items: InspectorItem[]; detail: InspectorClusterDetail | undefined;
   canOperate: boolean; withHint: (label: string) => string; onAdd: () => void; onItem: (itemKey: string) => void;
 }) {
   const [q, setQ] = useState('');
@@ -93,7 +103,7 @@ function GroupItems({ group, items, detail, canOperate, withHint, onAdd, onItem 
   const toggle = (k: string) => setPicked((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
 
   const removePicked = () => {
-    saveM.mutate({ key: group.key, body: { name: group.name, hint: group.hint, itemKeys: items.map((it) => it.key).filter((k) => !picked.has(k)) } }, {
+    saveM.mutate({ key: group.key, body: { name: group.name, hint: group.hint, itemKeys: items.map((it) => it.key).filter((k) => !picked.has(k)), clusterId: clusterId || undefined } }, {
       onSuccess: () => { toast.success(`${group.name} 에서 ${picked.size}개 뺌`); setPicked(new Set()); },
       onError: (e) => toast.error('그룹에서 빼기 실패', formatApiError(e)),
     });
@@ -140,7 +150,7 @@ function GroupItems({ group, items, detail, canOperate, withHint, onAdd, onItem 
                     <td className={SHEET_TD} onClick={(e) => e.stopPropagation()}><input type="checkbox" className="h-4 w-4 accent-primary" aria-label={`${it.title} 선택`} checked={picked.has(it.key)} onChange={() => toggle(it.key)} /></td>
                     <td className={cn(SHEET_TD, 'truncate text-muted-foreground')}>{AREA_LABEL[it.area]}</td>
                     <td className={cn(SHEET_TD, 'truncate')} title={it.hint || it.title}>
-                      <button type="button" className="text-primary hover:underline" title="항목 상세" onClick={(e) => { e.stopPropagation(); onItem(it.key); }}>{it.title}</button>
+                      <button type="button" className="text-primary hover:underline" title="항목 상세" onClick={(e) => { e.stopPropagation(); onItem(it.key); }}>{it.title}</button><OwnMark own={it.own} />
                       {!it.enabled && <span className="ml-1.5 text-xs">끔</span>}
                     </td>
                     <td className={cn(SHEET_TD, 'truncate font-mono text-xs text-muted-foreground')} title={it.command}>{it.command}</td>

@@ -344,6 +344,15 @@ def load_groups(db: Session) -> list[Any]:
     return db.query(InspectorGroup).order_by(InspectorGroup.sort_order, InspectorGroup.key).all()
 
 
+def effective_spec(spec: Any, cluster_id: Any) -> dict[str, Any]:
+    """클러스터별 기준값을 합친 명령."""
+    out = {k: v for k, v in (spec or {}).items() if k != "cluster_params"}
+    own = cluster_params(spec, cluster_id)
+    if own:
+        out["params"] = {**(out.get("params") or {}), **own}
+    return out
+
+
 def item_out(it: Any, *, is_admin: bool = True) -> dict[str, Any]:
     from app.services.inspector.evaluate import condition_text
 
@@ -391,4 +400,4 @@ def command_text(executor: str, spec: dict[str, Any]) -> str:
 def group_out(g: Any, items: list[Any]) -> dict[str, Any]:
     keys = [it.key for it in items if g.key in (it.groups or [])]
     return {"key": g.key, "name": g.name, "hint": g.hint, "stage": g.stage, "builtin": bool(g.builtin),
-            "sort_order": g.sort_order, "item_keys": keys}
+            "sort_order": g.sort_order, "cluster_ids": list(g.cluster_ids or []), "item_keys": keys}

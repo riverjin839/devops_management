@@ -7658,8 +7658,11 @@ export interface InspectorItemInput {
   /** 비우면 모든 클러스터. */
   clusterIds: string[];
 }
+/** 이 클러스터에서만 다르게 쓰는 값. `fields` 는 다른 칸의 이름, `removed` 는 이 클러스터에서 뺀 것. */
+export interface InspectorOwn { fields: string[]; removed: boolean }
 export interface InspectorItem extends InspectorItemInput {
   key: string;
+  own?: InspectorOwn | null;
   /** 목록에 보이는 한 줄 명령. */
   command: string;
   /** 사람이 읽는 통과 조건 — 「첫 숫자 ≤ 85」. */
@@ -7677,7 +7680,16 @@ export interface InspectorGroup {
   stage: LifecycleStage | null;
   builtin: boolean;
   sortOrder: number;
+  /** 비우면 모든 클러스터. */
+  clusterIds: string[];
   itemKeys: string[];
+  own?: InspectorOwn | null;
+}
+export interface InspectorCatalog {
+  items: InspectorItem[];
+  groups: InspectorGroup[];
+  /** 이 클러스터에서 뺀 공용 그룹. */
+  removedGroups?: { key: string; name: string }[];
 }
 export interface InspectorNodeHit { name: string; value: string; status: InspectorStatus }
 export interface InspectorResult {
@@ -7749,17 +7761,26 @@ export interface InspectorScheduleInput { cron: string; enabled: boolean; affect
 export type InspectorGitKind = 'item' | 'group' | 'cluster' | 'schedule';
 /** 마지막으로 같았던 뒤에 바뀐 쪽 — export = PEP, import = GitLab, conflict = 양쪽(기록이 없는데 다른 것 포함). */
 export type InspectorGitSide = 'export' | 'import' | 'conflict';
-export interface InspectorGitEntry {
+export type InspectorGitOp = 'add' | 'edit' | 'delete';
+export interface InspectorGitChange {
   path: string;
-  side: InspectorGitSide;
-  op: 'add' | 'edit' | 'delete';
+  op: InspectorGitOp;
   kind: InspectorGitKind;
   name: string;
   summary: string;
   /** GitLab 파일을 읽지 못한 사유. */
   error: string | null;
-  /** 통합 diff — import 는 PEP → GitLab, 나머지는 GitLab → PEP. */
   diff: string;
+}
+/** diff 는 import 면 PEP → GitLab, 나머지는 GitLab → PEP. */
+export interface InspectorGitEntry extends InspectorGitChange {
+  side: InspectorGitSide;
+  /** 충돌에서 GitLab 값을 고를 때 PEP 에서 바뀌는 내용. */
+  apply: { op: InspectorGitOp; summary: string } | null;
+  /** GitLab 값을 적용할 수 없는 사유. */
+  blocked: string | null;
+  /** 적용하면 함께 없어지는 것. */
+  warning: string | null;
   /** PEP 내용의 id — MR 을 만들 때 화면에서 본 내용인지 확인한다. */
   rev: string;
   secretLines: number[];
@@ -7771,6 +7792,7 @@ export interface InspectorGitEntry {
 export interface InspectorGitRequest {
   iid: number;
   url: string;
+  kind: 'export' | 'rollback';
   title: string;
   state: 'opened' | 'merged' | 'closed';
   conflict: boolean;
@@ -7792,11 +7814,25 @@ export interface InspectorGitStatus {
   entries: InspectorGitEntry[];
   requests: InspectorGitRequest[];
 }
+export interface InspectorGitPick { path: string; rev: string }
 export interface InspectorGitRequestInput {
   title: string;
   note: string;
   head: string | null;
-  files: { path: string; rev: string }[];
+  files: InspectorGitPick[];
+}
+/** 인스펙터 폴더를 바꾼 커밋(병합) 하나 = 버전 하나. */
+export interface InspectorGitVersion {
+  sha: string;
+  id: string;
+  /** 커밋이 너무 많아 끝까지 세지 못하면 없다. */
+  number: number | null;
+  title: string;
+  author: string | null;
+  at: string | null;
+  url: string | null;
+  /** 병합된 MR 번호. */
+  request: number | null;
 }
 export interface InspectorTestResult {
   status: InspectorStatus;

@@ -11,12 +11,16 @@ import httpx
 import pytest
 
 from app.models import AppSetting, Cluster
-from app.models.inspector import InspectorItem, InspectorSchedule
+from app.models.inspector import InspectorGroup, InspectorItem, InspectorOverride, InspectorSchedule
 from app.services import gitlab_service as GL
 from app.services.inspector import catalog as CAT
 from app.services.inspector import git_compare as GC
 from app.services.inspector import git_export as GE
 from app.services.inspector import git_files as F
+from app.services.inspector import git_import as GI
+from app.services.inspector import git_versions as GV
+from app.services.inspector import overrides as OV
+from app.services.lifecycle import service as LC
 
 TOKEN = "glpat-test-secret"
 BASE = "https://gitlab.example.com"
@@ -27,7 +31,7 @@ def _cfg(**kw):
 
 
 class FakeGitLab:
-    """저장소 하나를 흉내 낸다. ``branches`` 는 {브랜치: {폴더 포함 경로: 내용}}, 커밋 id 는 내용이 바뀔 때마다 새로 매긴다."""
+    """저장소 하나를 흉내 낸다. ``branches`` 는 {브랜치: {폴더 포함 경로: 내용}}, 내용이 바뀔 때마다 커밋이 하나 쌓인다."""
 
     root = "/api/v4/projects/infra/pep"
 
@@ -35,25 +39,37 @@ class FakeGitLab:
         self.branches = {"main": {}} | ({branch: dict(files)} if files is not None else {})
         self.project, self.page, self.default, self.scopes = project, page, default, list(scopes)
         self.commits: dict[str, dict[str, str]] = {}
+        self.log: dict[str, list[str]] = {}
+        self.messages: dict[str, str] = {}
         self.mrs: dict[int, dict] = {}
         self.seen: list[httpx.Request] = []
         self.fail: dict[tuple[str, str], httpx.Response] = {}
         self.transport = httpx.MockTransport(self.handle)
 
-    def head(self, branch):
-        files = self.branches[branch]
-        sha = F.blob_id(json.dumps(files, sort_keys=True), "")
-        self.commits[sha] = dict(files)
-        return sha
+    def head(self, branch, message="t"):
+        files, log = self.branches[branch], self.log.setdefault(branch, [])
+        if not log or self.commits[log[-1]] != files:
+            sha = F.blob_id(json.dumps([files, branch, len(log)], sort_keys=True), "")
+            self.commits[sha], self.messages[sha] = dict(files), message
+            log.append(sha)
+        return log[-1]
+
+    def _commit(self, sha):
+        message = self.messages[sha]
+        return {"id": sha, "short_id": sha[:8], "title": message.splitlines()[0], "message": message, "author_name": "a",
+                "committed_date": "2026-12-20T01:00:00Z", "web_url": f"{BASE}/c/{sha[:8]}"}
 
     def _branch(self, name):
         sha = self.head(name)
-        return {"name": name, "web_url": f"{BASE}/b", "protected": True, "commit": {
-            "id": sha, "short_id": sha[:8], "title": "t", "author_name": "a", "committed_date": "2026-12-20T01:00:00Z"}}
+        return {"name": name, "web_url": f"{BASE}/b", "protected": True, "commit": self._commit(sha)}
 
     def merge(self, iid):
         mr = self.mrs[iid]
+        self.head(mr["target_branch"])
         self.branches[mr["target_branch"]] = self.branches.pop(mr["source_branch"])
+        self.log.pop(mr["source_branch"])
+        self.head(mr["target_branch"], f"Merge branch '{mr['source_branch']}' into '{mr['target_branch']}'\n\n{mr['title']}\n\n"
+                                       f"See merge request infra/pep!{iid}")
         mr |= {"state": "merged", "merged_at": "2026-12-23T03:00:00.000Z"}
 
     def handle(self, req: httpx.Request) -> httpx.Response:
@@ -85,6 +101,13 @@ class FakeGitLab:
             n = int(q["page"])
             more = str(n + 1) if len(rows) > n * self.page else ""
             return httpx.Response(200, json=rows[(n - 1) * self.page:n * self.page], headers={"x-next-page": more})
+        if rest == "/repository/commits":
+            log = next(x for x in self.log.values() if q["ref_name"] in x)
+            mine = [{p: t for p, t in self.commits[c].items() if p.startswith(q["path"])} for c in log]
+            rows = [self._commit(c) for i, c in enumerate(log) if mine[i] != (mine[i - 1] if i else {})][::-1]
+            n = int(q["page"])
+            more = str(n + 1) if len(rows) > n * self.page else ""
+            return httpx.Response(200, json=rows[(n - 1) * self.page:n * self.page], headers={"x-next-page": more})
         if rest.startswith("/repository/blobs/"):
             blobs = {F.blob_id(t, ""): t for files in self.commits.values() for t in files.values()}
             return httpx.Response(200, text=blobs[rest.split("/")[3]])
@@ -105,6 +128,7 @@ class FakeGitLab:
                 else:
                     files[a["file_path"]] = a["content"]
             self.branches[body["branch"]] = files
+            self.head(body["branch"], body["commit_message"])
             return httpx.Response(201, json={"id": "x"})
         iid = len(self.mrs) + 1
         self.mrs[iid] = {**body, "iid": iid, "web_url": f"{BASE}/infra/pep/-/merge_requests/{iid}", "state": "opened"}
@@ -149,6 +173,7 @@ def cluster(db):
     yield c
     db.rollback()
     db.query(InspectorItem).filter(InspectorItem.key.like("gltest.%")).delete(synchronize_session=False)
+    db.query(InspectorGroup).filter(InspectorGroup.key.like("gltest%")).delete(synchronize_session=False)
     db.delete(db.get(Cluster, c.id))
     db.commit()
 
@@ -291,7 +316,8 @@ def test_blob_id_matches_git():
 # ── 비교 ──────────────────────────────────────────────────────────────────────
 
 def _doc(key, **kw):
-    data = F._item({"key": key, "title": key, "executor": "bash", "spec": {"command": "true"}, "op": "le", "expected": "85", **kw})
+    data = F._item({"key": key, "title": key, "executor": "bash", "spec": {"command": "true"}, "target": "node",
+                    "parse": "first_line", "op": "le", "expected": "85", "severity": "fail", **kw})
     return F.Doc("item", key, F.dump(data), data)
 
 
@@ -376,7 +402,7 @@ def exporter(db, cluster):
 
     class Run:
         def load(self):
-            return asyncio.run(GC.load(db, db.get(Cluster, cluster.id), transport=gl.transport))[2]
+            return asyncio.run(GC.load(db, db.get(Cluster, cluster.id), transport=gl.transport)).out
 
         def send(self, paths, out=None, **kw):
             out = out or self.load()
@@ -413,7 +439,7 @@ def test_first_export_merge_and_direction(exporter):
     x.gl.branches[x.branch][f"inspector/{A}"] = _doc("a", expected="70").text
     out = x.load()
     assert {e["path"]: e["side"] for e in out["entries"]} == {A: "import", B: "export"}
-    with pytest.raises(GE.RejectedError):
+    with pytest.raises(GC.RejectedError):
         x.send([A], out)
     # 양쪽을 다르게 고치면 충돌 — 고르면 PEP 값으로 올린다. PEP 에서 지운 것은 삭제로 올라간다.
     x.docs[A] = _doc("a", expected="60")
@@ -428,11 +454,11 @@ def test_export_refuses_what_changed_after_the_screen_was_read(exporter):
     x, A = exporter, "items/a.yaml"
     out = x.load()
     x.docs[A] = _doc("a", expected="1")
-    with pytest.raises(GE.StaleError):
+    with pytest.raises(GC.StaleError):
         x.send([A], out)
     out = x.load()
     x.gl.branches[x.branch] = {}
-    with pytest.raises(GE.StaleError):
+    with pytest.raises(GC.StaleError):
         x.send([A], out)
     assert not x.gl.mrs
 
@@ -440,7 +466,7 @@ def test_export_refuses_what_changed_after_the_screen_was_read(exporter):
 def test_export_blocks_secrets_and_cleans_up_after_failure(exporter):
     x, A = exporter, "items/a.yaml"
     x.docs[A] = _doc("a", spec={"command": "mysql -pSecret1"})
-    with pytest.raises(GE.RejectedError, match="비밀값"):
+    with pytest.raises(GC.RejectedError, match="비밀값"):
         x.send([A])
     assert all(q.method == "GET" for q in x.gl.seen)
     path = "/merge_requests"
@@ -465,6 +491,283 @@ def test_changed_target_drops_old_records(db, exporter):
     GL.save_config(db, {"path": "other"})
     out = exporter.load()
     assert out["requests"] == [] and [e["side"] for e in out["entries"]] == ["export", "export"]
+
+
+# ── 가져오기 ──────────────────────────────────────────────────────────────────
+
+ADMIN, OPERATOR = NS(username="adm", role="admin"), NS(username="op", role="operator")
+
+
+@pytest.fixture
+def importer(db, cluster):
+    """카탈로그 전체를 내보내 병합한 상태에서 시작한다. 다른 클러스터는 바뀌지 않아야 한다."""
+    CAT.ensure_seeded(db)
+    other = Cluster(name=f"gl-other-{uuid.uuid4().hex[:8]}", api_endpoint="https://x", operation_level="dev")
+    # 이 테스트가 고치는 공용 항목 — 나머지 테스트에 영향이 없게 따로 만든다.
+    db.add_all([other, InspectorGroup(key="gltest", name="시험", sort_order=900)])
+    for key, spec, extra in (("gltest.cmd", {"command": "cat /proc/loadavg"}, {"op": "le", "expected": "85"}),
+                             ("gltest.py", {"builtin": "inspector.schedule", "params": {"n": 1}}, {"target": "cluster"})):
+        db.add(InspectorItem(key=key, title=key, area="linux" if "cmd" in key else "k8s", groups=["gltest"], spec=spec,
+                             executor="python" if "builtin" in spec else "bash", **extra))
+    db.commit()
+    GL.save_config(db, {"base_url": BASE, "project": "infra/pep", "token": TOKEN, "enabled": True})
+    branch, other_id = GL.branch_for(_cfg(), cluster.name), other.id
+    gl = FakeGitLab(_files(F.local_docs(db, cluster)), branch=branch)
+
+    class Run:
+        def file(self, path, change=None, **kw):
+            """브랜치의 파일을 고친다. ``change=None`` 이고 ``kw`` 도 없으면 지운다."""
+            key = f"inspector/{path}"
+            if not change and not kw:
+                del gl.branches[branch][key]
+                return
+            data = F.parse(path, gl.branches[branch][key].encode()).data if key in gl.branches[branch] else {}
+            gl.branches[branch][key] = F.dump({**data, **(change or {}), **kw})
+
+        def load(self, user=ADMIN):
+            return asyncio.run(GI.status(db, db.get(Cluster, cluster.id), user, transport=gl.transport))
+
+        def apply(self, *paths, user=ADMIN, out=None):
+            out = out or self.load(user)
+            revs = {e["path"]: e["rev"] for e in out["entries"] if not paths or e["path"] in paths}
+            return asyncio.run(GI.apply(db, db.get(Cluster, cluster.id), user, head=out["head"], revs=revs, transport=gl.transport))
+
+        def blocked(self, user=ADMIN):
+            return {e["path"]: e["blocked"] for e in self.load(user)["entries"]}
+
+        def others(self):
+            db.expire_all()
+            return {p: d.text for p, d in F.local_docs(db, db.get(Cluster, other_id)).items()}
+
+    run = Run()
+    run.gl, run.branch, run.id = gl, branch, cluster.id
+    assert run.load()["entries"] == []
+    before = run.others()
+    yield run
+    assert run.others() == before
+    db.delete(db.get(Cluster, other_id))
+    db.commit()
+
+
+def test_import_changes_only_this_cluster(db, importer):
+    x = importer
+    db.add_all([InspectorSchedule(cluster_id=x.id, group_key="gltest", cron="0 1 * * *", encrypted_password="enc", ssh_username="root"),
+                InspectorSchedule(cluster_id=x.id, group_key="day2", cron="0 2 * * *")])
+    db.commit()
+    x.gl.branches[x.branch] = _files(F.local_docs(db, db.get(Cluster, x.id)))
+    x.load()
+    x.file("items/gltest.cmd.yaml", expected="70", hint="GitLab 에서")
+    x.file("items/gltest.py.yaml", spec={"builtin": "inspector.schedule", "params": {"n": 5}})
+    x.file("items/gltest.new.yaml", key="gltest.new", title="새 항목", area="linux", executor="bash", spec={"command": "uptime"},
+           op="not_empty", groups=["gltest2"])
+    x.file("groups/gltest2.yaml", key="gltest2", name="새 그룹")
+    x.file("groups/gltest.yaml", name="바뀐 이름")
+    x.file("cluster.yaml", region="평촌")
+    x.gl.branches[x.branch]["inspector/schedules.yaml"] = "gltest: {cron: '*/30 * * * *', affects_status: false}\n"
+    out = x.load(OPERATOR)
+    assert {e["side"] for e in out["entries"]} == {"import"} and [e["blocked"] for e in out["entries"] if e["blocked"]] == []
+    assert x.apply(user=OPERATOR, out=out)["files"] == 7
+    assert x.load()["entries"] == []
+
+    items = {it.key: it for it in OV.cluster_items(db, x.id)}
+    assert (items["gltest.cmd"].expected, items["gltest.new"].cluster_ids) == ("70", [str(x.id)])
+    own = OV.load(db, x.id)
+    assert own["item", "gltest.cmd"].patch == {"expected": "70", "hint": "GitLab 에서"}
+    # 내장 점검의 기준값은 원래 자리(클러스터별 값)에 들어간다.
+    assert ("item", "gltest.py") not in own
+    assert CAT.cluster_params(items["gltest.py"].spec, x.id) == {"n": 5}
+    assert own["group", "gltest"].patch == {"name": "바뀐 이름"} and db.get(Cluster, x.id).region == "평촌"
+    (sch,) = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == x.id)
+    assert (sch.cron, sch.affects_status, sch.ssh_username, sch.encrypted_password) == ("*/30 * * * *", False, "root", "enc")
+
+    # 공용 값과 같게 되돌리면 덮어쓴 값이 사라진다.
+    x.file("items/gltest.cmd.yaml", expected="85", hint="")
+    x.file("groups/gltest.yaml", name="시험")
+    x.file("items/gltest.py.yaml", spec={"builtin": "inspector.schedule", "params": {"n": 1}})
+    x.apply()
+    assert OV.load(db, x.id) == {} and "cluster_params" not in db.query(InspectorItem).filter_by(key="gltest.py").one().spec
+
+
+def test_cluster_items_api(db, importer, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.main import app
+    from app.services.inspector import executors as EX
+    from app.services.inspector import service as SVC
+
+    x, user = importer, NS(id=uuid.uuid4(), username="op", role="operator", display_name="op")
+    app.dependency_overrides[get_current_user] = lambda: user
+    try:
+        c, root = TestClient(app), f"/api/v1/inspector/clusters/{x.id}"
+
+        def item(key="gltest.cmd"):
+            return next(i for i in c.get(f"{root}/items").json()["items"] if i["key"] == key)
+
+        body = {k: v for k, v in item().items() if k in GI.ItemBody.model_fields}
+        assert item()["own"] is None and c.delete(f"{root}/overrides/item/gltest.cmd").status_code == 404
+        r = c.put(f"{root}/items/gltest.cmd", json={**body, "expected": "42"})
+        assert r.status_code == 200 and r.json()["item"]["own"] == {"fields": ["기준값"], "removed": False}
+        assert c.put(f"{root}/items/gltest.cmd", json={**body, "spec": {"command": "reboot"}}).status_code == 422
+        # 실행도 이 클러스터의 값으로 판정한다.
+        monkeypatch.setitem(EX.RUNNERS, "bash", lambda ctx, items: {it.key: [{"name": "n1", "raw": "50", "rc": 0}] for it in items})
+        cluster = db.get(Cluster, x.id)
+        run = SVC.create_run(db, cluster, ["gltest"], SVC.resolve(db, cluster, ["gltest"], ["gltest.cmd"]), "op", {})
+        SVC.run_sync(db, run.id, None, lambda _ev: None)
+        db.refresh(run)
+        assert [(r["key"], r["status"]) for r in run.results] == [("gltest.cmd", "fail")]
+
+        # 내장 점검의 이 클러스터 기준값은 이름을 따로 고쳐도 남는다.
+        x.file("items/gltest.py.yaml", spec={"builtin": "inspector.schedule", "params": {"n": 5}})
+        x.apply("items/gltest.py.yaml")
+        py = {k: v for k, v in item("gltest.py").items() if k in GI.ItemBody.model_fields}
+        r = c.put(f"{root}/items/gltest.py", json={**py, "title": "따로"})
+        assert r.json()["item"]["own"]["fields"] == ["이름"] and item("gltest.py")["spec"]["params"] == {"n": 5}
+
+        # 이 클러스터만 그룹이 다른 항목은 그룹을 고쳐도 공용 값이 그대로다.
+        c.put(f"{root}/items/gltest.cmd", json={**body, "groups": []})
+        r = c.put("/api/v1/inspector/groups/gltest", json={"name": "시험", "item_keys": ["gltest.cmd", "gltest.py"], "cluster_id": str(x.id)})
+        assert r.status_code == 200 and item()["groups"] == ["gltest"]
+        assert c.delete(f"{root}/overrides/item/gltest.cmd").status_code == 200
+        assert item()["own"] is None and item()["expected"] == "85"
+        user.role = "viewer"
+        assert c.put(f"{root}/items/gltest.cmd", json=body).status_code == 403
+        assert c.post(f"{root}/git/apply", json={"head": "x", "files": [{"path": "a", "rev": ""}]}).status_code == 403
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_import_removes_only_from_this_cluster(db, importer):
+    x = importer
+    for path in ("items/gltest.cmd.yaml", "items/gltest.py.yaml", "groups/gltest.yaml"):
+        x.file(path)
+    # 그룹만 지우면 그 그룹을 쓰는 항목이 남는다.
+    with pytest.raises(GC.RejectedError, match="그룹 gltest 이 없습니다"):
+        x.apply("groups/gltest.yaml")
+    assert OV.load(db, x.id) == {}
+    x.apply()
+    assert x.load()["entries"] == [] and {k for k, o in OV.load(db, x.id).items() if o.removed} == {
+        ("item", "gltest.cmd"), ("item", "gltest.py"), ("group", "gltest")}
+    # 뺀 항목은 단계 현황에서도 세지 않는다.
+    for key in ("gltest.cmd", "gltest.py"):
+        db.query(InspectorItem).filter_by(key=key).one().groups = ["gltest", "day1"]
+    db.commit()
+    stage = {c["id"]: c["stages"]["day1"]["total"] for c in LC.overview(db, db.query(Cluster).all())["clusters"]}
+    assert max(stage.values()) - stage[str(x.id)] == 2
+    for key in ("gltest.cmd", "gltest.py"):
+        db.query(InspectorItem).filter_by(key=key).one().groups = ["gltest"]
+    db.commit()
+    # 다시 넣으면 쓰는 상태로 돌아온다.
+    x.file("groups/gltest.yaml", key="gltest", name="시험", order=900)
+    x.file("items/gltest.cmd.yaml", key="gltest.cmd", title="gltest.cmd", area="linux", executor="bash", op="le", expected="85",
+           spec={"command": "cat /proc/loadavg"}, groups=["gltest"])
+    x.apply()
+    assert set(OV.load(db, x.id)) == {("item", "gltest.py")}
+
+
+def test_conflict_can_take_the_gitlab_value(db, importer):
+    x, A = importer, "items/gltest.cmd.yaml"
+    x.file(A, expected="70")
+    db.add(InspectorOverride(cluster_id=x.id, kind="item", key="gltest.cmd", patch={"expected": "60"}))
+    db.commit()
+    (e,) = x.load()["entries"]
+    assert (e["side"], e["summary"], e["apply"]) == ("conflict", "기준값 70 → 60", {"op": "edit", "summary": "기준값 60 → 70"})
+    x.apply(A)
+    assert x.load()["entries"] == [] and OV.load(db, x.id)["item", "gltest.cmd"].patch == {"expected": "70"}
+    # PEP 에서만 바뀐 것은 가져오지 않는다. 화면에서 본 뒤 바뀌었으면 거절한다.
+    OV.load(db, x.id)["item", "gltest.cmd"].patch = {"expected": "50"}
+    db.commit()
+    with pytest.raises(GC.RejectedError, match="PEP 에서만"):
+        x.apply(A)
+    x.file(A, expected="40")
+    out = x.load()
+    x.file(A, expected="41")
+    with pytest.raises(GC.StaleError):
+        x.apply(A, out=out)
+    out = x.load()
+    OV.load(db, x.id)["item", "gltest.cmd"].patch = {"expected": "51"}
+    db.commit()
+    with pytest.raises(GC.StaleError):
+        x.apply(A, out=out)
+
+
+@pytest.mark.parametrize("path,change,reason", [
+    ("items/gltest.cmd.yaml", {"spec": {"command": "rm -rf /"}}, "조회 전용이 아닌"),
+    ("items/gltest.cmd.yaml", {"spec": {"command": "true", "cmd": "x"}}, "없는 칸: cmd"),
+    ("items/gltest.cmd.yaml", {"severity": "critical"}, "심각도"),
+    ("items/gltest.cmd.yaml", {"title": "가" * 300}, "이름 값이 올바르지 않음"),
+    ("items/gltest.cmd.yaml", {"groups": ["nope"]}, "그룹"),
+    ("groups/gltest.yaml", {"order": "x"}, "순서 값이 올바르지 않음"),
+    ("cluster.yaml", {"name": "renamed"}, "이름은 GitLab 에서"),
+])
+def test_import_blocks_bad_files(importer, path, change, reason):
+    importer.file(path, change)
+    assert reason in importer.blocked()[path]
+    with pytest.raises(GC.RejectedError, match=reason):
+        importer.apply(path)
+
+
+def test_import_keeps_admin_only_changes(db, importer):
+    x = importer
+    code = "def check(ctx):\n    return []\n"
+    x.file("items/gltest.cmd.yaml", executor="python", target="cluster", spec={"source": code})
+    x.file("cluster.yaml", operation_level="production")
+    x.file("groups/day1.yaml")
+    x.file("schedules.yaml", {"day1": {"cron": "* * * * *"}})
+    got = x.blocked(OPERATOR)
+    assert "관리자만" in got["items/gltest.cmd.yaml"] and "관리자만" in got["cluster.yaml"]
+    assert "DAY 단계" in got["groups/day1.yaml"] and got["schedules.yaml"]
+    got = x.blocked()
+    assert "관리자만" not in (got["items/gltest.cmd.yaml"] or "") and got["cluster.yaml"] is None
+    with pytest.raises(GC.RejectedError, match="관리자만"):
+        x.apply("cluster.yaml", user=OPERATOR)
+
+
+# ── 버전·되돌리기 ─────────────────────────────────────────────────────────────
+
+def test_versions_and_rollback(db, importer):
+    x, A = importer, "items/gltest.cmd.yaml"
+
+    def run(fn, *a, **kw):
+        return asyncio.run(fn(db, db.get(Cluster, x.id), *a, transport=x.gl.transport, **kw))
+
+    x.file(A, expected="70")
+    x.apply()
+    OV.load(db, x.id)["item", "gltest.cmd"].patch = {"expected": "60"}
+    db.commit()
+    out = x.load()
+    sent = run(GE.create_request, username="op", title="기준값 60", note="", head=out["head"], revs={A: out["entries"][0]["rev"]})
+    x.gl.merge(sent["iid"])
+    assert x.load()["entries"] == []
+
+    x.gl.page = 2
+    vs = run(GV.versions)
+    assert [(v["number"], v["title"], v["request"]) for v in vs["items"]] == [(3, "기준값 60", 1), (2, "t", None), (1, "t", None)]
+    v3, v2, v1 = (v["sha"] for v in vs["items"])
+    changed = run(GV.version_changes, v3, "prev")["files"]
+    assert [(f["path"], f["op"], f["summary"]) for f in changed] == [(A, "edit", "기준값 70 → 60")]
+    assert run(GV.version_changes, v1, "head")["files"][0]["summary"] == "기준값 60 → 85"
+    assert run(GV.version_changes, v3, "head")["files"] == []
+    assert {f["op"] for f in run(GV.version_changes, v1, "prev")["files"]} == {"add"}
+
+    # 다른 브랜치의 커밋 id 로는 내용을 볼 수 없다.
+    x.gl.branches["cluster/secret"] = {"inspector/items/z.yaml": "key: z"}
+    with pytest.raises(GC.RejectedError, match="이 클러스터의 버전"):
+        run(GV.version_changes, x.gl.head("cluster/secret"), "prev")
+
+    back = {"username": "op", "title": "v1 으로", "note": "", "head": vs["head"]}
+    with pytest.raises(GC.StaleError):
+        run(GV.rollback, v1, **{**back, "head": v2})
+    with pytest.raises(GC.RejectedError, match="같은 버전"):
+        run(GV.rollback, v3, **back)
+    mr = run(GV.rollback, v1, **back)
+    assert mr["files"] == 1 and x.load()["requests"][0]["kind"] == "rollback"
+    x.gl.merge(mr["iid"])
+    # 병합해도 PEP 값은 그대로다 — 가져오기에서 적용해야 되돌아간다.
+    (e,) = x.load()["entries"]
+    assert (e["side"], e["summary"]) == ("import", "기준값 60 → 85")
+    x.apply()
+    assert OV.load(db, x.id) == {} and len(run(GV.versions)["items"]) == 4
 
 
 def test_status_endpoint(db, cluster):

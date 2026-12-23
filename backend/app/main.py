@@ -1397,6 +1397,7 @@ def _run_migrations():
         _safe_add_column("agent_messages", "feedback_at", "TIMESTAMP")
     if "inspector_items" in inspector.get_table_names():
         _safe_add_column("inspector_items", "cluster_ids", "JSONB NOT NULL DEFAULT '[]'::jsonb")
+        _safe_add_column("inspector_groups", "cluster_ids", "JSONB NOT NULL DEFAULT '[]'::jsonb")
         # 자동 점검 통합(2026-12) — 판정기 이름이 바뀐 기본 항목. 인증서는 스냅샷까지 읽는 등록 점검으로 바뀌었다.
         _safe_exec(
             "UPDATE inspector_items SET spec = jsonb_set(spec, '{builtin}', to_jsonb(CASE spec->>'builtin' "
