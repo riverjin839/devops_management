@@ -1,5 +1,5 @@
 // 노드 메트릭 — 노드 에이전트가 보고한 CPU·메모리·파일시스템·시스템 값과, 그 값을 만드는 명령·계산 정의.
-// K8s 클러스터 허브 ▸ 노드 ▸ 메트릭 (`/manager/clusters/:clusterId/node-metrics?scope=status|health|metrics|sources|alerts|settings`).
+// K8s 클러스터 허브 ▸ 메트릭 (`/manager/clusters/:clusterId/node-metrics?scope=status|health|metrics|sources|alerts|settings`).
 // 정의는 공통이고, 클러스터마다 다른 값만 따로 둔다(D-321). 조회는 누구나, 고치기는 관리자만.
 import { useState } from 'react';
 import { Activity } from 'lucide-react';

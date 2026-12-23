@@ -71,7 +71,7 @@ export const en: TranslationResource = {
       system: 'System',
     },
     groupDesc: {
-      k8s: 'Pick a cluster in DevOps Manager and work its nodes, resources, capacity, checks, config and consoles in one screen',
+      k8s: 'Pick a cluster in DevOps Manager and work its nodes, metrics, resources, capacity, checks, config and consoles in one screen',
       observe: 'See the current state — read-only',
       operate: 'Send commands to clusters, nodes, and storage — confirm the target before running',
       configure: 'Manage cluster registration, resources, permissions, and node assets',

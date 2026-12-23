@@ -9,7 +9,20 @@
 
 ## [Unreleased]
 
-2.33.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.34.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.34.0] - 2026-12-23
+
+### Changed
+- **클러스터 화면의 「메트릭」을 독립 탭으로** — 「노드」 탭의 펼침 메뉴에 있던 노드 메트릭을 「노드」 옆 탭으로 꺼냈다. 「노드」는 누르면 바로 열린다. 주소는 그대로다.
+
+## [2.33.2] - 2026-12-23
+
+### Fixed
+- **K8S·Helm 으로 새로 설치하면 로그인부터 500 이던 문제** — DB 이미지에 pgvector 가 없어 테이블이 만들어지지 않았다. dev·prod·kind·vagrant·airgap overlay 와 Helm 기본값을 pgvector 포함 이미지
+  (`postgres-pgvector:pg15`)로 바꿨다. 이미 운영 중인 곳은 다음 배포 때 DB 파드가 한 번 재시작한다. 폐쇄망은 배포 전에 `deploy-airgap.sh push` 로 새 이미지를 먼저 올린다.
+  Helm 값 파일에 `postgresql.image.repository` 를 직접 적어 쓰면 새 이미지로 고친다(기본 태그가 `pg15` 로 바뀌었다).
+- pgvector 이미지를 arm64 로도 빌드한다 — Apple Silicon Mac 의 kind·vagrant 용.
 
 ### Fixed
 - **GitLab 동기화가 비밀값을 올리지 않는다** — 명령·코드·설명에 비밀번호·토큰·개인키로 보이는 글자가 있으면 그 변경은 「비밀값 포함」으로 보이고 MR 에 넣을 수 없다. 브랜치를 처음 만들 때도 같은 검사를 한다.
