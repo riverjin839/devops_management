@@ -42,7 +42,7 @@ export function ChangesTab({ clusterId, clusterName }: { clusterId: string; clus
   const busy = exportM.isPending || importM.isPending || keepM.isPending;
   /** 고를 수 없는 이유 — 없으면 고를 수 있다. */
   const blocked = (r: GitlabChange) => (r.dir === 'both' ? '남길 쪽을 먼저 고르세요' : r.mr ? `!${r.mr} 에 올라가 있음`
-    : r.dir === 'in' && r.error ? r.error : r.dir === 'in' && r.adminOnly && !isAdmin ? ADMIN_HINT : null);
+    : r.secret ?? (r.dir === 'in' && r.error ? r.error : r.dir === 'in' && r.adminOnly && !isAdmin ? ADMIN_HINT : null));
   const free = rows.filter((r) => !blocked(r));
   const picked = (d: GitlabDirection) => free.filter((r) => r.dir === d && !off.has(r.path));
   const [outs, ins] = [picked('out'), picked('in')];
@@ -113,7 +113,7 @@ export function ChangesTab({ clusterId, clusterName }: { clusterId: string; clus
                   <td className={cn(SHEET_TD, 'max-w-56 truncate')} title={r.path}><button type="button" className="font-medium text-primary hover:underline">{r.name}</button></td>
                   <td className={SHEET_TD}>{r.kind}</td>
                   <td className={cn(SHEET_TD, r.dir === 'both' && 'font-semibold text-status-critical')}>{DIR_LABEL[r.dir]}{r.mr && <span className="ml-1.5 text-xs text-muted-foreground" title="같은 내용의 MR 이 열려 있음">!{r.mr}</span>}</td>
-                  <td className={cn(SHEET_TD, 'max-w-80 truncate tabular-nums', r.error && 'text-status-critical')} title={r.summary}>{r.summary}</td>
+                  <td className={cn(SHEET_TD, 'max-w-80 truncate tabular-nums', (r.error || r.secret) && 'text-status-critical')} title={r.secret ?? r.summary}>{r.secret ? '비밀값 포함' : r.summary}</td>
                   <td className={SHEET_TD}>{r.updatedBy ?? '—'}</td>
                   <td className={cn(SHEET_TD, 'tabular-nums text-muted-foreground')}>{fmtTime(r.updatedAt) || '—'}</td>
                 </tr>
@@ -133,7 +133,7 @@ export function ChangesTab({ clusterId, clusterName }: { clusterId: string; clus
             <button type="button" className={BTN} onClick={() => setAsk({ kind: 'import', rows: [current] })} disabled={busy || !canOperate || !!gitBlock} title={gitBlock ?? withHint('PEP 에서 고친 값을 버리고 Git 값으로')}>
               <RotateCcw className="h-4 w-4" aria-hidden />Git 값으로</button>
           ) : undefined}>
-          {current.error && <p className="px-3 py-2 text-sm text-status-critical" role="alert">{current.error}</p>}
+          {[current.error, current.secret].map((m) => m && <p key={m} className="px-3 py-2 text-sm text-status-critical" role="alert">{m}</p>)}
           {current.diffs.map((d) => (
             <section key={d.label} aria-label={d.label}>
               <div className="bg-secondary/60 px-3 py-1 text-xs font-semibold" title={current.path}>{d.label}</div>

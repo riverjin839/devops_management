@@ -57,7 +57,7 @@ export function SettingsTab({ settings }: { settings: GitlabSettings }) {
       )}>
         <Line label="주소" hint="사내 GitLab 주소 — https://gitlab.example.com">{text('url', '주소')}</Line>
         <Line label="프로젝트" hint="그룹/프로젝트 경로. 빈 프로젝트 하나를 PEP 전용으로 쓰는 것을 권합니다">{text('project', '프로젝트')}</Line>
-        <Line label="토큰" hint="프로젝트 액세스 토큰 — api 범위, Maintainer 역할. 암호화해 저장하고 다시 보여 주지 않습니다">
+        <Line label="토큰" hint="프로젝트 액세스 토큰 — api 범위, Maintainer 역할. 암호화해 저장하고 다시 보여 주지 않습니다. 주소를 바꾸거나 인증서 검증을 끄면 다시 넣어야 합니다">
           <input className={INPUT} type="password" value={token} autoComplete="new-password" aria-label="토큰" onChange={(e) => setToken(e.target.value)}
             placeholder={settings.tokenSaved ? `저장됨${settings.tokenExpiresAt ? ` · ${settings.tokenExpiresAt} 만료` : ''}` : ''} />
         </Line>
