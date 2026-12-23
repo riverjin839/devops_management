@@ -228,7 +228,7 @@ def test_two_merge_requests_in_the_same_second(db, linked, lab, api, monkeypatch
 
 @pytest.mark.parametrize("line", [
     "mysql -pSecret1", 'password = "hunter22"', "DB_PASS=abc ./x", "a: glpat-abcdefghijklmn", "-----BEGIN RSA PRIVATE KEY-----",
-    "  password: hunter22", "- db_password: hunter22", "curl -u admin:hunter22 http://x",
+    "  password: hunter22", "- db_password: hunter22", "api-key: abc123", "  my-api-token: abc123", '{"api-key": "abc123"}', "curl -u admin:hunter22 http://x",
     'curl -H "PRIVATE-TOKEN: abcdef123456" http://x', r'curl -d "{\"password\": \"hunter22\"}" http://x'])
 def test_secret_lines_are_found(line):
     assert F.secret_lines(f"key: a\n{line}\n") == [2]
