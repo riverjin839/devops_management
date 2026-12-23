@@ -197,6 +197,9 @@ export function useToastSafe(): ToastContextValue {
 function ToastViewport({ toasts, onDismiss, onPause, onResume }: {
   toasts: Toast[]; onDismiss: (id: string) => void; onPause: () => void; onResume: () => void;
 }) {
+  // 눌러서 닫은 토스트는 마우스 밑에서 사라져 mouseleave·blur 가 오지 않는다 — 다 닫히면 멈춤을 푼다(다음 토스트가 안 닫히지 않게).
+  const empty = toasts.length === 0;
+  useEffect(() => { if (empty) onResume(); }, [empty, onResume]);
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
