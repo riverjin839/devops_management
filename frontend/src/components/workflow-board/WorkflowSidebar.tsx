@@ -152,10 +152,10 @@ export function WorkflowSidebar({
                     >
                       <ChevronRight
                         aria-hidden
-                        className={`w-3 h-3 mt-1 flex-shrink-0 transition-transform ${isSelected ? 'rotate-90 text-primary' : 'text-muted-foreground'}`}
+                        className={`w-3 h-3 mt-1 flex-shrink-0 transition-transform ${isSelected ? 'rotate-90 text-foreground' : 'text-muted-foreground'}`}
                       />
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-medium truncate ${isSelected ? 'text-primary' : ''}`}>{wf.title}</p>
+                        <p className="text-sm font-medium truncate">{wf.title}</p>
                         <p className="text-sm text-muted-foreground">{total}단계 · {doneCount}/{total} 완료</p>
                         {total > 0 && (
                           <div className="mt-1 h-1 bg-secondary rounded-full overflow-hidden">
