@@ -1,13 +1,13 @@
 // NIC 묶음 튜닝 창(`/nic-tune/group?cluster=&key=`) — K8S ▸ NIC ▸ DIFF 의 묶음 줄 튜닝 아이콘이 여는 별도 창.
 // NIC 마다 개별 창과 같은 순서(원복 타이머 → 변경 → 재합류 확인 → 해제 → 저장)를 서버 API 로 하나씩 돌린다(lib/nicTune.ts `tuneNic`).
 // 같은 노드의 NIC 은 동시에 건드리지 않고, 첫 노드가 끝나야 나머지를 시작하며, 하나라도 실패하면 새 NIC 을 시작하지 않는다.
-// 끝나면 값을 바꾼 노드만 다시 수집해 표에 전 → 후로 보인다.
+// 끝나면 값을 바꾼 노드만 다시 수집해 표에 전 → 후로 보인다. 실패해 되돌아갈 노드는 원복이 끝난 뒤 수집한다.
 // 이 창이 순서를 쥐고 있다 — 닫으면 진행 중이던 NIC 은 원복 타이머가 되돌린다.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import {
-  capped, channelCommand, nicValues, recollect, ringArgs, ringCommand, sameValues, takeGroup, tuneNic,
+  capped, channelCommand, nicValues, recollect, ringArgs, ringCommand, sameValues, takeGroup, tuneNic, waitRollback,
   type GroupGoal, type GroupTarget, type NicValues, type TuneFailure,
 } from '@/lib/nicTune';
 import { cn, formatApiError } from '@/lib/utils';
@@ -50,6 +50,8 @@ export function NicTuneGroupPage() {
   const [running, setRunning] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [collecting, setCollecting] = useState(false);
+  /** 원복을 기다리는 노드 — 끝날 때까지 수집도 튜닝도 하지 않는다. */
+  const [reverting, setReverting] = useState<ReadonlySet<string>>(new Set());
   const [confirm, setConfirm] = useState(false);
   const [typed, setTyped] = useState('');
   const stop = useRef(false);
@@ -71,7 +73,7 @@ export function NicTuneGroupPage() {
     setRx || setTx ? ringCommand('ethtool', '<iface>', ringArgs(setRx, setTx)) : null,
     setCh ? channelCommand('ethtool', '<iface>', `combined ${setCh}`) : null,
   ].filter((c): c is string => !!c);
-  const queue = targets.filter((t) => picked.has(idOf(t)) && rows[idOf(t)]?.status !== 'done');
+  const queue = targets.filter((t) => picked.has(idOf(t)) && rows[idOf(t)]?.status !== 'done' && !reverting.has(t.node));
   const nodeCount = new Set(queue.map((t) => t.node)).size;
   const tally = (s: RunStatus) => Object.values(rows).filter((r) => r.status === s).length;
   const nothing = !rx && !tx && !ch;
@@ -88,7 +90,7 @@ export function NicTuneGroupPage() {
       setCollecting(false);
     }
   };
-  const tunedHosts = new Map(targets.flatMap((t) => { const host = rows[idOf(t)]?.host; return host ? [[t.node, host] as const] : []; }));
+  const tunedHosts = new Map(targets.flatMap((t) => { const host = rows[idOf(t)]?.host; return host && !reverting.has(t.node) ? [[t.node, host] as const] : []; }));
 
   const start = async () => {
     setConfirm(false);
@@ -101,6 +103,7 @@ export function NicTuneGroupPage() {
     let failed = 0;
     let done = 0;
     const tuned = new Map<string, string>();
+    const reverts = new Map<string, { iface: string; at: number }>();
     const put = (t: GroupTarget, s: RowState) => setRows((r) => ({ ...r, [idOf(t)]: { ...r[idOf(t)], ...s } }));
     const changed = (t: GroupTarget, before?: NicTuneState) => {
       if (!before) return {};
@@ -119,8 +122,9 @@ export function NicTuneGroupPage() {
           failed += 1;
           stop.current = true;
           const why = formatApiError(e);
-          const { rollback, before } = e as TuneFailure;
-          const back = rollback === 'auto' ? ` · ${goal.rollbackSec}초 안에 자동 원복` : rollback ? ' · 원복 여부 불명, 노드에서 확인' : '';
+          const { rollback, revertAt, before } = e as TuneFailure;
+          if (revertAt) reverts.set(t.node, { iface: t.iface, at: revertAt });
+          const back = rollback === 'auto' ? ` · ${goal.rollbackSec}초 안에 자동 원복, 그 뒤 다시 수집` : rollback ? ' · 원복 여부 불명, 노드에서 확인' : '';
           put(t, { status: 'failed', note: why + back, ...changed(t, before) });
           toast.error(`${t.node} ${t.iface} 튜닝 실패 — 멈춤`, why + back);
         }
@@ -134,7 +138,15 @@ export function NicTuneGroupPage() {
     setRunning(false);
     setStopping(false);
     if (!failed) toast.success(`묶음 튜닝 ${stop.current ? '중지' : '끝'} — 완료 ${done}`);
-    if (tuned.size) await collect(tuned);
+    setReverting((s) => new Set([...s, ...reverts.keys()]));
+    reverts.forEach(async ({ iface, at }, node) => {
+      const reverted = await waitRollback(clusterId, { node, iface, ...ssh.body }, at);
+      setReverting((s) => new Set([...s].filter((n) => n !== node)));
+      if (reverted) await collect(new Map([[node, tuned.get(node)!]]));
+      else toast.error(`${node} ${iface} 다시 수집하지 않음`, '원복이 끝났는지 확인하지 못함 — 노드 값을 확인한 뒤 새로고침으로 수집');
+    });
+    const settled = new Map([...tuned].filter(([node]) => !reverts.has(node)));
+    if (settled.size) await collect(settled);
   };
 
   const submit = (e: FormEvent) => { e.preventDefault(); setTyped(''); setConfirm(true); };
