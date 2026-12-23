@@ -168,22 +168,30 @@ def in_targets(path: str, targets: list[str]) -> bool:
 
 # 셸·Ansible 이 실행할 때 채우는 참조는 비밀값이 아니다.
 _REF = re.compile(r"""["']?(?:\{\{.*?\}\}|\$\([^()]*\)|\$\{?\w+\}?)["']?""")
+# 인증서 개인키는 값이 아니라 파일 경로로 준다.
+_KEY_FILE = re.compile(r"""(--[\w-]*(?:client|private|server|peer|signing|account)-key(?:=|\s+))["']?/[\w./-]+["']?""")
 _SECRETS = (
     re.compile(r"""(?:password|passwd|secret|token|api_?key)["']?\s*[:=]\s*["'][^"'*]{4,}["']""", re.IGNORECASE),
     # 따옴표 없는 YAML 값. ``secret:`` 은 K8S Secret 이름일 때가 많아 뺀다.
     re.compile(r"""^[\s-]*(?:\w+_)?(?:password|passwd|token|api_?key):\s+(?!null$|true$|false$)[^\s"'*]{4,}$""", re.IGNORECASE),
+    re.compile(r"""(?:-H|--header)[=\s]*["']?[\w-]*(?:token|secret|api-?key)[\w-]*:\s*[^\s"'*]{4,}""", re.IGNORECASE),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bglpat-[\w-]{10,}"),
 )
 
 
+def _unescape(line: str) -> list[str]:
+    """YAML 이 따옴표로 감싼 값을 원래 줄로 되돌린다 — ``''`` 는 ``'``, 탭이나 줄 끝 공백이 있으면 여러 줄이 ``\\n`` 으로 이어진 한 줄이다."""
+    return re.sub(r"""\\+(["'])""", r"\1", line).replace("''", "'").replace("\\t", "\t").replace("\\n", "\n").split("\n")
+
+
+def _has_secret(line: str) -> bool:
+    line = _KEY_FILE.sub(rf"\1{MASK}", _REF.sub(MASK, line))
+    return mask_command(line) != line or any(p.search(line) for p in _SECRETS)
+
+
 def secret_lines(text: str) -> list[int]:
     """비밀값으로 보이는 글자가 있는 줄 번호(1부터)."""
-    out = []
-    for n, line in enumerate(text.splitlines(), 1):
-        line = _REF.sub(MASK, line)
-        if mask_command(line) != line or any(p.search(line) for p in _SECRETS):
-            out.append(n)
-    return out
+    return [n for n, line in enumerate(text.splitlines(), 1) if any(map(_has_secret, _unescape(line)))]
 
 
 # ── 읽기 ─────────────────────────────────────────────────────────────────────

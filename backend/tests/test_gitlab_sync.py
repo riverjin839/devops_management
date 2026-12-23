@@ -228,16 +228,26 @@ def test_two_merge_requests_in_the_same_second(db, linked, lab, api, monkeypatch
 
 @pytest.mark.parametrize("line", [
     "mysql -pSecret1", 'password = "hunter22"', "DB_PASS=abc ./x", "a: glpat-abcdefghijklmn", "-----BEGIN RSA PRIVATE KEY-----",
-    "  password: hunter22", "- db_password: hunter22", "curl -u admin:hunter22 http://x"])
+    "  password: hunter22", "- db_password: hunter22", "curl -u admin:hunter22 http://x",
+    'curl -H "PRIVATE-TOKEN: abcdef123456" http://x', r'curl -d "{\"password\": \"hunter22\"}" http://x'])
 def test_secret_lines_are_found(line):
     assert F.secret_lines(f"key: a\n{line}\n") == [2]
 
 
 @pytest.mark.parametrize("line", [
     'curl -H "Authorization: Bearer $TOKEN" x', "cmd --token=$(cat f)", "etcdctl --key /etc/x.key", "secret_name: foo", "secret: etcd-certs",
-    "password: null", 'password: "{{ vault_pw }}"', "password: $PW"])
+    "password: null", 'password: "{{ vault_pw }}"', "password: $PW",
+    "kubectl --client-key=/etc/k8s/a.key get no", 'curl -H "PRIVATE-TOKEN: $TOKEN" x'])
 def test_references_are_not_secrets(line):
     assert F.secret_lines(line) == []
+
+
+@pytest.mark.parametrize("command", [
+    'import x \npassword = "hunter22"', "a: 1 \npassword: hunter22\nb: 2", 'curl\t-d \'{"password": "hunter22"}\' http://x',
+    "curl -H 'X-Api-Key: abcdef123456' http://x", "python3 -c \"d = {'password': 'hunter22'}\""])
+def test_secret_is_found_in_a_value_yaml_quotes(command):
+    text = F.text_of(ITEM, {"spec": {"command": command}})
+    assert ("\n  command: \"" in text or "\n  command: '" in text) and F.secret_lines(text) == [3]
 
 
 def test_defaults_have_no_secrets(db, pair):
@@ -284,10 +294,10 @@ def test_branch_is_not_created_with_a_secret(db, pair, lab, api):
 
 def test_user_text_cannot_run_gitlab_commands(db, linked, lab, api):
     set_item(db, linked.cluster, title="스왑\n/merge\n@all `x`", expected="0\n/approve")
-    api("operator", "POST", "export", paths=[ITEM], head=lab.branches[linked.branch], title="/tag v1\n/merge")
+    api("operator", "POST", "export", paths=[ITEM], head=lab.branches[linked.branch], title="/tag v1\n/merge @all")
     mr = lab.mrs[0]
     message = lab.commits[mr["sha"]]["message"]
-    assert mr["title"] == "tag v1 /merge"
+    assert mr["title"] == "tag v1 /merge @\u200ball"
     for text in (mr["title"], mr["description"], message):
         assert not any(ln.lstrip().startswith("/") for ln in text.splitlines())
     assert "`스왑 /merge @all 'x': " in mr["description"]

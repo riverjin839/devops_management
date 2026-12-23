@@ -284,7 +284,7 @@ def create_branch(db: Session, gl: Gitlab, cfg: dict[str, Any], cluster: Cluster
         want = {p: F.text_of(p, e.obj) for p, e in pep.items()} | {F.MANIFEST: F.manifest(cluster)}
         tree = {p: s for p, s in gl.tree(start).items() if F.split(p) or p == F.MANIFEST} if start else {}
         acts = _actions(tree, {**{p: None for p in tree}, **want})
-        state.first_sha = state.applied_sha = gl.commit(branch, f"{cluster.name} 처음 내보내기\n\nPEP 요청: {user}", acts, start_branch=start)
+        state.first_sha = state.applied_sha = gl.commit(branch, f"{_one_line(cluster.name)} 처음 내보내기\n\nPEP 요청: {user}", acts, start_branch=start)
         state.synced_at = datetime.utcnow()
         try:
             gl.protect(branch)
@@ -325,8 +325,8 @@ def _refuse_secrets(rows: list[Row]) -> None:
 
 
 def _one_line(s: str) -> str:
-    """제목 — 줄바꿈 뒤나 맨 앞의 ``/tag`` 같은 GitLab 빠른 명령이 토큰 권한으로 실행되지 않게 한다."""
-    return " ".join(s.split()).lstrip("/ ")
+    """제목 — 줄바꿈 뒤나 맨 앞의 ``/tag`` 같은 GitLab 빠른 명령과 ``@all`` 멘션이 토큰 권한으로 실행되지 않게 한다."""
+    return " ".join(s.split()).lstrip("/ ").replace("@", "@\u200b")  # 제목은 코드로 감쌀 수 없어 폭 없는 공백으로 끊는다
 
 
 def _code(s: str) -> str:
