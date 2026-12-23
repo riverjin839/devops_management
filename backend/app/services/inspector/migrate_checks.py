@@ -33,6 +33,8 @@ def migrate(db: Session) -> bool:
     tables = set(inspect(db.get_bind()).get_table_names())
     CAT.ensure_seeded(db)
     if "deep_check_definitions" in tables:
+        # 원본 정의 열이 생기기 전 버전에서 바로 올라온 DB.
+        db.execute(text("ALTER TABLE deep_check_definitions ADD COLUMN IF NOT EXISTS parent_id UUID"))
         _definitions(db)
     if "addons" in tables:
         _addons(db)
@@ -104,7 +106,9 @@ def _schedules(db: Session) -> None:
             "SELECT s.cluster_id, s.cron_expr FROM check_matrix_schedules s JOIN check_matrix_items i ON i.id = s.item_id "
             "WHERE s.enabled AND i.enabled AND s.cron_expr IS NOT NULL")):
         crons.setdefault(cid, Counter())[cron.strip()] += 1
-    for cid, cron, on in db.execute(text("SELECT id, check_cron_expr, check_cron_enabled FROM clusters")):
+    cols = {c["name"] for c in inspect(db.get_bind()).get_columns("clusters")}
+    for cid, cron, on in db.execute(text("SELECT id, check_cron_expr, check_cron_enabled FROM clusters")
+                                    ) if {"check_cron_expr", "check_cron_enabled"} <= cols else ():
         if cron and on:
             crons.setdefault(cid, Counter())[cron.strip()] += 1
     have = {c for (c,) in db.query(InspectorSchedule.cluster_id)}

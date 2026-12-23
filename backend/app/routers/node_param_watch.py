@@ -1,7 +1,7 @@
 """노드 OS(커널) 파라미터 감시 라우터.
 
 - ``ingest_router`` : **JWT 없음**. 노드 에이전트(DaemonSet)가 Bearer ``NODE_PARAM_INGEST_TOKEN`` 으로 보고한다.
-  토큰 미설정 시 **503 fail-closed**(kubewatch·superpod 수신과 같은 정책).
+  토큰 미설정 시 **503 fail-closed**(kubewatch 수신과 같은 정책).
 - ``router``        : JWT. 감시 규칙 CRUD, 노드별 현재 상태·변경 이력, 에이전트 설치 매니페스트, 설정.
   경로의 ``cluster_id`` 는 마운트 의존성(``enforce_cluster_access``)이 read/operate 를 판정하고,
   본문으로 클러스터를 받는 규칙 쓰기는 핸들러가 직접 판정한다.
@@ -125,7 +125,7 @@ def agent_report(
         defs = metric_svc.definitions(db)
         if body.metrics is not None:
             out["metrics"] = metric_svc.ingest(db, defs, cluster.id, body.node, body.metrics)
-        out["metric_sources"] = metric_svc.agent_sources(defs)
+        out["metric_sources"] = metric_svc.agent_sources(defs, body.agent_version)
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         logger.warning("노드 메트릭 보고 처리 실패 (%s/%s): %s", body.cluster, body.node, exc)
@@ -417,13 +417,15 @@ def agent_manifest(
     _: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """이 클러스터용 에이전트 설치 매니페스트(토큰은 자리표시자)."""
+    from app.services.node_metrics.service import reads_pods
+
     cluster = _cluster(db, cluster_id)
     cfg = get_settings(db)
     base = cfg["ingest_base_url"] or str(request.base_url).rstrip("/") + "/api/v1"
     yaml_text = render_manifest(
         cluster_id=str(cluster.id), cluster_name=cluster.name, api_base_url=base,
         image=cfg["agent_image"], namespace=cfg["agent_namespace"], tls_verify=cfg["tls_verify"],
-        config_dirs=_agent_host_dirs(db),
+        config_dirs=_agent_host_dirs(db), pod_access=reads_pods(db),
     )
     return {
         "yaml": yaml_text,

@@ -412,7 +412,7 @@ RULES: list[dict[str, Any]] = [
      "params": {"max": "8589934592"}, "reason": "8 GiB 를 넘기면 스냅샷·복구·조각모음이 크게 느려진다 — 공식 권장 최대값."},
     {"rule_key": "etcd.quota_defrag_check", "service": "etcd", "key": "quota-backend-bytes",
      "target_service": None, "target_key": None, "kind": "impact", "rule_type": "impact",
-     "reason": "PEP 의 etcd 조각모음 점검 임계값(점검 매트릭스 ▸ etcd_defrag)도 새 quota 에 맞춰 확인한다."},
+     "reason": "PEP 의 etcd 조각모음 점검 임계값(K8S 인스펙터 ▸ etcd 단편화·알람)도 새 quota 에 맞춰 확인한다."},
     {"rule_key": "containerd.systemd_cgroup_kubelet", "service": "containerd", "key": "SystemdCgroup",
      "target_service": None, "target_key": None, "kind": "impact", "rule_type": "impact",
      "reason": "kubelet 의 cgroupDriver 도 같은 값(true ↔ systemd)으로 바꿔야 한다 — 다르면 노드가 NotReady 가 될 수 있다."},

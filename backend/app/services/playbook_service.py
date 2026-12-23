@@ -1,8 +1,7 @@
 """Playbook 실행 서비스 — DB 의 Playbook 행과 ``playbook_executor`` 를 잇는다.
 
-라우터(``routers/playbooks.py``)의 수동 "실행" 버튼과 점검 매트릭스(``check_matrix_service``)의
-자동(cron)/수동 셀 실행이 모두 이 모듈의 ``execute_playbook_run()`` 하나를 거친다 — 실행 로직이
-두 곳에 중복되지 않게 하고, 어느 경로로 실행되든 예외 없이 ``PlaybookRun`` 이력에 남게 하기
+라우터(``routers/playbooks.py``)의 실행은 모두 이 모듈의
+``execute_playbook_run()`` 하나를 거친다 — 어느 경로로 실행되든 예외 없이 ``PlaybookRun`` 이력에 남게 하기
 위해서다(D-066 — 이전에는 ``Playbook.last_result`` 1행 덮어쓰기만 있어 실행할 때마다 이전
 기록이 사라졌다).
 """
@@ -214,7 +213,7 @@ def perform_playbook_run(
 
     ``limit``·``tags``·``check_mode`` 는 이번 실행에만 쓰는 덮어쓰기(클러스터 콘솔 ▸ Ansible)다.
     하나라도 주면 부분 실행이라 플레이북 판정(``status``·``last_result``)을 바꾸지 않는다 — 점검 모드나
-    일부 노드 결과가 점검 매트릭스·대시보드의 플레이북 상태를 덮으면 안 된다. 이력(``PlaybookRun``)에는 남는다.
+    일부 노드 결과가 대시보드의 플레이북 상태를 덮으면 안 된다. 이력(``PlaybookRun``)에는 남는다.
     """
     partial = bool(limit or tags or check_mode)
     buf = RunLogBuffer()
@@ -305,7 +304,7 @@ def execute_playbook_run(
     become_password: Optional[str] = None,
 ) -> tuple[PlaybookRun, PlaybookResult]:
     """Playbook 1회 동기 실행 — 결과를 ``PlaybookRun`` 이력으로 남기고 ``Playbook.last_result``
-    (기존 UI ``PlaybookLogDialog`` 가 읽는 최신 스냅샷)도 함께 갱신한다. 점검 매트릭스·운영 점검과
+    (기존 UI ``PlaybookLogDialog`` 가 읽는 최신 스냅샷)도 함께 갱신한다.
     구 ``POST /playbooks/{id}/run`` 이 쓴다(화면의 실행 버튼은 ``playbook_run_jobs`` 의 백그라운드 실행).
 
     SSH 자격증명은 DB 에 저장하지 않는다(휘발성) — 요청 시에만 ``extra_vars`` 로 합쳐

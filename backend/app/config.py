@@ -97,7 +97,7 @@ class Settings(BaseSettings):
 
     # push 모드 관측 스냅샷 수신(/observability/snapshot/ingest) Bearer 토큰. 이름은 옛 알람 수신구에서 이어받았다.
     # **fail-closed** — 미설정 시 수신 자체를 503 으로 거부한다
-    # (kubewatch_token / superpod_ingest_token 과 동일 정책).
+    # (kubewatch_token 과 동일 정책).
     alert_ingest_token: str = ""
 
     # 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰(/node-params/agent/report).
@@ -138,14 +138,6 @@ class Settings(BaseSettings):
     # Kubeconfig 저장 디렉토리 (content 방식으로 등록 시 사용)
     kubeconfig_store_dir: str = "/tmp/k8s-monitor/kubeconfigs"
 
-    # ─── Super Pod / Deep check ─────────────────────────────
-    # in_cluster | centralized — 같은 backend 이미지로 두 모드 모두 띄울 수 있음.
-    superpod_mode: str = "centralized"
-    # in-cluster CronJob 이 결과를 push 할 대상 (management cluster ingest URL).
-    superpod_ingest_url: str = ""
-    superpod_ingest_token: str = ""
-    # in_cluster 모드일 때 자기 자신 클러스터 식별자 (UUID 문자열 또는 이름).
-    superpod_cluster_id: str = ""
     # 관리 네임스페이스 — K8sEvent 채널에서 사용.
     mgmt_namespace: str = "k8s-monitor"
 

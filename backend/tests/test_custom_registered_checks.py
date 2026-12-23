@@ -1,7 +1,7 @@
 """커스텀(템플릿형) deep checker 단위 테스트 — 클러스터/DB 불필요.
 
 custom_http / custom_kubectl / custom_promql 은 admin 이 UI 에서 params 만으로
-새 점검을 정의하는 범용 체커다. registry 등록/시드 제외 플래그와 판정 로직을 검증한다.
+새 점검을 정의하는 범용 체커다. registry 등록과 판정 로직을 검증한다.
 """
 from types import SimpleNamespace as NS
 
@@ -10,23 +10,17 @@ from app.services.registered_checks.base import DeepCheckContext
 from app.services.registered_checks.custom_http_checker import CustomHttpChecker, _parse_status_range
 from app.services.registered_checks.custom_kubectl_checker import CustomKubectlChecker
 from app.services.registered_checks.custom_promql_checker import CustomPromqlChecker
-from app.services.registered_checks.registry import REGISTRY, get_step_plan, list_check_types
+from app.services.registered_checks.registry import REGISTRY, get_step_plan
 
 
 # ── registry 계약 ─────────────────────────────────────────────────────────
 
-def test_custom_types_registered_and_not_seeded():
+def test_custom_types_registered_and_off_by_default():
     for ct in ("custom_http", "custom_kubectl", "custom_promql"):
         assert ct in REGISTRY
         spec = REGISTRY[ct][1]
-        assert spec.seed_default is False
         assert spec.default_enabled is False
         assert get_step_plan(ct), f"{ct} step plan missing"
-
-    serialized = {t["check_type"]: t for t in list_check_types()}
-    assert serialized["custom_http"]["seed_default"] is False
-    # 내장 체커는 seed_default True 유지
-    assert serialized["cert_expiry"]["seed_default"] is True
 
 
 # ── custom_http ──────────────────────────────────────────────────────────

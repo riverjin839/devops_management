@@ -118,6 +118,7 @@ def compute(metric: Mapping[str, Any], read: C.Read, raw: Mapping[str, Any], pre
                     except ExtractError:
                         prev_text = None
             row["value"] = F.evaluate(node, cur, prev if prev_text is not None else None, seconds)
+            row["error"] = None
         except (ExtractError, F.FormulaError) as exc:
-            row["error"] = str(exc)
+            row["error"] = item.get("error") or str(exc)
     return out

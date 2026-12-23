@@ -76,9 +76,9 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 |---|---|---|
 | 운영 점검 콘솔 | `/ops-checks` · `/ops-checks/:clusterId` | [`ops-checks.md`](screens/ops-checks.md) |
 | 클러스터 상세 | `/clusters` · `/clusters/:clusterId` | [`clusters.md`](screens/clusters.md) |
-| 자동 점검 항목 | `/checks` · `/checks/:itemId` | [`checks.md`](screens/checks.md) |
+| 자동 점검 항목(제거) | `/checks` · `/checks/:itemId` | [`checks.md`](screens/checks.md) |
 | K8s 로그 — AI 장애 분석 | `/incident-analysis` · `/incident-analysis/:clusterId` | [`incident-analysis.md`](screens/incident-analysis.md) |
-| 일일 점검 리뷰 | `/daily-check/review` · `/daily-check/review/:clusterId` | [`daily-check-review.md`](screens/daily-check-review.md) |
+| 리소스 추세 | `/daily-check/review` · `/daily-check/review/:clusterId`(클러스터 화면 숨은 뷰) | [`daily-check-review.md`](screens/daily-check-review.md) |
 | K8S 점검 | `/inspect` | [`inspect.md`](screens/inspect.md) |
 
 ## 클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM

@@ -363,7 +363,7 @@ def test_metric_issue_reaches_state_and_health_metrics_do_not(db, cluster):
         p = V.overview(db, cluster.id, 1)["nodes"][0]["problems"][0]
         assert (p["rule"], p["metric"], p["detail"]) == ("metric", "load_1", "7")
         # 판정 기록이 생긴 뒤 보고에는 PEP 가 읽은 원문이 들어간다 — 에이전트에는 시키지 않는다
-        assert "health" not in {s["key"] for s in svc.agent_sources(svc.definitions(db))}
+        assert "health" not in {s["key"] for s in svc.agent_sources(svc.definitions(db), "2.3.0")}
         db.execute(__import__("sqlalchemy").text("UPDATE node_health_spans SET started_at = started_at - interval '1 hour'"))
         report(9, 7)
         values = {i["key"]: i["values"] for i in svc.node_detail(db, cluster.id, "w1")["items"]}

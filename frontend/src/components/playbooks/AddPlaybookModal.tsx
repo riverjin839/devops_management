@@ -669,7 +669,7 @@ export function AddPlaybookModal({
             <p id={`${timeoutId}-help`} className={`text-xs mt-1 ${timeoutInvalid ? 'text-status-critical' : 'text-muted-foreground'}`}>
               {timeoutInvalid
                 ? '10~1800 사이의 정수(초)를 입력하세요.'
-                : '이 시간을 넘기면 ansible-playbook 을 중단하고 실패로 기록합니다. 점검 매트릭스·스케줄 실행에 그대로 적용됩니다 — 화면에서 바로 실행할 때는 프록시 응답 제한(60초)에 먼저 걸릴 수 있습니다.'}
+                : '이 시간을 넘기면 ansible-playbook 을 중단하고 실패로 기록합니다. 화면에서 바로 실행할 때는 프록시 응답 제한(60초)에 먼저 걸릴 수 있습니다.'}
             </p>
           </div>
 

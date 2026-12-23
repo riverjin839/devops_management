@@ -335,7 +335,7 @@ def test_quiet_hours_and_digest_due():
 
 
 def test_deliver_pending_sends_and_skips(db, people, monkeypatch):
-    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
 
     lee, park = people["lee"], people["park"]
     ch = NotificationChannel(name=f"{TAG}-mail", channel_type=NotificationChannelType.email, config={"smtp_host": "x"})
@@ -435,7 +435,7 @@ def test_stream_opts_out_of_gzip():
 @pytest.fixture
 def mail_channel(db, monkeypatch):
     """메일 채널 지정 + `_send` 기록. 다른 테스트가 남긴 대기 건이 작은 배치를 차지하지 않게 치운다(테스트 DB)."""
-    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
 
     db.query(UserNotification).filter(UserNotification.external_status.in_(("pending", "sending"))).update(
         {UserNotification.external_status: "skipped"}, synchronize_session=False)
@@ -529,7 +529,7 @@ def _flaky(monkeypatch, calls, down):
 
 @pytest.fixture
 def two_channels(db, mail_channel):
-    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
 
     ch = NotificationChannel(name=f"{TAG}-hook2", channel_type=NotificationChannelType.webhook, config={"url": "http://x"})
     db.add(ch)

@@ -4,7 +4,7 @@
 
 - K8S 서비스 = 서비스 구성 상태(``service_config.status.service_status``) — 드리프트·적용 실패·무응답 노드.
 - 노드 OS = 서비스 구성의 LINUX(OS)·NIC 상태 + 최근 노드 인스펙터 실행 판정.
-- 점검 = 운영 점검 요약(``OpsCheckService.summarize``).
+- 점검 = 인스펙터 정기 실행의 최신 결과(``inspector.health``).
 
 한 클러스터·한 서비스가 실패해도 나머지는 돌려준다(그 칸은 ``unknown`` + 사유). 결과는 클러스터별로
 잠깐(``_TTL``) 기억해 화면 여러 개가 같은 집계를 반복하지 않게 한다.

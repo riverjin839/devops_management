@@ -49,19 +49,8 @@ class DeepCheckTypeSpec:
     param_fields: list[DeepCheckFieldSpec] = field(default_factory=list)
     default_thresholds: dict[str, Any] = field(default_factory=dict)
     default_params: dict[str, Any] = field(default_factory=dict)
-    # 운영 점검 콘솔 그룹핑용 도메인 — os | k8s | storage | network | app.
-    # 신규 checker 는 자신의 도메인을 선언만 하면 콘솔 카탈로그에 자동 분류된다.
-    category: str = "k8s"
     # 기본 시드 시 enabled 여부 — 위험/무거운 점검은 False 로 등록만 해두고 운영자가 켠다.
     default_enabled: bool = True
-    # False 면 부팅 시 글로벌 정의/체크매트릭스 자동 시드에서 제외 — custom_* 처럼
-    # "같은 check_type 으로 여러 인스턴스를 admin 이 직접 만드는" 템플릿형 체커용.
-    seed_default: bool = True
-    # 실제로 어떤 기술로 점검을 수행하는지 — "Deep Check"라는 내부 구현 용어 대신 매트릭스
-    # 행에 사용자가 알아보는 이름으로 노출한다. k8s_api | kubectl | http | promql | snapshot |
-    # ssh_bash. 체커가 source 파라미터로 경로를 바꾸는 하이브리드(cert_expiry 등)는 기본/대표
-    # 경로를 선언하고, 실제 실행 경로는 수행 로그의 _commands 에 남는다.
-    exec_tech: str = "k8s_api"
 
 
 REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
@@ -70,11 +59,10 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="cert_expiry",
             display_name="K8s 인증서 만료",
-            exec_tech="kubectl",
             description=(
                 "kubeadm certs check-expiration 으로 컨트롤 플레인 인증서 잔여일 점검. "
                 "kube-apiserver 파드 이미지는 distroless(쉘 없음)라 pod exec 이 실패하는 "
-                "경우가 흔하다 — 점검 매트릭스 셀 ▸ 실행 방식 탭의 'SSH 로 지금 수집'(K8s 인증서 kubeadm)"
+                "경우가 흔하다 — 서비스 구성의 「인증서 만료」 SSH 수집"
                 "으로 SSH 수집한 스냅샷을 쓰려면 source 를 snapshot(또는 auto 폴백)으로."
             ),
             threshold_fields=[
@@ -87,7 +75,7 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 DeepCheckFieldSpec("source", "string", "실행 경로 (auto|pod|snapshot)", "auto",
                                    help="auto: pod exec 시도 후 없거나 실패하면 수집 스냅샷 폴백 / "
                                         "pod: kubectl exec 전용(대부분 distroless 이미지에서 실패) / "
-                                        "snapshot: 실행 방식 탭 'SSH 로 지금 수집'이 남긴 kubeadm_certs 스냅샷만 사용"),
+                                        "snapshot: 서비스 구성의 「인증서 만료」 SSH 수집이 남긴 kubeadm_certs 스냅샷만 사용"),
                 DeepCheckFieldSpec("snapshot_max_age_hours", "int", "스냅샷 허용 나이 (시간)", 24,
                                    help="수집 시각이 이보다 오래되면 판정하지 않고 대기(pending) 처리"),
             ],
@@ -100,7 +88,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="etcd_defrag",
             display_name="etcd 단편화 / 알람",
-            exec_tech="kubectl",
             description=(
                 "etcdctl endpoint status + alarm list 로 단편화율과 alarm 점검. "
                 "파드형 etcd 는 pod exec, 데몬(systemd) etcd 는 SSH 로 "
@@ -129,7 +116,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="cni_flow",
             display_name="Cilium Hubble flow",
-            exec_tech="kubectl",
             description="최근 N초간 Hubble 플로우 중 DROPPED/ERROR 비율 점검",
             threshold_fields=[
                 DeepCheckFieldSpec("warning_drop_pct", "float", "drop 경고 (%)", 2),
@@ -141,7 +127,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
             ],
             default_thresholds={"warning_drop_pct": 2, "critical_drop_pct": 5},
             default_params={"last_seconds": 60, "flow_limit": 1000},
-            category="network",
         ),
     ),
     "pvc_health": (
@@ -156,7 +141,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
             ],
             default_thresholds={"warning_pending": 1, "critical_pending": 5},
             default_params={},
-            category="storage",
         ),
     ),
     "image_pull": (
@@ -283,7 +267,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="external_to_pod",
             display_name="외부 → 내부 Pod 호출",
-            exec_tech="http",
             description=(
                 "관리 backend (DevOps Management 가 기동된 클러스터) 에서 대상 클러스터의 "
                 "외부 노출 endpoint (URL 또는 host:port) 로 호출을 시도해 실패율 점검. "
@@ -310,7 +293,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "verify_tls": False,
                 "caller_label": "management-cluster (devops_management)",
             },
-            category="network",
         ),
     ),
     "pod_to_pod": (
@@ -318,7 +300,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="pod_to_pod",
             display_name="Pod-to-pod 연결성",
-            exec_tech="kubectl",
             description=(
                 "일회용 busybox 파드를 띄워 무작위 워크로드 파드 IP:포트 로 "
                 "nc TCP probe 를 돌려 실패율 점검 (pods.create 권한 필요)"
@@ -344,7 +325,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "skip_host_network": True,
                 "namespaces": [],
             },
-            category="network",
         ),
     ),
     "kernel_param_drift": (
@@ -352,7 +332,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="kernel_param_drift",
             display_name="OS 파라미터 변경 점검",
-            exec_tech="snapshot",
             description=(
                 "노드별 sysctl/커널 파라미터가 직전 수집 대비 바뀌었는지 점검. "
                 "SSH·파드 없이 이미 수집된 ClusterConfigSnapshot(kernel_params:{host})의 "
@@ -370,7 +349,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
             ],
             default_thresholds={"warning_changes": 1, "critical_changes": 20},
             default_params={"recent_hours": 24, "record_history": True, "max_report": 50},
-            category="os",
             default_enabled=False,
         ),
     ),
@@ -379,7 +357,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="node_inspector",
             display_name="노드 인스펙터",
-            exec_tech="k8s_api",
             description=(
                 "노드 인스펙터(K8S 허브 ▸ 점검 ▸ 노드 인스펙터)와 같은 엔진으로 노드 OS 기준 준수·노드 간 일관성"
                 "(버전·커널·OS·sysctl)을 판정한다. SSH 접속 정보를 저장하지 않으므로 K8S API·노드 에이전트 사실만 "
@@ -401,7 +378,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
             ],
             default_thresholds={"error_status": "warning"},
             default_params={"mode": "regular", "groups": [], "node_glob": "", "include_maintenance": False},
-            category="os",
         ),
     ),
     "minio_health": (
@@ -409,7 +385,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="minio_health",
             display_name="MinIO 스토리지 health",
-            exec_tech="http",
             description=(
                 "MinIO 의 인증 불필요 health 엔드포인트(/minio/health/cluster·live)를 호출해 "
                 "쿼럼/degraded 여부 점검. params.endpoints 에 MinIO base URL 등록 필요. "
@@ -434,7 +409,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "http_timeout_seconds": 5,
                 "verify_tls": False,
             },
-            category="storage",
             default_enabled=False,
         ),
     ),
@@ -443,7 +417,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="isilon_nfs",
             display_name="Isilon NFS (NAS)",
-            exec_tech="ssh_bash",
             description=(
                 "Isilon(OneFS) NAS 에 SSH 접속해 isi 명령으로 NFS export 가용성·쿼터 사용률·"
                 "노드/서비스 health 를 수집하고 K8s PV(spec.nfs) 와 매칭해 판정. "
@@ -461,7 +434,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
             ],
             default_thresholds={"warning_quota_pct": 80, "critical_quota_pct": 95},
             default_params={"isilon_server_name": "", "nfs_pv_only": True},
-            category="storage",
             default_enabled=False,
         ),
     ),
@@ -495,7 +467,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "system_namespace": "kube-system",
                 "cni_label_selectors": ["k8s-app=cilium", "k8s-app=calico-node", "app=flannel"],
             },
-            category="k8s",
             default_enabled=True,
         ),
     ),
@@ -505,7 +476,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="custom_http",
             display_name="커스텀 HTTP/TCP 프로브",
-            exec_tech="http",
             description=(
                 "params.endpoints 의 URL(http/https)/host:port 를 프로브해 실패율·지연을 "
                 "판정하는 범용 점검. 같은 타입으로 대상별 정의를 여러 개 만들어 쓴다."
@@ -538,9 +508,7 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "http_timeout_seconds": 5,
                 "verify_tls": False,
             },
-            category="network",
             default_enabled=False,
-            seed_default=False,
         ),
     ),
     "custom_kubectl": (
@@ -548,7 +516,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="custom_kubectl",
             display_name="커스텀 kubectl 점검",
-            exec_tech="kubectl",
             description=(
                 "params.args 의 kubectl 명령(기본 읽기 전용 verb 만)을 대상 클러스터에서 "
                 "실행하고 출력(라인 수/숫자/정규식 매치 수)을 임계값과 비교하는 범용 점검."
@@ -576,9 +543,7 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "timeout_seconds": 30,
                 "allow_mutation": False,
             },
-            category="k8s",
             default_enabled=False,
-            seed_default=False,
         ),
     ),
     "custom_promql": (
@@ -586,7 +551,6 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         DeepCheckTypeSpec(
             check_type="custom_promql",
             display_name="커스텀 PromQL 점검",
-            exec_tech="promql",
             description=(
                 "params.query 의 PromQL instant 쿼리 결과를 aggregate(max/min/sum/avg/count) 로 "
                 "접어 임계값과 비교하는 범용 점검. Prometheus 도달 불가는 pending."
@@ -611,37 +575,10 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "prometheus_url": "",
                 "timeout_seconds": 10,
             },
-            category="app",
             default_enabled=False,
-            seed_default=False,
         ),
     ),
 }
-
-
-def get_checker_class(check_type: str) -> type[DeepCheckerBase] | None:
-    entry = REGISTRY.get(check_type)
-    return entry[0] if entry else None
-
-
-def list_check_types() -> list[dict[str, Any]]:
-    """UI 에서 동적 form 을 그리기 위한 직렬화."""
-    out: list[dict[str, Any]] = []
-    for ct, (_, spec) in REGISTRY.items():
-        out.append({
-            "check_type": ct,
-            "display_name": spec.display_name,
-            "description": spec.description,
-            "category": spec.category,
-            "exec_tech": spec.exec_tech,
-            "threshold_fields": [_field_to_dict(f) for f in spec.threshold_fields],
-            "param_fields": [_field_to_dict(f) for f in spec.param_fields],
-            "default_thresholds": spec.default_thresholds,
-            "default_params": spec.default_params,
-            # UI 그룹핑용 — False 면 admin 이 인스턴스를 직접 만드는 커스텀(템플릿형) 타입.
-            "seed_default": spec.seed_default,
-        })
-    return out
 
 
 def _field_to_dict(f: DeepCheckFieldSpec) -> dict[str, Any]:
@@ -731,72 +668,3 @@ STEP_PLANS: dict[str, list[tuple[str, str]]] = {
 def get_step_plan(check_type: str) -> list[dict[str, str]]:
     """check_type 의 단계 plan(메커니즘). 미정의면 빈 리스트."""
     return [{"id": sid, "label": lbl} for sid, lbl in STEP_PLANS.get(check_type, [])]
-
-
-# ── 셀 대표값 (매트릭스 숫자 표시) ──────────────────────────────────────────────
-# 각 check_type 결과(details)에서 매트릭스 셀에 숫자로 보여줄 대표값을 뽑는 규칙.
-# 예: 인증서 만료는 "정상"이 아니라 "361일" 이 보여야 한다 — 상태색은 판정,
-# 숫자는 여유(잔여일/실패율/건수)를 즉시 읽게 해 준다.
-#
-# 체커가 details 키를 바꾸면 여기도 같은 커밋에서 바꾼다.
-# tests/test_check_matrix_runs.py 가 전 check_type 의 규칙 존재 여부를 검사한다.
-
-def _num(v: Any) -> float | None:
-    try:
-        return float(v) if v is not None else None
-    except (TypeError, ValueError):
-        return None
-
-
-def _len_sum(d: dict, *keys: str) -> float | None:
-    """리스트 키들의 길이 합. 키가 하나도 없으면 None (0건과 미측정을 구분)."""
-    found = False
-    total = 0
-    for k in keys:
-        v = d.get(k)
-        if isinstance(v, list):
-            found = True
-            total += len(v)
-    return float(total) if found else None
-
-
-# check_type → (단위, details → 대표값). 단위는 seed 시 CheckMatrixItem.unit 에도 들어간다.
-CELL_VALUE_SPECS: dict[str, tuple[str, Any]] = {
-    "cert_expiry": ("일", lambda d: _num(d.get("min_residual_days"))),
-    "etcd_defrag": ("%", lambda d: _num(d.get("fragmentation_pct"))),
-    "cni_flow": ("%", lambda d: _num(d.get("drop_pct"))),
-    "pvc_health": ("건", lambda d: _len_sum(d, "pending_pvcs", "lost_pvcs")),
-    "image_pull": ("건", lambda d: _len_sum(d, "pull_failures", "crash_loops")),
-    "audit_rbac": ("명", lambda d: _num(d.get("cluster_admin_count"))),
-    "node_pressure": ("대", lambda d: _len_sum(d, "not_ready_nodes", "pressured")),
-    "coredns_health": ("%", lambda d: _num(d.get("error_rate_pct"))),
-    "stuck_terminating": ("건", lambda d: _len_sum(d, "stuck_pods")),
-    "oom_events": ("건", lambda d: _num(d.get("total_count"))),
-    "external_to_pod": ("%", lambda d: _num(d.get("failure_pct"))),
-    "pod_to_pod": ("%", lambda d: _num(d.get("failure_pct"))),
-    "kernel_param_drift": ("건", lambda d: _num(d.get("recent_changes"))),
-    "node_inspector": ("건", lambda d: _num(d.get("problem_count"))),
-    "minio_health": ("%", lambda d: _num(d.get("failure_pct"))),
-    "isilon_nfs": ("%", lambda d: _num(d.get("quota_max_pct"))),
-    "node_health": ("대", lambda d: _num(d.get("unhealthy_count"))),
-    "custom_http": ("%", lambda d: _num(d.get("failure_pct"))),
-    # 커스텀 측정형 — 단위는 정의마다 다르므로 비워 둔다(항목 unit 을 직접 설정).
-    "custom_kubectl": ("", lambda d: _num(d.get("value"))),
-    "custom_promql": ("", lambda d: _num(d.get("value"))),
-}
-
-
-def get_cell_value_unit(check_type: str) -> str | None:
-    entry = CELL_VALUE_SPECS.get(check_type)
-    return (entry[0] or None) if entry else None
-
-
-def extract_cell_value(check_type: str, details: dict[str, Any] | None) -> float | None:
-    """결과 details 에서 셀 대표값 추출 — 규칙이 없거나 키가 비면 None(값 미표시)."""
-    entry = CELL_VALUE_SPECS.get(check_type)
-    if entry is None or not isinstance(details, dict):
-        return None
-    try:
-        return entry[1](details)
-    except Exception:  # noqa: BLE001 — 값 추출 실패가 점검 결과 기록을 막으면 안 된다
-        return None

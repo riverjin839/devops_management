@@ -27,7 +27,7 @@ const commonService = (service: string) => (p: string, s: string) =>
 
 export const DEVOPS_SERVICES: DevopsService[] = [
   { key: 'k8s', title: 'K8S 운영', desc: '클러스터 상태·자원·콘솔', to: '/manager', Icon: ShipWheel,
-    tone: 'bg-chart-1/55', Badge: Play, badgeLabel: '운영', match: (p) => p === '/manager' || p.startsWith('/manager/') || p.startsWith('/checks/') },
+    tone: 'bg-chart-1/55', Badge: Play, badgeLabel: '운영', match: (p) => p === '/manager' || p.startsWith('/manager/') },
   { key: 'inspect', title: 'K8S 점검', desc: '인스펙터·AI 진단·장애 분석', to: '/inspect', Icon: ClipboardCheck,
     tone: 'bg-chart-5/55', Badge: Check, badgeLabel: '점검', match: (p) => p === '/inspect' || p.startsWith('/inspect/') },
   { key: 'cicd', title: 'CICD', desc: 'Jenkins·ArgoCD 빌드와 배포', to: '/common-services?service=jenkins', Icon: GitBranch,
