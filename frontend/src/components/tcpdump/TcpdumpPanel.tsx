@@ -457,7 +457,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => { setConfirmOpen(false); void doCapture(); }}
       >
-        <dl className="space-y-1 text-xs">
+        <dl className="detail-section">
           {([
             ['대상', `${selectedNode ? `${selectedNode} · ` : ''}${username}@${host}:${port}`],
             ['인터페이스', iface],
@@ -465,9 +465,9 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             ['캡처', `${duration}초 · 최대 ${count}패킷`],
             ['sudo', useSudo ? '사용' : '미사용'],
           ] as const).map(([k, v]) => (
-            <div key={k} className="flex gap-2">
-              <dt className="w-20 flex-shrink-0 text-muted-foreground">{k}</dt>
-              <dd className="font-mono break-all">{v}</dd>
+            <div key={k} className="contents">
+              <dt>{k}</dt>
+              <dd className="font-mono">{v}</dd>
             </div>
           ))}
         </dl>

@@ -146,8 +146,8 @@
     --card-foreground: 220 10% 96%;
     --popover: 220 17% 10%;
     --popover-foreground: 220 10% 96%;
-    --primary: 212 100% 63%;
-    --primary-foreground: 220 18% 7%;  /* P0: 밝은 primary 면 → 어두운 글자 */
+    --primary: 245 61.9% 57.8%;       /* #5c51d6 — 라이트와 같은 액션 색(D-320) */
+    --primary-foreground: 0 0% 100%;
     /* P0 대비: 글자 전용 파생 토큰 — text-primary / text-status-* 가 참조(면색과 분리, 4.5:1 이상) */
     --primary-text: 212 100% 63%;
     --brand-jira-text: 216 90% 70%;   /* 다크 바탕 위 Jira 키 글자(4.5:1) */
@@ -227,35 +227,48 @@
     --motion-slow: 300ms;
     --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* 공통 디자인 규칙(D-320)의 다크 값 — 역할은 라이트와 같고 어두운 바탕에서 읽히는 값만 다르다 */
+    --primary-hover: 245 42.9% 31.6%;
+    --action-text: 245 85% 78%;
+    --text-subtle: rgb(255 255 255 / 0.65);
+    --text-modal: rgb(255 255 255 / 0.75);
+    --text-disabled: #9a9a9a;
+    --button-border: hsl(var(--input));
+    --detail-bg: hsl(var(--surface-container));
+    --detail-border: hsl(var(--border));
+    --detail-divider: hsl(var(--border));
+    --editor-text: hsl(var(--foreground));
+    --editor-ui: hsl(var(--foreground) / 0.85);
   }
 
   /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연회색 바탕 위 흰 행·카드(D-309) · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
-     링크 블루 #1270b8 · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
+     링크 파랑 hsl(240 100% 47%) · 액션 보라 #5c51d6(D-320) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
      - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-312 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
      - 기본 라이트 테마(D-262). 다른 테마는 다크 하나다. */
   html.manager {
     --background: 0 0% 97%;
-    --foreground: 0 0% 20%;
+    --foreground: 0 0% 0%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 20%;
+    --card-foreground: 0 0% 0%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 20%;
-    --primary: 206 82% 40%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 245 61.9% 57.8%;
     --primary-foreground: 0 0% 100%;
-    --primary-text: 206 82% 38%;
+    --primary-text: 240 100% 47%;
     --secondary: 0 0% 93%;
-    --secondary-foreground: 0 0% 20%;
+    --secondary-foreground: 0 0% 0%;
     --muted: 0 0% 93%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 206 60% 94%;
-    --accent-foreground: 0 0% 20%;
+    --muted-foreground: 0 0% 35%;
+    --accent: 245 60% 96%;
+    --accent-foreground: 0 0% 0%;
     --destructive: 2 64% 48%;
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 87%;
     --input: 0 0% 58%;
-    --ring: 206 82% 40%;
+    --ring: 245 61.9% 57.8%;
     --radius: 0.5rem;
 
     /* 회색 바탕 위 흰 행(D-309) */
@@ -316,6 +329,19 @@
     --surface-container: 0 0% 96%;
     --surface-container-high: 0 0% 94.5%;
     --surface-container-highest: 0 0% 92%;
+
+    /* 공통 디자인 규칙(D-320) — 아래 「공통 디자인 규칙」 블록이 쓴다 */
+    --primary-hover: 245 42.9% 31.6%;     /* #342e73 */
+    --action-text: 245 61.9% 57.8%;       /* #5c51d6 — 글자에는 hover 때만 */
+    --text-subtle: rgb(0 0 0 / 0.65);
+    --text-modal: rgb(0 0 0 / 0.6);       /* #0009 */
+    --text-disabled: #757575;
+    --button-border: #8f9094;
+    --detail-bg: #f7f8fd;
+    --detail-border: #d0d1d6;
+    --detail-divider: #e8e8e8;
+    --editor-text: #000;
+    --editor-ui: #333;
   }
 
 }
@@ -325,7 +351,7 @@
 
 /* Manager 클래식 — 글꼴·자간·제목 굵기와 이 테마만의 표시(색 토큰은 @layer base 의 html.manager).
    - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 페이지·카드 제목 보통 굵기.
-   - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 링크 블루 글자 + 3px 밑줄, 행 동작 버튼은 테두리 상자. */
+   - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 3px 밑줄, 행 동작 버튼은 테두리 상자. */
 /* 흰 면(카드·팝업·레일·입력·코드·`.paper`) 안에서는 바탕 토큰을 흰색 기준으로 되돌린다 — 안 그러면 카드 안 입력·칩이 페이지 회색을 따라간다. */
 html.manager :is(.bg-card, .bg-popover, .shadow-rail, .paper, input, select, textarea, pre) {
   --background: 0 0% 100%;
@@ -339,9 +365,8 @@ html.manager body {
 html.manager :is(h1, h2) { font-weight: 400; letter-spacing: 0; }
 html.manager .status-ok { color: hsl(var(--status-healthy-text)); }
 html.manager .status-ok:where(.border) { border-color: hsl(var(--status-healthy) / 0.4); background-color: hsl(var(--status-healthy-bg)); }
-html.manager .hub-tab:not([aria-current]) { color: hsl(var(--primary-text)); }
 html.manager .hub-tab::after { height: 3px; border-radius: 0; }
-html.manager .row-menu-btn { border-color: hsl(var(--input) / 0.6); background-color: hsl(var(--card)); color: hsl(var(--primary-text)); }
+html.manager .row-menu-btn { border-color: var(--button-border); background-color: hsl(var(--card)); color: hsl(var(--foreground)); }
 html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-healthy-text)); }
 
 /* 상태 일러스트(components/manager/LevelFigure — @lucasmarkes/hairline) — 그림의 색 변수를 테마 토큰에 묶는다.
@@ -403,6 +428,53 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
   box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
 }
 :where(button:disabled) { --tw-shadow: 0 0 #0000; box-shadow: none; }
+
+/* ── 공통 디자인 규칙 (D-320, DESIGN_SYSTEM §12.18) ──────────────────────────
+   화면마다 손으로 쓴 버튼·모달·입력도 같은 모양이 되도록 여기서 한 번에 입힌다. 값은 테마 블록의 토큰이다. */
+/* 버튼 — 버튼 규격은 rounded-xl(D-281). 상태색 글자(위험·경고)를 단 버튼은 hover 에도 그 색을 지킨다. */
+:is(button, a, label).border.border-border.rounded-xl { border-color: var(--button-border); }
+:is(button, a, label):where(.border.rounded-xl), :is(button, a, label).border.border-border.rounded-xl.text-muted-foreground { color: hsl(var(--foreground)); }
+:is(button, a, label).border.border-border.rounded-xl:hover:not(:disabled, [aria-disabled="true"], .text-status-critical, .text-status-warning) {
+  border-color: hsl(var(--action-text));
+  color: hsl(var(--action-text));
+}
+:is(button, a).bg-primary:hover:not(:disabled, [aria-disabled="true"]) { background-color: hsl(var(--primary-hover)); }
+/* 액션 색은 글자에 hover 때만 — 평소의 text-primary 는 링크 파랑이다. */
+:is(a, button).text-primary:hover:not(:disabled), .hover\:text-primary:hover, .group:hover .group-hover\:text-primary { color: hsl(var(--action-text)); }
+/* 선택된 탭·칩은 링크가 아니다 — 면·밑줄이 선택을 알리고 글자는 기본색이다. */
+:is([role="tab"], [aria-current], [aria-pressed="true"], [aria-selected="true"], .bg-primary\/10, .bg-primary\/15, .bg-primary\/20).text-primary:not(:hover) { color: hsl(var(--foreground)); }
+
+/* 모달 — 본문 60%, 제목·입력·버튼은 기본색, 버튼 모서리 4px */
+:where([aria-modal="true"], .modal-content) { color: var(--text-modal); }
+html.manager :is([aria-modal="true"], .modal-content) { --muted-foreground: 0 0% 40%; } /* 흰 바탕 위 검정 60% — 라벨·설명도 본문과 같은 색 */
+:where([aria-modal="true"], .modal-content) :is(h1, h2, h3, h4, input, select, textarea, button) { color: hsl(var(--foreground)); }
+:is([aria-modal="true"], .modal-content) :is(button, a):is(.rounded-xl, .rounded-lg) { border-radius: calc(4px * var(--corner)); }
+
+/* 비활성·자리표시자 — 채운 버튼은 배경 위 흰 글자를 지켜야 읽히므로 흐림만 준다. */
+html ::placeholder { color: var(--text-disabled); opacity: 0.5; }
+html :is(button, input, select, textarea):disabled { opacity: 0.5; }
+html :is(button, input, select, textarea):disabled:not(.bg-primary, .bg-destructive, .bg-status-critical) { color: var(--text-disabled); }
+html :disabled::placeholder { opacity: 1; }
+
+/* 상세 섹션 — <dl className="detail-section"> 에 dt·dd 쌍(또는 `contents` div 로 묶은 쌍)을 넣는다. */
+.detail-section {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 16px 24px;
+  border: 1px solid var(--detail-border);
+  border-radius: calc(8px * var(--corner));
+  background-color: var(--detail-bg);
+}
+.detail-section :is(dt, dd) { padding: 8px 0; line-height: 1.5; }
+.detail-section dt { padding-right: 24px; font-size: 13px; font-weight: 400; color: var(--text-subtle); }
+.detail-section dd { min-width: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.detail-section :where(dd) { color: hsl(var(--foreground)); }
+.detail-section > :is(dt, dd):not(:first-of-type), .detail-section > div:not(:first-child) > :is(dt, dd) { border-top: 1px solid var(--detail-divider); }
+
+/* 문서 편집기 — 편집·열람이 같은 글꼴로 보인다. 한글 글리프가 없는 서체라 한글은 뒤의 Pretendard 가 그린다. */
+:root { --ck-font-face: Helvetica, Arial, Tahoma, Verdana, "Pretendard Variable", Pretendard, sans-serif; }
+.ProseMirror, .rich-content { font-family: var(--ck-font-face); font-size: 13px; line-height: 1.84; color: var(--editor-text); }
+.editor-toolbar, .editor-toolbar button:not(:hover, :disabled) { color: var(--editor-ui); }
 
 /* ── 최소 글자 크기 (P2) ──────────────────────────────────────────────────
    예전엔 text-[9px]/text-[10px] 를 여기서 !important 로 11px 로 끌어올렸다. P2 에서 소스의
@@ -471,10 +543,6 @@ button[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
-/* ── placeholder 가독성 개선 (너무 흐리면 안 보임) ───────────────────────── */
-::placeholder {
-  color: hsl(var(--muted-foreground) / 0.55);
-}
 
 /* ── Scrollbar ─────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
@@ -770,10 +838,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
   margin-top: 0.875rem;
   margin-bottom: 0.375rem;
 }
-.ProseMirror p {
-  margin-bottom: 0.5rem;
-  line-height: 1.625;
-}
+.ProseMirror p { margin-bottom: 0.5rem; }
 .ProseMirror p:last-child {
   margin-bottom: 0;
 }
@@ -790,7 +855,6 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 /* Code */
 .ProseMirror code {
   background-color: hsl(var(--muted) / 0.6);
-  color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
   border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
@@ -825,7 +889,6 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 .ProseMirror li {
   margin: 0.25rem 0;
-  line-height: 1.6;
 }
 .ProseMirror li p { margin: 0; }
 
@@ -875,7 +938,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 /* Links */
 .ProseMirror a {
-  color: hsl(var(--primary));
+  color: hsl(var(--primary-text));
   text-decoration: underline;
   cursor: pointer;
 }
@@ -956,7 +1019,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
   margin-top: 0.75rem;
   margin-bottom: 0.25rem;
 }
-.rich-content p { margin-bottom: 0.375rem; line-height: 1.6; }
+.rich-content p { margin-bottom: 0.375rem; }
 .rich-content p:last-child { margin-bottom: 0; }
 .rich-content :is(strong, b) { font-weight: 700; }
 .rich-content em { font-style: italic; }
@@ -969,7 +1032,6 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 .rich-content code {
   background-color: hsl(var(--muted) / 0.6);
-  color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
   border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
@@ -986,7 +1048,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .rich-content pre code { background: none; color: hsl(var(--foreground) / 0.9); padding: 0; }
 .rich-content ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.375rem 0; }
 .rich-content ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.375rem 0; }
-.rich-content li { margin: 0.125rem 0; line-height: 1.6; }
+.rich-content li { margin: 0.125rem 0; }
 .rich-content li p { margin: 0; }
 .rich-content ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
 .rich-content ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 0.5rem; }
@@ -1004,7 +1066,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
   margin: 0.5rem 0;
 }
 .rich-content hr { border: none; border-top: 1px solid hsl(var(--border)); margin: 0.75rem 0; }
-.rich-content a { color: hsl(var(--primary)); text-decoration: underline; }
+.rich-content a { color: hsl(var(--primary-text)); text-decoration: underline; }
 .rich-content img { max-width: 100%; border-radius: 8px; margin: 0.375rem 0; display: block; }
 .rich-content table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.875rem; }
 /* 에디터에서 컬럼 폭을 조절한 표(colgroup 폭 보유)는 읽기 화면에서도 그 폭을 유지 */

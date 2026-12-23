@@ -40,10 +40,10 @@ function Seg<T extends string>({ value, onChange, options, label }: { value: T; 
 
 function Kv({ rows }: { rows: [string, React.ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl border border-border px-3 py-2 text-xs">
+    <dl className="detail-section">
       {rows.map(([k, v]) => [
-        <dt key={`k-${k}`} className="text-muted-foreground">{k}</dt>,
-        <dd key={`v-${k}`} className="min-w-0 break-all">{v}</dd>,
+        <dt key={`k-${k}`}>{k}</dt>,
+        <dd key={`v-${k}`}>{v}</dd>,
       ])}
     </dl>
   );

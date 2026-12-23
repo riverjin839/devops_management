@@ -653,18 +653,18 @@ export function WeeklyReportPage() {
             onCancel={() => setConfirmPublish(false)}
           >
             {report && (
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                <dt className="text-muted-foreground">주차</dt>
-                <dd className="text-foreground tabular-nums">{report.periodStart} ~ {report.periodEnd}</dd>
-                <dt className="text-muted-foreground">제목</dt>
-                <dd className="text-foreground break-all">
+              <dl className="detail-section">
+                <dt>주차</dt>
+                <dd className="tabular-nums">{report.periodStart} ~ {report.periodEnd}</dd>
+                <dt>제목</dt>
+                <dd>
                   {effectiveTitle}
                   {titleDirty && <span className="text-muted-foreground"> (직접 입력)</span>}
                 </dd>
-                <dt className="text-muted-foreground">스페이스</dt>
-                <dd className="text-foreground">{spaceKey.trim() || settings?.spaceKey || '(설정값 없음)'}</dd>
-                <dt className="text-muted-foreground">상위 페이지</dt>
-                <dd className="text-foreground">{parentPageId.trim() || settings?.parentPageId || '(스페이스 최상위)'}</dd>
+                <dt>스페이스</dt>
+                <dd>{spaceKey.trim() || settings?.spaceKey || '(설정값 없음)'}</dd>
+                <dt>상위 페이지</dt>
+                <dd>{parentPageId.trim() || settings?.parentPageId || '(스페이스 최상위)'}</dd>
               </dl>
             )}
             <p className="mt-2 text-xs text-muted-foreground">

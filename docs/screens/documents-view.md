@@ -4,6 +4,8 @@
 
 > **2026-12-18**: 통합 문서 계획의 `/assistant/docs/:kind/:id`(③ 문서 열람)를 문서 허브로 옮겼다(설계 `docs/02-design/documents-hub` — 문서 집은 `/documents` 하나).
 
+> **2026-12-23 (D-320)**: 본문은 Helvetica 계열 13px·줄높이 1.84, 「정보」 탭은 상세 섹션(`detail-section`)으로 그린다.
+
 > **2026-12-20 (D-291·D-294)**: 문서는 패널에 「이력」「댓글」 탭, 「정보」에 유형·서비스·공개 범위, 머리에 「공유」(메신저 알림 채널로 링크). 본문 삽입 블록(draw.io·Mermaid·HTML, D-289)은 정화 전에 원본을 빼 두고 그림·sandbox iframe 으로 그린다.
 
 - **파일**: `frontend/src/pages/DocumentReaderPage.tsx` · 이력·댓글 `components/documents/GuidePanels.tsx` · 훅 `hooks/useDocIndex.ts`(`useDocDetail`·`useDocRelated`) · 종류 이름 `components/documents/docKinds.ts`
