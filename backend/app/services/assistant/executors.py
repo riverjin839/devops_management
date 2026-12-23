@@ -429,12 +429,12 @@ def _since(args: dict, default_hours: int = 24) -> datetime:
 
 
 def check_results(ctx: Ctx, args: dict) -> ToolOutcome:
-    from app.models.inspector import InspectorItem, InspectorResult
+    from app.models.inspector import InspectorResult
+    from app.services.inspector.catalog import cluster_view
 
     c = ctx.cluster(args.get("cluster"))
-    rows = (ctx.db.query(InspectorResult, InspectorItem.title)
-            .join(InspectorItem, InspectorItem.key == InspectorResult.item_key)
-            .filter(InspectorResult.cluster_id == c.id).all())
+    titles = {it.key: it.title for it in cluster_view(ctx.db, c.id).items}
+    rows = [(r, titles[r.item_key]) for r in ctx.db.query(InspectorResult).filter(InspectorResult.cluster_id == c.id) if r.item_key in titles]
     item = (args.get("item") or "").strip().lower()
     if item:
         rows = [r for r in rows if item in r[1].lower()]

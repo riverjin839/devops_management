@@ -143,7 +143,7 @@ export function ServiceNowIntegrationPanel() {
 
       <MacCard title="연결 테스트" icon={Wifi}>
         <button onClick={() => void runTest()} disabled={testConn.isPending}
-          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
+          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
           {testConn.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
           연결 테스트
         </button>

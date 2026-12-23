@@ -236,7 +236,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
                       <p className="text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</p>
                       <button
                         onClick={() => nodeQ.refetch()}
-                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors"
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors"
                       >
                         다시 시도
                       </button>
@@ -372,7 +372,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기
           </button>
           {collectMut.isPending ? (

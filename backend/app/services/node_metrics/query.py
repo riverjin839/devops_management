@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.services import cluster_defs as CD
 from app.services.node_param_watch.settings import get_settings as agent_settings
 
 NAME = "node_metric"
@@ -118,10 +119,10 @@ def _hold(cells: list[tuple[int, float]], hold: int, n: int) -> Iterator[tuple[i
             yield t, value
 
 
-def _check_metric(db: Session, key: str) -> None:
+def _check_metric(db: Session, cluster_id: UUID, key: str) -> None:
     from app.models.node_metric import NodeMetricDef
 
-    if db.get(NodeMetricDef, key) is None:
+    if db.get(NodeMetricDef, key) is None and not CD.get(db, cluster_id, "metric", key):
         raise QueryError(f"없는 메트릭입니다: {key}")
 
 
@@ -136,7 +137,7 @@ def _stale(db: Session) -> int:
 def query_range(db: Session, cluster_id: UUID, expr: str, start: float, end: float, step: float) -> dict[str, Any]:
     """간격마다 그 안에 받은 값의 평균. 빈 간격은 보고 세 번까지 마지막 값을 잇는다."""
     q = parse(expr)
-    _check_metric(db, q.metric)
+    _check_metric(db, cluster_id, q.metric)
     n, stale = int((end - start) // step) + 1, _stale(db)
     rows = db.execute(text("""
         SELECT s.node, i.key, floor(extract(epoch FROM s.at - :start) / :step)::int AS slot, avg(i.value::float8)
@@ -155,7 +156,7 @@ def query_range(db: Session, cluster_id: UUID, expr: str, start: float, end: flo
 def query_instant(db: Session, cluster_id: UUID, expr: str, at: Optional[float]) -> dict[str, Any]:
     """그 시각에 마지막으로 받은 값."""
     q = parse(expr)
-    _check_metric(db, q.metric)
+    _check_metric(db, cluster_id, q.metric)
     until = _utc(at) if at else datetime.utcnow()
     rows = db.execute(text("""
         SELECT s.node, i.key, i.value::float8

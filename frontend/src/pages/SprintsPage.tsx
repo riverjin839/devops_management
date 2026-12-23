@@ -149,7 +149,7 @@ function SprintModal({
                   key={n}
                   type="button"
                   onClick={() => setWeeks(n)}
-                  className={`inline-flex items-center h-7 px-2.5 text-sm rounded-lg border transition-colors ${activeWeeks === n ? 'bg-primary/10 text-primary border-primary/30' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'}`}
+                  className={`inline-flex items-center h-7 px-2.5 text-sm rounded-xl border transition-colors ${activeWeeks === n ? 'bg-primary/10 text-primary border-primary/30' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'}`}
                 >
                   {n}주
                 </button>
@@ -188,7 +188,7 @@ function SprintModal({
                 key={s}
                 type="button"
                 onClick={() => setForm((f) => ({ ...f, status: s }))}
-                className={`inline-flex items-center h-8 px-3 text-sm rounded-lg border transition-colors ${form.status === s ? STATUS_META[s].cls : 'bg-secondary border-border text-muted-foreground hover:text-foreground'}`}
+                className={`inline-flex items-center h-8 px-3 text-sm rounded-xl border transition-colors ${form.status === s ? STATUS_META[s].cls : 'bg-secondary border-border text-muted-foreground hover:text-foreground'}`}
               >
                 {STATUS_META[s].label}
               </button>
@@ -196,7 +196,7 @@ function SprintModal({
           </div>
         </div>
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
-          <button onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm rounded-lg bg-secondary hover:bg-secondary/80 border border-border">취소</button>
+          <button onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm rounded-xl bg-secondary hover:bg-secondary/80 border border-border">취소</button>
           <button
             onClick={submit}
             disabled={!canSubmit}
@@ -259,7 +259,7 @@ function CarryOverModal({
           )}
         </div>
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
-          <button onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm rounded-lg bg-secondary hover:bg-secondary/80 border border-border">취소</button>
+          <button onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm rounded-xl bg-secondary hover:bg-secondary/80 border border-border">취소</button>
           <button
             onClick={() => onConfirm(toId)}
             disabled={!toId || busy || remaining === 0 || !canOperate}
@@ -339,17 +339,17 @@ function SprintCard({
       </div>
 
       <div className="flex items-center gap-2 pt-1 border-t border-border/60">
-        <button onClick={() => onOpenBoard(sprint)} className="inline-flex items-center h-8 text-sm px-2.5 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors">
+        <button onClick={() => onOpenBoard(sprint)} className="inline-flex items-center h-8 text-sm px-2.5 rounded-xl bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors">
           게시판에서 보기
         </button>
         {sprint.status !== 'completed' && (
           <>
             {remaining > 0 && (
-              <button onClick={() => onCarryOver(sprint)} disabled={!canOperate} title={withHint('미완료 항목 이월')} className="h-8 text-sm px-2.5 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
+              <button onClick={() => onCarryOver(sprint)} disabled={!canOperate} title={withHint('미완료 항목 이월')} className="h-8 text-sm px-2.5 rounded-xl bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
                 <ArrowRightLeft className="w-3 h-3" />이월
               </button>
             )}
-            <button onClick={() => onComplete(sprint)} disabled={!canOperate} title={withHint('스프린트 종료')} className="h-8 ml-auto text-sm px-2.5 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
+            <button onClick={() => onComplete(sprint)} disabled={!canOperate} title={withHint('스프린트 종료')} className="h-8 ml-auto text-sm px-2.5 rounded-xl bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
               <CheckCircle2 className="w-3 h-3" />종료
             </button>
           </>
@@ -454,7 +454,7 @@ export function SprintsPage() {
         <PageHeader
           icon={Rocket}
           title="스프린트"
-          description="반복(iteration) 단위로 업무를 계획·추적합니다."
+          hint="반복(iteration) 단위로 업무를 계획·추적합니다."
           actions={
             <button
               onClick={() => setModal({ mode: 'create' })}

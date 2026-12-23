@@ -179,7 +179,7 @@ function EditClusterModal({
               type="button"
               onClick={onClose}
               disabled={updateCluster.isPending}
-              className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40"
+              className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40"
             >
               취소
             </button>
@@ -347,7 +347,7 @@ function ManagementServerModal({
             </div>
           )}
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40">취소</button>
+            <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40">취소</button>
             <button type="submit" disabled={saving} className={cn(buttonVariants(), 'flex gap-2')}>
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장

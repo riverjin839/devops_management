@@ -1,10 +1,11 @@
 // K8S 인스펙터 ▸ 항목 — 좌: 점검 항목 시트(영역·점검 항목·EXECUTOR·명령·통과 조건) / 우: 항목 상세(보기 → 수정).
+// 「이 클러스터」에서 고치면 공통과 다른 값만 이 클러스터에 저장된다(D-321). 추가·가져오기는 공통에만 한다.
 // 목록 머리(거르기와 한 줄)에서 JSON 으로 내보내기·가져오기(서버가 전부 검사한 뒤 한꺼번에 저장 — 일부만 저장하지 않음), 고른 항목을 그룹에 넣기.
 import { useMemo, useState } from 'react';
 import { Download, Plus, Search, Upload } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { useImportInspectorItems, useInspectorItems, useSaveInspectorGroup } from '@/hooks/useInspector';
+import { useImportInspectorItems, useInspectorDefs, useResetInspectorDef, useSaveInspectorGroup } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import { InfoHint, LoadingState, useToast } from '@/components/common';
@@ -12,6 +13,7 @@ import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { DefScopeTabs, OffBar, ScopeMark } from '@/components/cluster-defs/DefScope';
 import type { InspectorItemInput } from '@/types';
 import { ItemEditor } from './ItemEditor';
 import {
@@ -26,17 +28,20 @@ const SELECT = cn(fieldClass, 'h-8 px-2 text-xs');
 interface Pending { items: InspectorItemInput[]; fresh: number; overwrite: number; errors: string[] }
 
 export function ItemsTab({ clusterId }: { clusterId: string }) {
-  const itemsQ = useInspectorItems();
+  const [params, setParams] = useUrlParams({ item: '', area: '', ex: '', group: '', defs: '' });
+  const common = !clusterId || params.defs === 'common';
+  const scopeId = common ? '' : clusterId;
+  const itemsQ = useInspectorDefs(scopeId);
   const all = useMemo(() => itemsQ.data?.items ?? [], [itemsQ.data]);
   const groups = useMemo(() => itemsQ.data?.groups ?? [], [itemsQ.data]);
-  const [params, setParams] = useUrlParams({ item: '', area: '', ex: '', group: '' });
   const [q, setQ] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<Pending | null>(null);
-  const { canOperate, withHint } = useCanOperate(null);
+  const { canOperate, withHint } = useCanOperate(scopeId || null);
   const toast = useToast();
   const importM = useImportInspectorItems();
   const groupM = useSaveInspectorGroup();
+  const resetM = useResetInspectorDef(clusterId);
   const isNew = params.item === '__new__';
   const current = isNew ? null : all.find((it) => it.key === params.item) ?? all[0] ?? null;
   const needle = q.trim().toLowerCase();
@@ -78,7 +83,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
   const addToGroup = (key: string) => {
     const g = groups.find((x) => x.key === key);
     if (!g) return;
-    groupM.mutate({ key, body: { name: g.name, hint: g.hint, itemKeys: [...new Set([...g.itemKeys, ...picked])] } }, {
+    groupM.mutate({ key, clusterId: scopeId, body: { name: g.name, hint: g.hint, itemKeys: [...new Set([...g.itemKeys, ...picked])] } }, {
       onSuccess: () => { toast.success(`${g.name} 에 ${picked.size}개 넣음`); setPicked(new Set()); },
       onError: (e) => toast.error('그룹에 넣기 실패', formatApiError(e)),
     });
@@ -92,6 +97,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
       <MacCard rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
         actions={(
           <>
+            <DefScopeTabs clusterId={clusterId} common={common} onChange={(defs) => { setPicked(new Set()); setPending(null); setParams({ defs }); }} />
             <label className="flex min-w-24 flex-1 items-center gap-1 text-muted-foreground"><Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <input className="h-8 w-full min-w-0 bg-transparent text-sm outline-none" placeholder="이름·명령" value={q} onChange={(e) => setQ(e.target.value)} aria-label="항목 검색" />
             </label>
@@ -114,12 +120,12 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
             ) : (
               <span className="flex items-center gap-1.5">
                 <button type="button" className={BTN} onClick={exportJson} title="보이는 항목을 JSON 으로"><Download className="h-4 w-4" aria-hidden /><span className={WIDE}>내보내기</span></button>
-                <label className={cn(BTN, 'cursor-pointer focus-within:ring-2 focus-within:ring-ring', !canOperate && 'pointer-events-none opacity-50')} title={canOperate ? '항목 JSON 가져오기' : withHint('가져오기')}>
+                {common && <label className={cn(BTN, 'cursor-pointer focus-within:ring-2 focus-within:ring-ring', !canOperate && 'pointer-events-none opacity-50')} title={canOperate ? '항목 JSON 가져오기' : withHint('가져오기')}>
                   <Upload className="h-4 w-4" aria-hidden /><span className={WIDE}>가져오기</span>
                   <input type="file" accept=".json" className="sr-only" aria-label="항목 JSON 가져오기" disabled={!canOperate}
                     onChange={(e) => { void importJson(e.target.files?.[0]); e.target.value = ''; }} />
-                </label>
-                <button type="button" className={BTN} onClick={() => setParams({ item: '__new__' })} disabled={!canOperate} title={withHint('항목 추가')}>
+                </label>}
+                <button type="button" className={BTN} onClick={() => setParams({ item: '__new__', defs: 'common' })} disabled={!canOperate} title={withHint('공통에 항목 추가 — 모든 클러스터')}>
                   <Plus className="h-4 w-4" aria-hidden />항목
                 </button>
               </span>
@@ -161,7 +167,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
                       onChange={() => setPicked((s) => { const n = new Set(s); if (n.has(it.key)) n.delete(it.key); else n.add(it.key); return n; })} />
                   </td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{AREA_LABEL[it.area]}</td>
-                  <td className={cn(SHEET_TD, 'truncate')} title={`${it.key}\n${it.hint}`}>{it.title}{!it.enabled && <span className="ml-1.5 text-xs">끔</span>}</td>
+                  <td className={cn(SHEET_TD, 'truncate')} title={`${it.key}\n${it.hint}`}>{it.title}{!it.enabled && <span className="ml-1.5 text-xs">끔</span>}<ScopeMark scope={it.scope} by={it.updatedBy} /></td>
                   <td className={SHEET_TD}>{EX_LABEL[it.executor]}</td>
                   <CmdCell item={it} />
                   <PassCell item={it} />
@@ -170,8 +176,10 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
             </tbody>
           </table>
         )}
+        <OffBar rows={itemsQ.data?.off?.items} disabled={!canOperate || resetM.isPending} hint={canOperate ? undefined : withHint('되돌리기')}
+          onRestore={(r) => resetM.mutate({ kind: 'items', key: r.key }, { onError: (e) => toast.error(`${r.name} 되돌리기 실패`, formatApiError(e)) })} />
       </MacCard>
-      <ItemEditor key={current?.key ?? '__new__'} item={current} groups={groups} clusterId={clusterId}
+      <ItemEditor key={`${scopeId}:${current?.key ?? '__new__'}`} item={current} groups={groups} clusterId={clusterId} common={common}
         onSaved={(key) => setParams({ item: key })} onClose={() => setParams({ item: null })} />
     </div>
   );

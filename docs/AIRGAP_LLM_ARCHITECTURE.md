@@ -102,7 +102,7 @@ Ollama (deploy/k8s/base/ollama.yaml — CPU 전용, 모델 pre-baked 이미지)
 | # | 갭 | 위치 | 상태 |
 |---|---|---|---|
 | G1 | GLM 계열/OpenAI-호환 서빙 미지원 — 코드가 Ollama API 에만 결합 | `agent_service.py`, `local_llm_analyzer.py` | ✅ **해소** — `services/llm/` 게이트웨이(프로필×용도 라우팅), `openai_provider.py` |
-| G2 | 에러 발생 시 **자동** 분석이 없음 — IncidentAnalysisPage 에서 사람이 수동 실행 | `k8s_events.py` ↔ `analyze.py` 미연결 | ✅ **해소** — `services/observability/analysis_hook.py` + `AlertNotifyRule`/`llm_analysis_scope` 매칭 → 전용 `llm` 큐. 규칙마다 `sources`(알람/K8s 이벤트) 로 적용 파이프라인 선택 — kubewatch 로 수신된 K8s 이벤트도 알람을 거치지 않고 직접 트리거(`maybe_enqueue_analysis_for_k8s_event`, `run_auto_incident_analysis_k8s_event`), 같은 대상은 공유 디바운스 키로 중복 방지. **2026-12-23 이 경로는 제거**(D-321) — 지금은 인스펙터 결과로 도는 AI 진단이 대신한다 |
+| G2 | 에러 발생 시 **자동** 분석이 없음 — IncidentAnalysisPage 에서 사람이 수동 실행 | `k8s_events.py` ↔ `analyze.py` 미연결 | ✅ **해소** — `services/observability/analysis_hook.py` + `AlertNotifyRule`/`llm_analysis_scope` 매칭 → 전용 `llm` 큐. 규칙마다 `sources`(알람/K8s 이벤트) 로 적용 파이프라인 선택 — kubewatch 로 수신된 K8s 이벤트도 알람을 거치지 않고 직접 트리거(`maybe_enqueue_analysis_for_k8s_event`, `run_auto_incident_analysis_k8s_event`), 같은 대상은 공유 디바운스 키로 중복 방지. **2026-12-23 이 경로는 제거**(D-325) — 지금은 인스펙터 결과로 도는 AI 진단이 대신한다 |
 | G3 | RAG 부재 — 검색(`/work-items/{id}/similar`)과 생성(analyzer)이 분리돼 있고, 검색 결과가 프롬프트에 주입되지 않음 | `embedding_service.py` | ✅ **해소** — `services/rag_service.py`, `AnalysisResult.citations`, 챗봇 응답 `citations`, 프롬프트에 참고자료 블록 주입 |
 | G4 | 임베딩 대상이 WorkItem/WorkGuide 뿐 — OpsNote·Ontology 미색인, WorkGuide 는 검색 엔드포인트도 없음 | `models/ops_note.py` 등 | ✅ **해소** — OpsNote 임베딩 추가(`compute_ops_note_embedding`) + `GET /llm/rag-search` 검색 엔드포인트 신설 + Ontology(`OntologyEvent`, 구성변경 영향분석 이력) 임베딩 추가(`compute_ontology_event_embedding`, `POST /ontology/impact` 커밋 직후 큐잉) — RAG 소스 4종(work_guide/work_item/ops_note/ontology_event) 전부 색인 |
 | G5 | GPU 서빙 매니페스트 없음 — `ollama.yaml` 은 CPU 전용 | `deploy/k8s/base/`, `deploy/k8s/overlays/airgap/` | 🟡 **부분 해소** — opt-in kustomize component `deploy/k8s/components/vllm-gpu/`(nvidia.com/gpu + PVC) 추가, base 는 여전히 CPU 전용(의도적 — GPU 는 오버레이 opt-in) |
@@ -227,7 +227,7 @@ v1 의 `LLM_PROVIDER` / `AUTO_ANALYZE_ENABLED` / `AUTO_ANALYZE_MIN_INTERVAL_SECO
 
 ### 3.1 트리거 — 이미 있는 kubewatch 파이프라인에 연결 (제거됨)
 
-> 2026-12-23 kubewatch 수신과 이벤트·알람 자동 분석을 지웠다(D-321). 아래는 당시 설계 기록이고, 지금의 자동 분석은
+> 2026-12-23 kubewatch 수신과 이벤트·알람 자동 분석을 지웠다(D-325). 아래는 당시 설계 기록이고, 지금의 자동 분석은
 > 인스펙터 정기 실행 결과로 도는 AI 진단(`services/llm_ops/auto.py`)이다.
 
 현재 `POST /events/kubewatch` 는 critical 이벤트에 인앱 알림만 만든다. 여기에

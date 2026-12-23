@@ -380,8 +380,8 @@ export function LlmSettingsTab() {
             <thead>
               <tr>
                 <th className={cn(SHEET_TH, 'px-4')}>용도</th>
-                <th className={cn(SHEET_TH, 'px-4')}>Primary</th>
-                <th className={cn(SHEET_TH, 'px-4')}>Fallback</th>
+                <th className={cn(SHEET_TH, 'px-4')}>1순위</th>
+                <th className={cn(SHEET_TH, 'px-4')}>2순위</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

@@ -43,12 +43,12 @@ export function ConfluencePullConfirm({ guide, busy = false, onCancel, onOverwri
       busy={busy}
     >
       {guide && (
-        <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1 text-xs">
-          <dt className="text-muted-foreground">문서</dt>
-          <dd className="truncate">{guide.title}</dd>
-          <dt className="text-muted-foreground">PEP 마지막 수정</dt>
+        <dl className="detail-section">
+          <dt>문서</dt>
+          <dd>{guide.title}</dd>
+          <dt>PEP 마지막 수정</dt>
           <dd className="tabular-nums">{fmt(guide.updatedAt)}{guide.author ? ` · ${guide.author}` : ''}</dd>
-          <dt className="text-muted-foreground">Confluence</dt>
+          <dt>Confluence</dt>
           <dd className="tabular-nums">{remoteLine}</dd>
         </dl>
       )}

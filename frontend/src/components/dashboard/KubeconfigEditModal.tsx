@@ -138,7 +138,7 @@ export function KubeconfigEditModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 파일에서 불러오기
@@ -160,7 +160,7 @@ export function KubeconfigEditModal({
             <div className="flex justify-end gap-3 pt-1">
               <button
                 onClick={onClose}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 취소
               </button>
@@ -182,7 +182,7 @@ export function KubeconfigEditModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 파일에서 불러오기
@@ -210,7 +210,7 @@ export function KubeconfigEditModal({
             <div className="flex justify-end gap-3 pt-1">
               <button
                 onClick={handleCancelEdit}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 취소
               </button>
@@ -255,7 +255,7 @@ export function KubeconfigEditModal({
             <div className="flex justify-end pt-1">
               <button
                 onClick={onClose}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 닫기
               </button>

@@ -108,14 +108,14 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
         <div className="ml-auto flex items-center gap-1.5">
           {connected && (
             <button type="button" onClick={() => void handleTest()} disabled={busy}
-              className="h-7 inline-flex items-center gap-1 px-2 rounded-lg border border-border bg-card text-xs hover:bg-secondary disabled:opacity-50">
+              className="h-7 inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card text-xs hover:bg-secondary disabled:opacity-50">
               {testConn.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
               연결 테스트
             </button>
           )}
           {connected && (
             <button type="button" onClick={() => setEditing((v) => !v)}
-              className="inline-flex items-center h-7 px-2 rounded-lg border border-border bg-card text-xs hover:bg-secondary">
+              className="inline-flex items-center h-7 px-2 rounded-xl border border-border bg-card text-xs hover:bg-secondary">
               {editing ? '접기' : '재등록'}
             </button>
           )}

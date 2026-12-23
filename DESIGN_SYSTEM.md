@@ -457,7 +457,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 | `<html>` 클래스 | 성격 |
 |---|---|
-| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 97%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 97%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
@@ -1041,7 +1041,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
-| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
+| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`hint`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만) 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
 | 4 | **카드는 섹션 1단, `rounded-lg` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, 카드에 `rounded-xl`(버튼·입력용), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250) (hover-lift·큰 그림자·blur·그라디언트·`transition-all` 금지는 D-277 로 걷었다) | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-lg` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외) |
@@ -1094,7 +1094,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 화면에 있던 것 | 처리 | 구현 |
 |---|---|---|
-| 페이지 설명 부제 | h1 hover | `PageHeader` `titleExtra={<InfoHint text="…" />}` (`description` 은 데이터 1줄 전용) |
+| 페이지 설명 부제 | h1 hover | `PageHeader` `hint="…"` (`description` 은 늘 보이는 데이터 1줄 전용) |
 | 카드 설명 | 카드 제목 hover | `MacCard` `titleExtra` 에 `InfoHint` (`description` 은 데이터 전용) |
 | 라벨 괄호 설명 `대상 노드 (glob, 쉼표로 여러 개)` | 라벨은 명사만, 괄호 내용은 라벨 hover | `<label>대상 노드 <InfoHint text="…" /></label>` |
 | 입력 아래 help 문장, 형식 예시 | 라벨 hover | 위와 같음. `placeholder` 에 설명을 넣지 않는다(입력하면 사라짐) |
@@ -1290,6 +1290,33 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - **시트**는 `overflow-x-auto`(또는 `overflow-auto`)로 감싼다 — 감싼 상자가 둥글어지고 그림자를 받는다. `MacCard bodyPadding="p-0"` 안에서는 카드가 상자라 시트에 따로 입히지 않는다.
 - **받지 않는 것**: 고스트·링크 버튼, 비활성 버튼, 칩(`rounded`), 점선 빈 자리(`border-dashed`), 표 칸. 꼭 빼야 하면 `shadow-none`.
 - 어두운 테마는 그림자가 바탕에 묻혀 윗변에 옅은 빛 한 줄을 더한다. 모서리 설정 「각진」은 모서리만 바꾸고 그림자는 남긴다.
+
+### 12.18 공통 디자인 규칙 — 글꼴·글자색·버튼·모달·상세 섹션 (D-322, 전 화면 공통)
+
+화면을 새로 만들거나 고칠 때 이 표를 따른다. 값은 `index.css` 의 테마 토큰과 「공통 디자인 규칙」 블록 한 곳에만 있고, 화면은 공용 부품·클래스만 쓴다.
+
+| 자리 | 라이트 값 | 쓰는 것 |
+|---|---|---|
+| 전역 글꼴 | Pretendard | 자동 |
+| 문서 편집기·열람 글꼴 | Helvetica, Arial, Tahoma, Verdana · 13px · 줄높이 1.84 | `--ck-font-face` — `.ProseMirror`·`.rich-content` 자동. 한글은 이 서체들에 글리프가 없어 Pretendard 로 그려진다 |
+| 기본 글자 | `rgb(0 0 0)` | `text-foreground` |
+| 보조 글자 | `--text-subtle` 검정 65% | `text-muted-foreground`(흰 바탕에서 같은 색인 `#595959`) · 상세 섹션 라벨은 토큰 그대로 |
+| 모달 본문 | `--text-modal` `#0009`(검정 60%) | `ui/dialog`·`aria-modal="true"` 자동. 제목·입력·버튼 글자는 기본색 |
+| 비활성·자리표시자 | `#757575` + 투명도 .5 | 자동. 채운 버튼은 흰 글자를 두고 투명도만 준다 |
+| 편집기 도구 막대 / 본문 | `#333` / `#000` | `.editor-toolbar` / 자동 |
+| 링크 | `hsl(240 100% 47%)` 파랑 | `text-primary` |
+| 액션·hover | `#5c51d6` 보라 | 면·테두리는 `bg-primary`·`border-primary`, **글자에는 hover 때만**(자동) |
+| 기본 버튼 | 테두리 `#8f9094` · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
+| 주 버튼 | 바탕 `#5c51d6` · hover `#342e73` | `Button`·`BTN_PRIMARY` — `bg-primary` 버튼이면 자동 |
+| 모달 안 버튼 모서리 | 4px | 자동 |
+| 상세 섹션(키 = 값) | 테두리 `#d0d1d6` · 8px · 바탕 `#f7f8fd` · 안쪽 여백 16px 24px · 구분선 `#e8e8e8` · 라벨 13px 65% · 값 14px 굵게 | `<dl className="detail-section">` + `dt`·`dd` (묶을 때는 `<div className="contents">`) |
+
+- `text-primary` 는 **링크**다. 선택된 탭·칩은 면이나 밑줄로 알리고 글자는 기본색이다 — `role="tab"`·`aria-current`·`aria-pressed`·`aria-selected`·`bg-primary/10~20`·`border-primary`·`data-[state=active|checked]` 와 아이콘(`svg`)이면 자동. 강조 문구에 `text-primary` 를 쓰지 않는다.
+- 위험·경고 글자색(`text-status-critical`·`text-status-warning`)을 단 버튼은 hover 에도 그 색을 지킨다.
+- 다크 테마는 역할이 같고 읽히는 값만 다르다(액션 면은 같은 `#5c51d6`, hover 글자는 밝은 보라, 링크는 밝은 파랑).
+- 예외: DevOps 홈 제목 그라디언트(D-259)는 액션 보라에서 시작하는 장식이라 남긴다.
+- 저장소에 CKEditor·Ant Design·React Flow 는 없다 — 편집기는 TipTap, 버튼·모달은 공용 부품에 같은 값을 입혔다. React Flow 를 들이면 다크 모드 글자색은 `#f8f8f8` 로 한다.
+- 자리표시자는 흰 바탕 대비가 약 1.9:1 이다(사용자 지정 값) — 꼭 읽어야 하는 안내는 자리표시자가 아니라 라벨로 쓴다. 비워 두면 실제로 쓰는 기본값을 보일 때만 「기본: 값」 + `placeholder:text-muted-foreground placeholder:opacity-100` 으로 진하게 한다(`RouteModelInput`).
 
 ## 부록 A — 검증 출처
 

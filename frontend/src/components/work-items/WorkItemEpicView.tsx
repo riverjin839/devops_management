@@ -254,7 +254,7 @@ function TreeRow({ node, depth, collapsedIds, onToggle, onItemClick, jiraBusyId,
             {pStyle.label}
           </span>
         </td>
-        <td className={`px-4 py-1.5 whitespace-nowrap font-mono text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
+        <td className={`px-4 py-1.5 whitespace-nowrap tabular-nums text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
           {overdue ? (
             <span className="inline-flex items-center gap-1">
               <AlertTriangle className="w-3 h-3 flex-shrink-0" aria-hidden="true" />

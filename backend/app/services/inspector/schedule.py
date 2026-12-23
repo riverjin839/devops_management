@@ -61,6 +61,22 @@ def next_fire(expr: str, after_utc: datetime) -> datetime:
     return fire.replace(tzinfo=tz).astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def save(db: Session, cluster_id: Any, group_key: str, value: dict[str, Any], user: str) -> InspectorSchedule:
+    """cron·켜짐·상태 반영 저장(SSH 접속 정보는 그대로). commit 은 부르는 쪽이 한다. 잘못된 cron 은 ``ValueError``."""
+    cron = " ".join(value["cron"].split())
+    validate_cron(cron)
+    sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id, InspectorSchedule.group_key == group_key).first()
+    if sch is None:
+        sch = InspectorSchedule(cluster_id=cluster_id, group_key=group_key, enabled=False)
+        db.add(sch)
+    # 새 주기·다시 켠 스케줄은 지난 시각을 따라잡아 바로 돌지 않게 지금을 기준점으로 삼는다.
+    if sch.cron != cron or (value["enabled"] and not sch.enabled):
+        sch.last_run_at = datetime.utcnow()
+        sch.last_note = None
+    sch.cron, sch.enabled, sch.affects_status, sch.updated_by = cron, value["enabled"], value["affects_status"], user
+    return sch
+
+
 def creds_of(sch: InspectorSchedule) -> Optional[SshCreds]:
     if not (sch.encrypted_password or sch.encrypted_private_key):
         return None
@@ -208,9 +224,9 @@ def dispatch(db: Session) -> list[str]:
 LIGHT = (defer(InspectorRun.results), defer(InspectorRun.steps), defer(InspectorRun.log_lines))
 
 
-def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, group: Optional[InspectorGroup],
-                 items: list[Any]) -> dict[str, Any]:
-    mine = [it for it in items if it.enabled and sch.group_key in (it.groups or []) and CAT.applies_to(it, cluster.id)]
+def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, view: CAT.ClusterView) -> dict[str, Any]:
+    mine = [it for it in view.items if it.enabled and sch.group_key in it.groups]
+    group = next((g for g in view.groups if g.key == sch.group_key), None)
     recent = [svc.run_out(r, is_admin=False, detail=False)
               for r in _jobs(db, sch).order_by(InspectorRun.started_at.desc()).limit(RECENT)]
     try:
@@ -231,12 +247,12 @@ def schedule_out(db: Session, sch: InspectorSchedule, cluster: Cluster, group: O
 
 def list_out(db: Session, clusters: Iterable[Cluster]) -> list[dict[str, Any]]:
     by_id = {c.id: c for c in clusters}
-    groups = {g.key: g for g in CAT.load_groups(db)}
-    items = CAT.load_items(db)
+    views = CAT.cluster_views(db, list(by_id))
     rows = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id.in_(by_id)).all()
     order = list(by_id)
-    rows.sort(key=lambda s: (order.index(s.cluster_id), groups[s.group_key].sort_order if s.group_key in groups else 0))
-    return [schedule_out(db, s, by_id[s.cluster_id], groups.get(s.group_key), items) for s in rows]
+    seq = {(cid, g.key): i for cid, v in views.items() for i, g in enumerate(v.groups)}
+    rows.sort(key=lambda s: (order.index(s.cluster_id), seq.get((s.cluster_id, s.group_key), 0)))
+    return [schedule_out(db, s, by_id[s.cluster_id], views[s.cluster_id]) for s in rows]
 
 
 def seed(db: Session) -> int:

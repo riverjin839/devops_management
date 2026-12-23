@@ -26,8 +26,9 @@ export function RouteModelInput({
         onChange={(e) => onChange(e.target.value.trim())}
         placeholder={profileDefault ? `기본: ${profileDefault}` : '모델 선택'}
         aria-label={label}
-        title={data?.error ? `모델 목록 조회 실패: ${data.error}` : label}
-        className={cn(fieldClass, 'w-48 px-2 text-sm font-mono h-8', missing ? 'border-destructive' : 'border-border')}
+        title={data?.error ? `모델 목록 조회 실패: ${data.error}` : profileDefault ? `${label} — 비우면 ${profileDefault}` : label}
+        // 비워 두면 실제로 쓰는 값이라 일반 자리표시자보다 진하게 보인다
+        className={cn(fieldClass, 'w-56 px-2 text-sm font-mono h-8 placeholder:text-muted-foreground placeholder:opacity-100', missing ? 'border-destructive' : 'border-border')}
       />
       <datalist id={`${id}-models`}>
         {models.map((m) => <option key={m} value={m}>{m}</option>)}

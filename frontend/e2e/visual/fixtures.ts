@@ -26,6 +26,7 @@ export const USER: AuthUser = {
 
 export const homePrefs = (theme: string): HomePrefs => ({
   defaultHomeTab: 'platform', pinnedPaths: [], locale: 'ko', theme, installedApps: [],
+  links: [{ id: 'l1', name: 'Grafana', url: 'https://grafana.example.local', openIn: 'tab' }],
 });
 
 const uiSettings: UiSettings = { appTitle: 'PEP', navLabels: {} };

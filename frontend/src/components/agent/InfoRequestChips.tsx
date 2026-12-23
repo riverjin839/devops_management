@@ -163,7 +163,7 @@ function HistorySearchModal({
                   }}
                   className="text-left w-full hover:bg-secondary rounded-xl px-2 py-1"
                 >
-                  <p className="text-sm text-primary">{r.title}</p>
+                  <p className="text-sm font-medium text-foreground">{r.title}</p>
                   <p className="text-xs text-muted-foreground line-clamp-2">{r.snippet}</p>
                 </button>
               </li>

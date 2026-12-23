@@ -92,7 +92,7 @@ export function ManagerClusterPage() {
 
   return (
     <div className="app-min-h-screen bg-background">
-      <PageShell density="console">
+      <PageShell density="console" sidebar={false}>
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
             back={{ to: cluster && multiZone ? zoneHref(mode, zoneOf(cluster)) : MODE_LIST[mode], label: MODE_LABEL[mode] }}

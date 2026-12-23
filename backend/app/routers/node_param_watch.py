@@ -122,10 +122,10 @@ def agent_report(
     from app.services.node_metrics import service as metric_svc
 
     try:
-        defs = metric_svc.definitions(db)
+        defs = metric_svc.definitions(db, cluster.id)
         if body.metrics is not None:
             out["metrics"] = metric_svc.ingest(db, defs, cluster.id, body.node, body.metrics)
-        out["metric_sources"] = metric_svc.agent_sources(defs)
+        out["metric_sources"] = metric_svc.agent_sources(defs, body.agent_version)
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         logger.warning("노드 메트릭 보고 처리 실패 (%s/%s): %s", body.cluster, body.node, exc)
@@ -134,14 +134,14 @@ def agent_report(
     return out
 
 
-def _agent_host_dirs(db: Session) -> list[str]:
+def _agent_host_dirs(db: Session, cluster_id: UUID) -> list[str]:
     """에이전트에 읽기 전용으로 연결할 호스트 경로 — 서비스 구성 설정 파일 디렉터리 + 용량을 재는 파일시스템."""
     import posixpath
 
     from app.services.node_metrics.service import filesystem_mounts
     from app.services.service_config import watch as W
 
-    return [posixpath.dirname(t["path"]) for t in W.agent_file_targets(db)] + filesystem_mounts(db)
+    return [posixpath.dirname(t["path"]) for t in W.agent_file_targets(db)] + filesystem_mounts(db, cluster_id)
 
 
 # ── 설정 ─────────────────────────────────────────────────────────────────────
@@ -417,13 +417,15 @@ def agent_manifest(
     _: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """이 클러스터용 에이전트 설치 매니페스트(토큰은 자리표시자)."""
+    from app.services.node_metrics.service import reads_pods
+
     cluster = _cluster(db, cluster_id)
     cfg = get_settings(db)
     base = cfg["ingest_base_url"] or str(request.base_url).rstrip("/") + "/api/v1"
     yaml_text = render_manifest(
         cluster_id=str(cluster.id), cluster_name=cluster.name, api_base_url=base,
         image=cfg["agent_image"], namespace=cfg["agent_namespace"], tls_verify=cfg["tls_verify"],
-        config_dirs=_agent_host_dirs(db),
+        config_dirs=_agent_host_dirs(db, cluster_id), pod_access=reads_pods(db, cluster_id),
     )
     return {
         "yaml": yaml_text,

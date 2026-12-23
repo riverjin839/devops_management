@@ -56,14 +56,15 @@ kubectl -n k8s-monitor-agent debug -it ds/node-param-agent --image=<node-agent �
 | `hostNetwork: true` | 켬 | `net.*` 는 네트워크 네임스페이스마다 값이 따로 있어, 끄면 노드가 아니라 파드의 값을 읽는다 |
 | `hostIPC: true` | 켬 | `kernel.shm*`·`kernel.msg*` 는 IPC 네임스페이스마다 값이 따로 있다 |
 | 호스트 경로 | `/etc/sysctl.conf`, `/etc/sysctl.d`, `/run/sysctl.d`, `/usr/lib/sysctl.d` · `/etc/containerd`, `/var/lib/kubelet` 읽기 전용 | 영구 설정 값 계산 · 서비스 구성 변경 감지(설정 파일). `/etc` 전체는 마운트하지 않는다 |
-| 서비스어카운트 토큰 | 마운트 안 함 | 쿠버네티스 API 를 쓰지 않는다 |
+| 쿠버네티스 조회(`rbac.yaml`) | `pods: list` · `nodes/stats: get` | 파드 메트릭(2.3.0+). 이 권한으로 모든 파드의 정의를 볼 수 있지만 PEP 로는 이름·상태·사용량만 보낸다. 컨테이너 실행까지 열리는 `nodes/proxy` 는 쓰지 않는다. 파드 메트릭을 안 쓰면 `rbac.yaml` 을 빼고 `automountServiceAccountToken: false` 로 둔다 |
 
 ## 노드 메트릭 (에이전트 2.2.0+)
 
 K8S 허브 ▸ 노드 ▸ **메트릭**에 CPU·메모리·파일시스템·디스크 입출력·네트워크·TCP·시스템 값을 보냅니다. 무엇을 읽을지는 보고 응답(`metric_sources`)으로 받으므로
 화면에서 명령·계산식을 바꾸거나 메트릭을 더해도 에이전트를 다시 배포하지 않습니다.
 
-- 셸을 실행하지 않습니다. `/proc`·`/sys` 파일, sysctl, 파일시스템 용량(statfs), 이름 해석, 코어 수, 에이전트 자신만 읽고
+- 파드·etcd(2.3.0+): 파드 목록은 보고마다 노드당 한 번 API 서버에서 읽습니다(`resourceVersion=0` — etcd 까지 가지 않고 캐시에서 답합니다). 사용량은 그 노드의 kubelet, etcd 는 그 노드의 메트릭 주소에서 읽습니다.
+- 셸을 실행하지 않습니다. `/proc`·`/sys` 파일, sysctl, 파일시스템 용량(statfs), 이름 해석, 코어 수, 에이전트 자신, 파드 상태, 그 노드 안의 `http://…/metrics` 만 읽고
   다른 프로세스의 환경 변수·메모리·명령줄 같은 경로는 PEP 와 에이전트 양쪽에서 거부합니다.
 - `/` 와 `/var/lib/kubelet` 은 기본 마운트로 잽니다. `stat -f` 에 다른 경로를 더하면 메트릭 ▸ 설정에서 매니페스트를 다시 받아 적용해야 합니다
   (그 경로가 읽기 전용으로 연결됩니다). 노드에 없는 경로를 적으면 빈 디렉터리가 생기고 상위 파일시스템 용량이 보입니다.

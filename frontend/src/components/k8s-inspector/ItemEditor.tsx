@@ -2,11 +2,11 @@
 // 처음엔 보기 상태로 전부 잠겨 있고 「수정」을 눌러야 고친다. 이 항목에 해당하지 않는 칸은 숨기지 않고 `NotApplicable` 로 잠근다.
 // 저장 전에 서버 검사(`/inspector/items/validate`)를 그대로 보여 준다 — 쓰기 명령·변경 모듈·허용 안 된 import 는 저장 불가.
 import { useState, type DragEvent, type ReactNode } from 'react';
-import { Check, FileText, FlaskConical, Pencil, Save, Trash2, Upload, X } from 'lucide-react';
+import { Check, FileText, FlaskConical, Pencil, RotateCcw, Save, Trash2, Upload, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusters } from '@/hooks/useCluster';
-import { useDeleteInspectorItem, useInspectorMeta, useSaveInspectorItem } from '@/hooks/useInspector';
+import { useDeleteInspectorItem, useInspectorMeta, useResetInspectorDef, useSaveInspectorItem } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import { ConfirmDialog, InfoHint, SegTabs, useToast } from '@/components/common';
@@ -74,18 +74,20 @@ function fromFile(ex: InspectorExecutor, text: string): InspectorSpec {
   return { path: (m ? m[1] : text.split('\n').find((l) => l.trim()) ?? '').trim() };
 }
 
-export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
+export function ItemEditor({ item, groups, clusterId, common, onSaved, onClose }: {
   item: InspectorItem | null; groups: InspectorGroup[]; clusterId: string;
+  /** false 면 이 클러스터에서만 다른 값으로 저장한다(D-321). */ common: boolean;
   onSaved: (key: string) => void; /** 삭제했거나 새 항목을 취소함. */ onClose: () => void;
 }) {
   const metaQ = useInspectorMeta();
   const meta = metaQ.data;
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
-  const { canOperate, withHint } = useCanOperate(null);
+  const { canOperate, withHint } = useCanOperate(common ? null : clusterId);
   const toast = useToast();
   const { data: clusters = [] } = useClusters();
   const saveM = useSaveInspectorItem();
   const delM = useDeleteInspectorItem();
+  const resetM = useResetInspectorDef(clusterId);
   const [deleting, setDeleting] = useState(false);
   const [draft, setD] = useState<InspectorItemInput>(item ? toInput(item) : BLANK);
   const [editing, setEditing] = useState(!item);
@@ -115,7 +117,8 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
     });
     setFile(null);
   };
-  const busy = saveM.isPending || delM.isPending;
+  const busy = saveM.isPending || delM.isPending || resetM.isPending;
+  const removal = common || item?.scope === 'own' ? '삭제' : '공통값으로';
 
   const validate = async (body: InspectorItemInput) => {
     try {
@@ -143,8 +146,8 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
     setErrors(null); setFile(null); setTest(null); setEditing(false);
   };
   const save = () => {
-    saveM.mutate({ key: item?.key, body: d }, {
-      onSuccess: (saved) => { toast.success(`${saved.title} 저장`); setErrors(null); setFile(null); setEditing(false); onSaved(saved.key); },
+    saveM.mutate({ key: item?.key, body: d, clusterId: common ? undefined : clusterId }, {
+      onSuccess: (key) => { toast.success(`${d.title} 저장`); setErrors(null); setFile(null); setEditing(false); onSaved(key); },
       onError: (e) => { const msg = formatApiError(e); setErrors(msg.split('; ')); toast.error('항목 저장 실패', msg); },
     });
   };
@@ -152,12 +155,13 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
   const remove = async () => {
     if (!item) return;
     try {
-      await delM.mutateAsync(item.key);
+      await (common ? delM.mutateAsync(item.key) : resetM.mutateAsync({ kind: 'items', key: item.key }));
       setDeleting(false);
-      toast.success(`${item.title} 삭제`);
+      setEditing(false);
+      toast.success(`${item.title} ${removal}`);
       afterModalClose(onClose);
     } catch (e) {
-      toast.error('항목 삭제 실패', formatApiError(e));
+      toast.error(`항목 ${removal} 실패`, formatApiError(e));
     }
   };
   const runTest = async () => {
@@ -195,8 +199,9 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
         </button>
       )}>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-      <ConfirmDialog open={deleting} danger title={`${item?.title ?? ''} 항목 삭제`} description="모든 그룹에서 빠지고 최근 결과도 지웁니다." confirmLabel="삭제"
-        busy={delM.isPending} onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
+      <ConfirmDialog open={deleting} danger={removal === '삭제'} title={`${item?.title ?? ''} ${removal}`} confirmLabel={removal}
+        description={common ? '모든 클러스터의 그룹에서 빠지고 최근 결과도 지웁니다.' : removal === '삭제' ? '이 클러스터에만 있는 항목입니다. 되돌릴 수 없습니다.'
+          : '이 클러스터에서 고친 값을 버립니다. 그룹에 넣고 뺀 것은 그룹 탭에서 되돌립니다.'} busy={busy} onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
       <fieldset disabled={!editing} className="min-w-0 space-y-4" aria-label="항목 설정">
         <Field label="이름"><input className={FIELD} value={d.title} onChange={(e) => set({ title: e.target.value })} aria-label="이름" /></Field>
         <div className="grid grid-cols-[1fr_2fr] gap-2">
@@ -217,7 +222,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
           </Field>
         </div>
         <Field label="클러스터" hint="고른 클러스터에서만 실행합니다.">
-          <div className="flex flex-wrap items-center gap-1">
+          {!common ? <NotApplicable label="적용 클러스터" /> : <div className="flex flex-wrap items-center gap-1">
             <SegTabs label="적용 클러스터" className={SEG_VIEW} value={d.clusterIds.length ? 'some' : 'all'} onChange={(v) => set({ clusterIds: v === 'all' ? [] : [clusterId || clusters[0]?.id].filter(Boolean) })}
               options={[['all', '모두'], ['some', '지정']] as const} />
             {d.clusterIds.length > 0 && clusters.map((c) => {
@@ -225,7 +230,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
               return <button key={c.id} type="button" aria-pressed={on} className={chipClass(on)}
                 onClick={() => set({ clusterIds: on ? d.clusterIds.filter((x) => x !== c.id) : [...d.clusterIds, c.id] })}>{c.name}</button>;
             })}
-          </div>
+          </div>}
         </Field>
         <Field label="그룹">
           <div className="flex flex-wrap gap-1">
@@ -356,10 +361,10 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
             title={!clusterId ? '클러스터를 고르세요' : !canOperate ? withHint('시험') : '선택한 클러스터에 실행만 하고 저장하지 않습니다'}>
             <FlaskConical className="h-4 w-4" aria-hidden />{testing ? '시험 중' : '시험'}
           </button>
-          {item && editing && (
-            <button type="button" className={cn(BTN, 'ml-auto text-status-critical')} onClick={() => setDeleting(true)} disabled={busy || !canOperate || (!!item.spec.source && !isAdmin)}
-              title={!canOperate ? withHint('삭제') : undefined}>
-              <Trash2 className="h-4 w-4" aria-hidden />삭제
+          {item && editing && (common || item.scope !== 'common') && (
+            <button type="button" className={cn(BTN, 'ml-auto', removal === '삭제' && 'text-status-critical')} onClick={() => setDeleting(true)} disabled={busy || !canOperate || (!!item.spec.source && !isAdmin)}
+              title={!canOperate ? withHint(removal) : undefined}>
+              {removal === '삭제' ? <Trash2 className="h-4 w-4" aria-hidden /> : <RotateCcw className="h-4 w-4" aria-hidden />}{removal}
             </button>
           )}
         </div>

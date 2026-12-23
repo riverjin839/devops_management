@@ -105,6 +105,7 @@ from app.routers import (
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
@@ -1506,7 +1507,7 @@ def _run_migrations():
         _safe_add_column("cluster_items", "result_status", "VARCHAR(20)")
         _safe_create_index("ix_cluster_items_cluster", "cluster_items", "(cluster_id)")
 
-    # k8s_events: kubewatch 로 받던 옛 이벤트(D-321 — 수신 제거, 기록만 보존) — 인덱스 보강.
+    # k8s_events: kubewatch 로 받던 옛 이벤트(D-325 — 수신 제거, 기록만 보존) — 인덱스 보강.
     if "k8s_events" in inspector.get_table_names():
         _safe_create_index("ix_k8s_events_received_at", "k8s_events", "(received_at DESC)")
         _safe_create_index("ix_k8s_events_severity", "k8s_events", "(severity)")
@@ -2701,7 +2702,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.28.0",
+    version="2.32.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2884,6 +2885,7 @@ app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
@@ -2941,7 +2943,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.28.0",
+        "version": "2.32.1",
         "status": "running"
     }
 

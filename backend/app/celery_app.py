@@ -76,6 +76,12 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.run_batch_job_dispatcher",
         "schedule": crontab(minute="*"),
     },
+    # GitLab 동기화 — 설정한 확인 주기가 지난 클러스터의 차이를 다시 세고, 켜 두었으면 병합된 변경을 가져온다.
+    "gitlab-sync-poll": {
+        "task": "app.celery_app.poll_gitlab_sync",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
     # K8S 인스펙터 정기 실행 — (클러스터, 그룹)별 cron 을 매분 평가해 때가 된 그룹을 run_inspector_job 으로 큐잉.
     "inspector-schedule-dispatcher": {
         "task": "app.celery_app.dispatch_inspector_schedules",
@@ -522,6 +528,16 @@ def run_batch_job_dispatcher(self):
         }
     finally:
         db.close()
+
+
+@celery_app.task(name="app.celery_app.poll_gitlab_sync", ignore_result=True, time_limit=600)
+def poll_gitlab_sync():
+    """GitLab 클러스터 브랜치의 변경 확인·자동 가져오기."""
+    from app.database import SessionLocal
+    from app.services.gitlab_sync import service
+
+    with SessionLocal() as db:
+        return {"checked": service.poll(db)}
 
 
 @celery_app.task(name="app.celery_app.dispatch_inspector_schedules", ignore_result=True)

@@ -22,7 +22,7 @@ export function NotificationsPage() {
       <PageShell density="doc" className="space-y-4">
         <PageHeader
           title="알림"
-          description="받은 알림을 다시 보고, 알림 종류마다 앱·메일·메신저 중 받을 곳을 고릅니다."
+          hint="받은 알림을 다시 보고, 알림 종류마다 앱·메일·메신저 중 받을 곳을 고릅니다."
         />
         <SegTabs
           mode="tabs"
