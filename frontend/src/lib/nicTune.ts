@@ -96,15 +96,19 @@ const MARGIN_MS = 15_000;
 /** systemd 타이머는 정한 시각보다 1분까지 늦게 돌 수 있다(AccuracySec 기본값). */
 const TIMER_LATE_MS = 90_000;
 
-/** 노드가 원복을 마칠 때까지 기다린다 — 그 전에 수집하면 곧 사라질 값이 저장된다. */
-export async function waitRollback(clusterId: string, target: NicTuneTarget, revertAt: number): Promise<void> {
-  await sleep(Math.max(0, revertAt - Date.now()));
-  do {
-    await sleep(REJOIN_POLL_MS);
+const ROLLBACK_POLL_MS = 30_000;
+
+/** 원복 타이머가 꺼질 때까지 기다린다 — 그 전에 수집하면 곧 사라질 값이 저장된다. 꺼진 것을 끝내 확인하지 못하면 false. */
+export async function waitRollback(clusterId: string, target: NicTuneTarget, revertAt: number): Promise<boolean> {
+  while (Date.now() < revertAt + TIMER_LATE_MS) {
     const state = await nicTuneApi.state(clusterId, target).then((r) => r.data, () => null);
-    if (state && !state.rollbackActive) break;
-  } while (Date.now() < revertAt + TIMER_LATE_MS);
-  await sleep(REJOIN_POLL_MS); // 타이머가 꺼진 직후에는 ethtool 이 아직 되돌리는 중일 수 있다
+    if (state && !state.rollbackActive) {
+      await sleep(REJOIN_POLL_MS); // 타이머가 꺼진 직후에는 ethtool 이 아직 되돌리는 중일 수 있다
+      return true;
+    }
+    await sleep(Math.min(ROLLBACK_POLL_MS, Math.max(REJOIN_POLL_MS, revertAt - Date.now())));
+  }
+  return false;
 }
 
 /** NIC 하나 — 현재 값 → 원복 타이머 → 변경 → 본딩 재합류 확인 → 타이머 해제 → 저장. 실패하면 던진다(타이머는 켜 둔 채라 노드가 스스로 되돌린다). */

@@ -140,9 +140,10 @@ export function NicTuneGroupPage() {
     if (!failed) toast.success(`묶음 튜닝 ${stop.current ? '중지' : '끝'} — 완료 ${done}`);
     setReverting((s) => new Set([...s, ...reverts.keys()]));
     reverts.forEach(async ({ iface, at }, node) => {
-      await waitRollback(clusterId, { node, iface, ...ssh.body }, at);
+      const reverted = await waitRollback(clusterId, { node, iface, ...ssh.body }, at);
       setReverting((s) => new Set([...s].filter((n) => n !== node)));
-      await collect(new Map([[node, tuned.get(node)!]]));
+      if (reverted) await collect(new Map([[node, tuned.get(node)!]]));
+      else toast.error(`${node} ${iface} 다시 수집하지 않음`, '원복이 끝났는지 확인하지 못함 — 노드 값을 확인한 뒤 새로고침으로 수집');
     });
     const settled = new Map([...tuned].filter(([node]) => !reverts.has(node)));
     if (settled.size) await collect(settled);
