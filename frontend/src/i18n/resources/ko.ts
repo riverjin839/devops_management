@@ -24,7 +24,7 @@ export const ko = {
       k9s: 'k9s 콘솔',
       clusters: '클러스터 상세',
       k8sLogs: '파드 로그',
-      dailyCheckReview: '점검 결과 리뷰',
+      dailyCheckReview: 'AI 진단',
       lakeServices: 'LAKE 서비스',
       commonServices: '공통 서비스',
       docs: '지식 허브 홈',

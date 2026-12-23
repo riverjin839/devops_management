@@ -6,7 +6,7 @@ import pytest
 from app.models import StatusEnum
 from app.services.registered_checks.base import DeepCheckContext
 from app.services.registered_checks.node_health_checker import NodeHealthChecker
-from app.services.registered_checks.registry import REGISTRY, get_checker_class, get_step_plan
+from app.services.registered_checks.registry import REGISTRY, get_step_plan
 
 
 def _cond(t, s):
@@ -144,5 +144,5 @@ def test_all_nodes_scope(monkeypatch):
 
 def test_registry_registered():
     assert "node_health" in REGISTRY
-    assert get_checker_class("node_health") is NodeHealthChecker
+    assert REGISTRY["node_health"][0] is NodeHealthChecker
     assert len(get_step_plan("node_health")) == 4

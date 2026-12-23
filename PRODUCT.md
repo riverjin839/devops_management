@@ -33,7 +33,7 @@ web
 ## Operating Context
 - 다중 K8s 클러스터(여러 환경·팀) 환경에서 상시 사용.
 - 배포 형태 3가지: 로컬 kind, 폐쇄망(air-gap), 프로덕션(Helm + ArgoCD + Jenkins) — `docs/DEPLOY_GUIDE.md`.
-- 운영 리듬: check-matrix cron 기반 자동 점검(구 아침/점심/저녁 고정 스케줄을 대체) + 운영자가 직접
+- 운영 리듬: K8S 인스펙터 정기 실행(그룹별 cron) + 운영자가 직접
   트리거하는 수동 점검·실행.
 - AI 장애 분석은 분석 전용이며 클러스터에 조치를 직접 실행하지 않는다(안전 설계 — 분석과 조치의 분리).
 

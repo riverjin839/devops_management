@@ -204,7 +204,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
                       <span className="block text-status-critical">노드 목록을 불러오지 못했습니다.</span>
                       <span className="block text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</span>
                       <button onClick={() => nodeQ.refetch()}
-                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
                         다시 시도
                       </button>
                     </span>

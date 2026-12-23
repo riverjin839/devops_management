@@ -145,7 +145,7 @@ export function NsMigrationPage() {
         <PageHeader
           icon={ArrowRightLeft}
           title="NS 마이그레이션"
-          description="개발 클러스터의 네임스페이스 리소스를 운영 클러스터로 옮긴다 — 미리보기(diff·서버 dry-run) 후 적용하거나 YAML 로 내려받는다."
+          hint="개발 클러스터의 네임스페이스 리소스를 운영 클러스터로 옮긴다 — 미리보기(diff·서버 dry-run) 후 적용하거나 YAML 로 내려받는다."
         />
         <div className="flex gap-3 items-start flex-col xl:flex-row">
           {/* 좌: 컨트롤 */}

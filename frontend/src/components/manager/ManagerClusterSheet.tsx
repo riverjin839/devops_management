@@ -86,7 +86,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
   const groups = useMemo(() => {
     const order = (levels ?? []).map((l) => l.value);
     const map = new Map<string, Row[]>();
-    // 점검 매트릭스 문제는 c.level 에 들어 있지 않다 — 행 상태·접기는 점검 칸까지 합친 레벨로.
+    // 점검 문제는 c.level 에 들어 있지 않다 — 행 상태·접기는 점검 칸까지 합친 레벨로.
     for (const c of sortClusters(clusters)) {
       const check = checkCell(c);
       const row = { c, check, level: worse(c.level, check.level) };

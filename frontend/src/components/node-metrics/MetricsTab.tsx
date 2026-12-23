@@ -10,6 +10,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { INPUT, LABEL, LAYOUT, MONO, ROW, TABLE } from '@/components/k8s-inspector/inspectorMeta';
+import { DefScopeTabs, OffBar, ScopeMark } from '@/components/cluster-defs/DefScope';
+import type { MetricScope } from './metricScope';
 import { ADMIN_HINT, EditorBar, KEY_RE } from './EditorBar';
 import { CalcSteps, ResultList, Step } from './ProcessSteps';
 import { RawText } from './RawText';
@@ -22,11 +24,11 @@ function limitText(m: NodeMetricDef) {
   return `${m.direction === 'lte' ? '≤' : '≥'} ${[m.warn, m.crit].map((v) => v ?? '—').join(' / ')}`;
 }
 
-export function MetricsTab({ clusterId, defs, node, nodes, isAdmin, metric, source, onMetric, onNode, onSource }: {
-  clusterId: string; defs: NodeMetricDefinitions; node: string; nodes: string[]; isAdmin: boolean; metric: string;
+export function MetricsTab({ clusterId, scope, defs, node, nodes, isAdmin, metric, source, onMetric, onNew, onNode, onSource }: {
+  clusterId: string; scope: MetricScope; defs: NodeMetricDefinitions; node: string; nodes: string[]; isAdmin: boolean; metric: string;
   /** 새 메트릭에 미리 고를 읽기 명령(명령 보기에서 넘어올 때). */
   source: string;
-  onMetric: (key: string | null) => void; onNode: (n: string) => void; onSource: (key: string) => void;
+  onMetric: (key: string | null) => void; /** 공통에 새 메트릭. */ onNew: () => void; onNode: (n: string) => void; onSource: (key: string) => void;
 }) {
   const [q, setQ] = useState('');
   const [area, setArea] = useState('');
@@ -43,8 +45,11 @@ export function MetricsTab({ clusterId, defs, node, nodes, isAdmin, metric, sour
       <MacCard title="메트릭" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{rows.length}/{defs.metrics.length}</span>}
         rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
         actions={(
-          <button type="button" className={BTN} onClick={() => { setCopied(null); onMetric(NEW); }} disabled={!isAdmin} title={isAdmin ? undefined : ADMIN_HINT}>
-            <Plus className="h-4 w-4" aria-hidden />메트릭</button>
+          <>
+            <DefScopeTabs clusterId={clusterId} common={scope.common} onChange={scope.onChange} />
+            <button type="button" className={BTN} onClick={() => { setCopied(null); onNew(); }} disabled={!isAdmin} title={isAdmin ? '공통에 메트릭 추가 — 모든 클러스터' : ADMIN_HINT}>
+              <Plus className="h-4 w-4" aria-hidden />메트릭</button>
+          </>
         )}>
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-sm">
           <label className="flex items-center gap-1 text-muted-foreground"><Search className="h-3.5 w-3.5" aria-hidden />
@@ -67,7 +72,7 @@ export function MetricsTab({ clusterId, defs, node, nodes, isAdmin, metric, sour
                     <button type="button" aria-pressed={current?.key === m.key} title={[m.key, m.description].filter(Boolean).join('\n')}
                       className="rounded text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{m.name}</button>
                     {!m.enabled && <span className="ml-1.5 text-xs">끔</span>}
-                    {!m.builtin ? <span className="ml-1.5 text-xs text-muted-foreground">추가</span>
+                    {m.scope ? <ScopeMark scope={m.scope} by={m.updatedBy} /> : !m.builtin ? <span className="ml-1.5 text-xs text-muted-foreground">추가</span>
                       : m.changed && <span className="ml-1.5 text-xs text-muted-foreground" title={m.updatedBy ?? undefined}>고침</span>}
                   </td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{areaLabel[m.area]}</td>
@@ -80,10 +85,11 @@ export function MetricsTab({ clusterId, defs, node, nodes, isAdmin, metric, sour
             </tbody>
           </table>
         )}
+        <OffBar rows={scope.off?.metrics} disabled={!isAdmin} hint={isAdmin ? undefined : ADMIN_HINT} onRestore={(r) => scope.onRestore('metrics', r)} />
       </MacCard>
-      <MetricEditor key={isNew ? `${NEW}:${copied?.key ?? source}` : `${current?.key}:${current?.updatedAt}`} clusterId={clusterId} defs={defs} item={current} isAdmin={isAdmin}
+      <MetricEditor key={isNew ? `${NEW}:${copied?.key ?? source}` : `${String(scope.common)}:${current?.key}:${current?.updatedAt}`} clusterId={clusterId} common={scope.common} defs={defs} item={current} isAdmin={isAdmin}
         base={copied} source={source} node={node} nodes={nodes} onNode={onNode} onSource={onSource}
-        onSaved={(k) => { setCopied(null); onMetric(k); }} onDeleted={() => onMetric(null)} onCopy={() => { setCopied(current); onMetric(NEW); }} />
+        onSaved={(k) => { setCopied(null); onMetric(k); }} onDeleted={() => onMetric(null)} onCopy={scope.common ? () => { setCopied(current); onNew(); } : undefined} />
     </div>
   );
 }
@@ -96,10 +102,10 @@ function toInput(m: NodeMetricDef): NodeMetricInput {
 const isComplete = (m: NodeMetricInput) => !!m.sourceKey && m.fields.length > 0 && m.fields.every((f) => f.name) && !!m.formula.trim();
 const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
-function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, nodes, onNode, onSource, onSaved, onDeleted, onCopy }: {
-  clusterId: string; defs: NodeMetricDefinitions; item: NodeMetricDef | null; base: NodeMetricDef | null; source: string; isAdmin: boolean;
+function MetricEditor({ clusterId, common, defs, item, base, source, isAdmin, node, nodes, onNode, onSource, onSaved, onDeleted, onCopy }: {
+  clusterId: string; common: boolean; defs: NodeMetricDefinitions; item: NodeMetricDef | null; base: NodeMetricDef | null; source: string; isAdmin: boolean;
   node: string; nodes: string[]; onNode: (n: string) => void; onSource: (key: string) => void;
-  onSaved: (key: string) => void; onDeleted: () => void; onCopy: () => void;
+  onSaved: (key: string) => void; onDeleted: () => void; onCopy?: () => void;
 }) {
   const toast = useToast();
   const saveM = useSaveNodeMetric();
@@ -129,7 +135,7 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
 
   const save = () => {
     const k = item?.key ?? key;
-    saveM.mutate({ kind: 'metrics', key: k, body: d, create: !item }, {
+    saveM.mutate({ kind: 'metrics', key: k, body: d, create: !item, clusterId: common ? undefined : clusterId }, {
       onSuccess: () => { toast.success(`${d.name} 저장`); onSaved(k); },
       onError: (e) => toast.error('메트릭 저장 실패', formatApiError(e)),
     });
@@ -234,7 +240,7 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
 
         {result && <section className="space-y-2.5 border-t border-border pt-3" aria-label="과정"><CalcSteps data={result} metric={isAdmin ? draft : d} /></section>}
       </div>
-      <EditorBar kind="metrics" item={item} isAdmin={isAdmin} valid={valid} saving={saveM.isPending} onSave={save} onDeleted={onDeleted} onCopy={onCopy}
+      <EditorBar kind="metrics" clusterId={common ? undefined : clusterId} item={item} isAdmin={isAdmin} valid={valid} saving={saveM.isPending} onSave={save} onDeleted={onDeleted} onCopy={onCopy}
         result={complete && procQ.isError ? <Step label="결과"><span className="text-status-critical" role="alert">{formatApiError(procQ.error)}</span></Step>
           : result && <Step label="결과"><ResultList data={result} unit={draft.unit} inline /></Step>} />
     </MacCard>

@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, SystemErrorListResponse, SystemDiagnostics, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -2117,140 +2117,9 @@ export const batchJobsApi = {
     }),
 };
 
-// ─── Deep Check / Daily Check Review / Notifications ─────────────────
+// ─── Notifications ────────────────────────────────────────────────────
 
-import type {
-  DeepCheckDefinition,
-  DeepCheckDefinitionInput,
-  DeepCheckPreviewInput,
-  DeepCheckResult,
-  DeepCheckReview,
-  DeepCheckTestResult,
-  DeepCheckTypeSchema,
-  DailyCheckTrend,
-  NotificationChannel,
-  NotificationChannelInput,
-  NotificationLogEntry,
-} from '@/types';
-
-// Daily check (DailyChecker) — Deep check 와 다른 파이프라인. 회차 picker / 최신 로그 조회 /
-// 수동 실행 공통 사용. 응답 카멜 변환은 axios 인터셉터가 처리.
-export interface DailyCheckLogLite {
-  id: string;
-  clusterId: string;
-  checkedAt: string;
-  overallStatus: string;
-  scheduleType: string;
-}
-
-export const dailyCheckApi = {
-  latestLog: (clusterId: string) =>
-    api.get<DailyCheckLogLite>(`/daily-check/results/${clusterId}/latest`),
-  listLogs: (clusterId: string, params?: { limit?: number; offset?: number }) =>
-    api.get<DailyCheckLogLite[]>(`/daily-check/results/${clusterId}`, { params }),
-  runNow: (clusterId: string) =>
-    api.post<DailyCheckLogLite>(`/daily-check/run/${clusterId}`, undefined, { timeout: SYNC_RUN_TIMEOUT }),
-};
-
-export const deepCheckApi = {
-  listResults: (clusterId: string, params?: { limit?: number; offset?: number }) =>
-    api.get<DeepCheckResult[]>(`/deep-check/results/${clusterId}`, { params }),
-  review: (dailyCheckLogId: string) =>
-    api.get<DeepCheckReview>(`/deep-check/review/${dailyCheckLogId}`),
-  regenerateReview: (dailyCheckLogId: string) =>
-    api.post<DeepCheckReview>(`/deep-check/review/${dailyCheckLogId}/regenerate`),
-  trend: (clusterId: string, days = 7) =>
-    api.get<DailyCheckTrend>(`/deep-check/trend/${clusterId}`, { params: { days } }),
-  runNow: (clusterId: string) =>
-    // 백그라운드(Celery) 실행 — status:'queued'(+taskId). worker 부재 시 동기 폴백(status:'ok'+checksRun).
-    api.post<{ status: string; checksRun?: number; taskId?: string | null }>(
-      `/deep-check/run/${clusterId}`,
-    ),
-};
-
-export const deepCheckDefinitionsApi = {
-  listCheckTypes: () => api.get<DeepCheckTypeSchema[]>('/deep-check/check-types'),
-  list: (params?: {
-    clusterId?: string; includeGlobal?: boolean; withStatus?: boolean; checkType?: string;
-  }) => {
-    // Manual snake_case for query params so axios doesn't double-convert.
-    const q: Record<string, string | boolean> = {};
-    if (params?.clusterId) q.cluster_id = params.clusterId;
-    if (params?.includeGlobal !== undefined) q.include_global = params.includeGlobal;
-    if (params?.withStatus) q.with_status = true;
-    // 항목 상세(/checks/:itemId) — cluster_id 없이 이 check_type 의 글로벌+전 클러스터 정의를 조회.
-    if (params?.checkType) q.check_type = params.checkType;
-    return api.get<DeepCheckDefinition[]>('/deep-check/definitions', { params: q });
-  },
-  create: (data: DeepCheckDefinitionInput) =>
-    api.post<DeepCheckDefinition>('/deep-check/definitions', data),
-  update: (id: string, data: DeepCheckDefinitionInput) =>
-    api.put<DeepCheckDefinition>(`/deep-check/definitions/${id}`, data),
-  remove: (id: string) => api.delete(`/deep-check/definitions/${id}`),
-  test: (id: string, clusterId?: string) =>
-    api.post<DeepCheckTestResult>(
-      `/deep-check/definitions/${id}/test`,
-      undefined,
-      { params: clusterId ? { cluster_id: clusterId } : undefined, timeout: SYNC_RUN_TIMEOUT },
-    ),
-  preview: (data: DeepCheckPreviewInput) =>
-    api.post<DeepCheckTestResult>('/deep-check/definitions/preview', data, { timeout: SYNC_RUN_TIMEOUT }),
-};
-
-export const checkMatrixApi = {
-  // 플레이북 테스트는 실제 ansible 실행이라 기본 30s 를 넘길 수 있어 여유를 준다.
-  previewItem: (data: CheckMatrixItemPreviewInput) =>
-    api.post<CheckMatrixItemPreviewResult>('/check-matrix/items/preview', data, { timeout: 300000 }),
-  getGrid: () => api.get<CheckMatrixGrid>('/check-matrix/grid'),
-  // 항목 상세(/checks/:itemId) — 이 항목의 클러스터별 cron/최근 결과
-  getItemDetail: (itemId: string) =>
-    api.get<CheckMatrixItemDetail>(`/check-matrix/items/${itemId}/detail`),
-  getCellHistory: (itemId: string, clusterId: string, days = 30) =>
-    api.get<CheckMatrixHistory>(`/check-matrix/cell/${itemId}/${clusterId}/history`, { params: { days } }),
-  postManualEntry: (
-    itemId: string,
-    clusterId: string,
-    data: { status: string; value?: number | null; message?: string | null },
-  ) => api.post(`/check-matrix/cell/${itemId}/${clusterId}/manual-entry`, data),
-  putSchedule: (itemId: string, clusterId: string, data: { cronExpr: string | null; enabled: boolean }) =>
-    api.put(`/check-matrix/schedule/${itemId}/${clusterId}`, data),
-  putClusterCron: (clusterId: string, checkCronExpr: string | null, checkCronEnabled = true) =>
-    api.put(`/check-matrix/clusters/${clusterId}/cron`, { checkCronExpr, checkCronEnabled }),
-  // 실행 계획 — 이 셀이 대상 클러스터에서 무슨 명령을 도는지 (실행하지 않음)
-  getCellRunbook: (itemId: string, clusterId: string) =>
-    api.get<CheckMatrixRunbook>(`/check-matrix/cell/${itemId}/${clusterId}/runbook`),
-  // 소스 설정 편집 — deep_check thresholds/params 또는 addon config
-  putSourceConfig: (itemId: string, clusterId: string, entries: CheckMatrixSourceConfigEntry[]) =>
-    api.put<{ updated: string; scope: 'cluster' | 'global'; copiedFromGlobal: boolean }>(
-      `/check-matrix/cell/${itemId}/${clusterId}/source-config`, { entries },
-    ),
-  // 수동 실행 — 셀은 동기(결과 즉시), 클러스터/항목은 큐잉 후 batchId 폴링
-  // 동기 실행 — 느린 점검(pod_to_pod 프로브, core_bundle 등)이 기본 30s 를 넘길 수 있어
-  // 백엔드 셀 태스크 한도(280s)에 맞춰 여유를 준다.
-  runCell: (itemId: string, clusterId: string) =>
-    // 큐잉 후 즉시 queued 수행을 돌려준다 — 진행은 getRun(id) 폴링으로 본다.
-    api.post<CheckMatrixRun>(`/check-matrix/cell/${itemId}/${clusterId}/run`),
-  runItem: (itemId: string) =>
-    api.post<CheckMatrixBatchResult>(`/check-matrix/items/${itemId}/run`),
-  listRuns: (params: {
-    itemId?: string; clusterId?: string; batchId?: string;
-    trigger?: string; runState?: string; limit?: number; offset?: number;
-  }) => api.get<CheckMatrixRunList>('/check-matrix/runs', {
-    params: {
-      item_id: params.itemId,
-      cluster_id: params.clusterId,
-      batch_id: params.batchId,
-      trigger: params.trigger,
-      run_state: params.runState,
-      limit: params.limit,
-      offset: params.offset,
-    },
-  }),
-  getRun: (runId: string) => api.get<CheckMatrixRunDetail>(`/check-matrix/runs/${runId}`),
-  // 대기/실행 중 취소 — 대기 중은 워커가 집지 않고, 실행 중은 워커 프로세스를 끊는다.
-  cancelRun: (runId: string) => api.post<CheckMatrixCancelResult>(`/check-matrix/runs/${runId}/cancel`),
-  cancelBatch: (batchId: string) => api.post<CheckMatrixCancelResult>(`/check-matrix/batches/${batchId}/cancel`),
-};
+import type { NotificationChannel, NotificationChannelInput, NotificationLogEntry } from '@/types';
 
 export const notificationsApi = {
   list: () => api.get<NotificationChannel[]>('/notifications/channels'),
@@ -2681,6 +2550,11 @@ export const nodeHubApi = {
 const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
 export const nodeMetricsApi = {
   definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').NodeMetricClusterDefinitions>(`/node-metrics/clusters/${clusterId}/definitions`),
+  saveCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string, body: import('@/types').NodeMetricInput | import('@/types').NodeMetricSourceInput) =>
+    api.put(`/node-metrics/clusters/${clusterId}/${kind}/${encodeURIComponent(key)}`, body),
+  resetCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string) =>
+    api.delete(`/node-metrics/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
   overview: (clusterId: string) => api.get<import('@/types').NodeMetricOverview>(`/node-metrics/clusters/${clusterId}/nodes`),
   node: (clusterId: string, node: string) => api.get<import('@/types').NodeMetricDetail>(nodeMetricPath(clusterId, node)),
   history: (clusterId: string, node: string, metric: string, minutes: number) =>
@@ -2716,7 +2590,14 @@ export const lifecycleApi = {
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
-  items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
+  items: () => api.get<import('@/types').InspectorDefinitions>('/inspector/items'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions`),
+  updateClusterItem: (clusterId: string, key: string, body: import('@/types').InspectorItemInput) =>
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/items/${encodeURIComponent(key)}`, body),
+  updateClusterGroup: (clusterId: string, key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/groups/${encodeURIComponent(key)}`, body),
+  resetClusterDef: (clusterId: string, kind: 'items' | 'groups', key: string) =>
+    api.delete<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
   createItem: (body: import('@/types').InspectorItemInput) => api.post<{ item: import('@/types').InspectorItem }>('/inspector/items', body),
   updateItem: (key: string, body: import('@/types').InspectorItemInput) =>
     api.put<{ item: import('@/types').InspectorItem }>(`/inspector/items/${encodeURIComponent(key)}`, body),
@@ -2752,6 +2633,31 @@ export const inspectorApi = {
     api.post<{ result: import('@/types').InspectorTestResult }>(`/inspector/clusters/${clusterId}/test`, body),
   advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
     api.post<{ state: import('@/types').LifecycleState }>(`/inspector/clusters/${clusterId}/advance`, body),
+};
+
+// ── GitLab 동기화(D-321) ────────────────────────────────────────────────────────
+const gitlabPath = (clusterId: string) => `/gitlab-sync/clusters/${clusterId}`;
+type GitlabPick = { paths: string[]; head: string; title?: string };
+export const gitlabSyncApi = {
+  settings: () => api.get<import('@/types').GitlabSettings>('/gitlab-sync/settings'),
+  saveSettings: (body: import('@/types').GitlabSettingsInput & { token: string | null }) =>
+    api.put<import('@/types').GitlabSettings>('/gitlab-sync/settings', body),
+  test: () => api.post<{ ok: boolean; detail: string; expiresAt: string | null }>('/gitlab-sync/settings/test'),
+  overview: () => api.get<{ rows: import('@/types').GitlabClusterRow[] }>('/gitlab-sync/overview'),
+  exportMany: (clusterIds: string[], title: string) =>
+    api.post<{ rows: { clusterId: string; name: string; iid: number | null; error: string | null }[] }>('/gitlab-sync/export', { clusterIds, title }),
+  createBranch: (clusterId: string) => api.post<{ branch: string; note: string | null }>(`${gitlabPath(clusterId)}/branch`),
+  unlink: (clusterId: string) => api.delete(`${gitlabPath(clusterId)}/branch`),
+  changes: (clusterId: string) => api.get<import('@/types').GitlabChanges>(`${gitlabPath(clusterId)}/changes`),
+  exportMr: (clusterId: string, body: GitlabPick) =>
+    api.post<{ iid: number; url: string; updated: boolean; count: number }>(`${gitlabPath(clusterId)}/export`, body),
+  importGit: (clusterId: string, body: GitlabPick) => api.post<{ applied: number }>(`${gitlabPath(clusterId)}/import`, body),
+  keepPep: (clusterId: string, body: GitlabPick) => api.post<{ ok: boolean }>(`${gitlabPath(clusterId)}/keep`, body),
+  mrs: (clusterId: string) => api.get<import('@/types').GitlabMrs>(`${gitlabPath(clusterId)}/merge-requests`),
+  versions: (clusterId: string) => api.get<import('@/types').GitlabVersions>(`${gitlabPath(clusterId)}/versions`),
+  version: (clusterId: string, sha: string) => api.get<import('@/types').GitlabVersionDetail>(`${gitlabPath(clusterId)}/versions/${sha}`),
+  rollback: (clusterId: string, body: { sha: string; head: string; emergency: boolean }) =>
+    api.post<import('@/types').GitlabRollbackResult>(`${gitlabPath(clusterId)}/rollback`, body),
 };
 
 export const nodeInspectorApi = {
@@ -2996,7 +2902,7 @@ export const nodeSshApi = {
   }) => api.post<NodeSshTestResult>('/node-ssh/test', body, { timeout: 30_000 }),
 };
 
-// ── 일일점검 리뷰: 리소스 수 추세 체크리스트 ──────────────────────────────────
+// ── 리소스 수 추세 체크리스트 ──────────────────────────────────
 export const metricTrendApi = {
   get: (clusterId: string, date?: string) =>
     api.get<import('@/types').MetricTrendResponse>(`/metric-trend/${clusterId}`, { params: date ? { date } : undefined }),

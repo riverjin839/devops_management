@@ -160,7 +160,7 @@ export function FeatureAccessManager() {
                       key={r.v}
                       type="button"
                       onClick={() => toggleRole(f.key, r.v)}
-                      className={`inline-flex items-center h-7 px-2.5 text-sm rounded-lg border transition-colors ${
+                      className={`inline-flex items-center h-7 px-2.5 text-sm rounded-xl border transition-colors ${
                         rule.roles.includes(r.v)
                           ? 'bg-primary/10 text-primary border-primary/30'
                           : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
@@ -188,7 +188,7 @@ export function FeatureAccessManager() {
                           type="button"
                           onClick={() => toggleUser(f.key, u.username)}
                           title={`${u.username} · ${u.role}`}
-                          className={`inline-flex items-center h-7 px-2.5 text-sm rounded-lg border transition-colors ${
+                          className={`inline-flex items-center h-7 px-2.5 text-sm rounded-xl border transition-colors ${
                             on
                               ? 'bg-primary/10 text-primary border-primary/30'
                               : 'bg-secondary border-border text-muted-foreground hover:text-foreground'

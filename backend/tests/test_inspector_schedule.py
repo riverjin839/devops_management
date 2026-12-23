@@ -168,8 +168,10 @@ def test_broker_failure_is_kept_in_history(db, cluster, group, monkeypatch):
 
 def test_execute_runs_once_and_notifies_schedule_only(db, cluster, group, queue, monkeypatch):
     from app.services import notifier
+    from app.services.llm_ops import auto
 
-    sent = []
+    sent, analyzed = [], []
+    monkeypatch.setattr(auto, "maybe_enqueue_analysis", lambda _db, cid, level: analyzed.append((cid, level)))
     monkeypatch.setattr(notifier, "notify_for_inspector_run", lambda _db, r: sent.append(r.seq))
     monkeypatch.setattr(svc, "run_sync", lambda s, rid, creds, emit: s.get(InspectorRun, rid))
     sch = _schedule(db, cluster, group)
@@ -179,7 +181,7 @@ def test_execute_runs_once_and_notifies_schedule_only(db, cluster, group, queue,
         assert SCH.execute(db, run.id, sch.id) is None  # 같은 작업이 두 번 배달돼도 한 번만
         run.status = "done"
         db.commit()
-    assert sent == [2]
+    assert sent == [2] and analyzed == [(cluster.id, "healthy")]
 
 
 def test_reap_closes_dead_jobs(db, cluster, group, queue):
@@ -271,16 +273,26 @@ def test_schedule_api(db, cluster, group, queue, client_for):
 
 # ── 옛 설정 이관 ─────────────────────────────────────────────────────────────
 
-def test_migrate_carries_settings_once(db, cluster):
-    """옛 표를 흉내 내 트랜잭션 안에서만 확인하고 되돌린다."""
+def test_migrate_carries_settings_once_then_old_tables_are_dropped(db, cluster):
+    """옛 버전에서 바로 올라온 DB — 설정을 옮기기 전에는 표를 지우지 않고, 옮긴 뒤에 지운다."""
+    from app.main import _drop_check_engine, _relation_exists
+
     db.query(AppSetting).filter(AppSetting.key == MIG.DONE_KEY).delete()
     db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster.id).delete()
     db.commit()
     existing = {k for (k,) in db.query(InspectorItem.key)}
     gid, cid, hid = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
-    ins = text("INSERT INTO deep_check_definitions (id, cluster_id, parent_id, check_type, name, enabled, thresholds, params,"
-               " affects_cluster_status) VALUES (:id, :c, :p, :t, :n, :e, CAST(:th AS jsonb), '{}', false)")
-    db.execute(text("DELETE FROM deep_check_definitions"))
+    ins = text("INSERT INTO deep_check_definitions (id, cluster_id, parent_id, check_type, name, enabled, thresholds, params)"
+               " VALUES (:id, :c, :p, :t, :n, :e, CAST(:th AS jsonb), '{}')")
+    db.execute(text("DROP TABLE IF EXISTS check_matrix_schedules, check_matrix_items, deep_check_definitions CASCADE"))
+    db.execute(text("CREATE TABLE deep_check_definitions (id uuid PRIMARY KEY, cluster_id uuid, parent_id uuid, check_type varchar,"
+                    " name varchar, description text, enabled boolean, thresholds jsonb, params jsonb,"
+                    " created_at timestamp DEFAULT now())"))
+    db.execute(text("CREATE TABLE check_matrix_items (id uuid PRIMARY KEY, enabled boolean)"))
+    db.execute(text("CREATE TABLE check_matrix_schedules (item_id uuid, cluster_id uuid, cron_expr varchar, enabled boolean)"))
+    db.execute(text("ALTER TABLE clusters ADD COLUMN IF NOT EXISTS check_cron_expr varchar(100),"
+                    " ADD COLUMN IF NOT EXISTS check_cron_enabled boolean NOT NULL DEFAULT true,"
+                    " ADD COLUMN IF NOT EXISTS check_last_run_at timestamp"))
     db.execute(ins, {"id": gid, "c": None, "p": None, "t": "pvc_health", "n": "PVC", "e": False,
                      "th": '{"warning_pending": 3}'})
     db.execute(ins, {"id": cid, "c": cluster.id, "p": gid, "t": "pvc_health", "n": "PVC c", "e": True,
@@ -291,6 +303,8 @@ def test_migrate_carries_settings_once(db, cluster):
     db.commit()
     before = {it.key: (it.enabled, dict(it.spec)) for it in db.query(InspectorItem)}
     try:
+        _drop_check_engine()
+        assert _relation_exists("deep_check_definitions")
         assert MIG.migrate(db) is True
         assert MIG.migrate(db) is False
         pvc = db.query(InspectorItem).filter(InspectorItem.key == "check.pvc_health").one()
@@ -301,9 +315,15 @@ def test_migrate_carries_settings_once(db, cluster):
         assert http.title == "포털" and http.groups == ["regular"]
         sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster.id).one()
         assert (sch.cron, sch.enabled, sch.group_key) == ("0 7 * * *", True, "regular")
+        db.commit()
+        _drop_check_engine()
+        assert not any(map(_relation_exists, ("deep_check_definitions", "check_matrix_items", "check_matrix_schedules")))
+        assert db.execute(text("SELECT count(*) FROM clusters WHERE check_cron_expr IS NOT NULL")).scalar() == 0
+        _drop_check_engine()
     finally:
         db.rollback()
-        db.execute(text("DELETE FROM deep_check_definitions"))
+        db.execute(text("ALTER TABLE clusters DROP COLUMN check_cron_expr, DROP COLUMN check_cron_enabled,"
+                        " DROP COLUMN check_last_run_at"))
         db.query(InspectorItem).filter(InspectorItem.key.notin_(existing)).delete(synchronize_session=False)
         for it in db.query(InspectorItem):
             it.enabled, it.spec = before[it.key]

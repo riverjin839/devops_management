@@ -329,7 +329,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
             {mode === 'create'
               ? `커스텀 서비스 타입 추가 (${domain === 'app' ? 'APP' : 'PEP'} 서비스)`
               : `서비스 타입 편집 — ${row?.serviceType}`}
-            {isBuiltin && <span className="ml-2 text-xs text-primary">builtin (일부 readonly)</span>}
+            {isBuiltin && <span className="ml-2 text-xs text-muted-foreground">기본 제공 (일부만 수정)</span>}
           </h2>
           <button type="button" onClick={onClose} aria-label="닫기"
                   className="p-1 rounded hover:bg-secondary text-muted-foreground">
@@ -451,7 +451,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button type="button" onClick={onClose}
-                  className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
+                  className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
             취소
           </button>
           <button

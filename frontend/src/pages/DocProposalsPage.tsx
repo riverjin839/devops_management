@@ -130,9 +130,9 @@ function ProposalDetail({ p, titles }: { p: DocProposal; titles: Map<string, str
         </>
       ) : p.guideId ? <Link to={`/documents/guide/${p.guideId}`} className={BTN}>문서 열기</Link> : undefined}>
       <div className="space-y-3">
-        <dl className="grid grid-cols-[72px_minmax(0,1fr)] text-sm">
-          <dt className={cn(SHEET_TD, 'text-xs text-muted-foreground')}>원본</dt>
-          <dd className={SHEET_TD}>
+        <dl className="detail-section">
+          <dt>원본</dt>
+          <dd>
             <div className="flex flex-wrap gap-x-3 gap-y-1">
               {p.sourceIds.map((id) => (
                 <Link key={id} to={`/documents/guide/${id}`} className="text-primary hover:underline">{titles.get(id) ?? id.slice(0, 8)}</Link>
@@ -141,8 +141,8 @@ function ProposalDetail({ p, titles }: { p: DocProposal; titles: Map<string, str
           </dd>
           {p.error && (
             <>
-              <dt className={cn(SHEET_TD, 'text-xs text-muted-foreground')}>오류</dt>
-              <dd className={cn(SHEET_TD, 'text-status-critical')}>{p.error}</dd>
+              <dt>오류</dt>
+              <dd className="text-status-critical">{p.error}</dd>
             </>
           )}
         </dl>

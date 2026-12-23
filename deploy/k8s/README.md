@@ -71,14 +71,6 @@ deploy/k8s/
 │   ├── prod/                          # 프로덕션 환경 (k8s-monitor-prod)
 │   ├── kind/                          # 로컬 kind 클러스터 (NodePort 노출)
 │   └── airgap/                        # 폐쇄망 배포 (내부 레지스트리 미러)
-│
-├── superpod/                          # SuperPod 독립 배포 모듈
-│   ├── kustomization.yaml
-│   ├── namespace.yaml
-│   ├── cronjob.yaml
-│   ├── serviceaccount.yaml
-│   ├── secret.yaml.tmpl
-│   └── README.md
 ```
 
 > Ansible 플레이북 원본은 저장소 루트 `ansible/playbooks/` 에 있다 (k8s/ 아래 사본 없음).
@@ -244,23 +236,6 @@ K8s 클러스터에서 발생하는 Pod CrashLoop, 배포 실패 등의 이벤�
 
 ---
 
-### superpod/ — SuperPod 독립 배포
-
-PEP 메인 스택과 별도로 배포되는 SuperPod(in_cluster deep check) CronJob 모듈입니다.
-독립적인 네임스페이스와 ServiceAccount 를 가지며, 스케줄 기반으로 클러스터 점검 작업을
-수행합니다. **상세 배포 절차는 [superpod/README.md](superpod/README.md) 를 신뢰할 것**
-(이 표는 파일 역할 요약만).
-
-| 파일 | 역할 |
-|---|---|
-| `namespace.yaml` | `k8s-monitor-agent`(SuperPod 본체) + `devops`(pod_to_pod 체커의 일회용 probe pod 용) 2개 네임스페이스 생성. ResourceQuota 없음 |
-| `serviceaccount.yaml` | SuperPod 전용 ServiceAccount + ClusterRole — 노드/Pod 읽기 외에도 services/endpoints/deployments/statefulsets/RBAC 조회, `pods/exec`·`pods/proxy`·`nodes/proxy` 실행, `pods` create/delete 등 광범위한 권한 포함 |
-| `cronjob.yaml` | SuperPod CronJob. 정기적으로 `python -m app.superpod.runner` 실행 (`SUPERPOD_MODE=in_cluster`) |
-| `secret.yaml.tmpl` | API 키·자격증명 Secret 템플릿. `cp secret.yaml.tmpl secret.yaml` 후 값 채우고 kustomization.yaml 에서 주석 해제 → `kubectl apply -k .` (envsubst 방식 아님) |
-| `kustomization.yaml` | superpod 모듈 리소스 묶음, namespace `k8s-monitor-agent` |
-
----
-
 ### Ansible 플레이북 소스 (`ansible/playbooks/`)
 
 백엔드 Celery Worker 가 마운트하는 Ansible 플레이북 원본 파일입니다 (저장소 루트 `ansible/playbooks/`).
@@ -311,17 +286,6 @@ bash scripts/deploy/kind-setup.sh destroy # 클러스터 삭제
 # Frontend: http://localhost:30080
 # Backend:  http://localhost:30800/docs
 ```
-
-### SuperPod 독립 배포
-
-```bash
-# secret 템플릿 복사·값 채우기 → kustomization.yaml 에서 secret.yaml 주석 해제 → 배포
-cp deploy/k8s/superpod/secret.yaml.tmpl deploy/k8s/superpod/secret.yaml
-# secret.yaml 값 채운 뒤:
-kubectl apply -k deploy/k8s/superpod/
-```
-
-> 상세 절차는 [superpod/README.md](superpod/README.md) 참고 (`envsubst` 방식이 아니다).
 
 ---
 
@@ -505,7 +469,6 @@ kubectl rollout undo deployment/prod-frontend -n k8s-monitor-prod
 ```bash
 kubectl delete -k deploy/k8s/overlays/dev
 kubectl delete -k deploy/k8s/overlays/prod
-kubectl delete -k deploy/k8s/superpod/
 # 또는 네임스페이스 전체 삭제 (kind/airgap 은 둘 다 k8s-monitor 공유 — 함께 삭제됨)
-kubectl delete namespace k8s-monitor-dev k8s-monitor-prod k8s-monitor k8s-monitor-agent devops
+kubectl delete namespace k8s-monitor-dev k8s-monitor-prod k8s-monitor devops
 ```

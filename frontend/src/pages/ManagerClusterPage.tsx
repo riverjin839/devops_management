@@ -19,7 +19,7 @@ import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
  * 클러스터 선택은 전역 상단바 셀렉트(`ManagerClusterSelect`)와 레일 하위 목록이 맡는다.
  *
  * 흩어져 있던 per-cluster K8s 화면(클러스터 상세·K8s 상세 관리·자원 관리·추이·관측 지표·이벤트·
- * 파드 로그·AI 장애 분석·점검 결과 리뷰)을 **클러스터 레일 하나 + 카테고리 탭**으로 모은다.
+ * 파드 로그·AI 장애 분석)을 **클러스터 레일 하나 + 카테고리 탭**으로 모은다.
  * 클러스터를 한 번 고르면 뷰를 바꿔도 유지되고(URL 이 들고 있다), 옛 URL 은 App.tsx 에서 해당 뷰로
  * 리다이렉트된다. 서브뷰는 기존 페이지 컴포넌트를 그대로 마운트한다 — 레일·h1·`<main>` 은 허브가
  * 하나만 그리고, 페이지 쪽 레일/헤더/셸은 `K8sHubContext`(`lib/k8sHub.ts`)로 비활성화된다
@@ -92,7 +92,7 @@ export function ManagerClusterPage() {
 
   return (
     <div className="app-min-h-screen bg-background">
-      <PageShell density="console">
+      <PageShell density="console" sidebar={false}>
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
             back={{ to: cluster && multiZone ? zoneHref(mode, zoneOf(cluster)) : MODE_LIST[mode], label: MODE_LABEL[mode] }}

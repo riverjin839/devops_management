@@ -87,7 +87,7 @@ export function SystemErrorManager() {
             id={`${f}-path`}
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            placeholder="/api/v1/check-matrix"
+            placeholder="/api/v1/inspector"
             className={cn(fieldClass, 'h-8 px-2 text-sm w-[240px] font-mono')}
           />
         </div>

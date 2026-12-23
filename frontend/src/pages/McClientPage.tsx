@@ -207,7 +207,7 @@ export function McClientPage() {
             className="mb-3"
             icon={HardDrive}
             title="mc 클라이언트 콘솔"
-            description={<>MinIO <code className="font-mono text-foreground">mc</code> 가 설치된 호스트에 SSH 로 접속해 명령을 실행합니다. 조회 명령(ls·stat·du·admin info 등)은 바로, 그 밖의 명령은 위험 확인 후 실행합니다.</>}
+            hint="MinIO mc 가 설치된 호스트에 SSH 로 접속해 명령을 실행합니다. 조회 명령(ls·stat·du·admin info 등)은 바로, 그 밖의 명령은 위험 확인 후 실행합니다."
             titleExtra={effectiveHost ? (
               <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
                 → {effectiveHost}

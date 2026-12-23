@@ -14,11 +14,10 @@ DB 덤프(`pg_dump`)가 아니라 **애플리케이션 레벨 백업**이라, �
 - **대상**: 애플리케이션 DB 의 모든 ORM 테이블(클러스터, 업무, 점검 정의, 지식 문서, 멤버/계정, 설정 등).
 - **기본 제외 — 로그성 테이블**: 용량이 큰 이력성 테이블은 `include_logs=false`(기본)면 빠진다.
   ```
-  check_logs, daily_check_logs, cluster_config_snapshots, topology_audit_logs,
+  check_logs, cluster_config_snapshots, topology_audit_logs,
   audit_logs,
-  ops_check_runs, ops_check_run_items, os_param_changes,
-  resource_count_snapshots, metric_check_states,
-  deep_check_results, check_matrix_result_logs
+  inspector_runs, os_param_changes,
+  resource_count_snapshots, metric_check_states
   ```
 - **기본 마스킹 — 민감 컬럼**: `include_sensitive=false`(기본)면 다음 컬럼은 `null` 로 마스킹된다.
   | 테이블 | 컬럼 |

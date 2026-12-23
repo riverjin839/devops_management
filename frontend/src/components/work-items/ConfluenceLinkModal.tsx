@@ -154,7 +154,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
               </div>
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={resetAll}
-                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80">
                   <RotateCcw className="w-4 h-4" /> 다시 검색
                 </button>
                 <button type="button" onClick={onClose}

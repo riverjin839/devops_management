@@ -209,9 +209,9 @@ export function ChartMakerEditorPage() {
   };
 
   /* ── 화면 ── */
-  if (meta.isLoading || (id && chartQ.isLoading)) return <PageShell density="console"><LoadingState /></PageShell>;
-  if (meta.isError) return <PageShell density="console"><ErrorState error={meta.error} onRetry={() => { void meta.refetch(); }} /></PageShell>;
-  if (id && chartQ.isError) return <PageShell density="console"><ErrorState error={chartQ.error} onRetry={() => { void chartQ.refetch(); }} /></PageShell>;
+  if (meta.isLoading || (id && chartQ.isLoading)) return <PageShell density="console" sidebar={false}><LoadingState /></PageShell>;
+  if (meta.isError) return <PageShell density="console" sidebar={false}><ErrorState error={meta.error} onRetry={() => { void meta.refetch(); }} /></PageShell>;
+  if (id && chartQ.isError) return <PageShell density="console" sidebar={false}><ErrorState error={chartQ.error} onRetry={() => { void chartQ.refetch(); }} /></PageShell>;
 
   const state = [saved ? `v${saved.version}` : '저장 안 됨'];
   if (loadedFrom != null) state.push(`v${loadedFrom} 불러옴`);
@@ -222,7 +222,7 @@ export function ChartMakerEditorPage() {
   const clusterRef = clusters.find((c) => c.name === draft.cluster);
 
   return (
-    <PageShell density="console" className="flex flex-col gap-3">
+    <PageShell density="console" sidebar={false} className="flex flex-col gap-3">
       <PageHeader
         back={{ to: '/chart-maker', label: '차트메이커' }}
         title={draft.title || '제목 없음'}

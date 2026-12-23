@@ -5,10 +5,12 @@
 //! ④ 노드 메트릭 원문(`metrics.rs`) ⑤ `POST {PEP_API_URL}/node-params/agent/report` — 응답의 `params`·`files`·`metric_sources`·`interval_sec` 로 다음 주기를 정한다.
 //!
 //! 환경 변수: PEP_API_URL · NODE_PARAM_INGEST_TOKEN · PEP_CLUSTER · NODE_NAME · HOST_IP · HOST_ROOT(기본 /host) ·
-//! PEP_TLS_VERIFY(기본 true) · PEP_CA_FILE · PROC_SYS(기본 /proc/sys)
+//! PEP_TLS_VERIFY(기본 true) · PEP_CA_FILE · PROC_SYS(기본 /proc/sys) ·
+//! KUBELET_URL(기본 https://127.0.0.1:10250)
 //!
 //! 점검용: `pep-node-agent --dry-run --param net.core.somaxconn` — 보내지 않고 읽은 값만 출력.
 mod files;
+mod kube;
 mod metrics;
 mod nic;
 mod report;
@@ -120,7 +122,7 @@ fn run(once: bool) -> i32 {
         return 2;
     }
     let ca = env("PEP_CA_FILE");
-    let agent = match report::build_agent(verify, Some(&ca)) {
+    let agent = match report::build_agent(verify, Some(&ca), Duration::from_secs(15)) {
         Ok(a) => a,
         Err(e) => {
             log("ERROR", &e);
@@ -191,6 +193,8 @@ fn run(once: bool) -> i32 {
                     host_root: &host_root,
                     proc_sys: &proc_sys,
                     node: &node,
+                    host_ip: &host_ip,
+                    kube: &kube::Reader::from_env(&node),
                     stats: &stats,
                 },
             );

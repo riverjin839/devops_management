@@ -4,7 +4,7 @@
 
 - `ingest_router` : **JWT 없음**. Bearer 토큰(`ALERT_INGEST_TOKEN`)만 자체 검증하는 수신 창구.
   push 모드 클러스터의 수집기가 스냅샷을 보낸다.
-  토큰 미설정 시 **503 으로 fail-closed** (kubewatch / superpod ingest 와 동일 정책).
+  토큰 미설정 시 **503 으로 fail-closed** (kubewatch 수신과 동일 정책).
 - `router` : JWT 보호. 지표 카탈로그 CRUD, 지표 현재값, Prometheus 규칙/타겟/발화중 알람(조회 전용).
 
 수집 경로는 클러스터의 `observability_mode` 를 따른다:
@@ -1015,7 +1015,7 @@ def _verify_alert_token(authorization: str = Header(default="")) -> None:
     """Bearer <ALERT_INGEST_TOKEN> 검증.
 
     Fail-closed: 토큰이 설정돼 있지 않으면 무인증 통과가 아니라 **수신 자체를 비활성화**한다
-    (kubewatch / superpod ingest 와 동일 정책). 스냅샷 수신구는 인터넷/사내망에 열리는
+    (kubewatch 수신과 동일 정책). 스냅샷 수신구는 인터넷/사내망에 열리는
     엔드포인트라 "설정을 깜빡했다"가 곧 무인증 공개가 되면 안 된다.
     """
     expected = (settings.alert_ingest_token or "").strip()

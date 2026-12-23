@@ -62,7 +62,7 @@ class NodeInspectRun(Base):
     mode = Column(String(16), nullable=False, default="regular")        # regular | prejoin | preupgrade
     # running | done | failed | cancelled
     status = Column(String(16), nullable=False, default="running")
-    source = Column(String(16), nullable=False, default="manual")       # manual | ops_check | matrix | prejoin
+    source = Column(String(16), nullable=False, default="manual")       # manual | matrix(인스펙터 정기 실행) | prejoin
     requested_by = Column(String(128), nullable=True)
     # 선택 그룹·대상 glob·유지보수 포함·SSH 사용 여부 — 자격증명 없음
     options = Column(JSONB, nullable=False, default=dict)

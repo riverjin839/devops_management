@@ -662,7 +662,7 @@ export function WbsFlowPage() {
       <PageShell density="console" sidebar={false} className="space-y-4">
         {/* ── Page header ─────────────────────────────────────────────── */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <PageHeader icon={BarChart3} title="WBS 작업 흐름" description="담당자별 역할 · 날짜별 업무 현황" className="flex-1 min-w-0" />
+          <PageHeader icon={BarChart3} title="WBS 작업 흐름" hint="담당자별 역할 · 날짜별 업무 현황" className="flex-1 min-w-0" />
           <div className="flex items-center gap-2">
             {/* 보기 모드 토글 */}
             <div className="flex items-center gap-0.5 bg-secondary rounded-xl p-0.5 text-sm" role="group" aria-label="보기 방식">

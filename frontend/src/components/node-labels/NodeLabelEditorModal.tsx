@@ -198,10 +198,10 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
         onConfirm={() => { void confirmApply(); }}
         onCancel={() => { if (!busy) setConfirmOpen(false); }}
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mb-2">
-          <dt className="text-muted-foreground">클러스터</dt>
-          <dd className="font-medium">{node.clusterName}</dd>
-          <dt className="text-muted-foreground">노드</dt>
+        <dl className="detail-section mb-2">
+          <dt>클러스터</dt>
+          <dd>{node.clusterName}</dd>
+          <dt>노드</dt>
           <dd className="font-mono">{node.name}</dd>
         </dl>
         <ul className="font-mono text-xs space-y-0.5 max-h-40 overflow-y-auto">

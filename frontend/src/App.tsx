@@ -39,7 +39,6 @@ import { ChartMakerEditorPage } from '@/pages/ChartMakerEditorPage';
 import { WbsFlowPage } from '@/pages/WbsFlowPage';
 import { NodeSpecPage } from '@/pages/NodeSpecPage';
 import { DcInventoryPage } from '@/pages/DcInventoryPage';
-import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
 import { K9sPopupPage } from '@/pages/K9sPopupPage';
 import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
 import { NicTuneGroupPage } from '@/pages/NicTuneGroupPage';
@@ -289,16 +288,14 @@ function AppShell() {
               {/* 실시간 이벤트·관측 지표·클러스터 추이 화면은 지웠다(2026-12-15) — 옛 주소는 상태 탭으로 */}
               <Route path="/observability/:clusterId" element={<RedirectToHub view="status" />} />
               <Route path="/observability" element={<RedirectToHub view="status" />} />
-              <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="review" />} />
-              <Route path="/daily-check/review" element={<RedirectToHub view="review" />} />
-              <Route path="/daily-check/settings" element={<Navigate to="/checks" replace />} />
+              <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="resource-trend" />} />
+              <Route path="/daily-check/review" element={<RedirectToHub view="resource-trend" />} />
               {/* 옛 클러스터 상세 — 허브 개요 탭은 2026-12-02 에 지웠다. 옛 링크는 허브 기본 뷰(리소스 ▸ 노드)로. */}
               <Route path="/clusters/:clusterId" element={<RedirectToHub view="nodes" />} />
               <Route path="/clusters" element={<RedirectToHub view="nodes" />} />
-              {/* 항목 상세(R-4 6차 라운드 4단계) — 정의·테스트·적용·실행방식·로그·히스토리.
-                  K8S 운영 클러스터 표의 「점검」 칸이 여기로 온다. 항목 없이 열면 첫 항목. */}
-              <Route path="/checks/:itemId?" element={<CheckItemDetailPage />} />
-              {/* 점검 히트맵은 지웠다(D-313) — 옛 주소는 K8S 점검으로. */}
+              {/* 옛 자동 점검·히트맵 화면은 지웠다(D-313·D-319) — 옛 주소는 K8S 점검으로. */}
+              <Route path="/checks/:itemId?" element={<Navigate to="/inspect" replace />} />
+              <Route path="/daily-check/settings" element={<Navigate to="/inspect" replace />} />
               <Route path="/check-heatmap" element={<Navigate to="/inspect" replace />} />
               {/* 운영 점검 통합 콘솔(레거시) — 같은 패널을 종합 상태까지 보여 주는 허브 개요 뷰로 redirect(D-240 3단계).
                   페이지 컴포넌트는 아일랜드 패널 호환으로 남는다. */}

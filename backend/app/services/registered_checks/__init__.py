@@ -1,7 +1,4 @@
-"""Deep check 패키지 — 인증서/etcd/CNI flow/PVC/이미지 풀/audit 등.
-
-Super Pod (centralized 모드) 또는 in_cluster CronJob 에서 실행된다.
-"""
+"""등록 점검 — 인증서/etcd/CNI flow/PVC/이미지 풀/audit 등. 인스펙터 판정기 ``check.<종류>`` 로 돈다."""
 from app.services.registered_checks.base import (
     DeepCheckContext,
     DeepCheckOutcome,
@@ -10,8 +7,6 @@ from app.services.registered_checks.base import (
 from app.services.registered_checks.registry import (
     REGISTRY,
     DeepCheckTypeSpec,
-    get_checker_class,
-    list_check_types,
 )
 
 __all__ = [
@@ -20,6 +15,4 @@ __all__ = [
     "DeepCheckerBase",
     "REGISTRY",
     "DeepCheckTypeSpec",
-    "get_checker_class",
-    "list_check_types",
 ]

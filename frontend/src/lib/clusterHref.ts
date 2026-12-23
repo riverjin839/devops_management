@@ -13,7 +13,7 @@ export const MODE_LABEL: Record<ClusterMode, string> = { ops: 'K8S 운영', chec
 export const MODE_DEFAULT_VIEW: Record<ClusterMode, string> = { ops: 'status', check: 'inspector' };
 
 /** 점검에 속하는 뷰 — 지운 뷰(`checks`·`node-inspector`)도 옛 링크가 바로 점검 주소로 가게 넣는다. */
-const CHECK_VIEWS: ReadonlySet<string> = new Set(['inspector', 'ai-diagnose', 'incident', 'tcpdump', 'review', 'checks', 'node-inspector']);
+const CHECK_VIEWS: ReadonlySet<string> = new Set(['inspector', 'ai-diagnose', 'incident', 'tcpdump', 'checks', 'node-inspector']);
 
 export function viewMode(view: string): ClusterMode {
   return CHECK_VIEWS.has(view) ? 'check' : 'ops';

@@ -414,9 +414,9 @@ export function NicTunePopupPage() {
           </DialogHeader>
           <div className="space-y-3 px-5 pb-3 text-sm">
             <pre className="whitespace-pre-wrap break-all rounded-lg bg-secondary px-3 py-2 font-mono text-xs">{pending?.command}</pre>
-            <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+            <dl className="detail-section">
               {facts.map(([k, v, tone]) => (
-                <div key={k} className="contents"><dt className="font-semibold">{k}</dt><dd className={tone}>{v}</dd></div>
+                <div key={k} className="contents"><dt>{k}</dt><dd className={tone}>{v}</dd></div>
               ))}
             </dl>
             {need?.blocked ? <p className="font-semibold text-status-critical">{need.blocked}</p> : need?.needTyped && (

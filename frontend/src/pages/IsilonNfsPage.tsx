@@ -176,7 +176,7 @@ export function IsilonNfsPage() {
             className="mb-3"
             icon={HardDrive}
             title="NFS 모니터링 (Isilon)"
-            description="K8S 가 쓰는 NFS 를 NAS 서버 쪽에서 점검 · 읽기전용/무부하 · 선택한 명령만 실행"
+            hint="K8S 가 쓰는 NFS 를 NAS 서버 쪽에서 점검 · 읽기전용/무부하 · 선택한 명령만 실행"
           />
 
           {loadingServers ? (

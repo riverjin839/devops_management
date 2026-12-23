@@ -69,11 +69,10 @@ class PlaybookRun(Base):
     # BatchJobRun.status 의 ok/error 체계와 다르다, Ansible 실행 결과는 StatusEnum 과 1:1).
     # + running(백그라운드 실행 중, R1) / cancelled(사용자 취소, R2).
     status = Column(String(20), nullable=False)
-    # manual(UI "실행" 버튼) / check_matrix(매트릭스 셀 cron·수동 실행 경유).
+    # manual(UI "실행" 버튼) / check_matrix(지운 점검 매트릭스가 남긴 옛 기록).
     trigger = Column(String(20), default="manual")
 
     # 실행자 스냅샷 — 사용자가 나중에 삭제돼도 기록은 유지된다(BatchJobRun 과 동일 패턴).
-    # check_matrix 트리거(cron)는 사람이 아니므로 항상 NULL.
     triggered_by_user_id = Column(String(36), nullable=True)
     triggered_by_username = Column(String(64), nullable=True)
 

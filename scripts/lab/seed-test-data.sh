@@ -6,7 +6,7 @@
 # 기능을 둘러보기 위한 최소 샘플 데이터를 API 로 채워 넣는다.
 #
 # 자동 시드(_seed_* in main.py)되는 것 — metric_cards / playbooks /
-# deep_check_definitions / lake_service_types ... — 은 backend 부팅 시 이미
+# inspector_items / lake_service_types ... — 은 backend 부팅 시 이미
 # 생성되므로 여기서는 다루지 않는다. 이 스크립트는 부팅 시 비어 있는
 # 협업/지식/인프라 데이터(프로젝트·작업·이슈·인프라 노드·지식 문서·운영 메모)만 채운다.
 #

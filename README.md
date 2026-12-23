@@ -10,7 +10,7 @@
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5.svg)
 
 플랫폼 엔지니어링 포털(PEP)은 다중 K8s 클러스터 운영을 위한 통합 포털이다.
-일일 자동 점검과 운영 점검 콘솔, 원격 tcpdump, AI 장애 분석,
+K8S 인스펙터 정기 점검, 원격 tcpdump, AI 장애 분석,
 자원 사용률·용량 추이 분석, Ansible 자동화, 읽기전용 리소스 탐색·로그 스트리밍,
 그리고 업무/문서 협업(지식 허브)까지 제공한다.
 
@@ -18,10 +18,10 @@
 
 | 영역 | 내용 |
 |---|---|
-| **모니터링** | check-matrix cron 기반 자동 점검, **K8S 인스펙터**(OS·K8S·HW·코어 서비스 점검 — DAY 단계별 그룹 실행), 클러스터/노드/시스템 파드/애드온 헬스, AI 리뷰, kubewatch 실시간 이벤트 수집(심각 이벤트 인앱 알림) |
+| **모니터링** | **K8S 인스펙터**(OS·K8S·HW·코어 서비스 점검 — DAY 단계별 그룹 실행, 그룹마다 cron 정기 실행과 JOB 이력), 클러스터/노드/시스템 파드/애드온 헬스, kubewatch 실시간 이벤트 수집(심각 이벤트 인앱 알림) |
 | **DevOps Manager** | `/` — 등록한 클러스터 전부를 한 화면에: 운영 레벨별·문제 먼저 클러스터 시트(K8S 서비스·노드 OS·앱 서비스·점검, 정상은 접기), 네임스페이스 단위 앱 서비스 등록·상세(재시작·스케일 실시간 로그), 노드 OS 서비스(기준 OS·커널 판정), DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus 상태·등록·지금 수집), 상단 메뉴(클러스터·노드·진단·감사·차트·관리), 실시간 추이 차트(상위 3개 강조, PromQL·Grafana 공유 패널을 화면에서 추가) |
 | **노드 · 유지보수 모드** | K8s 허브 ▸ 노드 — K8S 상태·노드 에이전트 보고·DC 위치를 노드 한 행(표)/한 칸(랙 지도)으로 모아 보기, 노드 glob·클러스터 단위 **유지보수**(종료 시각·사유 필수, 일괄 작업 기본 제외 — 상태 판정은 계속) |
-| **운영 점검 콘솔** | 점검 항목 리스트 → 선택 일괄/개별 실행(백그라운드 진행률) → 결과·로그. Deep Check 프레임워크(인증서 만료·etcd·CoreDNS·OOM·PVC 등 16종, in-cluster CronJob 지원)로 점검 추가형 구조 |
+| **정기 점검** | 클러스터 × 점검 그룹마다 cron 하나로 K8S 인스펙터를 돌리고 JOB 성공·일부 수집 실패·실패와 이력을 남긴다. 인증서 만료·etcd·CoreDNS·OOM·PVC 같은 내장 점검 17종 + HTTP·kubectl·PromQL 직접 만들기 |
 | **노드 인스펙터** | K8s 허브 ▸ 점검 — 한 번 실행으로 노드 전체의 버전(kubelet·런타임·kube-proxy·PEP 에이전트)·커널·OS 일치와 sysctl 기준을 「상태·결과」 표로(같은 역할 노드끼리 다수결, kubelet skew), 실시간 실행 로그·단계 레일·노드별·버전 표·직전 대비·경고 확인·텍스트/JSON 보고서. 조회형(조치 명령은 보여 주고 복사만) |
 | **클러스터 라이프사이클 · K8S 인스펙터** | DevOps Manager ▸ 라이프사이클 탭에서 클러스터를 Day 0 설계 · Day 1 구축 · Day 2 운영 · Day 3 고도화 단계로 한눈에 보고, K8s 허브 ▸ K8S 인스펙터에서 단계별 체크 항목(클러스터 = PEP 데이터, 노드 = K8S API·에이전트·노드 인스펙터 결과)을 실시간 로그로 판정한다. 수동 항목 확인, 필수 항목 통과 뒤 다음 단계 전환, 사용자 정의 점검 종류 지원. 항목·기준 값은 화면에서 편집 |
 | **자원/용량** | K8s 자원 관리(노드·NS·랭킹, req/lim/use + 사용률 R·L, 카드 열수/페이징/검색, 대형 클러스터 가상 스크롤·Redis 공유 스냅샷), **자원 효율화**(request 축소 추천·드라이런/적용/롤백·NS 자동 적용 opt-in·NS 자원 추이/저효율 랭킹·ResourceQuota 탄력·오퍼레이터 CR 어댑터·실행 로그), **일일 자원 리포트**(로그인 없는 공개 화면 · NS 일 단위 request·limit·사용량 · 비효율 랭킹 TOP 10 · 날짜 이동 · NS/파드 검색), **외부 서비스**(로그인 없는 공개 화면 · 외부 노출 도메인·IP:Port · 노드 nslookup 역조회 · 도메인 정방향 검증 · 응답 확인 · TLS 인증서 만료일 · 노출 변경 이력) · 공개 화면 공통(NS 담당자 · 만료 기한 있는 공유 링크 · 일일 리포트 주간·월간 추이), 클러스터 추이(per-node 메트릭 시계열, Prometheus) |
@@ -77,7 +77,7 @@ docker-compose up -d           # postgres + redis + backend + frontend + celery(
 devops_management/
 ├── backend/        # FastAPI (app/{models,routers,services,...})
 ├── frontend/       # React + TS (src/{pages,components,hooks,services,stores})
-├── deploy/         # k8s/(Kustomize base+overlays+superpod) helm/(Helm chart) argocd/(Application/Project)
+├── deploy/         # k8s/(Kustomize base+overlays) helm/(Helm chart) argocd/(Application/Project)
 ├── ansible/        # 플레이북
 ├── scripts/        # deploy/(kind·airgap·재배포) lab/(로컬 테스트) release/ docs/ …
 ├── docs/           # 운영/설계/아카이브 문서 (색인: docs/README.md)

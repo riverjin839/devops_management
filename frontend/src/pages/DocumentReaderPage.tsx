@@ -99,11 +99,11 @@ function InfoPanel({ doc, guide }: { doc: DocDetail; guide?: WorkGuide }) {
     ...doc.info.map((i): [string, string] => [i.label, i.value]),
   ];
   return (
-    <dl className="grid grid-cols-[88px_minmax(0,1fr)] text-sm">
+    <dl className="detail-section m-4">
       {rows.filter(([, v]) => v).map(([k, v]) => (
         <div key={k} className="contents">
-          <dt className={cn(SHEET_TD, 'text-xs text-muted-foreground')}>{k}</dt>
-          <dd className={cn(SHEET_TD, 'break-all')}>
+          <dt>{k}</dt>
+          <dd>
             {/^https?:\/\//.test(v ?? '') ? <a href={v ?? ''} target="_blank" rel="noreferrer" className="text-primary hover:underline">{v}</a> : v}
           </dd>
         </div>

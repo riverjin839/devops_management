@@ -5,10 +5,10 @@
 1. **ORM nullify** — 자식 모델이 `relationship("Cluster", backref="xxx")` 로 Cluster 쪽
    컬렉션을 만들면, SQLAlchemy 의 기본 cascade(`save-update, merge`) 에는 delete 가 없어
    부모 삭제 시 자식의 FK 를 NULL 로 UPDATE 한다. `cluster_id` 가 NOT NULL 인 테이블에서는
-   이게 곧 아래 에러다 (실제 발생: `check_matrix_results`).
+   이게 곧 아래 에러다.
 
        psycopg2.errors.NotNullViolation:
-       null value in column "cluster_id" of relation "check_matrix_results"
+       null value in column "cluster_id" of relation "<자식 테이블>"
 
    즉 "등록된 클러스터인데 cluster_id 가 없다" 가 아니라, **삭제 과정에서 ORM 이 자식 행의
    cluster_id 를 NULL 로 밀어 넣다가** NOT NULL 제약에 걸린 것이다.
@@ -46,7 +46,6 @@ KEEP_ROWS: dict[str, str] = {
 
 # cluster_id 를 가진 테이블끼리도 FK 로 얽혀 있어 순서가 필요한 것들. 먼저 지운다.
 DELETE_FIRST: tuple[str, ...] = (
-    "deep_check_results",  # daily_check_logs / deep_check_definitions 참조 (ondelete 없음)
     "check_logs",          # addons 참조 (ondelete 없음)
     "playbooks",           # ansible_inventories 참조 (ondelete 없음)
 )

@@ -19,6 +19,17 @@ MAX_TARGETS = 32
 COMMAND_MAX = 2000
 HEALTH_HOURS_MAX = 2160  # 판정 기록 보관 기간(90일)
 SERVER_KIND = "health"   # 에이전트가 아니라 PEP 서버가 읽는다
+SERVICE_KINDS = {"http", "pods"}   # 노드가 살아 있어도 읽지 못할 수 있는 것 — 다른 프로세스에 물어본다
+MIN_AGENT = {"http": (2, 3, 0), "pods": (2, 3, 0)}
+POD_VIEWS = {
+    "status": "이 노드 파드의 상태별 개수. restarted·oom_killed 는 최근 1시간",
+    "unready": "준비 안 된 파드 — 이름, 지난 분, 까닭. 오래된 순 50개",
+    "restarts": "최근 1시간 안에 다시 시작한 파드 — 이름, 누적 횟수, 지난 분, 까닭. 횟수 순 50개",
+    "cpu": "CPU 를 많이 쓰는 파드 10개 — 이름, 코어",
+    "memory": "메모리를 많이 쓰는 파드 10개 — 이름, bytes",
+    "memory-limit": "메모리 한도에 가까운 컨테이너 20개 — 이름, 사용 bytes, 한도 bytes. 한도가 없는 컨테이너는 빠집니다",
+    "volumes": "가득 찬 순 PVC 20개 — 이름, 사용·남은·전체 bytes, 쓴 inode·전체 inode",
+}
 
 HELP = [
     {"command": "cat /proc/meminfo", "label": "파일 읽기 — /proc·/sys 안. 경로에 * 를 쓰면 파일마다 값이 하나씩 나옵니다."},
@@ -30,12 +41,17 @@ HELP = [
     {"command": "pep-agent clock", "label": "PEP 서버와의 시각 차이·커널 시각 동기화 상태 (에이전트 내장)"},
     {"command": "pep-agent tcp", "label": "TCP 연결 상태별 개수 — ss 와 같은 커널 조회, 노드 네트워크만 (에이전트 내장)"},
     {"command": "pep-agent self", "label": "에이전트 자신의 CPU·메모리·보고 기록 (에이전트 내장)"},
+    {"command": "curl -s http://127.0.0.1:2381/metrics | grep -e '^etcd_server_has_leader '",
+     "label": "이 노드에서 도는 프로그램의 메트릭 — 127.0.0.1·localhost·{host_ip} 의 http://…:포트/metrics 만. 첫 줄 up 은 응답 여부입니다."},
+    *({"command": f"pep-agent pods {k}", "label": f"{v} (에이전트 내장)"} for k, v in POD_VIEWS.items()),
     {"command": "pep health 24h", "label": "이 노드의 최근 상태별 시간과 문제·알림 수 — 노드가 아니라 PEP 서버가 판정 기록에서 읽습니다. 1h~2160h."},
 ]
 
 _DENY_PREFIX = ("/proc/kmsg", "/proc/kcore", "/proc/key", "/proc/sysrq-trigger", "/sys/kernel/debug", "/sys/kernel/tracing")
 _PROCESS_FILES = {"stat", "statm", "status", "limits", "mounts", "io", "schedstat"}
 _PATH_RE = re.compile(r"^/[A-Za-z0-9_.:@+,*?\[\]/-]*$")
+_CURL_RE = re.compile(r"^curl\s+(?:-s\s+)?([^\s|]+)\s*(?:\|\s*grep\s+(.+))?$")
+_METRICS_URL_RE = re.compile(r"^http://(?:127\.0\.0\.1|localhost|\{host_ip\}):(\d{1,5})/(?:[A-Za-z0-9_.-]+/)*metrics$")
 _HOST_RE = re.compile(r"^(\{node\}|[A-Za-z0-9])[A-Za-z0-9_.{}-]{0,252}$")
 
 
@@ -94,6 +110,8 @@ def parse(command: str) -> Read:
         raise CommandError("따옴표가 닫히지 않았습니다") from exc
     name, args = words[0], words[1:]
 
+    if name == "curl":
+        return _parse_curl(text)
     if name == "cat":
         paths = _targets(args, "파일 경로")
         for p in paths:
@@ -127,15 +145,31 @@ def parse(command: str) -> Read:
         return Read("nproc")
     if name == "pep-agent" and args in (["clock"], ["tcp"], ["self"]):
         return Read(args[0])
+    if name == "pep-agent" and args[:1] == ["pods"]:
+        if len(args) != 2 or args[1] not in POD_VIEWS:
+            raise CommandError(f"pep-agent pods 뒤에는 {' · '.join(POD_VIEWS)} 중 하나를 적습니다")
+        return Read("pods", [args[1]])
     if name == "pep":
         hours = re.fullmatch(r"([1-9]\d{0,3})h", args[1]) if len(args) == 2 and args[0] == "health" else None
         if not hours or int(hours[1]) > HEALTH_HOURS_MAX:
             raise CommandError(f"pep 은 pep health <시간>h 만 쓸 수 있습니다 (1h~{HEALTH_HOURS_MAX}h)")
         return Read(SERVER_KIND, [hours[1]])
-    raise CommandError(f"쓸 수 없는 명령입니다: {name} — cat · grep · sysctl · stat -f · getent hosts · nproc · pep-agent · pep health 만 됩니다")
+    raise CommandError(f"쓸 수 없는 명령입니다: {name} — cat · grep · sysctl · stat -f · getent hosts · nproc · curl · pep-agent · pep health 만 됩니다")
 
 
-def _parse_grep(args: list[str]) -> Read:
+def _parse_curl(text: str) -> Read:
+    m = _CURL_RE.match(text)
+    url = _METRICS_URL_RE.match(m[1]) if m else None
+    if not url or ".." in m[1].split("/") or not 0 < int(url[1]) < 65536:
+        raise CommandError("curl 은 curl -s http://127.0.0.1:<포트>/metrics | grep -e '^이름' 모양만 쓸 수 있습니다")
+    lines, rest = _grep_lines(shlex.split(m[2] or ""))
+    if rest:
+        raise CommandError(f"쓸 수 없는 옵션입니다: {rest[0]}")
+    return Read("http", [m[1]], lines)
+
+
+def _grep_lines(args: list[str]) -> tuple[list[str], list[str]]:
+    """(줄 머리 목록, 나머지 인자)."""
     patterns: list[str] = []
     rest: list[str] = []
     it = iter(args)
@@ -149,10 +183,17 @@ def _parse_grep(args: list[str]) -> Read:
     for p in patterns:
         if not re.fullmatch(r"\^( \*)?[^*+?\\|$\[\]{}^]+", p):
             raise CommandError(f"grep 조건은 '^문자열' 또는 '^ *문자열' 모양이어야 합니다: {p or '(없음)'}")
+    return [p[1:] for p in patterns], rest
+
+
+def _parse_grep(args: list[str]) -> Read:
+    lines, rest = _grep_lines(args)
+    if not lines:
+        raise CommandError("grep 조건이 없습니다")
     paths = _targets(rest, "파일 경로")
     for path in paths:
         _check_file(path)
-    return Read("file", paths, [p[1:] for p in patterns])
+    return Read("file", paths, lines)
 
 
 def instance_name(read: Read, target: str) -> str:
@@ -175,7 +216,7 @@ def extract_command(command: str, read: Read, line: str, word: int, sep: str, pe
     """노드 셸에서 같은 값을 확인하는 명령. 같은 출력을 내는 명령이 없는 읽기는 None."""
     if read.kind == "tcp" and line.strip():
         return f"ss -Htan state {line.strip()} | wc -l"
-    if read.kind not in ("file", "sysctl", "nproc"):
+    if read.kind not in ("file", "sysctl", "nproc", "http") or "{host_ip}" in command or (read.kind == "http" and line.startswith("up ")):
         return None
     esc = line.replace("\\", "\\\\").replace('"', '\\"').replace("'", "'\\''")
     cond = f'index($0,"{esc}")==1' if line else "NR==1"

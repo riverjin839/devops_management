@@ -1,9 +1,9 @@
 /**
- * 5필드 cron(분 시 일 월 요일) 해석 — 점검 매트릭스 주기 입력의 즉시 검증·사람 말 설명·다음 실행 미리보기.
+ * 5필드 cron(분 시 일 월 요일) 해석 — 주기 입력의 즉시 검증·사람 말 설명·다음 실행 미리보기.
  *
- * 서버(croniter, `check_matrix_service.validate_cron_min_interval`)가 최종 판정을 하지만, 예전엔 저장을
+ * 서버(croniter)가 최종 판정을 하지만, 예전엔 저장을
  * 눌러야만 오류 토스트로 알 수 있었고 "이 식이 언제 도는지" 를 화면에서 볼 방법이 없었다.
- * 계산은 기준 시간대(디스패처와 같은 `grid.timezone`, 기본 Asia/Seoul)의 벽시계 기준이다.
+ * 계산은 기준 시간대(디스패처와 같은 값, 기본 Asia/Seoul)의 벽시계 기준이다.
  */
 
 export const MIN_CRON_INTERVAL_MINUTES = 5;

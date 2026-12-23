@@ -4,7 +4,7 @@
 // 「수집」 하나가 서비스별 수집 방식(K8S API·SSH)으로 갈라 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 // 첫 수집 값은 자동으로 기준 버전(V1 · 가져옴)이 된다. 탭: 설정 / 노드(적용·재시작 — CM Instances 처럼) / 수집 이력(날짜별 diff·원복) / 요약.
 import { useEffect, useMemo, useState } from 'react';
-import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
@@ -38,7 +38,7 @@ import { RegistryHostsPanel } from '@/components/service-config/RegistryHostsPan
 import { useRegistryDraft } from '@/components/service-config/useRegistryDraft';
 import { RUN_STATUS } from '@/components/service-config/runStatus';
 import { nameOf, versionName } from '@/components/service-config/versionName';
-import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
+import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeadmCertsModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import type { ServiceConfigApplyRun, ServiceConfigCollectKind, ServiceConfigRow, ServiceConfigRuleResult, ServiceConfigView } from '@/types';
@@ -155,7 +155,7 @@ export function ServiceConfigPage() {
   }, [service, tab]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [modal, setModal] = useState<ServiceConfigCollectKind | null>(null);
+  const [modal, setModal] = useState<ServiceConfigCollectKind | 'kubeadm-certs' | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [revertNo, setRevertNo] = useState<number | null>(null);
@@ -499,6 +499,13 @@ export function ServiceConfigPage() {
                         <GitCompare /> 비교
                       </Button>
                     )}
+                    {service === 'kube-apiserver' && (
+                      <Button size="sm" variant="outline" disabled={!canOperate} onClick={() => setModal('kubeadm-certs')}
+                        title={withHint('SSH 로 kubeadm certs check-expiration 을 실행해 수집 — 인스펙터 「인증서 만료」 점검이 이 결과를 읽는다')}
+                        aria-label={ariaWithHint('인증서 만료 수집')}>
+                        <ShieldCheck /> 인증서 만료
+                      </Button>
+                    )}
                     <Button size="sm" disabled={!canOperate || collecting || collectKinds.length === 0} onClick={() => { void onCollect(); }}
                       title={withHint(`현재 값 수집 — ${collectPlan || '수집 방식 없음'} (노드 설정은 바꾸지 않는다)`)}
                       aria-label={ariaWithHint('수집')}>
@@ -688,6 +695,7 @@ export function ServiceConfigPage() {
       </PageShell>
 
       <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} onClose={closeModal} />
+      <KubeadmCertsModal open={modal === 'kubeadm-certs'} clusterId={clusterId} onClose={closeModal} />
       <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} onClose={closeModal} />
       <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} onClose={closeModal} />
       <NicCollectModal open={modal === 'nic'} clusterId={clusterId} onClose={closeModal} />

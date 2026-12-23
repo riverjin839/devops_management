@@ -387,7 +387,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                     disabled={!canEdit || setCurrentVersion.isPending}
                     title={withHint('이 버전으로 롤백')}
                     aria-label={ariaWithHint(`v${v.version} 으로 롤백`)}
-                    className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-lg border border-border hover:bg-secondary flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl border border-border hover:bg-secondary flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <RotateCcw className="w-3 h-3" /> 롤백
                   </button>

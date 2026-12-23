@@ -225,7 +225,7 @@ erDiagram
 | 조회·내보내기·경로 추적 | 로그인 사용자(viewer 포함) |
 | 생성·수정·삭제·일괄 등록 확정·LLDP 업로드·설정 생성 | operator 이상 |
 | IPAM 규칙·설정 템플릿 편집, 기존 데이터 연결 적용 | admin |
-| LLDP ingest(수집 잡) | 전용 토큰 `DC_LLDP_INGEST_TOKEN` — 미설정 시 503(fail-closed, 기존 `SUPERPOD_INGEST_TOKEN` 과 같은 방식) |
+| LLDP ingest(수집 잡) | 전용 토큰 `DC_LLDP_INGEST_TOKEN` — 미설정 시 503(fail-closed, `KUBEWATCH_TOKEN` 과 같은 방식) |
 
 DC 자산은 테넌트에 묶지 않는 전역 자산으로 둔다(열린 질문 7).
 

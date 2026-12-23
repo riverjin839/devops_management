@@ -673,7 +673,7 @@ def delete_cluster(
 
     # FK 제약 때문에 Cluster 삭제 전 연관 데이터 처리.
     # 테이블을 손으로 나열하면 모델이 추가될 때마다 누락돼 삭제가 깨진다(실제로
-    # check_matrix_results 에서 NotNullViolation 재발). cluster_purge 가 메타데이터에서
+    # NotNullViolation 재발). cluster_purge 가 메타데이터에서
     # cluster_id 보유 테이블을 전수 탐색해 정리하므로 여기서는 호출만 한다 — 정책/사유는
     # app/services/cluster_purge.py 참고.
     try:
