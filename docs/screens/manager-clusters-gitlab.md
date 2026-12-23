@@ -7,12 +7,12 @@
 - **파일**: `frontend/src/pages/GitlabSyncPage.tsx` (+ `components/gitlab-sync/{ChangesTab,MergeRequestsTab,VersionsTab,ClustersTab,SettingsTab,DiffLines}.tsx`·`gitlabMeta.ts`, `hooks/useGitlabSync.ts`, api.ts `gitlabSyncApi`). 허브 ▸ 구성 ▸ GitLab(허브 뷰 `gitlab`, 접근 권한은 `/k8s-services`).
 - **목적 / UX**: 클러스터 정의를 비교하고, MR 로 내보내고, 승인·병합된 것만 가져오고, 옛 버전으로 되돌린다. 승인·병합은 GitLab 에서 한다.
 - **UI 구성** (`SegTabs` 5개, `?scope=`):
-  - **변경**(기본): 좌 시트(이름 · 종류 · 방향 · 변경 · 수정자 · 시각, 방향 거르기) / 우 줄 단위 비교. 체크한 것으로 「MR 만들기」·「가져오기」. 고를 수 없는 행(충돌 · 읽을 수 없는 파일 · 이미 MR 에 있음 · 관리자 전용)은 체크가 꺼지고 사유가 hover 로 나온다.
+  - **변경**(기본): 좌 시트(이름 · 종류 · 방향 · 변경 · 수정자 · 시각, 방향 거르기) / 우 줄 단위 비교. 체크한 것으로 「MR 만들기」·「가져오기」. 고를 수 없는 행(충돌 · 읽을 수 없는 파일 · 이미 MR 에 있음 · 비밀값 포함 · 관리자 전용)은 체크가 꺼지고 사유가 hover 로 나온다.
     충돌은 비교 두 개(PEP · Git)를 보고 「PEP 유지」/「Git 적용」, 내보내기 행은 「Git 값으로」 되돌릴 수 있다.
   - **MR**: 이 클러스터 브랜치로 가는 MR — 방향(내보내기 · 롤백 · 긴급 적용 · 직접 수정)·상태·승인 수. 병합됐지만 PEP 에 넣지 않은 것은 「병합됨 · 적용 전」과 「가져오기」.
   - **버전**: 병합 1건 = 버전 1개, 적용 중·적용 전 표시 / 우 최신 버전을 고른 버전으로 되돌리면 바뀔 내용. 「롤백 MR」, 「긴급 적용」(관리자 — 승인 없이 먼저 적용하고 MR 을 함께 올림).
   - **전체 클러스터**: 클러스터별 브랜치 · 내보내기/가져오기/충돌 수 · 열린 MR · 동기화 · 마지막 확인. 「브랜치」 만들기와 연결 해제(관리자), 체크한 클러스터 「묶어 내보내기」(클러스터마다 MR 1개).
-  - **설정**: 주소 · 프로젝트 · 토큰(저장 여부와 만료일만 보임) · 인증서 검증 · CA / 브랜치 이름 · 대상 · 필요한 승인 · 확인 주기 · 자동 가져오기. 고치기는 관리자.
+  - **설정**: 주소 · 프로젝트 · 토큰(저장 여부와 만료일만 보임) · 인증서 검증(끄려면 토큰을 다시 넣는다) · CA / 브랜치 이름 · 대상 · 필요한 승인 · 확인 주기 · 자동 가져오기. 고치기는 관리자.
   - 연결 전이면 「설정」으로, 브랜치가 없으면 「브랜치 만들기」로 이어진다.
 - **URL 상태**: `?scope=`(changes|mr|versions|all|settings) · `dir`(out|in|both, MR 보기는 opened|waiting) · `path`(고른 파일 또는 버전).
 - **Backend**: `routers/gitlab_sync.py`(`/gitlab-sync`) → `services/gitlab_sync/`(`files` YAML 변환·검증 · `apply` 저장 · `client` GitLab API · `settings` · `service` 비교·MR·가져오기·롤백). 조회는 GitLab 이 멈춰도 200 + `error`.

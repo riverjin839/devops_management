@@ -9,12 +9,20 @@
 
 ## [Unreleased]
 
-2.34.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.34.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Removed
 - **kubewatch 를 걷어냈다** — 배포 구성(K8S·compose·폐쇄망 이미지), 웹훅 수신·이벤트 API(`/events`), 설정 ▸ AI/LLM 의 「자동 분석 범위 (K8S 이벤트)」, 알림 설정의 「K8S 이벤트」와 `KUBEWATCH_TOKEN` 이 없어졌다.
   화면에 쓰이지 않던 기능이라 클러스터 「변경」·이벤트 스트림·인스펙터 정기 실행·노드 알림은 그대로다. 저장된 이벤트·분석 테이블은 지우지 않는다(보관 기간 21일·90일 정리는 그대로 돈다). `.env` 에 옛 `KUBEWATCH_TOKEN` 이 남아 있어도 기동된다. 이미 띄운 kubewatch 파드는 자동으로 사라지지 않으니
   배포 뒤 한 번 지운다: `kubectl -n k8s-monitor delete deployment/kubewatch configmap/kubewatch-config serviceaccount/kubewatch`, `kubectl delete clusterrolebinding/kubewatch clusterrole/kubewatch`(dev·prod 는 네임스페이스와 이름 앞의 `dev-`·`prod-` 를 맞춘다) (D-325).
+
+## [2.34.3] - 2026-12-23
+
+### Fixed
+- **GitLab 동기화가 비밀값을 올리지 않는다** — 명령·코드·설명에 비밀번호·토큰·개인키로 보이는 글자가 있으면 그 변경은 「비밀값 포함」으로 보이고 MR 에 넣을 수 없다. 브랜치를 처음 만들 때도 같은 검사를 한다.
+  `$TOKEN` 처럼 실행할 때 채우는 참조는 괜찮다 (D-321).
+- 항목 이름이나 MR 제목에 든 `/merge`·`@all` 같은 글자가 GitLab 빠른 명령이나 멘션으로 실행되지 않게 했다.
+- GitLab 인증서 검증을 끌 때도 토큰을 다시 넣어야 한다 — 저장된 토큰을 확인하지 않은 서버로 보내지 않는다.
 
 ## [2.34.2] - 2026-12-23
 

@@ -7930,6 +7930,8 @@ export interface GitlabChange {
   dir: GitlabDirection;
   summary: string;
   error: string | null;
+  /** 비밀값으로 보이는 글자가 있어 GitLab 에 올릴 수 없는 이유. */
+  secret: string | null;
   /** 같은 내용으로 이미 열려 있는 MR. */
   mr: number | null;
   diffs: { label: string; lines: GitlabDiffLine[] }[];
