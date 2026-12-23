@@ -22,6 +22,10 @@ components:
 # 레지스트리가 없다 — Mac 에서 빌드한 이미지를 각 노드 containerd 로 직접 import 한다
 # (deploy-pep.sh). 그래서 IfNotPresent 가 필수다.
 images:
+  # base 의 postgres:15-alpine 에는 pgvector 가 없어 새 DB 에서 테이블 생성이 통째로 실패한다.
+  - name: postgres
+    newName: ghcr.io/riverjin839/devops_management/postgres-pgvector
+    newTag: pg15
   - name: k8s-daily-monitor/backend
     newName: pep/backend
     newTag: vagrant
