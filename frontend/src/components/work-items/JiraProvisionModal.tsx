@@ -444,7 +444,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                       다시 시도 {result.jiraKey ? '(Confluence만)' : result.confluenceUrl ? '(Jira만)' : ''}
                     </button>
                     <button type="button" onClick={() => setResult(null)} disabled={busy}
-                      className="inline-flex items-center h-8 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                      className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                       설정 수정
                     </button>
                     <button type="button" onClick={onClose} disabled={busy}
@@ -457,7 +457,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
               {result.status === 'ok' && (
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setResult(null)}
-                    className="inline-flex items-center h-8 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                    className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80">
                     다시 설정
                   </button>
                   <button type="button" onClick={onClose}
@@ -567,7 +567,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setEpicKey(e.target.value)} />
                           <button type="button" onClick={openEpicPicker} disabled={!projectKey.trim()}
                             title="프로젝트의 Epic 목록에서 선택" aria-label="Epic 목록에서 선택"
-                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-xl border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <ListChecks className="w-3.5 h-3.5" /> 목록
                           </button>
                         </div>
@@ -588,7 +588,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setParentKey(e.target.value)} />
                           <button type="button" onClick={openParentPicker} disabled={!projectKey.trim()}
                             title="프로젝트의 상위 이슈 목록에서 선택" aria-label="상위 이슈 목록에서 선택"
-                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-xl border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <ListChecks className="w-3.5 h-3.5" /> 목록
                           </button>
                         </div>
@@ -639,7 +639,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setParentPageId(e.target.value)} />
                           <button type="button" onClick={openChildPicker} disabled={!parentPageId.trim()}
                             title="이 페이지의 하위 페이지 목록에서 선택" aria-label="하위 페이지 목록에서 선택"
-                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-xl border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <FolderTree className="w-3.5 h-3.5" /> 가져오기
                           </button>
                         </div>

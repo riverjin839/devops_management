@@ -307,7 +307,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
               </div>
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={resetAll}
-                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80">
                   <RotateCcw className="w-4 h-4" /> 다시 가져오기
                 </button>
                 <button type="button" onClick={onClose}
@@ -499,7 +499,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   <div className="flex items-center gap-2 pt-1">
                     {preview && preview.status === 'ok' && (
                       <button type="button" onClick={() => setPreview(null)} disabled={busy}
-                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                         <RotateCcw className="w-4 h-4" /> 다시 검색
                       </button>
                     )}
@@ -525,7 +525,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                       <input ref={fileRef} type="file" accept=".xlsx,.xlsm,.xls" className="hidden"
                         onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); }} />
                       <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
-                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
+                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
                         {excelBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                         파일 선택
                       </button>
@@ -536,7 +536,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                         placeholder="Jira 표를 복사해 붙여넣으세요 (Ctrl+V)"
                         value={pasteText} onChange={(e) => setPasteText(e.target.value)} />
                       <button type="button" onClick={() => void handlePaste()} disabled={busy}
-                        className="h-8 mt-2 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
+                        className="h-8 mt-2 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
                         {excelBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardPaste className="w-4 h-4" />}
                         붙여넣기 가져오기
                       </button>
@@ -649,7 +649,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                           <div className="flex items-center gap-2 mt-3">
                             <button type="button" onClick={() => void cleanMissing(false)}
                               disabled={busy || pickedMissing.size === 0}
-                              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                               {cleaning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2Off className="w-4 h-4" />}
                               연결만 해제 ({pickedMissing.size})
                             </button>

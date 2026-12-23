@@ -667,7 +667,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
         >
           취소
         </button>

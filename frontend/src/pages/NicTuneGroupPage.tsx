@@ -221,11 +221,11 @@ export function NicTuneGroupPage() {
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle className="text-status-critical">NIC {queue.length}개의 링크가 차례로 끊깁니다</DialogTitle></DialogHeader>
           <div className="space-y-3 px-5 pb-3 text-sm">
-            <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5">
+            <dl className="detail-section">
               {[['대상', `노드 ${nodeCount} · NIC ${queue.length}`], ['변경', change],
                 ['순서', `첫 노드 확인 뒤 ${parallel}대씩 · 실패하면 멈춤`],
                 ['원복', `NIC 마다 ${goal.rollbackSec}초 자동 원복`], ['이중화', '없는 NIC 은 건너뜀']].map(([k, v]) => (
-                <div key={k} className="contents"><dt className="font-semibold">{k}</dt><dd>{v}</dd></div>
+                <div key={k} className="contents"><dt>{k}</dt><dd>{v}</dd></div>
               ))}
             </dl>
             <label className="flex flex-col gap-1 text-xs font-semibold">계속하려면 NIC 수 {queue.length} 입력

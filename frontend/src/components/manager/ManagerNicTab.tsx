@@ -243,7 +243,7 @@ function TuneCell({ r, className, tune, group }: { r: NicInventoryRow; className
       <button type="button" disabled={!tune.canOperate}
         onClick={(e) => { e.stopPropagation(); if (group) tune.onTuneGroup(group); else tune.onTune(r); }}
         title={tune.withHint(room ? `${what} — 최대보다 작음` : what)} aria-label={tune.ariaWithHint(group ? `${r.node} ${r.iface} ${what}` : `${r.node} ${r.iface} 튜닝`)}
-        className={cn('inline-flex h-7 w-7 items-center justify-center rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+        className={cn('inline-flex h-7 w-7 items-center justify-center rounded-xl border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
           room ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90' : 'border-border bg-card text-muted-foreground hover:bg-secondary')}>
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
       </button>

@@ -81,7 +81,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
         help: (
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">CPU 할당효율 (Allocation Efficiency)</p>
-            <p className="text-primary">관점: <b>쿠버네티스 스케줄러 기준</b> — 파드를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
+            <p>관점: <b>쿠버네티스 스케줄러 기준</b> — 파드를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
             <p><b>= Request ÷ Allocatable × 100</b></p>
             <p>노드의 할당 가능 CPU 중 파드들이 <b>request로 예약</b>한 비율입니다.</p>
             <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
@@ -98,7 +98,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
         help: (
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">MEM 할당효율 (Allocation Efficiency)</p>
-            <p className="text-primary">관점: <b>쿠버네티스 스케줄러 기준</b> — 파드를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
+            <p>관점: <b>쿠버네티스 스케줄러 기준</b> — 파드를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
             <p><b>= Request ÷ Allocatable × 100</b></p>
             <p>노드의 할당 가능 메모리 중 파드들이 <b>request로 예약</b>한 비율입니다.</p>
             <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
@@ -114,7 +114,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
         help: (
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">CPU 사용효율 (Usage Efficiency)</p>
-            <p className="text-primary">관점: <b>노드 실사용(모니터링) 기준</b> — 예약해둔 자원을 실제로 얼마나 쓰고 있는지를 봅니다.</p>
+            <p>관점: <b>노드 실사용(모니터링) 기준</b> — 예약해둔 자원을 실제로 얼마나 쓰고 있는지를 봅니다.</p>
             <p><b>= 실사용량 ÷ Request × 100</b></p>
             <p>request로 예약한 CPU 중 실제로 <b>사용 중인</b> 비율입니다.</p>
             <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
@@ -129,7 +129,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
         help: (
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">MEM 사용효율 (Usage Efficiency)</p>
-            <p className="text-primary">관점: <b>노드 실사용(모니터링) 기준</b> — 예약해둔 자원을 실제로 얼마나 쓰고 있는지를 봅니다.</p>
+            <p>관점: <b>노드 실사용(모니터링) 기준</b> — 예약해둔 자원을 실제로 얼마나 쓰고 있는지를 봅니다.</p>
             <p><b>= 실사용량 ÷ Request × 100</b></p>
             <p>request로 예약한 메모리 중 실제로 <b>사용 중인</b> 비율입니다.</p>
             <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">

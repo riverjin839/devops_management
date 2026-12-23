@@ -446,7 +446,7 @@ export function WorkItemTableRow({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onOpenDetail(item); }}
-              className="text-left w-full min-w-0 text-foreground/90 hover:text-primary transition-colors"
+              className="block text-left w-full min-w-0 text-foreground hover:text-primary transition-colors"
               title="클릭하여 상세 보기"
               aria-label={`${item.title?.trim() || stripHtml(item.content) || '업무'} — 클릭하여 상세 보기`}
             >
@@ -498,7 +498,7 @@ export function WorkItemTableRow({
 
       case 'startedAt':
         return (
-          <EditableCell key="startedAt" dataCol="startedAt" isEditing={editing === 'startedAt'} onEnter={() => setEditing('startedAt')} className="text-muted-foreground whitespace-nowrap font-mono text-sm">
+          <EditableCell key="startedAt" dataCol="startedAt" isEditing={editing === 'startedAt'} onEnter={() => setEditing('startedAt')} className="text-muted-foreground whitespace-nowrap tabular-nums text-sm">
             {editing === 'startedAt' ? (
               <input
                 autoFocus
@@ -542,7 +542,7 @@ export function WorkItemTableRow({
           && toDateInput(item.dueDate) < todayDateInput();
         return (
           <EditableCell key="dueDate" dataCol="dueDate" isEditing={editing === 'dueDate'} onEnter={() => setEditing('dueDate')}
-            className={`whitespace-nowrap font-mono text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
+            className={`whitespace-nowrap tabular-nums text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
             {editing === 'dueDate' ? (
               <input
                 autoFocus

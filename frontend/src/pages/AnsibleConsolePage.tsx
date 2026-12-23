@@ -440,10 +440,10 @@ export function AnsibleConsolePage() {
           void (confirm.mode === 'playbook' ? executePlaybook(confirm.limit) : executeModule(confirm.limit));
         }}
       >
-        <dl className="grid grid-cols-[72px_minmax(0,1fr)] gap-y-1.5 text-sm">
-          <dt className="text-muted-foreground">클러스터</dt><dd>{clusterName}{guarded && <span className="ml-2 text-xs text-status-critical">보호 등급</span>}</dd>
-          <dt className="text-muted-foreground">대상</dt><dd className="font-mono">{confirm?.limit || '전체'}</dd>
-          <dt className="text-muted-foreground">명령</dt>
+        <dl className="detail-section">
+          <dt>클러스터</dt><dd>{clusterName}{guarded && <span className="ml-2 text-xs text-status-critical">보호 등급</span>}</dd>
+          <dt>대상</dt><dd className="font-mono">{confirm?.limit || '전체'}</dd>
+          <dt>명령</dt>
           <dd><pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border bg-background p-2 text-xs font-mono">{preview}</pre></dd>
         </dl>
         {guarded && (

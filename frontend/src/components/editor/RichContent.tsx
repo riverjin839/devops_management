@@ -145,7 +145,7 @@ export function RichContent({ content, className = '' }: RichContentProps) {
     return (
       <div
         ref={ref}
-        className={`rich-content text-sm leading-relaxed ${className}`}
+        className={`rich-content ${className}`}
         dangerouslySetInnerHTML={{ __html: sanitized }}
       />
     );
