@@ -11,9 +11,9 @@ import { cn } from '@/lib/utils';
  * 여러 줄 입력은 `cn(fieldClass, 'w-full px-2.5 py-1.5')` 처럼 붙인다.
  */
 export const fieldClass =
-  'rounded-xl border border-input bg-card text-sm text-foreground placeholder:text-muted-foreground ' +
+  'rounded-xl border border-input bg-card text-sm text-foreground ' +
   'focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary ' +
-  'disabled:cursor-not-allowed disabled:opacity-60';
+  'disabled:cursor-not-allowed disabled:opacity-50';
 
 /** 한 줄 입력·선택은 높이 32px(h-8) — ui/button 기본·sm·icon 과 같은 높이(D-257). */
 const fieldSize = 'h-8 px-2.5';

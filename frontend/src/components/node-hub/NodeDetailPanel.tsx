@@ -9,9 +9,9 @@ import { agentLabel, locationLabel, roleLabel, shortTime } from './nodeHubShared
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="m-0 min-w-0 break-words text-foreground">{children}</dd>
+    <div className="contents">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -42,7 +42,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
           {node.reasons.length > 0 && <p className="text-xs text-muted-foreground">판정 근거: {node.reasons.join(' · ')}</p>}
         </div>
 
-        <dl className="m-0 space-y-1.5">
+        <dl className="detail-section">
           <Row label="역할">{roleLabel(node)}</Row>
           <Row label="IP">{node.ip ?? '—'}</Row>
           <Row label="kubelet">{node.kubeletVersion ?? '—'}</Row>

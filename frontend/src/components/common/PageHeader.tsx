@@ -4,12 +4,15 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useK8sHub } from '@/lib/k8sHub';
+import { InfoHint } from './InfoHint';
 import { ManualLink } from './ManualLink';
 
 interface PageHeaderProps {
   /** 페이지 제목 — 화면당 `<h1>` 은 이것 하나뿐이어야 한다. */
   title: ReactNode;
-  /** 한 줄 부제(선택). 여러 줄이 필요하면 fragment 로 넘긴다. */
+  /** 화면 설명 — 제목에 마우스를 올리면 보인다(§12.12.1). 늘 보여야 하는 값은 `description`. */
+  hint?: string;
+  /** 늘 보이는 한 줄 값(건수·기간 등, 선택). 설명 문장은 `hint` 로 준다. */
   description?: ReactNode;
   /** h1 앞 lucide 아이콘(선택). 색은 `text-muted-foreground` 고정 — 아이콘 타일(배경 박스) 금지. */
   icon?: ComponentType<{ className?: string }>;
@@ -38,7 +41,7 @@ interface PageHeaderProps {
  * 또는 pill 모양 뒤로가기 + `text-lg font-semibold` 를 손으로 그려 h1 이 22가지 class 로 흩어져 있었다.
  * 제목 크기·굵기·아이콘 톤·뒤로가기 모양을 여기 한 곳에 고정한다.
  */
-export function PageHeader({ title, description, icon: Icon, back, crumbs, titleExtra, actions, className, level, manual }: PageHeaderProps) {
+export function PageHeader({ title, hint, description, icon: Icon, back, crumbs, titleExtra, actions, className, level, manual }: PageHeaderProps) {
   const hub = useK8sHub();
   const Heading = (level ?? (hub ? 2 : 1)) === 2 ? 'h2' : 'h1';
   // K8s 클러스터 허브 안 — 탭이 곧 제목이라 제목·부제·titleExtra(대개 클러스터 이름 반복)를 그리지 않는다(2026-12-04).
@@ -59,11 +62,11 @@ export function PageHeader({ title, description, icon: Icon, back, crumbs, title
   }
   return (
     <header className={cn('flex items-start justify-between gap-x-4 gap-y-2 flex-wrap', className)}>
-      <div className={cn('flex gap-3 min-w-0 flex-1', crumbs?.length ? 'items-center' : 'items-start')}>
+      <div className={cn('flex gap-3 min-w-0 flex-1', crumbs?.length || !description ? 'items-center' : 'items-start')}>
         {back && !hub && (
           <Link
             to={back.to}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground shrink-0 mt-1 whitespace-nowrap"
+            className={cn('inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground shrink-0 whitespace-nowrap', description && 'mt-1')}
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             {back.label}
@@ -85,6 +88,7 @@ export function PageHeader({ title, description, icon: Icon, back, crumbs, title
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             {Icon && <Icon className="w-5 h-5 text-muted-foreground shrink-0" aria-hidden="true" />}
             <Heading className="text-xl font-semibold leading-tight min-w-0">{title}</Heading>
+            {hint && <InfoHint text={hint} side="bottom" align="start" />}
             {titleExtra}
           </div>
           {description && <div className="text-sm text-muted-foreground mt-0.5">{description}</div>}

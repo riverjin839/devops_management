@@ -496,14 +496,14 @@ export function ImageDistributeDialog({
         onConfirm={() => { void handleRun(); }}
         onCancel={() => setConfirmOpen(false)}
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mb-2">
-          <dt className="text-muted-foreground">이미지</dt>
-          <dd className="font-mono break-all">{image}</dd>
-          <dt className="text-muted-foreground">대상 클러스터</dt>
-          <dd className="font-medium">{targetClusterName}</dd>
-          <dt className="text-muted-foreground">런타임</dt>
+        <dl className="detail-section mb-2">
+          <dt>이미지</dt>
+          <dd className="font-mono">{image}</dd>
+          <dt>대상 클러스터</dt>
+          <dd>{targetClusterName}</dd>
+          <dt>런타임</dt>
           <dd className="font-mono">{runtime === 'crictl' ? 'crictl' : `${runtime} (ns ${namespace})`}{useSudo ? ' · sudo' : ''}</dd>
-          <dt className="text-muted-foreground">노드</dt>
+          <dt>노드</dt>
           <dd>{selectedTargets.length}대 · 동시 {parallelism} · 노드당 {execTimeout}초</dd>
         </dl>
         <ul className="font-mono text-xs space-y-0.5 max-h-32 overflow-y-auto">

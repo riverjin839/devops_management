@@ -27,7 +27,7 @@ export function DefScopeTabs({ clusterId, common, onChange }: { clusterId: strin
 export function ScopeMark({ scope, by }: { scope: ClusterDefScope | undefined; by: string | null }) {
   if (!scope || scope === 'common') return null;
   const tip = scope === 'own' ? '이 클러스터에만 있는 정의' : '이 클러스터에서 공통과 다르게 고친 값이 있음';
-  return <span className="ml-1.5 text-xs text-primary" title={by ? `${tip}\n${by}` : tip}>{scope === 'own' ? '전용' : '다름'}</span>;
+  return <span className="ml-1.5 text-xs text-muted-foreground" title={by ? `${tip}\n${by}` : tip}>{scope === 'own' ? '전용' : '다름'}</span>;
 }
 
 export function OffBar({ rows, disabled, hint, onRestore }: { rows: ClusterDefOff[] | undefined; disabled: boolean; hint?: string; onRestore: (row: ClusterDefOff) => void }) {

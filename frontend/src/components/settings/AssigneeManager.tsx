@@ -652,11 +652,11 @@ export function AssigneeManager() {
       >
         {unlockTarget && (
           <div className="space-y-2 text-sm">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-muted-foreground">
-              <dt>잠긴 시각</dt><dd className="text-foreground">{fmtLockTime(unlockTarget.lockedAt) || '—'}</dd>
-              <dt>요청 IP</dt><dd className="text-foreground font-mono">{unlockTarget.lockedIp || '—'}</dd>
-              <dt>등록 IP</dt><dd className="text-foreground font-mono">{unlockTarget.ip || '—'}</dd>
-              <dt>연속 실패</dt><dd className="text-foreground">{unlockTarget.failedLoginCount ?? 0}회</dd>
+            <dl className="detail-section">
+              <dt>잠긴 시각</dt><dd>{fmtLockTime(unlockTarget.lockedAt) || '—'}</dd>
+              <dt>요청 IP</dt><dd className="font-mono">{unlockTarget.lockedIp || '—'}</dd>
+              <dt>등록 IP</dt><dd className="font-mono">{unlockTarget.ip || '—'}</dd>
+              <dt>연속 실패</dt><dd>{unlockTarget.failedLoginCount ?? 0}회</dd>
             </dl>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={unlockAlsoReset} onChange={(e) => setUnlockAlsoReset(e.target.checked)} />

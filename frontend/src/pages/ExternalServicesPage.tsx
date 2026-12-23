@@ -99,7 +99,7 @@ export function ExternalServicesPage() {
     <PageHeader
       icon={Globe}
       title="외부 서비스"
-      description="클러스터가 외부로 노출한 도메인 · IP:Port 목록 — Ingress · LoadBalancer · ExternalIP · NodePort"
+      hint="클러스터가 외부로 노출한 도메인 · IP:Port 목록 — Ingress · LoadBalancer · ExternalIP · NodePort"
       actions={<PublicPageLinks />}
     />
   );
