@@ -44,7 +44,7 @@ export function RawText({ items, fields, perLine, onPick }: {
           {items.map((i) => <option key={i.target} value={i.target}>{i.instance || i.target}</option>)}
         </select>
       )}
-      {item.raw == null ? <p className="text-sm text-status-warning">{item.error}</p> : (
+      {item.raw == null ? <p className="text-sm text-status-warning">{item.error}</p> : !item.raw ? <p className="text-sm text-muted-foreground">해당 없음</p> : (
         <pre className="max-h-56 overflow-auto rounded-xl border border-border bg-background p-2 font-mono text-xs leading-5">
           {lines.map((l, n) => {
             if (partial && !used.has(n)) return null;
@@ -55,7 +55,7 @@ export function RawText({ items, fields, perLine, onPick }: {
                   if (!t.trim()) return t;
                   word += 1;
                   const at = word;
-                  return /^-?\d+(\.\d+)?$/.test(t)
+                  return /^-?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(t)
                     ? <button key={i} type="button" className="rounded underline decoration-dotted underline-offset-2 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                         title={`${at}번째 값 꺼내기`} onClick={() => onPick(perLine ? { name: 'value', line: '', word: at, sep: '' } : locate(lines, n, at))}>{t}</button>
                     : t;

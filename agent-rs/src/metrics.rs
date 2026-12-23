@@ -1,12 +1,14 @@
 //! 노드 메트릭 — 서버가 내려준 읽기 대상만 읽어 **원문 그대로** 보낸다. 값 추출·계산·판정은 서버가 한다.
 //!
-//! 셸이나 외부 프로그램을 실행하지 않는다. 파일은 `/proc`·`/sys` 안의 허용된 경로만 읽는다([`check_path`]).
+//! 셸이나 외부 프로그램을 실행하지 않는다. 파일은 `/proc`·`/sys` 안의 허용된 경로만([`check_path`]), HTTP 는 이 노드의
+//! `/metrics` 만([`check_url`]) 읽는다.
+use crate::kube;
 use crate::sysctl;
 use crate::tcp;
 use crate::util::io_reason;
 use serde_json::{json, Map, Value};
 use std::fs;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
 use std::net::ToSocketAddrs;
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
@@ -19,6 +21,9 @@ const READ_MAX: u64 = 1024 * 1024;
 const RAW_MAX: usize = 32 * 1024;
 const TARGET_MAX: usize = 64;
 const DNS_TIMEOUT: Duration = Duration::from_secs(5);
+const HTTP_TIMEOUT: Duration = Duration::from_secs(5);
+/// HTTP 응답에서 읽는 상한.
+pub const HTTP_BODY_MAX: u64 = 32 * 1024 * 1024;
 /// 읽기를 멈추고 기다리게 하는 파일(커널 로그·추적 파이프)과 키 목록.
 const DENY_PREFIX: [&str; 6] = [
     "/proc/kmsg",
@@ -90,6 +95,8 @@ pub struct Env<'a> {
     pub host_root: &'a Path,
     pub proc_sys: &'a Path,
     pub node: &'a str,
+    pub host_ip: &'a str,
+    pub kube: &'a kube::Reader,
     pub stats: &'a SendStats,
 }
 
@@ -155,6 +162,16 @@ fn read(s: &Source, env: &Env) -> Vec<Item> {
         "nproc" => vec![(String::new(), Ok(format!("{}\n", cpu_count())))],
         "clock" => vec![(String::new(), Ok(clock(env.stats)))],
         "tcp" => vec![(String::new(), tcp::summary())],
+        "http" => s
+            .targets
+            .iter()
+            .map(|t| (t.clone(), scrape(t, &s.lines, env.host_ip)))
+            .collect(),
+        "pods" => s
+            .targets
+            .iter()
+            .map(|t| (t.clone(), env.kube.view(t)))
+            .collect(),
         "self" => vec![(String::new(), agent_self(env.stats))],
         other => vec![(
             String::new(),
@@ -359,6 +376,61 @@ fn read_only(mountinfo: &str, path: &Path) -> Option<bool> {
     best.map(|(_, ro)| ro)
 }
 
+// ── 노드 안 /metrics ────────────────────────────────────────────────────────
+
+/// 이 노드의 `/metrics` 주소인지 — 다른 서버나 다른 경로로 요청을 보내는 통로가 되지 않게 한다.
+fn check_url(url: &str, host_ip: &str) -> Result<(), String> {
+    let refuse = || Err("이 노드의 http://…:포트/metrics 만 읽습니다".to_string());
+    let Some((authority, path)) = url.strip_prefix("http://").and_then(|r| r.split_once('/'))
+    else {
+        return refuse();
+    };
+    let Some((host, port)) = authority.rsplit_once(':') else {
+        return refuse();
+    };
+    let local =
+        matches!(host, "127.0.0.1" | "localhost") || (!host_ip.is_empty() && host == host_ip);
+    let plain = |c: char| c.is_ascii_alphanumeric() || "_./-".contains(c);
+    if !local
+        || port.parse::<u16>().is_err()
+        || !(path == "metrics" || path.ends_with("/metrics"))
+        || !path.chars().all(plain)
+        || path.split('/').any(|p| p == "..")
+    {
+        return refuse();
+    }
+    Ok(())
+}
+
+/// 첫 줄은 응답 여부(`up 1`·`up 0`). 연결되지 않으면 까닭을 `error` 줄로 붙인다 — 원래 없는 노드인지 끊긴 것인지는 서버가 가린다.
+fn scrape(url: &str, lines: &[String], host_ip: &str) -> Result<String, String> {
+    let url = url.replace("{host_ip}", host_ip);
+    check_url(&url, host_ip)?;
+    let agent = ureq::AgentBuilder::new()
+        .timeout(HTTP_TIMEOUT)
+        .redirects(0)
+        .build();
+    let resp = match agent.get(&url).call() {
+        Ok(r) if r.status() == 200 => r,
+        Ok(r) => return Err(format!("응답 HTTP {}", r.status())),
+        Err(ureq::Error::Status(code, _)) => return Err(format!("응답 HTTP {code}")),
+        Err(ureq::Error::Transport(t)) => return Ok(format!("up 0\nerror {t}\n")),
+    };
+    let mut out = String::from("up 1\n");
+    for l in BufReader::new(resp.into_reader().take(HTTP_BODY_MAX)).lines() {
+        let l = l.map_err(|e| format!("응답을 끝까지 읽지 못했습니다: {}", io_reason(&e)))?;
+        if l.starts_with('#') || (!lines.is_empty() && !lines.iter().any(|p| line_matches(&l, p))) {
+            continue;
+        }
+        if out.len() + l.len() + 1 > RAW_MAX {
+            break;
+        }
+        out.push_str(&l);
+        out.push('\n');
+    }
+    Ok(out)
+}
+
 // ── 이름 해석 · 시각 · 자신 ─────────────────────────────────────────────────
 
 fn resolve(name: &str) -> Result<String, String> {
@@ -481,6 +553,8 @@ mod tests {
             host_root,
             proc_sys: &root.join("proc/sys"),
             node: "localhost",
+            host_ip: "127.0.0.2",
+            kube: &kube::Reader::new("n", None, String::new(), Path::new("/none")),
             stats: &stats,
         };
         collect(&[s], &env)["sources"]["k"].clone()
@@ -607,6 +681,66 @@ mod tests {
             .starts_with("millis "));
         let r = run(src("shell", &["id"], &[]), slash, slash);
         assert!(r["items"][0].get("error").is_some());
+    }
+
+    #[test]
+    fn url_rules() {
+        for ok in [
+            "http://127.0.0.1:2381/metrics",
+            "http://localhost:9100/v1/sys/metrics",
+            "http://10.0.0.5:2381/metrics",
+        ] {
+            assert!(check_url(ok, "10.0.0.5").is_ok(), "{ok}");
+        }
+        for bad in [
+            "https://127.0.0.1:2379/metrics",
+            "http://10.0.0.6:2381/metrics",
+            "http://127.0.0.1/metrics",
+            "http://127.0.0.1:2381/debug/pprof",
+            "http://127.0.0.1:2381/x?/metrics",
+            "http://127.0.0.1:2381/../metrics",
+            "http://127.0.0.1:1@evil.example:80/metrics",
+            "http://:2381/metrics",
+        ] {
+            assert!(check_url(bad, "10.0.0.5").is_err(), "{bad}");
+        }
+        assert!(check_url("http://:2381/metrics", "").is_err());
+    }
+
+    #[test]
+    fn http_filters_lines_and_reports_unreachable() {
+        use std::io::Write;
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/metrics", server.local_addr().unwrap());
+        let slash = Path::new("/");
+        let read =
+            |lines: &[&str]| run(src("http", &[&url], lines), slash, slash)["items"][0].clone();
+        let serve = std::thread::spawn(move || {
+            for head in [
+                "200 OK",
+                "302 Found\r\nLocation: http://example.com/metrics",
+            ] {
+                let (mut c, _) = server.accept().unwrap();
+                let _ = c.read(&mut [0u8; 1024]);
+                let body = "# HELP a_total x\na_total 1\nab 2\nb{le=\"0.1\"} 3\n";
+                let len = body.len();
+                write!(
+                    c,
+                    "HTTP/1.1 {head}\r\nContent-Length: {len}\r\nConnection: close\r\n\r\n{body}"
+                )
+                .unwrap();
+            }
+        });
+        assert_eq!(
+            read(&["a_", "b"])["raw"],
+            "up 1\na_total 1\nb{le=\"0.1\"} 3\n"
+        );
+        assert_eq!(read(&[])["error"], "응답 HTTP 302");
+        serve.join().unwrap();
+        assert!(read(&[])["raw"]
+            .as_str()
+            .unwrap()
+            .starts_with("up 0\nerror "));
     }
 
     #[test]
