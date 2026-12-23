@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
@@ -46,6 +46,14 @@ def _normalize(stored: Any) -> dict[str, Any]:
     merged["ingest_base_url"] = merged["ingest_base_url"].rstrip("/")
     merged["tls_verify"] = bool(merged.get("tls_verify"))
     return {k: merged[k] for k in DEFAULTS}
+
+
+def version_tuple(v: Optional[str]) -> tuple[int, ...]:
+    """에이전트 버전 비교용. 읽을 수 없으면 가장 낮은 것으로 본다."""
+    try:
+        return tuple(int(x) for x in str(v or "0").split(".")[:3])
+    except ValueError:
+        return (0,)
 
 
 def get_settings(db: Session) -> dict[str, Any]:

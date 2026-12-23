@@ -304,7 +304,7 @@ def test_ingest_endpoint_token_fail_closed(db, world, monkeypatch):
 
 
 def test_repo_deploy_bundle_matches_renderer():
-    """deploy/k8s/node-param-agent/daemonset.yaml 은 화면 매니페스트 렌더러와 같은 DaemonSet 이어야 한다."""
+    """deploy/k8s/node-param-agent/ 는 화면 매니페스트 렌더러와 같은 권한·DaemonSet 이어야 한다."""
     import yaml
 
     repo = Path(__file__).resolve().parents[2] / "deploy/k8s/node-param-agent/daemonset.yaml"
@@ -314,5 +314,21 @@ def test_repo_deploy_bundle_matches_renderer():
     rendered = [d for d in yaml.safe_load_all(render_manifest(
         cluster_id="x", cluster_name="x", api_base_url="https://x/api/v1",
         image=on_disk["spec"]["template"]["spec"]["containers"][0]["image"],
-        namespace=on_disk["metadata"]["namespace"], tls_verify=True)) if d][2]
-    assert on_disk == rendered
+        namespace=on_disk["metadata"]["namespace"], tls_verify=True, pod_access=True)) if d][2:]
+    assert [*yaml.safe_load_all(repo.with_name("rbac.yaml").read_text()), on_disk] == rendered
+
+
+def test_manifest_pod_access_is_read_only_and_optional():
+    import yaml
+
+    render = lambda image, access: [d for d in yaml.safe_load_all(render_manifest(  # noqa: E731
+        cluster_id="x", cluster_name="x", api_base_url="https://x/api/v1", image=image, namespace="ns-a", tls_verify=True, pod_access=access)) if d]
+    docs = {d["kind"]: d for d in render("r/node-agent:2.3.0", True)}
+    assert docs["ClusterRole"]["rules"] == [{"apiGroups": [""], "resources": ["pods"], "verbs": ["list"]},
+                                            {"apiGroups": [""], "resources": ["nodes/stats"], "verbs": ["get"]}]
+    assert docs["ClusterRoleBinding"]["subjects"][0]["namespace"] == docs["ServiceAccount"]["metadata"]["namespace"] == "ns-a"
+    assert docs["DaemonSet"]["spec"]["template"]["spec"]["serviceAccountName"] == docs["ServiceAccount"]["metadata"]["name"]
+    # 파드 메트릭을 끄거나 Python 에이전트면 권한을 넣지 않는다
+    for image, access in (("r/node-agent:2.3.0", False), ("r/backend:1", True)):
+        docs = {d["kind"]: d for d in render(image, access)}
+        assert "ClusterRole" not in docs and docs["DaemonSet"]["spec"]["template"]["spec"]["automountServiceAccountToken"] is False

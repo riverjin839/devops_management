@@ -20,6 +20,7 @@ from app.services.node_metrics import engine as E
 from app.services.node_metrics import formula as F
 from app.services.node_metrics.settings import get_settings
 from app.services.node_param_watch.settings import get_settings as agent_settings
+from app.services.node_param_watch.settings import version_tuple
 
 logger = logging.getLogger(__name__)
 
@@ -212,8 +213,17 @@ def definitions(db: Session) -> Definitions:
     return Definitions(cfg, metrics, reads, {k: r for k, r in sorted(reads.items()) if k in used} if cfg["enabled"] else {})
 
 
-def agent_sources(defs: Definitions) -> list[dict[str, Any]]:
-    return [r.as_agent(k) for k, r in defs.active.items() if r.kind != C.SERVER_KIND]
+def _supports(agent_version: Optional[str], read: C.Read) -> bool:
+    return version_tuple(agent_version) >= C.MIN_AGENT.get(read.kind, (0,))
+
+
+def agent_sources(defs: Definitions, agent_version: Optional[str]) -> list[dict[str, Any]]:
+    return [r.as_agent(k) for k, r in defs.active.items() if r.kind != C.SERVER_KIND and _supports(agent_version, r)]
+
+
+def reads_pods(db: Session) -> bool:
+    """켜진 메트릭이 파드를 읽는가 — 설치 매니페스트에 쿠버네티스 조회 권한을 넣을지 정한다."""
+    return any(r.kind == "pods" for r in definitions(db).active.values())
 
 
 def _server_raw(db: Session, defs: Definitions, cluster_id: UUID, node: str, now: datetime) -> dict[str, Any]:
@@ -252,6 +262,22 @@ def _clean_raw(sources: Any) -> dict[str, Any]:
     return out
 
 
+def _settle_http(raw: dict[str, Any], before: Mapping[str, Any], reads: Mapping[str, C.Read]) -> None:
+    """연결되지 않은 주소 — 응답한 적이 있는 노드면 끊긴 것(``up 0``)으로 두고, 없으면 그 프로그램이 없는 노드로 보고 비운다."""
+    for key, entry in raw.items():
+        if key not in reads or reads[key].kind != "http":
+            continue
+        for item in entry["items"]:
+            text = item.get("raw") or ""
+            if not text.startswith("up 0"):
+                continue
+            reason = next((ln[6:] for ln in text.splitlines() if ln.startswith("error ")), "")
+            item["error"] = f"응답이 없습니다: {reason}"[:300]
+            if not (before.get(key) or {}).get("items"):
+                entry["items"], entry["absent"] = [], item["error"]
+                break
+
+
 def ingest(db: Session, defs: Definitions, cluster_id: UUID, node: str, report: Mapping[str, Any]) -> int:
     """보고 1건 저장 — 계산한 메트릭 수를 돌려준다. 이 함수가 commit 한다."""
     raw = _clean_raw(report.get("sources"))
@@ -259,6 +285,7 @@ def ingest(db: Session, defs: Definitions, cluster_id: UUID, node: str, report: 
     now = datetime.utcnow()
     raw.update(_server_raw(db, defs, cluster_id, node, now))
     state = db.query(NodeMetricState).filter(NodeMetricState.cluster_id == cluster_id, NodeMetricState.node == node).first()
+    _settle_http(raw, state.raw if state else {}, defs.reads)
     if state is None:
         state = NodeMetricState(cluster_id=cluster_id, node=node, issues=[])
         db.add(state)
@@ -274,6 +301,7 @@ def ingest(db: Session, defs: Definitions, cluster_id: UUID, node: str, report: 
     values: dict[str, list[dict[str, Any]]] = {}
     sample: dict[str, dict[str, float]] = {}
     judged = []
+    unread: set[str] = set()
     for m in defs.metrics:
         if m["source_key"] not in reads:
             continue
@@ -284,9 +312,11 @@ def ingest(db: Session, defs: Definitions, cluster_id: UUID, node: str, report: 
         if rows:
             values[m["key"]] = [{k: r[k] for k in ("instance", "value", "error")} for r in rows]
             sample[m["key"]] = {r["instance"]: r["value"] for r in rows if r["value"] is not None}
+            if not sample[m["key"]] and reads[m["source_key"]].kind in C.SERVICE_KINDS:
+                unread.add(m["key"])
     state.values = values
     repeat = health_settings(db)["repeat"]
-    state.issues = _issues(db, state, judged, sample, repeat)
+    state.issues = _issues(db, state, judged, sample, repeat, unread)
     db.add(NodeMetricSample(cluster_id=cluster_id, node=node, at=now, values={k: v for k, v in sample.items() if v}))
     # 주기를 길게 잡아도 연속 판정에 쓸 보고는 남긴다
     keep = now - max(timedelta(hours=defs.settings["history_hours"]), timedelta(seconds=agent_settings(db)["interval_sec"] * (repeat + 1)))
@@ -297,13 +327,19 @@ def ingest(db: Session, defs: Definitions, cluster_id: UUID, node: str, report: 
 
 
 def _issues(db: Session, state: NodeMetricState, metrics: list[dict[str, Any]], sample: Mapping[str, Mapping[str, float]],
-            repeat: int) -> list[dict[str, Any]]:
-    """기준을 연속으로 넘은 것. 지금 값(``sample``)과 앞선 보고 ``repeat - 1`` 번을 지금 기준으로 다시 본다."""
+            repeat: int, unread: set[str]) -> list[dict[str, Any]]:
+    """기준을 연속으로 넘은 것. 지금 값(``sample``)과 앞선 보고 ``repeat - 1`` 번을 지금 기준으로 다시 본다.
+
+    ``unread`` 는 이번에 읽지 못한 메트릭 — API 서버나 etcd 가 멈춘 것을 「복구」로 잘못 알리지 않게 앞 판정을 지킨다.
+    """
     past = [v for (v,) in db.query(NodeMetricSample.values).filter(NodeMetricSample.cluster_id == state.cluster_id, NodeMetricSample.node == state.node)
             .order_by(NodeMetricSample.at.desc()).limit(repeat - 1)]
     before = {(i["key"], i["instance"]): i for i in state.issues}
     out = []
     for m in metrics:
+        if m["key"] in unread:
+            out += [i for i in state.issues if i["key"] == m["key"]]
+            continue
         seen = [s.get(m["key"]) or {} for s in (sample, *past)]
         for instance in sorted(set().union(*seen)):
             values = [s.get(instance) for s in seen]
@@ -393,7 +429,18 @@ def node_detail(db: Session, cluster_id: UUID, node: str) -> dict[str, Any]:
         d = metric_dict(m)
         items.append({**{k: d[k] for k in ("key", "name", "area", "unit", "description")},
                       "values": _with_level(st.values.get(m.key) or [], d)})
-    return {"node": node, "received_at": st.received_at.isoformat(), "items": items}
+    version = _agent_version(db, cluster_id, node)
+    old = any(not _supports(version, r) for r in definitions(db).active.values())
+    return {"node": node, "received_at": st.received_at.isoformat(), "items": items, "notice": _old_agent(version) if old else None}
+
+
+def _agent_version(db: Session, cluster_id: UUID, node: str) -> Optional[str]:
+    return db.query(NodeParamAgent.agent_version).filter(NodeParamAgent.cluster_id == cluster_id, NodeParamAgent.node == node).scalar()
+
+
+def _old_agent(version: Optional[str]) -> str:
+    need = ".".join(map(str, max(C.MIN_AGENT.values())))
+    return f"파드·etcd 는 에이전트 {need} 이상이 읽습니다(지금 {version or '알 수 없음'}) — 설정에서 매니페스트를 다시 받아 적용하세요"
 
 
 def history(db: Session, cluster_id: UUID, node: str, key: str, minutes: int) -> dict[str, Any]:
@@ -404,13 +451,19 @@ def history(db: Session, cluster_id: UUID, node: str, key: str, minutes: int) ->
     return {"points": [{"at": at.isoformat() + "Z", "values": [{"instance": i, "value": x} for i, x in v.items()]} for at, v in rows if v]}
 
 
-def _waiting(db: Session, key: str, raw: Mapping[str, Any], read: C.Read) -> Optional[str]:
+def _waiting(db: Session, st: NodeMetricState, key: str, read: C.Read) -> Optional[str]:
     """이 읽기의 원문이 아직 없는 까닭. 있으면 None."""
-    if E.items_of(raw, key, read.rev):
+    if E.items_of(st.raw, key, read.rev):
         return None
     defs = definitions(db)
     if key not in defs.active:
         return "쓰는 메트릭이 꺼져 있어 읽지 않습니다" if defs.settings["enabled"] else "수집이 꺼져 있습니다"
+    entry = st.raw.get(key) or {}
+    if entry.get("absent") and entry["rev"] == read.rev:
+        return f"이 노드에는 없는 것으로 봅니다 — {entry['absent']}"
+    version = _agent_version(db, st.cluster_id, st.node)
+    if not _supports(version, read):
+        return _old_agent(version)
     return "다음 보고부터 읽습니다"
 
 
@@ -420,7 +473,7 @@ def source_raw(db: Session, cluster_id: UUID, node: str, key: str) -> dict[str, 
     if source is None:
         raise LookupError("읽기 명령을 찾을 수 없습니다")
     st, read = _state(db, cluster_id, node), C.parse(source.command)
-    return {"command": source.command, "received_at": st.received_at.isoformat(), "waiting": _waiting(db, key, st.raw, read),
+    return {"command": source.command, "received_at": st.received_at.isoformat(), "waiting": _waiting(db, st, key, read),
             "items": [{"instance": C.instance_name(read, t), "target": t, "raw": i.get("raw"), "error": i.get("error")}
                       for t, i in E.items_of(st.raw, key, read.rev).items()]}
 
@@ -441,6 +494,6 @@ def process(db: Session, cluster_id: UUID, node: str, metric: Mapping[str, Any])
         "command": source.command,
         "received_at": st.received_at.isoformat(),
         "seconds": seconds if F.needs_previous(F.parse(metric["formula"])) else None,
-        "waiting": _waiting(db, metric["source_key"], st.raw, read),
+        "waiting": _waiting(db, st, metric["source_key"], read),
         "checks": checks, "results": rows,
     }

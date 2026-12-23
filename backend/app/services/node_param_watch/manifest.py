@@ -10,7 +10,8 @@
   ``kernel.shm*``/``kernel.msg*`` 는 IPC 네임스페이스별 값이라 파드 자신의 값을 읽게 되기 때문.
 - 호스트 경로는 sysctl 설정 파일 위치와, 서비스 구성 변경 감지용 설정 파일 디렉터리(containerd·kubelet — 적용 설정의 경로)만
   읽기 전용으로 마운트한다(``/etc`` 전체를 마운트하지 않는다). 비 root 라 권한 600 파일(키 등)은 읽지 못한다.
-- 쿠버네티스 API 를 쓰지 않으므로 서비스어카운트 토큰을 마운트하지 않는다.
+- 쿠버네티스 권한은 파드 메트릭을 읽을 때만(``pod_access``) 준다 — 파드 목록과 kubelet 사용량 조회 둘뿐이고, 컨테이너 실행까지
+  열리는 ``nodes/proxy`` 는 쓰지 않는다. 파드 메트릭을 모두 끄면 서비스어카운트 토큰도 마운트하지 않는다.
 """
 from __future__ import annotations
 
@@ -55,17 +56,57 @@ def is_python_agent_image(image: str) -> bool:
     return "backend" in name
 
 
+def _rbac(ns: str) -> str:
+    return f"""apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {AGENT_NAME}
+  namespace: {ns}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {AGENT_NAME}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [nodes/stats]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {AGENT_NAME}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {AGENT_NAME}
+subjects:
+  - kind: ServiceAccount
+    name: {AGENT_NAME}
+    namespace: {ns}
+---
+"""
+
+
 def render_manifest(*, cluster_id: str, cluster_name: str, api_base_url: str, image: str,
-                    namespace: str, tls_verify: bool, config_dirs: list[str] | None = None) -> str:
+                    namespace: str, tls_verify: bool, config_dirs: list[str] | None = None,
+                    pod_access: bool = False) -> str:
     ns = _q(namespace)
     cfg_mounts, cfg_vols = _config_dir_volumes(DEFAULT_CONFIG_DIRS if config_dirs is None else config_dirs)
-    image_note = ""
+    image_note = rbac = ""
+    account = "automountServiceAccountToken: false"
     if is_python_agent_image(image):
         command = '\n          command: ["python", "-m", "app.node_param_agent"]'
         env_extra = '\n            - name: PYTHONDONTWRITEBYTECODE\n              value: "1"'
         resources = "cpu: 10m\n              memory: 48Mi", "cpu: 100m\n              memory: 128Mi"
     else:  # Rust 정적 바이너리 — ENTRYPOINT 가 에이전트라 command 없음, 상주 메모리가 한 자릿수 MiB
         command, env_extra = "", ""
+        if pod_access:
+            env_extra = '\n            - name: KUBELET_URL\n              value: "https://127.0.0.1:10250"'
+            account, rbac = f"serviceAccountName: {AGENT_NAME}", _rbac(ns)
         image_note = ("# 이미지 안내: node-agent 이미지는 릴리스 1.107.1 이상에서 제공된다. 레지스트리에 없으면(이전 릴리스·폐쇄망 미반입)\n"
                       "# 이미지를 PEP backend 이미지로 바꾸면 Python 에이전트 방식(command 포함)으로 다시 렌더된다.\n")
         resources = "cpu: 5m\n              memory: 8Mi", "cpu: 100m\n              memory: 64Mi"
@@ -92,7 +133,7 @@ stringData:
   NODE_PARAM_INGEST_TOKEN: {_q(TOKEN_PLACEHOLDER)}
   PEP_TLS_VERIFY: {_q("true" if tls_verify else "false")}
 ---
-apiVersion: apps/v1
+{rbac}apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: {AGENT_NAME}
@@ -111,7 +152,7 @@ spec:
       labels:
         app.kubernetes.io/name: {AGENT_NAME}
     spec:
-      automountServiceAccountToken: false
+      {account}
       hostNetwork: true
       hostIPC: true
       dnsPolicy: ClusterFirstWithHostNet
