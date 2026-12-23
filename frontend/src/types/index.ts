@@ -186,26 +186,6 @@ export interface Addon {
   lastCheck: string;
 }
 
-// K8s 실시간 이벤트 (kubewatch 웹훅 수신)
-export type K8sEventSeverity = 'info' | 'warning' | 'critical';
-
-export interface K8sEvent {
-  id: string;
-  clusterId?: string | null;
-  eventType: string;
-  resourceKind: string;
-  resourceName: string;
-  namespace?: string | null;
-  reason?: string | null;
-  message?: string | null;
-  severity: K8sEventSeverity;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  raw?: Record<string, any> | null;
-  receivedAt: string;
-  analysisId?: string | null;
-  analysisStatus?: 'queued' | 'running' | 'done' | 'failed' | 'skipped' | null;
-}
-
 // Check Log
 export interface CheckLog {
   id: string;
@@ -4467,54 +4447,6 @@ export interface LlmUsageBucket {
   avgLatencyMs: number;
   promptTokens: number;
   completionTokens: number;
-}
-
-// ── K8S 이벤트 AI 자동 분석 (Phase 2) ───────────────────────────────────────
-
-export interface LlmAnalysisScopeRule {
-  id: string;
-  priority: number;
-  enabled: boolean;
-  sources: Array<'k8s_event'>;
-  clusterId: string | null;
-  namespacePattern: string;
-  alertnamePattern: string;
-  severityMin: 'info' | 'warning' | 'critical';
-  maxPerHour: number;
-  notifyAnalysis: boolean;
-  includeLogs: boolean;
-}
-
-export interface LlmAnalysisScope {
-  enabled: boolean;
-  debounceSeconds: number;
-  globalMaxPerHour: number;
-  rules: LlmAnalysisScopeRule[];
-}
-
-export interface AlertIncidentAnalysis {
-  id: string;
-  alertEventId: string | null;
-  k8sEventId: string | null;
-  clusterId: string | null;
-  namespace: string | null;
-  resource: string | null;
-  trigger: 'alert' | 'k8s_event' | 'manual';
-  status: 'queued' | 'running' | 'done' | 'failed' | 'skipped';
-  severity: string | null;
-  rootCause: string | null;
-  suggestedActions: string[];
-  relatedRunbooks: string[];
-  confidence: number | null;
-  /** 대체 결과 여부(서버 판정). null·없음 = 컬럼 도입 전 레코드 — 화면이 confidence 0 으로 보조 판정한다. */
-  degraded?: boolean | null;
-  citations: RagCitation[];
-  analyzedBy: string | null;
-  matchedRuleId: string | null;
-  durationMs: number | null;
-  error: string | null;
-  createdAt: string;
-  finishedAt: string | null;
 }
 
 // ── 홈/네비게이션 개인화 (user_settings 의 home_prefs 키) ─────────────────────

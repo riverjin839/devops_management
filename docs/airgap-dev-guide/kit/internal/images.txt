@@ -12,5 +12,4 @@ grafana/grafana:10.4.0 grafana/grafana:10.4.0
 grafana/grafana-image-renderer:latest grafana/grafana-image-renderer:latest
 registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics/kube-state-metrics:v2.12.0
 # 공개 pull 이 안 된 이미지 — 구했으면 주석을 풀고 kustomization.yaml 의 replicas 0 패치에서 뺀다.
-# bitnami/kubewatch:latest bitnami/kubewatch:latest
 # ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder:7b pep/ollama-qwen2.5-coder:7b

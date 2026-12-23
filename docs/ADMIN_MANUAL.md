@@ -28,7 +28,7 @@ PEP는 다음 구성요소로 동작합니다.
 - **Worker/Scheduler**: Celery Worker + Beat (인스펙터 정기 실행·배치잡·리소스 스냅샷 등 — 전체는 `docs/BACKEND_REFERENCE.md`)
 - **DB**: PostgreSQL (클러스터/점검/업무/지식/설정 데이터 저장)
 - **Cache/Broker**: Redis (비동기 작업 큐)
-- **kubewatch**: K8s 이벤트 웹훅 수집 · **grafana-renderer**: 패널 이미지 렌더링 (둘 다 선택 구성)
+- **grafana-renderer**: 패널 이미지 렌더링 (선택 구성)
 
 운영자는 최소한 다음 URL 동작을 확인해야 합니다.
 

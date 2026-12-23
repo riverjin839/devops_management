@@ -14,7 +14,7 @@ K8s 운영을 **관찰 → 분석 → 제안 → 승인 실행 → 제한적 자
 |---|---|
 | 모델을 어떻게 붙이나 | 각 모델의 OpenAI 호환 엔드포인트를 PEP **Settings → AI/LLM** 에 `openai_compat` 프로필로 등록한다. 코드 수정 없음. |
 | 어떤 주소로 붙이나 | PEP 와 같은 클러스터면 **클러스터 내부 Service DNS**, 다른 클러스터면 **HTTPRoute + 인증**. 외부 공개 주소를 그대로 쓰지 않는다. |
-| 지금 바로 되는 것 | 챗봇(질의응답), 알람·K8s 이벤트 **자동 원인 분석**(읽기 전용), 리뷰 요약, 트렌드 요약, 임베딩 RAG. |
+| 지금 바로 되는 것 | 챗봇(질의응답), 인스펙터 점검 결과 **자동 AI 진단**(읽기 전용), 리뷰 요약, 트렌드 요약, 임베딩 RAG. |
 | 아직 없는 것 | LLM 이 **도구를 호출해 클러스터를 직접 조회·조치하는 에이전트**. PEP 의 분석기는 설계상 조치 권한이 없다. §5 의 단계로 새로 만든다. |
 | 핵심 원칙 | LLM 은 **제안**하고, 실행은 PEP 에 등록된 **런북(배치잡·플레이북·스크립트)** 만, **사람 승인** 후에. 자동 실행은 검증된 소수 런북에만 단계적으로 연다. |
 
@@ -27,7 +27,7 @@ K8s 운영을 **관찰 → 분석 → 제안 → 승인 실행 → 제한적 자
       ▲   용도(purpose)별 primary → fallback 라우팅
       │
  ┌────┴───────────────────────────────────────────────────────────────┐
- │ 입력: Alertmanager · kubewatch · 인스펙터 점검 결과 · 사용자 채팅      │
+ │ 입력: 인스펙터 점검 결과 · 관측 지표 · 사용자 채팅                      │
  │ L0 관찰/분석(지금)  →  L1 도구 조회  →  L2 런북 제안+승인  →  L3 제한 자동 │
  └────────────────────────────────────────────────────────────────────┘
       │ 실행은 PEP 런북 경로만 (배치잡 · 플레이북 · 스크립트) — 실행 로그·감사 로그 남음
@@ -173,7 +173,7 @@ Settings → AI/LLM → 프로필 추가 — 모델 하나당 프로필 하나.
 | 용도(purpose) | 쓰는 곳 | primary | fallback |
 |---|---|---|---|
 | `chat` | AI 챗봇 | glm-5.3-flash | gpt-oss-20b |
-| `incident_analysis` | K8s 이벤트 자동/수동 분석 | deepseek-v4.1-flash | glm-5.3-flash |
+| `incident_analysis` | AI 장애 분석(수동) | deepseek-v4.1-flash | glm-5.3-flash |
 | `review_summary` | 리뷰·업무 요약 | qwen3.6-36b | gpt-oss-20b |
 | `trends` | 기술 트렌드 요약 | gpt-oss-20b | qwen3.6-36b |
 | `embedding` | RAG 임베딩 | 기존 임베딩 모델 유지 | — |
@@ -184,13 +184,12 @@ Settings → AI/LLM → 프로필 추가 — 모델 하나당 프로필 하나.
 
 ### 2.3 자동 분석 켜기 (L0 — 지금 바로 가능)
 
-1. **K8s 이벤트 수신** — kubewatch → `POST /api/v1/events/kubewatch` (`KUBEWATCH_TOKEN`).
-2. **범위 규칙** — Settings → AI/LLM → **K8S 이벤트 자동 분석 범위**(AppSetting `llm_analysis_scope`, 전역 기본 꺼짐).
-   처음에는 좁게 연다: `ai-serving` 네임스페이스 + `severity=critical` + 시간당 상한 20건 + 디바운스 10분.
-3. 결과는 이벤트 상세의 **AI 분석** 에 쌓인다(`IncidentAnalysis`). 분석은 전용 `llm` 큐의 Celery 워커가 하고,
+1. **기준 정하기** — Settings → AI/LLM → **LLM OPS** 의 「자동 분석」(끔·위험·경고 이상)과 「디바운스(분)」.
+   처음에는 「위험」만 켠다.
+2. K8S 인스펙터 정기 실행이 끝나고 결과가 그 수준 이상이면 그 클러스터를 전용 `llm` 큐의 Celery 워커가 분석한다.
    이 워커의 ServiceAccount 는 `get/list/watch` + `pods/log` 만 가진다(`deploy/k8s/base/celery/llm-serviceaccount.yaml`).
+3. 결과는 클러스터 화면의 「AI 진단」(`/k8s/:id/ai-diagnose`)에 쌓인다.
 
-이 단계만으로 "새벽에 CrashLoopBackOff → 로그·이벤트·describe 수집 → 원인 후보·조치 가이드 → 인앱 알림" 이 자동으로 돈다.
 **조치는 사람이 한다.**
 
 ### 2.4 연결만으로는 부족하다 — 우리 환경에 맞추는 4개 층
@@ -213,7 +212,7 @@ Settings → AI/LLM → 프로필 추가 — 모델 하나당 프로필 하나.
 
 | 단계 | LLM 이 하는 일 | 사람이 하는 일 | PEP 상태 |
 |---|---|---|---|
-| **L0 관찰·분석** | K8S 이벤트를 받아 원인 분석, 조치 가이드 작성 | 읽고 직접 조치 | **있음** (§2.3) |
+| **L0 관찰·분석** | 점검 결과를 읽어 원인 분석, 조치 가이드 작성 | 읽고 직접 조치 | **있음** (§2.3) |
 | **L1 도구 조회** | 읽기 전용 도구를 스스로 골라 호출하며 조사(로그·메트릭·이벤트·변경 이력) | 결론 확인 | 신규 (§4) |
 | **L2 런북 제안 + 승인 실행** | 등록된 런북 중 하나를 골라 파라미터와 함께 **제안** | 승인/거절 → PEP 가 실행 | 신규 (§5) |
 | **L3 제한 자동 실행** | 허용 목록 런북을 조건이 맞으면 승인 없이 실행 | 사후 검토, 언제든 끄기 | 신규 (§5.3) |
@@ -330,7 +329,7 @@ rules:
 | GPU 사용률·메모리·온도·XID 오류 | DCGM exporter | XID 발생, 메모리 95% 10분 |
 | KV 캐시 사용률 | 서빙 엔진 `/metrics` | 90% 이상 5분 (대기열 증가 전조) |
 | 대기 요청 수 · 첫 토큰 지연 · 토큰/초 | 서빙 엔진 `/metrics` | 대기 > 동시성×2, TTFT p95 급증 |
-| 파드 재시작·OOM·Pending | kube-state-metrics / kubewatch | CrashLoopBackOff, GPU 미할당 Pending |
+| 파드 재시작·OOM·Pending | kube-state-metrics | CrashLoopBackOff, GPU 미할당 Pending |
 | HTTPRoute 5xx·지연 | Gateway 컨트롤러 메트릭 | 5xx 비율 > 2% |
 
 ```yaml

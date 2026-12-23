@@ -23,7 +23,7 @@ from fastapi.routing import APIRoute, APIWebSocketRoute  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 # 에이전트·웹훅 수신 라우터가 쓰는 토큰 확인 함수 이름
-TOKEN_CHECKS = {"_verify_token", "_verify_kubewatch_token", "_verify_alert_token"}
+TOKEN_CHECKS = {"_verify_token", "_verify_alert_token"}
 METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 
 

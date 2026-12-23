@@ -1,7 +1,7 @@
 """노드 OS(커널) 파라미터 감시 라우터.
 
 - ``ingest_router`` : **JWT 없음**. 노드 에이전트(DaemonSet)가 Bearer ``NODE_PARAM_INGEST_TOKEN`` 으로 보고한다.
-  토큰 미설정 시 **503 fail-closed**(kubewatch 수신과 같은 정책).
+  토큰 미설정 시 **503 fail-closed**.
 - ``router``        : JWT. 감시 규칙 CRUD, 노드별 현재 상태·변경 이력, 에이전트 설치 매니페스트, 설정.
   경로의 ``cluster_id`` 는 마운트 의존성(``enforce_cluster_access``)이 read/operate 를 판정하고,
   본문으로 클러스터를 받는 규칙 쓰기는 핸들러가 직접 판정한다.

@@ -18,7 +18,7 @@ K8S 인스펙터 정기 점검, 원격 tcpdump, AI 장애 분석,
 
 | 영역 | 내용 |
 |---|---|
-| **모니터링** | **K8S 인스펙터**(OS·K8S·HW·코어 서비스 점검 — DAY 단계별 그룹 실행, 그룹마다 cron 정기 실행과 JOB 이력), 클러스터/노드/시스템 파드/애드온 헬스, kubewatch 실시간 이벤트 수집(심각 이벤트 인앱 알림) |
+| **모니터링** | **K8S 인스펙터**(OS·K8S·HW·코어 서비스 점검 — DAY 단계별 그룹 실행, 그룹마다 cron 정기 실행과 JOB 이력), 클러스터/노드/시스템 파드/애드온 헬스 |
 | **DevOps Manager** | `/` — 등록한 클러스터 전부를 한 화면에: 운영 레벨별·문제 먼저 클러스터 시트(K8S 서비스·노드 OS·앱 서비스·점검, 정상은 접기), 네임스페이스 단위 앱 서비스 등록·상세(재시작·스케일 실시간 로그), 노드 OS 서비스(기준 OS·커널 판정), DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus 상태·등록·지금 수집), 상단 메뉴(클러스터·노드·진단·감사·차트·관리), 실시간 추이 차트(상위 3개 강조, PromQL·Grafana 공유 패널을 화면에서 추가) |
 | **노드 · 유지보수 모드** | K8s 허브 ▸ 노드 — K8S 상태·노드 에이전트 보고·DC 위치를 노드 한 행(표)/한 칸(랙 지도)으로 모아 보기, 노드 glob·클러스터 단위 **유지보수**(종료 시각·사유 필수, 일괄 작업 기본 제외 — 상태 판정은 계속) |
 | **정기 점검** | 클러스터 × 점검 그룹마다 cron 하나로 K8S 인스펙터를 돌리고 JOB 성공·일부 수집 실패·실패와 이력을 남긴다. 인증서 만료·etcd·CoreDNS·OOM·PVC 같은 내장 점검 17종 + HTTP·kubectl·PromQL 직접 만들기 |
@@ -48,7 +48,7 @@ K8S 인스펙터 정기 점검, 원격 tcpdump, AI 장애 분석,
 
 ```bash
 cp .env.example backend/.env   # 환경 변수
-docker-compose up -d           # postgres + redis + backend + frontend + celery(+beat) + kubewatch + grafana-renderer
+docker-compose up -d           # postgres + redis + backend + frontend + celery(+beat) + grafana-renderer
 # Frontend  http://localhost:5173
 # Backend   http://localhost:8000/docs
 ```

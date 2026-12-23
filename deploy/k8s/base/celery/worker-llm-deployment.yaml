@@ -1,6 +1,6 @@
 # LLM 전용 Celery 워커 — `llm` 큐만 소비한다.
 #
-# 알람 자동 분석(run_auto_incident_analysis)은 LLM 응답 대기(최대 120s+)가 길어
+# AI 진단·점검 리포트(run_llm_ops_analysis·run_llm_ops_report)는 LLM 응답 대기(최대 120s+)가 길어
 # 기본(celery) 큐의 2-slot 워커 풀에 섞이면 점검/배치잡이 뒤로 밀린다.
 # 전용 워커(concurrency=1)로 격리해 "LLM 부하 상한 = 이 워커의 동시성"이 되게 한다
 # — 운영자는 Settings → AI/LLM 의 사용량 대시보드를 보며 분석 범위를 점진 확대한다.

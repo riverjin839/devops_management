@@ -23,14 +23,13 @@ import { fieldClass } from '@/components/ui/input';
 import {
   PURPOSE_LABELS, RAG_MODE_LABELS, DEFAULT_RAG, stableJson, ANALYZER_LABELS, EMPTY_PROFILE,
 } from '@/components/settings/llm/constants';
-import { AnalysisScopePanel } from '@/components/settings/llm/AnalysisScopePanel';
 import { RouteModelInput } from '@/components/settings/llm/RouteModelInput';
 import { ProfileEditModal } from '@/components/settings/llm/ProfileEditModal';
 
 /**
  * Settings → AI/LLM 탭 — 폐쇄망 LLM 이중 운용(사내 LLM + 인클러스터 Ollama)의
  * 운영자 편집 화면. 프로필(엔드포인트) CRUD, 용도별 라우팅, 분석기 선택,
- * API 키(암호화 저장) 관리, K8S 이벤트 자동 분석 범위, health/사용량 가시화를 담당한다.
+ * API 키(암호화 저장) 관리, health/사용량 가시화를 담당한다.
  */
 export function LlmSettingsTab() {
   const toast = useToast();
@@ -460,7 +459,7 @@ export function LlmSettingsTab() {
           <div className="px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-1">
               <p className="text-sm">장애 분석 백엔드</p>
-              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석(수동 + K8S 이벤트 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
+              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
             </div>
             <select
               value={draft.analyzerBackend}
@@ -552,9 +551,6 @@ export function LlmSettingsTab() {
         </div>
         {saveBar('일반 설정 저장')}
       </MacCard>
-
-      {/* ── K8S 이벤트 자동 분석 범위 ── */}
-      <AnalysisScopePanel />
 
       {/* ── LLM OPS (AI 진단·운영 점검 리포트·위키 환류) ── */}
       <LlmOpsSettingsSection />
