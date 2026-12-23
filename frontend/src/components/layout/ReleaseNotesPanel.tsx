@@ -90,7 +90,7 @@ export function ReleaseNotesPanel({ open }: Props) {
                     <ul className="space-y-0.5">
                       {previewSummaries.map((s, i) => (
                         <li key={i} className="flex gap-1.5 items-start">
-                          <span className="text-primary flex-shrink-0">·</span>
+                          <span className="text-muted-foreground flex-shrink-0">·</span>
                           <span className="min-w-0 break-words">{s}</span>
                         </li>
                       ))}

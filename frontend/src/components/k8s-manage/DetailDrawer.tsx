@@ -91,7 +91,7 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
           </span>
           {detail.editable && detail.kind === 'k8s' && !editing && (
             <RoleGate allow={['admin', 'operator']}>
-              <button onClick={() => onStartEdit(yamlText)} className="h-7 ml-auto inline-flex items-center gap-1 rounded-lg border border-border px-2 text-xs hover:bg-secondary">
+              <button onClick={() => onStartEdit(yamlText)} className="h-7 ml-auto inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary">
                 <Pencil className="w-3 h-3" /> 편집
               </button>
             </RoleGate>
@@ -101,7 +101,7 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
               <button onClick={onApply} className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}>
                 <Save className="w-3 h-3" /> 적용
               </button>
-              <button onClick={onCancelEdit} className="inline-flex items-center h-7 rounded-lg border border-border px-2 text-xs hover:bg-secondary">취소</button>
+              <button onClick={onCancelEdit} className="inline-flex items-center h-7 rounded-xl border border-border px-2 text-xs hover:bg-secondary">취소</button>
             </div>
           )}
           <button onClick={onClose} className={`${editing || (detail.editable && detail.kind === 'k8s') ? '' : 'ml-auto'} text-muted-foreground hover:text-foreground`} aria-label="닫기">

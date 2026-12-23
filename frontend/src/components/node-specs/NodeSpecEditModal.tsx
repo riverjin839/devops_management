@@ -319,7 +319,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={saving}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             취소
           </button>
           <button onClick={submit} disabled={saving}

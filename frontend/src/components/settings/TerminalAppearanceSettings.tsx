@@ -255,7 +255,7 @@ export function TerminalAppearanceSettings() {
         <div className="flex items-center justify-end gap-2 pt-1 border-t border-border">
           <button
             onClick={() => setDraft(DEFAULT_APPEARANCE)}
-            className="inline-flex items-center h-8 px-3 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80"
+            className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-secondary hover:bg-secondary/80"
           >
             기본값으로 초기화
           </button>

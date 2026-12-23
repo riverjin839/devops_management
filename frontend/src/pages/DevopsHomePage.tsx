@@ -35,7 +35,7 @@ function NoticeTicker() {
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
       className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card/80 pl-3 pr-1.5 text-left text-sm sm:h-12 sm:pl-4 sm:text-base">
-      <span className="inline-flex shrink-0 items-center gap-1 rounded border border-primary/40 px-1.5 py-px text-xs font-medium text-primary sm:text-sm">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded border border-primary/40 px-1.5 py-px text-xs font-medium text-foreground sm:text-sm">
         <Megaphone className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />{n.kind}
       </span>
       <div className="h-10 min-w-0 flex-1 overflow-hidden sm:h-12">

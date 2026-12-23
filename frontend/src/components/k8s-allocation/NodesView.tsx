@@ -378,7 +378,6 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
           <input type="checkbox" checked={problemsOnly} onChange={(e) => onProblemsOnly(e.target.checked)} className="accent-primary" />
           문제 노드만 <span className="tabular-nums">({problemCount})</span>
         </label>
-        <span className="text-xs text-muted-foreground">노드명을 클릭하면 그 노드의 리소스 상세가 열립니다</span>
         {viewStyle === 'table' && (
           <span className="text-xs text-muted-foreground inline-flex items-center">
             열 머리글을 클릭해 정렬

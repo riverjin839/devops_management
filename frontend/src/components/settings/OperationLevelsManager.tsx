@@ -389,7 +389,7 @@ export function OperationLevelsManager() {
         <div className="flex items-center gap-2">
           {dirty && (
             <button onClick={handleReset}
-              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
               되돌리기
             </button>
           )}

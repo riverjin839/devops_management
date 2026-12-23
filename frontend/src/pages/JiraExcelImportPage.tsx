@@ -262,7 +262,7 @@ export function JiraExcelImportPage() {
         <PageHeader
           icon={FileSpreadsheet}
           title="Jira Excel 가져오기"
-          description={'Jira 에서 내려받은 이슈 목록(.xlsx, .xls)을 업로드하거나 표를 복사해 붙여넣어 미리보고, "업무 관리에 저장"을 누르면 바뀌는 내용을 먼저 확인한 뒤 고른 행만 업무 관리 게시판에 저장합니다.'}
+          hint={'Jira 에서 내려받은 이슈 목록(.xlsx, .xls)을 업로드하거나 표를 복사해 붙여넣어 미리보고, "업무 관리에 저장"을 누르면 바뀌는 내용을 먼저 확인한 뒤 고른 행만 업무 관리 게시판에 저장합니다.'}
           actions={<>
             <ViewModeBar
               modes={[
