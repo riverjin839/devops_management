@@ -70,7 +70,7 @@ export interface GroupPayload { ringRxMax: number | null; ringTxMax: number | nu
 export interface GroupGoal { ringRx: number; ringTx: number; channels: number; rollbackSec: number; persist: boolean }
 export interface TuneOutcome { status: 'done' | 'skipped'; note: string; state: NicTuneState; /** 값을 바꾼 NIC 만 — 바꾸기 전. */ before?: NicTuneState }
 /** 값을 건드린 뒤의 실패 — `before` 는 바꾸기 전 값. 타이머를 이미 해제한 저장 실패에는 `rollback` 이 없다. */
-export interface TuneFailure { rollback?: 'auto' | 'unknown'; before?: NicTuneState }
+export interface TuneFailure { rollback?: 'auto' | 'unknown'; /** 원복 타이머가 끝나는 시각. */ revertAt?: number; before?: NicTuneState }
 
 const STORE = 'nic-tune-group:';
 
@@ -93,6 +93,23 @@ const sleep = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
 const REJOIN_POLL_MS = 3000;
 /** 원복 타이머가 끝나기 이만큼 전까지 확인하지 못하면 실패로 본다. */
 const MARGIN_MS = 15_000;
+/** systemd 타이머는 정한 시각보다 1분까지 늦게 돌 수 있다(AccuracySec 기본값). */
+const TIMER_LATE_MS = 90_000;
+
+const ROLLBACK_POLL_MS = 30_000;
+
+/** 원복 타이머가 꺼질 때까지 기다린다 — 그 전에 수집하면 곧 사라질 값이 저장된다. 꺼진 것을 끝내 확인하지 못하면 false. */
+export async function waitRollback(clusterId: string, target: NicTuneTarget, revertAt: number): Promise<boolean> {
+  while (Date.now() < revertAt + TIMER_LATE_MS) {
+    const state = await nicTuneApi.state(clusterId, target).then((r) => r.data, () => null);
+    if (state && !state.rollbackActive) {
+      await sleep(REJOIN_POLL_MS); // 타이머가 꺼진 직후에는 ethtool 이 아직 되돌리는 중일 수 있다
+      return true;
+    }
+    await sleep(Math.min(ROLLBACK_POLL_MS, Math.max(REJOIN_POLL_MS, revertAt - Date.now())));
+  }
+  return false;
+}
 
 /** NIC 하나 — 현재 값 → 원복 타이머 → 변경 → 본딩 재합류 확인 → 타이머 해제 → 저장. 실패하면 던진다(타이머는 켜 둔 채라 노드가 스스로 되돌린다). */
 export async function tuneNic(clusterId: string, target: NicTuneTarget, goal: GroupGoal, onStep: (label: string) => void): Promise<TuneOutcome> {
@@ -117,6 +134,7 @@ export async function tuneNic(clusterId: string, target: NicTuneTarget, goal: Gr
   if (changing) {
     const armedAt = Date.now();
     await exec(armCommand(base, goal.rollbackSec), '원복 준비');
+    const revertAt = Date.now() + goal.rollbackSec * 1000;
     let armed = true;
     const deadline = armedAt + goal.rollbackSec * 1000 - MARGIN_MS;
     try {
@@ -140,7 +158,7 @@ export async function tuneNic(clusterId: string, target: NicTuneTarget, goal: Gr
       state = await exec(stopCommand(base), '타이머 해제');
       if (!applied(state)) throw new Error('타이머를 해제하기 전에 되돌아감');
     } catch (e) {
-      throw Object.assign(e as Error, { rollback: armed ? 'auto' : 'unknown', before: base } satisfies TuneFailure);
+      throw Object.assign(e as Error, { rollback: armed ? 'auto' : 'unknown', revertAt, before: base } satisfies TuneFailure);
     }
   }
   const before = changing ? base : undefined;
