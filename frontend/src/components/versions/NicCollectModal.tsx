@@ -1,7 +1,7 @@
 import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
 import { SegTabs } from '@/components/common/SegTabs';
 import { SHEET_TH } from '@/components/ui/sheet';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X, Cable, Play, Loader2 } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
 import type { NodeSummary } from '@/services/api';
@@ -14,6 +14,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
+import { COLLECT_POPUP_CLASS } from '@/lib/popupRect';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
@@ -46,6 +47,10 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
   // 대상
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<NicCollectResponse | null>(null);
+
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) setResult(null); }, [open]);
+  useEffect(() => { if (result) resultRef.current?.scrollIntoView({ block: 'start' }); }, [result]);
 
   const usernameId = useId();
   const portId = useId();
@@ -113,7 +118,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={() => !collectMut.isPending && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        className={cn('relative bg-card border border-border rounded-xl shadow-2xl overflow-hidden flex flex-col', COLLECT_POPUP_CLASS)}>
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Cable className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
@@ -129,7 +134,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
           </button>
         </div>
 
-        <div className="px-5 py-4 max-h-[520px] overflow-y-auto space-y-4">
+        <div className="min-h-0 flex-1 px-5 py-4 overflow-y-auto space-y-4">
           {/* SSH 자격증명 */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
@@ -191,7 +196,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
                   className="text-xs text-muted-foreground hover:text-foreground">해제</button>
               </div>
             </div>
-            <div className="max-h-52 overflow-y-auto border border-border rounded-lg bg-background p-1">
+            <div className="max-h-80 overflow-y-auto border border-border rounded-lg bg-background p-1">
               {nodes.length === 0 ? (
                 <p className="text-center py-3 text-sm text-muted-foreground">
                   {nodeQ.isLoading ? '노드 불러오는 중…' : nodeQ.isError ? (
@@ -232,10 +237,8 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
           </div>
 
           {/* 결과 */}
-
-
           {result && (
-            <div className="border border-border rounded-xl overflow-hidden">
+            <div ref={resultRef} className="border border-border rounded-xl overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border">
                 {result.changed === result.hosts.length
                   ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
@@ -287,8 +290,8 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
-            닫기
+            className={buttonVariants({ variant: result ? 'default' : 'outline' })}>
+            {result ? '완료' : '닫기'}
           </button>
           {collectMut.isPending ? (
             <button onClick={collectMut.abort}
@@ -298,8 +301,8 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
           ) : (
             <button onClick={handleRun}
               disabled={!canRun}
-              className={cn(buttonVariants(), 'flex')}>
-              <Play className="w-3 h-3" /> 수집 실행
+              className={cn(buttonVariants({ variant: result ? 'outline' : 'default' }), 'flex')}>
+              <Play className="w-3 h-3" /> {result ? '다시 실행' : '수집 실행'}
             </button>
           )}
         </div>

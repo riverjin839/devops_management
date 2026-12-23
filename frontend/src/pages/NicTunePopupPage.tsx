@@ -7,7 +7,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { nicTuneApi } from '@/services/api';
 import {
-  armCommand, capped, channelCommand, nmGoals, nmUnsaved, nmUnsupported, ringArgs, ringCommand, saveCommand, stopCommand,
+  armCommand, capped, channelCommand, nmGoals, nmUnsaved, nmUnsupported, recollect, ringArgs, ringCommand, sameValues, saveCommand, stopCommand,
+  type NicValues,
 } from '@/lib/nicTune';
 import { cn, formatApiError } from '@/lib/utils';
 import { StepRail, type StepRailItem } from '@/components/common/StepRail';
@@ -47,6 +48,8 @@ export function NicTunePopupPage() {
   const [output, setOutput] = useState('');
   const [command, setCommand] = useState('');
   const [busy, setBusy] = useState(false);
+  const [after, setAfter] = useState<NicValues | null>(null);
+  const [collecting, setCollecting] = useState(false);
   const [pending, setPending] = useState<{ command: string; need: NicTuneConfirmation } | null>(null);
   const [typed, setTyped] = useState('');
   const [deadline, setDeadline] = useState<number | null>(null);
@@ -120,6 +123,28 @@ export function NicTunePopupPage() {
   const finished = [!!state, seen, armed || tuned, tuned, verified, saved];
   const firstOpen = finished.indexOf(false);
   const step = firstOpen < 0 ? STEPS.length : firstOpen;
+
+  const collect = async () => {
+    if (!base) return;
+    setCollecting(true);
+    try {
+      const { values, errors } = await recollect(clusterId, new Map([[node, base.host]]), ssh.body);
+      const v = values.get(`${node}/${iface}`);
+      if (v) setAfter(v);
+      else toast.error('튜닝한 노드를 다시 수집하지 못함', errors[0] ?? `수집 결과에 ${iface} 가 없습니다 — NIC 설정의 제외 이름 확인`);
+    } catch (e) {
+      toast.error('튜닝한 노드를 다시 수집하지 못함', formatApiError(e));
+    } finally {
+      setCollecting(false);
+    }
+  };
+  const collectRef = useRef(collect);
+  collectRef.current = collect;
+  const tuneDone = step === STEPS.length && !!base && !!state && !sameValues(base, state);
+  useEffect(() => {
+    setAfter(null);
+    if (tuneDone) void collectRef.current();
+  }, [tuneDone]);
 
   const setHint = (id: 'setRing' | 'setCh', what: string, args: string, goalPatch?: Partial<Goal>): Hint => ({
     id, label: what, risky: true, goal: goalPatch, title: '큐를 다시 만드는 동안 링크가 잠깐 내려간다',
@@ -303,7 +328,7 @@ export function NicTunePopupPage() {
         </main>
         {state && (
           <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto py-4 pr-4">
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-card">
               <table className="w-full border-collapse text-sm">
                 <thead><tr>
                   <th scope="col" className={SHEET_TH}>항목</th>
@@ -329,6 +354,35 @@ export function NicTunePopupPage() {
               <p className="text-sm font-semibold text-status-healthy">
                 튜닝 완료{volatile ? '' : ' — 재부팅 후에도 유지'}
               </p>
+            )}
+            {tuneDone && (
+              <section className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold">변경 전후</h2>
+                  <button type="button" className={BTN_ICON} disabled={collecting} onClick={() => void collect()} title="이 노드 다시 수집" aria-label="이 노드 다시 수집">
+                    <RefreshCw className={cn('h-4 w-4', collecting && 'animate-spin')} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="overflow-hidden rounded-xl border border-border bg-card">
+                  <table className="w-full border-collapse text-sm">
+                    <thead><tr>
+                      <th scope="col" className={SHEET_TH}>항목</th>
+                      {['변경 전', '변경 후'].map((h) => <th key={h} scope="col" className={cn(SHEET_TH, 'text-right')}>{h}</th>)}
+                    </tr></thead>
+                    <tbody>
+                      {([['Ring RX', 'ringRx'], ['Ring TX', 'ringTx'], ['채널', 'channels']] as const).map(([label, k]) => (
+                        <tr key={k}>
+                          <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>{label}</th>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{base[k] ?? '—'}</td>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums', after && after[k] !== base[k] && 'font-semibold text-status-healthy')}>
+                            {after ? after[k] ?? '—' : collecting ? '수집 중' : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             )}
             <section className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold">힌트</h2>

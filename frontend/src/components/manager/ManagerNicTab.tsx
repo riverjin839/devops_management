@@ -7,13 +7,15 @@
 // 머리글 셀렉트(정렬·거르기)와 검색은 두 탭이 함께 쓴다 — DIFF 는 걸러진 NIC 만으로 묶는다. 묶음 줄의 튜닝 아이콘은 묶음 전체(`/nic-tune/group`).
 // 줄을 누르면 그 자리에서 소속 NIC 를 펼친다. 노드·Iface 가 많아도 칸은 한 줄(「외 N」)로 줄여 폭이 늘지 않는다(전체는 hover·펼침).
 // 튜닝 아이콘은 Iface 줄마다 — 새 창(`/nic-tune/popup`)에서 SSH 로 Ring·채널을 바꾼다.
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Radar, Search, SlidersHorizontal } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { handOverGroup } from '@/lib/nicTune';
+import { handOverGroup, onRecollected } from '@/lib/nicTune';
+import { collectPopupFeatures } from '@/lib/popupRect';
 import { NIC_GLOW_BG } from '@/lib/landing';
 import { MacCard } from '@/components/ui/MacCard';
 import { useToast } from '@/components/common/Toast';
@@ -409,6 +411,8 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
   const [sort, setSort] = useState<Sort>({ key: null, dir: 1 });
   const [filters, setFilters] = useState<Partial<Record<ColKey, string>>>({});
   const [view, setView] = useState<'all' | 'diff'>('all');
+  const qc = useQueryClient();
+  useEffect(() => onRecollected((id) => void qc.invalidateQueries({ queryKey: ['nic-watch', 'inventory', id] })), [qc]);
   const inv = useNicInventory(cluster?.id ?? '');
   const data = inv.data;
   const all = useMemo(() => data?.rows ?? [], [data]);
@@ -458,7 +462,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
     openWindow(`/nic-tune/group?${new URLSearchParams({ cluster: cluster.id, key })}`, `nic_tune_group_${key}`);
   };
   const openWindow = (url: string, name: string) => {
-    if (!window.open(url, name, 'width=1180,height=760')) toast.error('튜닝 창을 열지 못함', '브라우저가 팝업을 막았습니다 — 주소창에서 이 사이트의 팝업을 허용하세요');
+    if (!window.open(url, name, collectPopupFeatures())) toast.error('튜닝 창을 열지 못함', '브라우저가 팝업을 막았습니다 — 주소창에서 이 사이트의 팝업을 허용하세요');
   };
   const tune: TuneProps = { canOperate, withHint, ariaWithHint, onTune: openTune, onTuneGroup: openTuneGroup };
   const tab = (v: 'all' | 'diff', label: string, title?: string, extra?: number) => (
