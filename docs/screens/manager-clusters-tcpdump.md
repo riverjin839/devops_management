@@ -4,7 +4,7 @@
 
 > K8S 점검의 탭(2026-12-22, D-305 — 그 전엔 콘솔 탭). `/tcpdump` 는 이 뷰로 redirect, 접근 권한 키는 `/tcpdump`. 옛 「패킷 흐름 분석」의 노드 한 곳 캡처도 여기로 옮겼다(D-272). 설계 `docs/02-design/drop-trace/README.md`.
 
-- **파일**: `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/{SetupWizard,StepCall,StepTargets,StepExtra,CaptureConsole,CaptureGrid,CallsSheet,CommandsSheet,TcpdumpPanel}.tsx`·`setup.ts`, `hooks/useTcpdumpSession.ts`).
+- **파일**: `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/{SetupWizard,StepCall,StepTargets,StepExtra,CaptureConsole,CaptureGrid,CallsSheet,CommandsSheet,TcpdumpPanel}.tsx`·`setup.ts`·`flow/`, `hooks/useTcpdumpSession.ts`).
 - **목적 / UX**: 테스트 호출을 정하면 패킷이 지난 노드를 찾아 추천하고, 고른 대상마다 창을 띄워 동시에 캡처하면서 호출마다 어느 지점까지 갔는지 판정한다 — "node-b → api-b 구간 유실"(D-307).
 - **UI 구성**: 머리 오른쪽 「캡처 방식」 = **여러 지점**(아래) | **노드 한 곳**(`TcpdumpPanel` — 노드 하나에 붙어 인터페이스 고르기·BPF 필터 프리셋·시간·패킷 수로 1회 캡처, 패킷 표).
   - **캡처 설정**(팝업 마법사 4단계)
@@ -15,6 +15,8 @@
   - **캡처 화면**: 위 한 줄 = 창 | 판정 | 명령, 단계 칩 → 끝나면 판정 요약, 「새 창으로」(5개부터 — 넷만 남기고 나머지를 한 창에), 「전체 종료」. 아래 줄 = 묶음(체크한 창) 명령·「보내기」·「묶음 종료」. 나머지는 창 격자가 채운다(1·2×2·3×2·4×2·3×3·4×3, 남는 칸은 마지막 창).
   - **창 머리**: 묶음 체크 · 이름 · 구분 · 패킷 수 · 새 창(↔ 화면으로) · 종료. 별도 창을 닫으면 화면으로 돌아온다.
   - **판정**: 「호출 × 지점」 시트(행 = 출발 포트, 문제 먼저·「정상 N개」 접기, 칸을 누르면 그 지점 패킷 줄).
+  - **흐름**(「캡처 설정」 옆, 권한 없이 열림): 설정 4단계와 실행 4단계를 구슬 시험대 그림으로 반복 재생하는 팝업. 단계 고르기·멈춤, 「동작 줄이기」면 단계별 정지 장면. 예시 값이며 실제 캡처와 이어지지 않는다.
+    단계·시각은 `flow/flowModel.ts`, 그림 `flow/flow.svg` 는 `scripts/ui/tcpdump_flow/build.mjs` 로 만든다(직접 고치지 않는다) — 마법사 단계나 판정이 바뀌면 여기도 맞춘다.
 - **Frontend**: `useTcpdumpSession`(WS — 줄은 200ms 마다 모아 그리고 창마다 1,000줄 보관) · `tcpdumpApi.probeStreamUrl`(`streamLogged`) · `multiPlan` · `pods` · `presets`/`savePresets` · 노드 한 곳은 `tcpdumpRun`·`tcpdumpInterfaces`, 노드 목록 `bulkExecApi.nodeList`. 별도 창 `common/PopoutWindow`. 오류는 토스트(D-261).
 - **Backend**: `backend/app/routers/tcpdump.py` — `POST /api/v1/tcpdump/probe/stream`(SSE, `services/tcpdump_probe.py`) · `/tcpdump/multi/plan` · `/tcpdump/pods` · `GET|PUT /tcpdump/presets?cluster_id=`, 노드 한 곳 `POST /tcpdump` · `/tcpdump/interfaces`(`services/tcpdump_runner.py`). `backend/app/routers/tcpdump_session.py` — `WS /api/v1/tcpdump/session?token=`(첫 프레임 `init`, 이후 `stop`·`exec`; `services/tcpdump_session.py` + 캡처·판정 `services/tcpdump_multi.py`). 프리셋은 AppSetting `tcpdump.presets`(클러스터별, 자격증명 없음). 감사 `tcpdump.probe`·`tcpdump.multi`·`tcpdump.exec`·`tcpdump.presets`·`tcpdump.capture`·`tcpdump.interfaces`.
 - **핵심 기능**:
