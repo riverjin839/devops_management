@@ -109,7 +109,7 @@ python3 pep_mcp.py chat --area 점검 "ops-prod 정기 점검에서 문제만 �
 <h1>8. 진행 순서</h1>
 <table><tbody><tr><th>단계</th><th>할 일</th><th>끝난 기준</th></tr><tr><td>지금</td><td>MCP 적용</td><td>로컬 모델 하나로 5.4 의 질문 6개에 답한다</td></tr><tr><td>1단계</td><td>사내 GitLab 연결 시험, 우선 지표 화면, xlsx 내보내기</td><td>사내 GitLab 에서 MR 1건을 병합해 PEP 에 가져온다</td></tr><tr><td>2단계</td><td>서비스 지표, 룰·대시보드 Git 관리, 별도 노드 AGENT, 장애 이력, 주간 정리, 여러 클러스터 동시 실행</td><td>대상 서비스 7종의 우선 지표가 한 화면에 나온다</td></tr><tr><td>3단계</td><td>GITOPS 배포, 배포와 작업 기록 연결</td><td>JENKINS 배포가 MR 부터 작업 기록까지 이어진다</td></tr></tbody></table>
 <h1>9. 결정할 것</h1>
-<table><tbody><tr><th>결정</th><th>제안</th><th>이유</th></tr><tr><td>GitLab 동기화 PR #1404 를 어떻게 할까</td><td>닫는다</td><td>같은 기능(#1405)이 v2.32.0 에 들어갔다</td></tr><tr><td>GitLab 저장소를 몇 개로 할까</td><td>점검·지표 1개, 배포 1개</td><td>권한과 승인자가 다르다</td></tr><tr><td>MR 승인자</td><td>파트 담당 1명, 운영 배포는 2명</td><td>노드 명령과 운영 배포가 걸려 있다</td></tr><tr><td>MCP 실행 도구를 누구에게 열까</td><td>처음에는 점검 실행과 작업 기록만</td><td>잘못 불러도 되돌리기 쉽다</td></tr><tr><td>JOB 원문 로그를 화면에 다시 보일까</td><td>MCP 로만 본다</td><td>화면 로그는 전에 빼기로 정했다 (D-261)</td></tr></tbody></table>
+<table><tbody><tr><th>결정</th><th>제안</th><th>이유</th></tr><tr><td>GitLab 저장소를 몇 개로 할까</td><td>점검·지표 1개, 배포 1개</td><td>권한과 승인자가 다르다</td></tr><tr><td>MR 승인자</td><td>파트 담당 1명, 운영 배포는 2명</td><td>노드 명령과 운영 배포가 걸려 있다</td></tr><tr><td>MCP 실행 도구를 누구에게 열까</td><td>처음에는 점검 실행과 작업 기록만</td><td>잘못 불러도 되돌리기 쉽다</td></tr><tr><td>JOB 원문 로그를 화면에 다시 보일까</td><td>MCP 로만 본다</td><td>화면 로그는 전에 빼기로 정했다 (D-261)</td></tr></tbody></table>
 <h1>첨부</h1>
 <ul><li><code>k8s-ops-item-group-sheet.xlsx</code> — 항목·그룹 시트</li><li><code>images/</code> — 화면과 설계안 그림</li><li><code>scripts/mcp/pep_mcp.py</code> — 로컬 LLM 연결 도구</li></ul>
 <p><ac:structured-macro ac:name="attachments" /></p>
