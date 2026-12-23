@@ -6525,7 +6525,7 @@ export interface NodeHubOverview {
   metricsAvailable?: boolean;
 }
 
-// ── 노드 메트릭 (K8S 허브 ▸ 노드 ▸ 메트릭) ──────────────────────────────────────
+// ── 노드 메트릭 (K8S 허브 ▸ 메트릭) ──────────────────────────────────────
 export type NodeMetricLevel = 'ok' | 'warning' | 'critical';
 export interface NodeMetricColumn { key: string; name: string; unit: string; description: string }
 /** 대상(마운트 경로·NIC …) 하나의 값. 대상이 하나뿐이면 `instance` 는 빈 문자열. */

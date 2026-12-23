@@ -9,12 +9,17 @@
 
 ## [Unreleased]
 
-2.33.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.34.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Removed
 - **kubewatch 를 걷어냈다** — 배포 구성(K8S·compose·폐쇄망 이미지), 웹훅 수신·이벤트 API(`/events`), 설정 ▸ AI/LLM 의 「자동 분석 범위 (K8S 이벤트)」, 알림 설정의 「K8S 이벤트」와 `KUBEWATCH_TOKEN` 이 없어졌다.
   화면에 쓰이지 않던 기능이라 클러스터 「변경」·이벤트 스트림·인스펙터 정기 실행·노드 알림은 그대로다. 저장된 이벤트·분석 테이블은 지우지 않는다(보관 기간 21일·90일 정리는 그대로 돈다). `.env` 에 옛 `KUBEWATCH_TOKEN` 이 남아 있어도 기동된다. 이미 띄운 kubewatch 파드는 자동으로 사라지지 않으니
   배포 뒤 한 번 지운다: `kubectl -n k8s-monitor delete deployment/kubewatch configmap/kubewatch-config serviceaccount/kubewatch`, `kubectl delete clusterrolebinding/kubewatch clusterrole/kubewatch`(dev·prod 는 네임스페이스와 이름 앞의 `dev-`·`prod-` 를 맞춘다) (D-325).
+
+## [2.34.0] - 2026-12-23
+
+### Changed
+- **클러스터 화면의 「메트릭」을 독립 탭으로** — 「노드」 탭의 펼침 메뉴에 있던 노드 메트릭을 「노드」 옆 탭으로 꺼냈다. 「노드」는 누르면 바로 열린다. 주소는 그대로다.
 
 ## [2.33.2] - 2026-12-23
 
