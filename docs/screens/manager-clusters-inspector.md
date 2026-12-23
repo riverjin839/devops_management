@@ -8,7 +8,7 @@
 
 > **[2026-12-22] 정기 실행(D-319)** — 그룹마다 주기를 넣고 JOB 성공 여부·이력을 본다. 클러스터 상태·「점검」 칸·알림·AI 진단이 이 결과를 읽는다.
 
-> **[2026-12-23] 클러스터별 정의(D-321)** — 항목·그룹 탭 머리의 「이 클러스터 | 공통」(`?defs=common`)으로 고칠 곳을 고른다. 이 클러스터에서 고치면 다른 값만 저장되고 이름 옆에 「다름」, 이 클러스터에만 있으면 「전용」. 「공통값」으로 되돌린다. 추가는 공통에서만 한다. GitLab 버튼은 [`manager-clusters-gitlab.md`](manager-clusters-gitlab.md) 로 간다.
+> **[2026-12-23] 클러스터별 정의(D-321)** — 항목·그룹 탭 머리의 「이 클러스터 | 공통」(`?defs=common`)으로 고칠 곳을 고른다. 이 클러스터에서 고치면 다른 값만 저장되고 이름 옆에 「다름」, 이 클러스터에만 있으면 「전용」. 「공통값」으로 되돌린다. 「전용」 그룹을 지우면 이 클러스터의 정기 실행도, 항목을 빼거나 「전용」 항목을 지우면 마지막 결과도 지워진다. 추가는 공통에서만 한다. GitLab 버튼은 [`manager-clusters-gitlab.md`](manager-clusters-gitlab.md) 로 간다.
 
 - **보기 전환**(2026-12-15 재설계): 머리 오른쪽 SegTabs 「실행 | 항목 | 그룹 | 정기 실행 | EXECUTOR | 노드 | 모범 사례 | 업그레이드 영향」(`?scope=run|items|groups|schedule|exec|node|audit|upgrade`, 기본 run). 보기를 바꾸면 다른 보기 쿼리를 지운다(`BLANK_PARAMS`). **노드** = 옛 노드 인스펙터 검사(`NodeInspectorView`, 아래 「노드 인스펙터」 절 그대로 — 노드 보기에서만 머리에 「노드 추가 전」·「검사 관리」). 옛 허브 뷰 `node-inspector` 는 `inspector?scope=node` 로 redirect. 허브 탭 배지는 최근 인스펙터 실행 요약(실패 / 경고+수집 실패).
 - **파일**: `frontend/src/pages/K8sInspectorPage.tsx`(셸) · `components/k8s-inspector/{RunTab,ItemsTab,ItemEditor,GroupsTab,GroupDetail,GroupSettings,GroupDialog,RunHistory,ScheduleTab,ScheduleForm,BuiltinParams,ExecutorsTab,InspectorCells,NodeInspectorView,AuditTab,AuditRulesDialog,UpgradeTab}.tsx`·`inspectorMeta.ts`·`runOptions.ts`(그룹별 영역·EXECUTOR 거르기 + SSH — 탭을 옮겨도 남고 클러스터를 바꾸면 비움, 저장 안 함)·`nodePanel.ts` · `hooks/useInspector.ts` · api.ts `inspectorApi.*`(허브 뷰 `inspector`, 접근 권한은 `/node-inspector`).

@@ -63,7 +63,7 @@ export function GroupDetail({ clusterId, common, group, groups, items, detail, o
       {dialog && <GroupDialog initial={group} items={items} part={dialog} clusterId={common ? undefined : clusterId} onClose={() => setDialog(null)}
         removal={removal} onRemove={dialog === 'info' && removable ? () => afterModalClose(() => setDeleting(true)) : undefined} />}
       <ConfirmDialog open={deleting} danger={removal === '삭제'} title={`${group.name} 그룹 ${removal}`} confirmLabel={removal}
-        description={removal === '삭제' ? '묶음만 지웁니다. 항목과 실행 이력은 남습니다.' : '이 클러스터에서 고친 이름과 넣고 뺀 항목을 버립니다.'} busy={delM.isPending || resetM.isPending} onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
+        description={removal === '삭제' ? '묶음과 이 그룹의 정기 실행을 지웁니다. 항목과 실행 이력은 남습니다.' : '이 클러스터에서 고친 이름과 넣고 뺀 항목을 버립니다.'} busy={delM.isPending || resetM.isPending} onConfirm={() => void remove()} onCancel={() => setDeleting(false)} />
       <div className="min-h-0 flex-1 overflow-auto">
         {view === 'history' ? <GroupHistory clusterId={clusterId} group={group} groups={groups} items={items} />
           : view === 'settings' ? <GroupSettings groupKey={group.key} items={items} opts={opts} />
