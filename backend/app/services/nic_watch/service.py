@@ -25,6 +25,7 @@ from app.models.node_param_watch import NodeParamAgent
 from app.services.nic_watch import analyze as A
 from app.services.nic_watch import lag as LG
 from app.services.nic_watch.settings import get_cluster_settings
+from app.services.node_param_watch.settings import version_tuple
 
 MIN_AGENT_VERSION = "1.2.0"
 HISTORY_SPACING = timedelta(minutes=5)
@@ -182,13 +183,6 @@ def _state_of(ifaces: Any) -> list[Any]:
     return [{k: v for k, v in i.items() if k != "counters"} for i in (ifaces or []) if isinstance(i, dict)]
 
 
-def _ver_tuple(v: Optional[str]) -> tuple[int, ...]:
-    try:
-        return tuple(int(x) for x in str(v or "0").split(".")[:3])
-    except ValueError:
-        return (0,)
-
-
 def _with_version(db: Session, cluster: Cluster, cfg: dict[str, Any]) -> dict[str, Any]:
     """서비스 구성 nic 의 기본 그룹 최신 버전이 있으면 그 값(해시 정책·LACP rate·offload)이 판정 기준에 우선한다 —
     두 곳이 어긋나 같은 노드에 반대 경고가 뜨지 않게. 노드 그룹 재정의는 드리프트(서비스 구성)가 본다."""
@@ -239,7 +233,7 @@ def _analysis(db: Session, cluster: Cluster, now: Optional[datetime] = None) -> 
     out["pending_agents"] = sorted(
         ({"node": a.node, "agent_version": a.agent_version,
           "reason": (f"에이전트 {a.agent_version or '?'} — NIC 상태는 {MIN_AGENT_VERSION} 이상이 보고한다(DaemonSet 재배포)"
-                     if _ver_tuple(a.agent_version) < _ver_tuple(MIN_AGENT_VERSION)
+                     if version_tuple(a.agent_version) < version_tuple(MIN_AGENT_VERSION)
                      else ("NIC 수집이 꺼져 있다(설정)" if not cfg["enabled"] else "다음 보고를 기다리는 중"))}
          for a in agents if a.node not in reported), key=lambda x: x["node"])
     out["agent_count"] = len(agents)

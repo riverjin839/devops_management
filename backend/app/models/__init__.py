@@ -9,7 +9,6 @@ from app.models.public_share import PublicShareLink
 from app.models.chart_maker import ChartMakerChart, ChartMakerVersion
 from app.models.addon import Addon
 from app.models.check_log import CheckLog
-from app.models.core_bundle_snapshot import DailyCheckLog, CheckScheduleType
 from app.models.playbook import Playbook, PlaybookRun
 from app.models.ansible_adhoc import AnsibleAdhocRun
 from app.models.ansible_assets import AnsiblePlaybookFile, AnsibleInventory
@@ -50,9 +49,7 @@ from app.models.signup_request import SignupRequest
 from app.models.user_setting import UserSetting
 from app.models.audit_log import AuditLog
 from app.models.system_error_log import SystemErrorLog
-from app.models.check_definitions import (
-    DeepCheckDefinition,
-    DeepCheckResult,
+from app.models.notification_channel import (
     NotificationChannel,
     NotificationChannelType,
     NotificationLog,
@@ -60,9 +57,10 @@ from app.models.check_definitions import (
 from app.models.lake_service import LakeService, LakeServiceCheck
 from app.models.lake_service_type import LakeServiceType
 from app.models.service_category import ServiceCategory
-from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
+from app.models.cluster_definition import ClusterDefinitionOverride
+from app.models.gitlab_sync import GitlabSyncRequest, GitlabSyncState
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_health import NodeHealthCluster, NodeHealthEvent, NodeHealthSpan, NodeHealthState
 from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, ManagerOsService
@@ -111,16 +109,6 @@ from app.models.resource_count import (
     SnapshotSource,
 )
 from app.models.tenant import Tenant, TenantMember, ClusterBinding, CLUSTER_ACCESS_LEVELS, ClusterUserGrant, CLUSTER_GRANT_LEVELS, ClusterRoleGrant, CLUSTER_GRANT_ROLES
-from app.models.check_matrix import (
-    CheckMatrixItem,
-    CheckMatrixSchedule,
-    CheckMatrixResult,
-    CheckMatrixResultLog,
-    CheckMatrixRun,
-    CheckMatrixRunState,
-    CheckMatrixSourceType,
-    CheckMatrixTrigger,
-)
 
 __all__ = [
     "ChartMakerChart",
@@ -136,8 +124,6 @@ __all__ = [
     "Addon",
     "CheckLog",
     "StatusEnum",
-    "DailyCheckLog",
-    "CheckScheduleType",
     "Playbook",
     "AnsibleAdhocRun",
     "PlaybookRun",
@@ -182,8 +168,6 @@ __all__ = [
     "UserSetting",
     "AuditLog",
     "SystemErrorLog",
-    "DeepCheckDefinition",
-    "DeepCheckResult",
     "NotificationChannel",
     "NotificationChannelType",
     "NotificationLog",
@@ -191,14 +175,15 @@ __all__ = [
     "LakeServiceCheck",
     "LakeServiceType",
     "ServiceCategory",
-    "OpsCheckRun",
-    "OpsCheckRunItem",
     "OsParamChange",
     "NodeParamWatchRule",
     "NodeHealthCluster",
     "NodeHealthEvent",
     "NodeHealthSpan",
     "NodeHealthState",
+    "ClusterDefinitionOverride",
+    "GitlabSyncRequest",
+    "GitlabSyncState",
     "NodeMetricDef",
     "NodeMetricSample",
     "NodeMetricSource",
@@ -242,14 +227,6 @@ __all__ = [
     "ObservabilityMetric",
     "ObservabilitySnapshot",
     "Reaction",
-    "CheckMatrixItem",
-    "CheckMatrixSchedule",
-    "CheckMatrixResult",
-    "CheckMatrixResultLog",
-    "CheckMatrixRun",
-    "CheckMatrixRunState",
-    "CheckMatrixSourceType",
-    "CheckMatrixTrigger",
     "SavedScript",
     "SshFavoriteCommand",
     "K8sNamespaceSample",

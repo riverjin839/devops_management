@@ -6,7 +6,7 @@
   실패한다** — kube-apiserver 공식 이미지는 distroless(쉘/kubeadm 바이너리 없음)라
   exec 자체가 안 되는 경우가 많다. 파드가 없거나 실행이 실패하면 그 이유를
   단계(steps)에 남긴다.
-- **snapshot** : 점검 매트릭스 셀 ▸ 실행 방식 탭의 "SSH 로 지금 수집"(kubeadm 인증서 만료 수집)에서
+- **snapshot** : 서비스 구성의 「인증서 만료」 SSH 수집에서
   SSH 로 호스트에서 직접 실행해 수집해 둔 ``kubeadm_certs:{host}`` 스냅샷을 읽는다
   — 체커가 직접 SSH 하지 않으므로 자격증명을 params 에 저장할 필요가 없다
   (etcd_defrag 의 ``etcdctl_config:{host}`` 스냅샷 폴백과 동일 패턴).
@@ -211,15 +211,15 @@ class CertExpiryChecker(DeepCheckerBase):
         critical_days: int,
         max_age_hours: int,
     ) -> DeepCheckOutcome:
-        """점검 매트릭스 셀 ▸ 실행 방식 탭의 "SSH 로 지금 수집"(K8s 인증서 kubeadm)이 SSH 로
+        """서비스 구성의 「인증서 만료」 SSH 수집이 SSH 로
         호스트에서 직접 실행해 저장해 둔 ``kubeadm_certs:{host}`` 스냅샷을 읽는다.
 
-        체커가 직접 SSH 하지 않는 이유: 자격증명을 정의 params(JSONB, 런북/로그에
+        체커가 직접 SSH 하지 않는 이유: 자격증명을 정의 params(JSONB, 화면·로그에
         노출)에 저장하지 않기 위해서다 — 수집은 별도 UI 흐름(요청 시에만 자격증명 사용,
         미저장)을 그대로 쓴다.
         """
         collect_hint = (
-            "점검 매트릭스 셀 ▸ 실행 방식 탭의 'SSH 로 지금 수집'(K8s 인증서 kubeadm)으로 컨트롤 "
+            "서비스 구성의 「인증서 만료」 SSH 수집으로 컨트롤 "
             "플레인 노드에서 SSH 로 kubeadm certs check-expiration 을 먼저 수집하세요."
         )
         with self._step("snapshot", "수집된 kubeadm_certs 스냅샷 조회") as st:
@@ -236,7 +236,7 @@ class CertExpiryChecker(DeepCheckerBase):
                 from app.models.config_snapshot import ClusterConfigSnapshot
 
                 db = SessionLocal()
-            except Exception as e:  # noqa: BLE001 — Super Pod 등 DB 없는 런타임
+            except Exception as e:  # noqa: BLE001 — DB 없는 런타임
                 st.status = "failed"
                 st.detail = str(e)[:120]
                 return DeepCheckOutcome(

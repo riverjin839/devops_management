@@ -88,11 +88,14 @@ function NodePanel({ clusterId, node, defs, metric, onMetric, onEdit }: {
 }) {
   const q = useNodeMetricDetail(clusterId, node);
   const at = q.data?.receivedAt ?? '';
-  const areas = useMemo(() => defs.areas.map((a) => ({ ...a, items: (q.data?.items ?? []).filter((i) => i.area === a.key) })).filter((a) => a.items.length), [defs, q.data]);
+  const areas = useMemo(() => defs.areas.map((a) => ({ ...a, items: (q.data?.items ?? []).filter((i) => i.area === a.key) }))
+    // 이 노드에 없는 것(워커 노드의 etcd)은 영역째 뺀다
+    .filter((a) => a.items.some((i) => i.values.length)), [defs, q.data]);
   return (
     <MacCard title={node} titleExtra={q.data && <span className="text-xs text-muted-foreground">{formatRelativeTime(q.data.receivedAt)}</span>}
       rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto">
-      {q.isLoading ? <LoadingState /> : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : (
+      {q.isLoading ? <LoadingState /> : q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : (<>
+        {q.data?.notice && <p className="border-b border-border px-3 py-2 text-sm text-status-warning">{q.data.notice}</p>}
         <table className="w-full table-fixed border-collapse text-sm">
           <colgroup><col className="w-[46%]" /><col /></colgroup>
           {areas.map((a) => (
@@ -132,7 +135,7 @@ function NodePanel({ clusterId, node, defs, metric, onMetric, onEdit }: {
             </tbody>
           ))}
         </table>
-      )}
+      </>)}
     </MacCard>
   );
 }

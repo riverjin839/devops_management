@@ -40,7 +40,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/k9s':                { labelKey: 'k9s', defaultLabel: 'k9s 콘솔',        icon: Dog, iconSize: 'w-5 h-5' },
   '/clusters':           { labelKey: 'clusters', defaultLabel: '클러스터 상세',    icon: LayoutGrid },
   '/k8s-logs':           { labelKey: 'k8sLogs', defaultLabel: '파드 로그',       icon: ScrollText },
-  '/daily-check/review': { labelKey: 'dailyCheckReview', defaultLabel: '점검 결과 리뷰',  icon: ClipboardCheck },
+  '/daily-check/review': { labelKey: 'dailyCheckReview', defaultLabel: 'AI 진단',  icon: ClipboardCheck },
   '/lake-services':      { labelKey: 'lakeServices', defaultLabel: 'LAKE 서비스',     icon: Droplets },
   '/common-services':    { labelKey: 'commonServices', defaultLabel: '공통 서비스',     icon: Network },
   '/playbooks':          { labelKey: 'playbooks', defaultLabel: '플레이북',        icon: BookOpen },

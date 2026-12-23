@@ -228,7 +228,7 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
           </label>
           <label
             className="text-xs text-muted-foreground"
-            title="이 테넌트 클러스터에 대해 동시에 도는 백그라운드 실행(배치잡·운영 점검·점검 매트릭스 일괄 수행·심층 점검·효율화 적용) 수. 비우거나 0 이면 제한 없음"
+            title="이 테넌트 클러스터에 대해 동시에 도는 백그라운드 실행(배치잡·효율화 적용·네임스페이스 이전) 수. 비우거나 0 이면 제한 없음"
           >
             동시 실행 상한
             <input
@@ -351,10 +351,8 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
 
 const RUN_KIND_LABELS: Record<string, string> = {
   batch_job: '배치잡',
-  ops_check: '운영 점검',
-  check_matrix_run: '점검 매트릭스 수행',
-  deep_check: '심층 점검',
   k8s_efficiency_run: '효율화 적용',
+  ns_migration_run: '네임스페이스 이전',
 };
 
 function SlotRow({ e }: { e: TenantRunSlotEntry }) {
@@ -379,7 +377,7 @@ function TenantRunSlotsCard({ tenant, slots }: { tenant: Tenant; slots?: TenantR
   return (
     <MacCard
       title="실행 슬롯 (동시 실행 상한)"
-      titleExtra={<InfoHint label="실행 슬롯" text="정보에서 동시 실행 상한을 지정하면 이 테넌트가 소유한 클러스터(operate 바인딩)의 배치잡·운영 점검·점검 매트릭스 일괄 수행·심층 점검·효율화 적용이 그 수만큼만 동시에 돌고 나머지는 대기한다(15초마다 재시도, 최대 약 1시간·매트릭스 20분). 주기 모니터링과 수집은 제한하지 않는다." />}
+      titleExtra={<InfoHint label="실행 슬롯" text="정보에서 동시 실행 상한을 지정하면 이 테넌트가 소유한 클러스터(operate 바인딩)의 배치잡·효율화 적용·네임스페이스 이전이 그 수만큼만 동시에 돌고 나머지는 대기한다(15초마다 재시도, 최대 약 1시간). 주기 모니터링과 수집은 제한하지 않는다." />}
     >
       {!limit ? (
         <p className="text-sm text-muted-foreground">상한 없음</p>

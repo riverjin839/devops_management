@@ -12,7 +12,7 @@
 
 ## PEP 이식
 - 입력 후보: 노드 파라미터 에이전트(`services/node_param_watch/`), NIC 판정(`services/nic_watch/analyze.py`),
-  점검 매트릭스 노드 단위 결과.
+  K8S 인스펙터 노드 단위 결과.
 - 정의 저장: `AlertAggregateRule` 테이블 또는 AppSetting `alerts.aggregate_rules`
   `{name, source_alert, cluster_id|null, warn_pct, crit_pct, min_total, text_template}`
 - 평가: 기존 판정이 끝나는 지점에서 계산 → `services/observability/alert_ingest.py` 의 내부 경로로 알람 upsert

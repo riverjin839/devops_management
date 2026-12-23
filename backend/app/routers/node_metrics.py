@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+from collections import Counter
 from typing import Any, Callable, Literal, Optional, TypeVar
 from uuid import UUID
 
@@ -17,12 +18,14 @@ from app.database import get_db
 from app.models.node_metric import NodeMetricDef, NodeMetricSource
 from app.models.user import User
 from app.services import audit_logger
+from app.services import cluster_defs as CD
 from app.services.node_health import settings as health_settings
 from app.services.node_health import view as health_view
 from app.services.node_metrics import catalog as K
 from app.services.node_metrics import commands as C
 from app.services.node_metrics import formula as F
 from app.services.node_metrics import service as svc
+from app.services.node_metrics.inputs import MetricInput, SourceInput
 from app.services.node_metrics.settings import HISTORY_LIMITS, get_settings, set_settings
 from app.services.node_param_watch import settings as agent_settings
 
@@ -37,36 +40,6 @@ def _run(fn: Callable[[], T]) -> T:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-
-
-class MetricField(BaseModel):
-    name: str = Field(..., max_length=32)
-    line: str = Field(default="", max_length=200)
-    word: int = Field(default=1, ge=0, le=500)
-    sep: str = Field(default="", max_length=8)
-
-
-class MetricInput(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
-    area: str
-    source_key: str = Field(..., max_length=64)
-    per_line: Optional[int] = Field(default=None, ge=1, le=500)
-    fields: list[MetricField] = Field(..., min_length=1, max_length=20)
-    formula: str = Field(..., max_length=F.FORMULA_MAX)
-    unit: str = Field(default="", max_length=16)
-    direction: Literal["gte", "lte"] = "gte"
-    warn: Optional[float] = Field(default=None, allow_inf_nan=False)
-    crit: Optional[float] = Field(default=None, allow_inf_nan=False)
-    alert: bool = True
-    in_table: bool = False
-    enabled: bool = True
-    description: str = Field(default="", max_length=1000)
-
-
-class SourceInput(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100)
-    command: str = Field(..., max_length=C.COMMAND_MAX)
-    description: str = Field(default="", max_length=1000)
 
 
 class SettingsInput(BaseModel):
@@ -210,6 +183,65 @@ def delete_source(key: str, request: Request, db: Session = Depends(get_db), use
     _audit(db, request, user, "source", "delete", key)
 
 
+# ── 클러스터별 정의(D-321) ────────────────────────────────────────────────────
+
+@router.get("/clusters/{cluster_id}/definitions")
+def cluster_definitions(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """이 클러스터가 쓰는 정의 — 공통 정의에 이 클러스터의 차이를 합친 값. ``off`` 는 이 클러스터에서 뺀 것."""
+    metrics, sources = svc.cluster_metrics(db, cluster_id), svc.cluster_sources(db, cluster_id)
+    used = Counter(m["source_key"] for m in metrics)
+    over = CD.rows(db, [cluster_id], ("metric", "source"))[cluster_id]
+    return {
+        "metrics": metrics,
+        "sources": [{"changed": False, **s, "used": used[s["key"]]} for s in sorted(sources.values(), key=lambda s: (not s["builtin"], s["name"]))],
+        "off": {"metrics": CD.off(over["metric"], dict(db.query(NodeMetricDef.key, NodeMetricDef.name).all())),
+                "sources": CD.off(over["source"], dict(db.query(NodeMetricSource.key, NodeMetricSource.name).all()))},
+    }
+
+
+@router.put("/clusters/{cluster_id}/metrics/{key}")
+def update_cluster_metric(cluster_id: UUID, key: str, body: MetricInput, request: Request, db: Session = Depends(get_db),
+                          user: User = Depends(require_admin)) -> dict[str, Any]:
+    """이 클러스터에서만 다른 값 — 공통과 같은 값은 저장하지 않는다."""
+    prev = next((m for m in svc.cluster_metrics(db, cluster_id) if m["key"] == key), None)
+    if prev is None:
+        raise HTTPException(status_code=404, detail="메트릭을 찾을 수 없습니다")
+    data = body.model_dump()
+    _run(lambda: svc.save_cluster_metric(db, cluster_id, key, {**data, "seq": prev["seq"]}, user.username))
+    db.commit()
+    _audit(db, request, user, "metric", "cluster_update", key,
+           {"cluster_id": str(cluster_id), "changes": {k: [prev[k], v] for k, v in data.items() if prev[k] != v}})
+    return cluster_definitions(cluster_id, db, user)
+
+
+@router.put("/clusters/{cluster_id}/sources/{key}")
+def update_cluster_source(cluster_id: UUID, key: str, body: SourceInput, request: Request, db: Session = Depends(get_db),
+                          user: User = Depends(require_admin)) -> dict[str, Any]:
+    prev = svc.cluster_sources(db, cluster_id).get(key)
+    if prev is None:
+        raise HTTPException(status_code=404, detail="읽기 명령을 찾을 수 없습니다")
+    _run(lambda: svc.save_cluster_source(db, cluster_id, key, body.model_dump(), user.username))
+    db.commit()
+    _audit(db, request, user, "source", "cluster_update", key, {"cluster_id": str(cluster_id), "command": [prev["command"], body.command]})
+    return cluster_definitions(cluster_id, db, user)
+
+
+@router.delete("/clusters/{cluster_id}/definitions/{kind}/{key}")
+def reset_cluster_definition(cluster_id: UUID, kind: Literal["metrics", "sources"], key: str, request: Request, db: Session = Depends(get_db),
+                             user: User = Depends(require_admin)) -> dict[str, Any]:
+    """이 클러스터의 차이를 지우고 공통 정의로 되돌린다. 이 클러스터에만 있는 정의면 지워진다."""
+    if not CD.drop(db, cluster_id, kind[:-1], key):
+        raise HTTPException(status_code=404, detail="이 클러스터에서 바꾼 값이 없습니다")
+    try:
+        svc.check_cluster(db, cluster_id)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    db.commit()
+    _audit(db, request, user, kind[:-1], "cluster_reset", key, {"cluster_id": str(cluster_id)})
+    return cluster_definitions(cluster_id, db, user)
+
+
 # ── 클러스터별 조회 ──────────────────────────────────────────────────────────
 
 @router.get("/clusters/{cluster_id}/nodes")
@@ -252,10 +284,10 @@ def source_raw(cluster_id: UUID, node: str, source: str = Query(..., max_length=
 def metric_process(cluster_id: UUID, node: str, metric: str = Query(..., max_length=64),
                    db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
     """저장된 메트릭이 이 노드에서 계산된 과정 — 명령·원문·꺼낸 값·식·결과."""
-    row = db.get(NodeMetricDef, metric)
+    row = next((m for m in svc.cluster_metrics(db, cluster_id) if m["key"] == metric), None)
     if row is None:
         raise HTTPException(status_code=404, detail="메트릭을 찾을 수 없습니다")
-    return _run(lambda: svc.process(db, cluster_id, node, svc.metric_dict(row)))
+    return _run(lambda: svc.process(db, cluster_id, node, row))
 
 
 @router.post("/clusters/{cluster_id}/nodes/{node}/process")

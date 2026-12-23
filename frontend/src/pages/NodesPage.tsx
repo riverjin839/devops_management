@@ -100,7 +100,7 @@ export function NodesPage() {
           <PageHeader
             icon={Server}
             title="노드"
-            description="K8S 상태 · 열린 알람 · 노드 에이전트 보고 · DC 위치 · 유지보수를 노드 단위로 모아 본다."
+            hint="K8S 상태 · 열린 알람 · 노드 에이전트 보고 · DC 위치 · 유지보수를 노드 단위로 모아 본다."
             titleExtra={clusterName ? (
               <span className="text-sm text-muted-foreground">— <span className="font-medium text-foreground">{clusterName}</span></span>
             ) : undefined}

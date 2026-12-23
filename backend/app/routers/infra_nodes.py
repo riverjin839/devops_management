@@ -31,11 +31,12 @@ from app.schemas.infra_node import (
     NodeVerifyResult,
     SyncResult,
 )
-from app.services.check_definition_runner import DeepCheckService
 from app.services.cluster_access import require_cluster_access
 from app.services.dc_inventory import device_registry
 from app.services.dc_inventory.errors import DcError
 from app.services.kubeconfig import resolve_kubeconfig
+from app.services.registered_checks import REGISTRY, DeepCheckContext
+from app.services.registered_checks.registry import get_step_plan
 
 logger = logging.getLogger(__name__)
 
@@ -384,25 +385,29 @@ def _verify_node_health(
     node_id: UUID | None = None,
     on_step: Callable[[dict], None] | None = None,
 ) -> NodeVerifyResult:
-    """node_health deep check 를 단일 노드에 대해 실행하고 NodeVerifyResult 로 매핑.
+    """node_health 점검을 단일 노드에 대해 실행하고 NodeVerifyResult 로 매핑.
 
     fail-safe: 어떤 오류도 500 으로 새지 않고 status='error' 결과로 반환한다.
     ``on_step`` 은 체커 단계 진입·종료를 실행 중에 받는다(실시간 로그).
     """
     try:
-        res = DeepCheckService(db).run_node_health_once(cluster, node_name=hostname, on_step=on_step)
-        nodes = (res.get("details") or {}).get("nodes") or []
-        ok = bool(nodes[0]["ok"]) if nodes else False
+        checker_cls, spec = REGISTRY["node_health"]
+        checker = checker_cls()
+        checker._on_step = on_step
+        out = checker.safe_run(DeepCheckContext(
+            cluster=cluster, thresholds=dict(spec.default_thresholds),
+            params={**spec.default_params, "node_name": hostname}))
+        nodes = (out.details or {}).get("nodes") or []
         return NodeVerifyResult(
             hostname=hostname,
-            status=res.get("status", "pending"),
-            message=res.get("message", ""),
-            ok=ok,
+            status=out.status.value,
+            message=out.message,
+            ok=bool(nodes[0]["ok"]) if nodes else False,
             node_id=node_id,
-            details=res.get("details") or {},
-            steps=res.get("steps") or [],
-            step_plan=res.get("step_plan") or [],
-            duration_ms=int(res.get("duration_ms") or 0),
+            details=out.details or {},
+            steps=out.steps,
+            step_plan=get_step_plan("node_health"),
+            duration_ms=out.duration_ms,
         )
     except Exception as e:  # noqa: BLE001
         return NodeVerifyResult(

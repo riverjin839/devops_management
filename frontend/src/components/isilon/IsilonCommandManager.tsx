@@ -126,7 +126,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
               <span className="text-xs font-semibold text-muted-foreground">등록된 명령</span>
               <button onClick={startNew} disabled={!canOperate}
                 title={withHint('새 명령')} aria-label={ariaWithHint('새 명령')}
-                className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed">
+                className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-xl border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed">
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" /> 새 명령
               </button>
             </div>

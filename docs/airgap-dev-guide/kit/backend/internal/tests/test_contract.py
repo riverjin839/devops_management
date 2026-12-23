@@ -59,4 +59,4 @@ def test_crud(client, operator):
 
 def test_celery_registered():
     assert "internal.tasks.count_asset_notes" in celery_app.tasks
-    assert "check-matrix-dispatch" in celery_app.conf.beat_schedule  # 코어 스케줄이 그대로 남아 있다
+    assert "inspector-schedule-dispatcher" in celery_app.conf.beat_schedule  # 코어 스케줄이 그대로 남아 있다

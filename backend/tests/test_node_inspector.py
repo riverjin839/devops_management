@@ -867,18 +867,14 @@ def test_checker_verdict_mapping():
     assert verdict({"pass": 9, "skip": 2}) == StatusEnum.healthy
 
 
-def test_checker_registered_with_runbook_steps_and_cell_value():
-    from app.services.check_matrix_runbook import _deep_check_commands as build_runbook_commands
+def test_checker_registered_with_steps():
     from app.services.registered_checks import REGISTRY
-    from app.services.registered_checks.registry import extract_cell_value, get_step_plan
+    from app.services.registered_checks.registry import get_step_plan
 
     cls, spec = REGISTRY["node_inspector"]
-    assert spec.category == "os" and spec.default_params["mode"] == "regular"
+    assert spec.default_params["mode"] == "regular"
     assert all(f.help for f in spec.param_fields + spec.threshold_fields)
     assert get_step_plan("node_inspector")
-    assert extract_cell_value("node_inspector", {"problem_count": 3}) == 3.0
-    cmds = build_runbook_commands("node_inspector", {"node_glob": "wk-*"})
-    assert any("wk-*" in c["description"] for c in cmds) and not any("ssh" in c["kind"] for c in cmds)
 
 
 def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fake_sources):
@@ -905,31 +901,6 @@ def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fak
     fake_sources["facts"] = {}
     bad = NodeInspectorChecker().run(DeepCheckContext(cluster=cluster, params={}))
     assert bad.status == StatusEnum.critical and "실패" in bad.message
-
-
-def test_ops_catalog_row_follows_latest_inspector_run(db, cluster, client_for, fake_sources):
-    from app.models import DeepCheckDefinition
-    from app.services.ops_check_service import OpsCheckService
-
-    d = DeepCheckDefinition(name="노드 인스펙터 (테스트)", check_type="node_inspector", cluster_id=cluster.id,
-                            enabled=True, thresholds={}, params={})
-    db.add(d)
-    db.commit()
-    try:
-        row = next(c for c in OpsCheckService(db).build_catalog(cluster.id) if c["item_ref_id"] == str(d.id))
-        assert row["view"] == "inspector?scope=node" and row["last_status"] is None
-        # 인스펙터 탭에서 직접 실행한 결과가 카탈로그·클러스터 상태에 반영된다
-        r = client_for("operator").post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={})
-        assert r.status_code == 200
-        row = next(c for c in OpsCheckService(db).build_catalog(cluster.id) if c["item_ref_id"] == str(d.id))
-        assert row["last_status"] in ("warning", "critical") and row["last_run_at"]
-        summary = OpsCheckService(db).summarize(cluster.id)
-        assert summary["status"] in ("warning", "critical")
-        assert any(p["item_ref_id"] == str(d.id) for p in summary["problems"])
-    finally:
-        db.rollback()
-        db.query(DeepCheckDefinition).filter(DeepCheckDefinition.id == d.id).delete(synchronize_session=False)
-        db.commit()
 
 
 # ── PR 6: 노드 추가 전 마법사·게이트·쌍 검사 표본화 ─────────────────────────────

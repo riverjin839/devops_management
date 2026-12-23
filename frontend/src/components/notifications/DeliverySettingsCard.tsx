@@ -15,7 +15,7 @@ const ADMIN_HINT = 'admin 권한이 필요합니다';
 
 /**
  * 개인 알림 외부 발송 채널 지정 — 메일(email 형 채널의 SMTP 설정 재사용)·메신저(webhook 형 채널).
- * 채널 자체의 등록·테스트 발송은 점검 리뷰/심층 점검 화면의 알림 채널 패널에서 한다. 조회는 operator, 저장은 admin.
+ * 채널 자체의 등록·테스트 발송은 설정의 알림 채널 탭에서 한다. 조회는 operator, 저장은 admin.
  */
 export function DeliverySettingsCard() {
   const toast = useToastSafe();
@@ -92,7 +92,7 @@ export function DeliverySettingsCard() {
         </label>
         {emailChannels.length + webhookChannels.length === 0 && (
           <p className="text-xs text-muted-foreground">
-            등록된 email·webhook 채널이 없습니다. 심층 점검 설정 화면의 알림 채널에서 먼저 추가하세요.
+            등록된 email·webhook 채널이 없습니다. 설정의 「알림 채널」에서 먼저 추가하세요.
           </p>
         )}
       </div>

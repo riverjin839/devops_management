@@ -171,7 +171,7 @@ class EtcdDefragChecker(DeepCheckerBase):
         """수집 API(collect-etcdctl-config)가 SSH 로 수집해 둔 ``etcdctl_config:{host}`` 스냅샷의
         endpoint_status_json 으로 단편화율을 계산한다.
 
-        체커가 직접 SSH 하지 않는 이유: 자격증명을 정의 params(JSONB, 런북/로그에
+        체커가 직접 SSH 하지 않는 이유: 자격증명을 정의 params(JSONB, 화면·로그에
         노출)에 저장하지 않기 위해서다 — 수집은 기존 UI 흐름(요청 시에만 자격증명 사용,
         미저장)을 그대로 쓴다. addon EtcdChecker 의 스냅샷 폴백과 같은 데이터 소스.
         """
@@ -194,7 +194,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                 from app.models.config_snapshot import ClusterConfigSnapshot
 
                 db = SessionLocal()
-            except Exception as e:  # noqa: BLE001 — Super Pod 등 DB 없는 런타임
+            except Exception as e:  # noqa: BLE001 — DB 없는 런타임
                 st.status = "failed"
                 st.detail = str(e)[:120]
                 return DeepCheckOutcome(

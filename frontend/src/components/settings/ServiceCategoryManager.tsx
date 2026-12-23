@@ -234,7 +234,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
         <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-container-high">
           <h2 className="text-sm font-semibold">
             {mode === 'create' ? `카테고리 추가 (${domain === 'pep' ? 'PEP' : 'APP'} 서비스)` : `카테고리 편집 — ${row?.key}`}
-            {isBuiltin && <span className="ml-2 text-xs text-primary">builtin (key readonly)</span>}
+            {isBuiltin && <span className="ml-2 text-xs text-muted-foreground">기본 제공 (키 고정)</span>}
           </h2>
           <button type="button" onClick={onClose} aria-label="닫기" className="p-1 rounded hover:bg-secondary text-muted-foreground">
             <X className="w-4 h-4" />
@@ -291,7 +291,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
-          <button type="button" onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">취소</button>
+          <button type="button" onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">취소</button>
           <button
             type="button" onClick={handleSubmit} disabled={pending} autoFocus
             className={buttonVariants()}

@@ -28,7 +28,7 @@ interface Props {
 
 /** 클러스터의 control-plane 노드에 SSH 로 접속해 `kubeadm certs check-expiration`
  *  을 직접 실행·수집하는 모달. kube-apiserver 파드 이미지는 distroless(쉘 없음)라
- *  kubectl exec 로는 kubeadm 을 실행할 수 없어, Ops Checks 의 `cert_expiry` 체커가
+ *  kubectl exec 로는 kubeadm 을 실행할 수 없어, 인스펙터 「인증서 만료」 점검(`cert_expiry`)이
  *  source=snapshot(또는 auto 폴백)일 때 여기서 수집한 스냅샷을 읽는다.
  *  SSH 자격증명은 요청에만 사용되고 DB 에 저장되지 않는다. */
 export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
@@ -121,7 +121,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
           <p className="text-xs text-muted-foreground bg-muted/30 border border-border rounded-lg px-3 py-2">
             kube-apiserver 파드 이미지에는 쉘/kubeadm 바이너리가 없어 kubectl exec 로는
             인증서 만료를 확인할 수 없습니다 — 여기서 SSH 로 호스트에 설치된 kubeadm 을
-            직접 실행해 수집하면, Ops Checks 의 &quot;K8S 인증서 만료&quot; 점검이 이 스냅샷을
+            직접 실행해 수집하면, K8S 인스펙터의 &quot;K8S 인증서 만료&quot; 점검이 이 스냅샷을
             읽어 판정합니다.
           </p>
 
@@ -183,7 +183,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
                       <span className="block text-status-critical">노드 목록을 불러오지 못했습니다.</span>
                       <span className="block text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</span>
                       <button onClick={() => nodeQ.refetch()}
-                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
                         다시 시도
                       </button>
                     </span>
@@ -271,7 +271,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기
           </button>
           {collectMut.isPending ? (

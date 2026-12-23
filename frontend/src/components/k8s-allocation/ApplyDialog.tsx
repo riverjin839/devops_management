@@ -37,11 +37,11 @@ export function ApplyDialog({ recs, dryRunDone, onConfirm, onCancel }: {
       onCancel={onCancel}
     >
       <div className="space-y-2 text-sm">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-lg border border-border bg-secondary/40 px-3 py-2 text-xs">
-          <dt className="text-muted-foreground">대상 워크로드</dt>
-          <dd className="tabular-nums text-right text-foreground">{fmtN(workloads.size)}개 · 파드 {fmtN(podTotal)}개</dd>
-          <dt className="text-muted-foreground">절감 합계</dt>
-          <dd className="tabular-nums text-right text-foreground">CPU {fmtCores(cpuSavings)} · MEM {fmtGi(memSavings)}</dd>
+        <dl className="detail-section">
+          <dt>대상 워크로드</dt>
+          <dd className="tabular-nums">{fmtN(workloads.size)}개 · 파드 {fmtN(podTotal)}개</dd>
+          <dt>절감 합계</dt>
+          <dd className="tabular-nums">CPU {fmtCores(cpuSavings)} · MEM {fmtGi(memSavings)}</dd>
         </dl>
         <div className="max-h-56 overflow-auto rounded-lg border border-border">
           {[...grouped.entries()].map(([k, rs]) => (

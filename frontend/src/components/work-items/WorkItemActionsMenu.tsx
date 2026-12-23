@@ -102,7 +102,7 @@ export function WorkItemActionsMenu({
         // 보였다(닫기는 바깥 클릭/마우스아웃 지연으로 충분히 처리됨).
         onClick={(e) => { e.stopPropagation(); openMenu(); }}
         className={`p-1.5 rounded-xl transition-colors inline-flex items-center gap-1 ${
-          isPartial ? 'text-status-warning hover:bg-status-warning/10' : 'text-primary hover:bg-primary/10'
+          isPartial ? 'text-status-warning hover:bg-status-warning/10' : 'text-muted-foreground hover:bg-primary/10 hover:text-foreground'
         }`}
         title="변경 작업 목록"
         aria-haspopup="menu"

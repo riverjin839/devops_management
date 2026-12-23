@@ -88,7 +88,7 @@ function HeaderMenu({ label, icon: Icon, items }: { label: string; icon: typeof 
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="h-7 px-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg flex items-center gap-1"
+        className="h-7 px-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl flex items-center gap-1"
       >
         <Icon className="w-3 h-3" /> {label}
         {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -981,7 +981,7 @@ export function NodeSpecPage() {
             </label>
 
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={closeHostFacts} disabled={collectingFacts} className="inline-flex items-center h-8 px-3 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80">
+              <button onClick={closeHostFacts} disabled={collectingFacts} className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-secondary hover:bg-secondary/80">
                 닫기
               </button>
               <button onClick={() => setConfirmHostFacts(true)} disabled={!clusterOp.canOperate || collectingFacts}

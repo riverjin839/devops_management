@@ -44,7 +44,7 @@ def snapshot_version(db: Session, guide: WorkGuide, editor: Optional[str]) -> No
 
 def notify(db: Session, event: str, subject: str, body: str) -> Optional[str]:
     """문서 허브 설정의 알림 채널로 보낸다. 보내지 않았거나 실패하면 사유를, 보냈으면 None 을 돌려준다."""
-    from app.models.check_definitions import NotificationChannel
+    from app.models.notification_channel import NotificationChannel
     from app.routers.doc_hub import load_settings
     from app.services.notifier import send_via_channel
 

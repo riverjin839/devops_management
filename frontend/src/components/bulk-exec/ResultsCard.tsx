@@ -113,7 +113,7 @@ export function ResultsCard({
       </>}
     >
       {copyToast && (
-        <div role="status" className="px-3 py-1.5 text-xs bg-primary/5 text-primary border-b border-primary/20">
+        <div role="status" className="px-3 py-1.5 text-xs bg-primary/5 text-foreground border-b border-primary/20">
           {copyToast}
         </div>
       )}

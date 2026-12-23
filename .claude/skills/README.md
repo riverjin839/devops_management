@@ -34,4 +34,4 @@
 > 아카이브: 범용 디자인 스킬 `impeccable`·`ui-ux-pro-max` 와 `impeccable-*` 에이전트 4종은 PEP 고정 토큰·테마 규격과 충돌해
 > `.claude/skills-archive/`·`.claude/agents-archive/` 로 옮겼다(자동 로드되지 않음). 디자인 요청의 진입점은 `pep-ui-design` 하나다.
 
-> 참고: 운영 점검(Ops Checks) 콘솔 아키텍처와 점검 소스 추가는 `add-deep-checker` 에 정리.
+> 참고: 인스펙터 내장 점검(Python 체커)의 구조와 추가 방법은 `add-deep-checker` 에 정리.

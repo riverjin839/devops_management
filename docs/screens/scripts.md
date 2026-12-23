@@ -3,7 +3,7 @@
 > 화면 명세 — 그룹 「DevOps — Playbook / Batch Job / 명령어」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 - **파일**: `frontend/src/pages/ScriptsPage.tsx` (+ `components/scripts/{ScriptListPanel,ScriptCreateForm,ScriptDetailPanel}.tsx`, `components/common/{ConfirmDialog,CommandTraceList}`, `components/daily-check/ExecutionStepsTimeline`)
-- **목적 / UX**: Batch Jobs·점검 매트릭스의 실행 로직을 파이썬 파일 하드코딩이 아니라 **DB 저장·버전관리되는 스크립트**(Python/Ansible Playbook/Shell)로 관리하는 신규 화면 — `docs/02-design/features/batch-jobs-execution-redesign.design.md` Phase 1. 클러스터 종속 화면이 아닌 전역 라이브러리라 `ClusterSidebar` 미사용. Phase 1 시점에는 아직 어떤 Batch Job/점검 항목도 스크립트를 참조하지 않는다(연결은 Phase 2).
+- **목적 / UX**: Batch Jobs 의 실행 로직을 파이썬 파일 하드코딩이 아니라 **DB 저장·버전관리되는 스크립트**(Python/Ansible Playbook/Shell)로 관리하는 신규 화면 — `docs/02-design/features/batch-jobs-execution-redesign.design.md` Phase 1. 클러스터 종속 화면이 아닌 전역 라이브러리라 `ClusterSidebar` 미사용. Phase 1 시점에는 아직 어떤 Batch Job/점검 항목도 스크립트를 참조하지 않는다(연결은 Phase 2).
 - **UI 구성**:
   - 좌측 `MacCard`: "새 스크립트" 버튼 + 이름 검색 + kind 필터 칩(전체/Python/Ansible/Shell) + 스크립트 목록(kind 배지·태그·시스템 스크립트 표시).
   - 우측 `MacCard`: 선택 상태에 따라 3가지 뷰 — 생성 폼(`ScriptCreateForm`) / 상세(`ScriptDetailPanel`) / 빈 상태 안내.

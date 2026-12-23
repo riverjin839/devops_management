@@ -150,7 +150,7 @@ export function K8sAllocationPage() {
                 back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'K8S 운영' }}
                 icon={Gauge}
                 title="K8s 자원 관리"
-                description="노드 여유 대비 request·사용량(slack) 진단"
+                hint="노드 여유 대비 request·사용량(slack) 진단"
               />
 
               {clusterId && (

@@ -50,7 +50,7 @@ def _sev(status: Any) -> Optional[str]:
 
 
 def _evidence(obj: Any) -> str:
-    from app.services.check_matrix_runbook import mask_secrets
+    from app.services.command_mask import mask_secrets
 
     if obj in (None, "", {}, []):
         return ""
@@ -97,11 +97,12 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
 
 
 def _inspector(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
-    from app.models.inspector import InspectorItem, InspectorResult
+    from app.models.inspector import InspectorResult
+    from app.services.inspector.catalog import cluster_view
 
-    rows = (db.query(InspectorResult, InspectorItem).join(InspectorItem, InspectorItem.key == InspectorResult.item_key)
-            .filter(InspectorResult.cluster_id == cluster_id, InspectorResult.checked_at >= since,
-                    InspectorItem.enabled.is_(True)).all())
+    items = {it.key: it for it in cluster_view(db, cluster_id).items if it.enabled}
+    rows = [(r, items[r.item_key]) for r in db.query(InspectorResult).filter(
+        InspectorResult.cluster_id == cluster_id, InspectorResult.checked_at >= since) if r.item_key in items]
     snap.counts["inspector"] = len(rows)
     for res, item in rows:
         # error 는 어긋난 것이 아니라 값을 못 읽은 것이다(SSH 미입력 등)

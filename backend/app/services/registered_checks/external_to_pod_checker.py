@@ -15,8 +15,7 @@
 
 실패율 ≥ ``critical_failure_pct`` → critical, ≥ ``warning_failure_pct`` → warning.
 
-in_cluster 모드에서는 cluster 컨텍스트가 없으므로 ``endpoints`` 가 지정되지 않으면
-pending 으로 종료.
+cluster 도 ``endpoints`` 도 없으면 pending 으로 종료.
 """
 from __future__ import annotations
 

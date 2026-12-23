@@ -7,7 +7,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useRunCancel } from '@/hooks/useRunCancel';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { useInspectorCluster, useInspectorItems, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
+import { useInspectorCluster, useInspectorDefs, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import { LoadingState, SegTabs, useToast } from '@/components/common';
@@ -101,7 +101,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
 }) {
   const detailQ = useInspectorCluster(clusterId);
   const detail = detailQ.data && detailQ.data.cluster.id === clusterId ? detailQ.data : undefined;
-  const itemsQ = useInspectorItems();
+  const itemsQ = useInspectorDefs(clusterId);
   const items = useMemo(() => (itemsQ.data?.items ?? []).filter((it) => it.enabled), [itemsQ.data]);
   const groups = useMemo(() => itemsQ.data?.groups ?? [], [itemsQ.data]);
   const groupNames = useMemo(() => Object.fromEntries(groups.map((g) => [g.key, g.name])), [groups]);

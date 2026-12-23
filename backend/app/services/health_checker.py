@@ -39,7 +39,7 @@ class HealthChecker:
         먼저 API server reachability 를 체크하고 안 되면 애드온 체크는 건너뛴다 — 어차피
         전부 연결 실패로 끝날 호출이기 때문이다. "연결 실패"와 "연결은 되는데 addon 문제"
         를 구분하기 위한 최적화일 뿐, cluster.status 자체는 이 확인과 무관하게 아래
-        `cluster_status_service.recompute()` 가 최신 DailyCheckLog 기준으로 판정한다.
+        `cluster_status_service.recompute()` 가 인스펙터 정기 실행 결과로 판정한다.
 
         ── cluster.status 갱신 정책 (G-1, 개정) ────────────────────────
         Cluster.status 는 recompute() 하나만 쓴다. 여기서는 자기 도메인 결과(애드온
@@ -97,12 +97,8 @@ class HealthChecker:
     def run_single_addon_check(self, cluster_id: UUID, addon_id: UUID) -> CheckResult | None:
         """특정 addon 하나만 헬스 체크 실행.
 
-        클러스터 전체 상태는 이 애드온 하나만 보고 재계산하지 않는다 — 예전엔 여기서
-        "이 클러스터의 애드온 전체"만 다시 훑어 cluster.status 를 덮어썼는데, 핵심 점검
-        번들의 reachability 판정을 무시하는 비대칭이 있었다(연결 자체가 끊긴 클러스터에서
-        애드온 하나만 실행해도 상태가 healthy 로 보일 수 있었음). `cluster_status_service
-        .recompute()` 가 핵심 번들·전체 애드온·opt-in 심층 점검을 모두 같은 규칙으로
-        다시 집계한다.
+        클러스터 전체 상태는 이 애드온 하나만 보고 재계산하지 않는다 — 상태는
+        `cluster_status_service.recompute()` 하나만 쓴다(인스펙터 정기 실행 결과 기준).
         """
         cluster = self.db.query(Cluster).filter(Cluster.id == cluster_id).first()
         if not cluster:
@@ -131,17 +127,6 @@ class HealthChecker:
         from app.services.cluster_status_service import recompute
         recompute(self.db, cluster_id)
         return result
-
-    def preview_addon_check(
-        self, cluster: Cluster, addon_type: str, config: dict | None = None,
-    ) -> CheckResult:
-        """저장하지 않은 애드온 설정으로 ad-hoc 1회 실행 — 등록 마법사의 "테스트" 단계.
-
-        실제 Addon 로우를 만들지 않는다 — 세션에 추가(add)하지도, 커밋하지도 않는 transient
-        인스턴스를 체커에 넘긴다. 체커는 addon.type/addon.config/addon.name 만 읽으므로 안전하다.
-        """
-        transient = Addon(cluster_id=cluster.id, type=addon_type, name=addon_type, config=config or {})
-        return self._dispatch(cluster, transient)
 
     def _dispatch(self, cluster: Cluster, addon: Addon) -> CheckResult:
         """addon.type에 맞는 Checker를 찾아 실행 (Strategy Pattern)."""

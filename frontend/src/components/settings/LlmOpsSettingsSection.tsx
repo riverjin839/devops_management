@@ -66,7 +66,7 @@ export function LlmOpsSettingsSection() {
         : !draft ? <LoadingState /> : (
           <div className="divide-y divide-border">
             <p className="px-4 pt-3 text-xs text-muted-foreground">AI 진단</p>
-            <Row label="자동 분석" hint="점검 매트릭스 실행 결과가 이 수준 이상이면 그 클러스터를 자동 분석한다(디바운스 안에서는 한 번).">
+            <Row label="자동 분석" hint="K8S 인스펙터 정기 실행 결과가 이 수준 이상이면 그 클러스터를 자동 분석한다(디바운스 안에서는 한 번).">
               <SegTabs label="자동 분석" value={draft.autoAnalyze} onChange={(v) => isAdmin && set('autoAnalyze', v)}
                 options={[['off', '끔'], ['critical', '심각 시'], ['warning', '경고 이상']] as const} />
             </Row>

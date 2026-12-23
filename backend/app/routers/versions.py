@@ -1365,7 +1365,7 @@ def collect_etcdctl_config(
     }
 
 
-# ── kubeadm 인증서 만료 수집 (Ops Checks cert_expiry 의 snapshot 경로용) ─────────
+# ── kubeadm 인증서 만료 수집 (cert_expiry 점검의 snapshot 경로용) ─────────
 
 class KubeadmCertsCollectRequest(BaseModel):
     """컨트롤 플레인 인증서 잔여일을 호스트에서 직접 확인해 스냅샷 저장.
@@ -1391,7 +1391,7 @@ def collect_kubeadm_certs(
     _: User = Depends(require_operator),
 ):
     """``kubeadm certs check-expiration`` 을 컨트롤 플레인 호스트에서 SSH 로 실행해
-    스냅샷 저장. Ops Checks 의 `cert_expiry` 체커가 `source=snapshot`(또는 auto 폴백)
+    스냅샷 저장. `cert_expiry` 점검이 `source=snapshot`(또는 auto 폴백)
     일 때 이 스냅샷(component=`kubeadm_certs:{host}`)을 읽는다. 자격증명은 이
     요청에만 존재하고 저장되지 않는다."""
     cluster = _require_collect_target(db, cluster_id, payload)

@@ -2,10 +2,11 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useInspectorCluster, useInspectorItems } from '@/hooks/useInspector';
+import { useInspectorCluster, useInspectorDefs, useResetInspectorDef } from '@/hooks/useInspector';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { cn } from '@/lib/utils';
-import { InfoHint, LoadingState } from '@/components/common';
+import { cn, formatApiError } from '@/lib/utils';
+import { DefScopeTabs, OffBar, ScopeMark } from '@/components/cluster-defs/DefScope';
+import { LoadingState, useToast } from '@/components/common';
 import { ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
@@ -18,9 +19,12 @@ import type { RunOptions } from './runOptions';
 export function GroupsTab({ clusterId, opts, onRun, onItem }: {
   clusterId: string; opts: RunOptions; onRun: (groupKey: string) => void; onItem: (itemKey: string) => void;
 }) {
-  const itemsQ = useInspectorItems();
+  const [params, setParams] = useUrlParams({ group: '', view: '', defs: '' });
+  const common = !clusterId || params.defs === 'common';
+  const itemsQ = useInspectorDefs(common ? '' : clusterId);
   const detailQ = useInspectorCluster(clusterId);
-  const [params, setParams] = useUrlParams({ group: '', view: '' });
+  const resetM = useResetInspectorDef(clusterId);
+  const toast = useToast();
   const { canOperate, withHint } = useCanOperate(clusterId || null);
   const [creating, setCreating] = useState(false);
   if (itemsQ.isLoading) return <LoadingState />;
@@ -36,9 +40,13 @@ export function GroupsTab({ clusterId, opts, onRun, onItem }: {
   return (
     <div className={cn(LAYOUT, 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
       {creating && <GroupDialog initial={null} items={items} onClose={() => setCreating(false)} onSaved={(key) => afterModalClose(() => setParams({ group: key, view: null }))} />}
-      <MacCard title="그룹" titleExtra={<InfoHint text="항목 묶음. DAY0~3 은 기본 그룹 — 현재 DAY 그룹의 실패 심각도 항목이 모두 통과해야 다음 DAY 로 전환합니다. 내가 만든 그룹은 전환과 무관하고 실행 탭에 나옵니다." />}
-        rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
-        actions={<button type="button" className={BTN} onClick={() => setCreating(true)} disabled={!canOperate} title={withHint('그룹 만들기')}><Plus className="h-4 w-4" aria-hidden />그룹</button>}>
+      <MacCard rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
+        actions={(
+          <>
+            <DefScopeTabs clusterId={clusterId} common={common} onChange={(defs) => setParams({ defs })} />
+            <button type="button" className={cn(BTN, 'ml-auto')} onClick={() => { setParams({ defs: 'common' }); setCreating(true); }} disabled={!canOperate} title={withHint('공통에 그룹 만들기 — 모든 클러스터')}><Plus className="h-4 w-4" aria-hidden />그룹</button>
+          </>
+        )}>
         <table className={cn(TABLE, 'table-fixed')}>
           <colgroup><col /><col className="w-14" /><col className="w-20" /></colgroup>
           <thead>
@@ -60,6 +68,7 @@ export function GroupsTab({ clusterId, opts, onRun, onItem }: {
                     <td className={cn(SHEET_TD, 'truncate')} title={g.hint}>
                       <button type="button" aria-current={on || undefined} className={cn('font-medium', on && 'text-primary')}>{g.name}</button>
                       {g.key === stage && <span className="ml-1.5 text-xs text-primary">현재</span>}
+                      <ScopeMark scope={g.scope} by={null} />
                     </td>
                     <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{items.filter((it) => it.groups.includes(g.key)).length}</td>
                     <td className={cn(SHEET_TD, 'text-right tabular-nums')}>
@@ -71,9 +80,11 @@ export function GroupsTab({ clusterId, opts, onRun, onItem }: {
             </tbody>
           ))}
         </table>
+        <OffBar rows={itemsQ.data?.off?.groups} disabled={!canOperate || resetM.isPending} hint={canOperate ? undefined : withHint('되돌리기')}
+          onRestore={(r) => resetM.mutate({ kind: 'groups', key: r.key }, { onError: (e) => toast.error(`${r.name} 되돌리기 실패`, formatApiError(e)) })} />
       </MacCard>
       {current && (
-        <GroupDetail key={current.key} clusterId={clusterId} group={current} groups={groups} items={items} detail={detailQ.data} opts={opts}
+        <GroupDetail key={`${String(common)}:${current.key}`} clusterId={clusterId} common={common} group={current} groups={groups} items={items} detail={detailQ.data} opts={opts}
           onRun={() => onRun(current.key)} onItem={onItem} onDeleted={() => afterModalClose(() => setParams({ group: null }))} />
       )}
     </div>

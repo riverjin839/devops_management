@@ -379,7 +379,7 @@ export function TodoTodayPage() {
       <PageHeader
         icon={CalendarCheck2}
         title={myName ? `${myName}님의 오늘 할일` : '오늘 할일'}
-        description="내 일정·할일만 모아 봅니다 (다른 사람 일정은 표시되지 않습니다)."
+        hint="내 일정·할일만 모아 봅니다 (다른 사람 일정은 표시되지 않습니다)."
         actions={<>
           <ViewModeBar
             modes={[
@@ -394,7 +394,7 @@ export function TodoTodayPage() {
           />
           <Link
             to="/tasks-mgmt"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
           >
             업무 게시판 <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -410,7 +410,7 @@ export function TodoTodayPage() {
           <button
             onClick={() => { void refetch(); void allAttendQuery.refetch(); void sprintQuery.refetch(); }}
             disabled={isFetching}
-            className="p-2 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+            className="p-2 rounded-xl bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
             title="새로고침"
             aria-label="새로고침"
           >
@@ -470,7 +470,7 @@ export function TodoTodayPage() {
               </button>
               <button
                 onClick={() => navigate('/sprints')}
-                className="h-8 flex items-center gap-1.5 px-4 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="h-8 flex items-center gap-1.5 px-4 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 기간 직접 설정
               </button>

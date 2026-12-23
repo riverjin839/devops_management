@@ -257,7 +257,7 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, page }:
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border',
+        'editor-toolbar flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border',
         page ? cn(DOC_BAR_STICKY, 'z-10', !surfaceBg && 'bg-background') : !surfaceBg && 'bg-muted/30',
       )}
       style={surfaceBg ? { backgroundColor: surfaceBg } : undefined}

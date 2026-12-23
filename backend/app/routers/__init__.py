@@ -1,7 +1,6 @@
 from app.routers.clusters import router as clusters_router
 from app.routers.health import router as health_router
 from app.routers.history import router as history_router
-from app.routers.core_bundle_router import router as core_bundle_router
 from app.routers.playbooks import router as playbooks_router
 from app.routers.ansible_console import router as ansible_console_router
 from app.routers.agent import router as agent_router
@@ -57,15 +56,12 @@ from app.routers.auth_signup import router as auth_signup_router
 from app.routers.audit_logs import router as audit_logs_router
 from app.routers.system_errors import router as system_errors_router
 from app.routers.system_diagnostics import router as system_diagnostics_router
-from app.routers.check_results_router import router as check_results_router, ingest_router as check_ingest_router
-from app.routers.check_definitions_router import router as check_definitions_router
 from app.routers.notifications import router as notifications_router
 from app.routers.lake_services import router as lake_services_router
 from app.routers.lake_service_types import router as lake_service_types_router
 from app.routers.service_categories import router as service_categories_router
 from app.routers.projects import router as projects_router
 from app.routers.sprint import router as sprints_router
-from app.routers.ops_check import router as ops_check_router
 from app.routers.k8s_resources import router as k8s_resources_router
 from app.routers.k8s_allocation import router as k8s_allocation_router
 from app.routers.k8s_efficiency import router as k8s_efficiency_router
@@ -77,6 +73,7 @@ from app.routers.manager import router as manager_router
 from app.routers.node_inspector import router as node_inspector_router
 from app.routers.lifecycle import router as lifecycle_router
 from app.routers.inspector import router as inspector_router
+from app.routers.gitlab_sync import router as gitlab_sync_router
 from app.routers.llm_ops import router as llm_ops_router
 from app.routers.llm_wiki import router as llm_wiki_router
 from app.routers.node_metrics import router as node_metrics_router
@@ -108,7 +105,6 @@ from app.routers.observability import (
     ingest_router as observability_ingest_router,
 )
 from app.routers.release_notes import router as release_notes_router
-from app.routers.check_matrix import router as check_matrix_router
 from app.routers.llm_settings import router as llm_settings_router
 from app.routers.home_prefs import router as home_prefs_router
 from app.routers.ns_prefs import router as ns_prefs_router
@@ -116,8 +112,6 @@ from app.routers.tenants import router as tenants_router
 from app.routers.cluster_access_grants import router as cluster_access_grants_router
 
 __all__ = [
-    "check_matrix_router",
-    "ops_check_router",
     "k8s_resources_router",
     "k9s_ssh_router",
     "node_ssh_router",
@@ -132,6 +126,7 @@ __all__ = [
     "node_inspector_router",
     "lifecycle_router",
     "inspector_router",
+    "gitlab_sync_router",
     "llm_ops_router",
     "llm_wiki_router",
     "node_param_ingest_router",
@@ -151,7 +146,6 @@ __all__ = [
     "clusters_router",
     "health_router",
     "history_router",
-    "core_bundle_router",
     "playbooks_router",
     "ansible_console_router",
     "agent_router",
@@ -205,9 +199,6 @@ __all__ = [
     "audit_logs_router",
     "system_errors_router",
     "system_diagnostics_router",
-    "check_results_router",
-    "check_ingest_router",
-    "check_definitions_router",
     "notifications_router",
     "lake_services_router",
     "lake_service_types_router",
