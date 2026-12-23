@@ -1,13 +1,14 @@
 // DevOps 홈(`/`) — 로그인 첫 화면. 히어로(제목 + 화면 검색 칸) 아래 서비스 바로가기 6개(K8S 운영·K8S 점검·CICD·NEXUS·KEYCLOAK·DOCUMENT —
-// 정의는 메인 레일과 함께 쓰는 `devopsServices.ts`) + 그 아래 롤링 공지 한 줄, 화면 높이 가운데. 클러스터 상태 화면은 `/manager`(K8S MANAGER)로 내려갔다(2026-12-17 사용자 결정 — 목업
+// 정의는 메인 레일과 함께 쓰는 `devopsServices.ts`) + 내 링크 카드(`home/HomeLinks`) + 그 아래 롤링 공지 한 줄, 화면 높이 가운데. 클러스터 상태 화면은 `/manager`(K8S MANAGER)로 내려갔다(2026-12-17 사용자 결정 — 목업
 // 「DEVOPS MANAGER 랜딩」). NEXUS 카드는 공통 서비스에 등록된 Nexus 웹 주소가 있으면 새 탭으로 연다(없으면 공통 서비스 화면). 바로가기 격자는 카드 그리드 금지(§12.12.4)의 예외로 DESIGN.md D-259 에 적었다.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Megaphone, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { LANDING_GLOW_BG } from '@/lib/landing';
+import { LANDING_CARD, LANDING_GLOW_BG } from '@/lib/landing';
 import { PageShell } from '@/components/common/PageShell';
 import { useNotices } from '@/hooks/useNotices';
+import { HomeLinks } from '@/components/home/HomeLinks';
 import { DEVOPS_SERVICES, type DevopsService } from '@/components/layout/devopsServices';
 import { useCommonServiceInstances } from '@/hooks/useCommonServices';
 import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
@@ -54,9 +55,8 @@ function NoticeTicker() {
 const IN_CLUSTER_HOST = /^https?:\/\/[^/:]+\.svc(\.cluster\.local)?(?=[:/]|$)/i;
 
 const CARD_CLASS = cn(
-  'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-launcher border border-card/80 bg-card/90 dark:bg-card/50 p-3.5 pb-5 text-left backdrop-blur-lg backdrop-saturate-150 sm:min-h-[184px] sm:gap-1 sm:p-5 sm:pb-6',
-  'shadow-[inset_0_1px_0_hsl(var(--card)/0.9),inset_0_-4px_0_hsl(var(--foreground)/0.03),0_7px_14px_-7px_hsl(var(--foreground)/0.14)]',
-  'mi-neon hover:bg-card dark:hover:bg-card/75 focus-visible:outline-none',
+  LANDING_CARD,
+  'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-launcher p-3.5 pb-5 text-left sm:min-h-[184px] sm:gap-1 sm:p-5 sm:pb-6',
 );
 
 /** `webService` 가 있으면 등록된 인스턴스 중 웹 주소(http/https)가 있는 첫 인스턴스를 새 탭으로 연다 — 없으면 PEP 화면(`to`).
@@ -112,12 +112,13 @@ export function DevopsHomePage() {
           <kbd className="ml-auto shrink-0 rounded border border-border bg-background px-1.5 py-0.5 text-xs sm:text-sm">Ctrl K</kbd>
         </button>
       </section>
-      <nav aria-label="DevOps 서비스" className="relative isolate flex w-full justify-center px-6 pb-9">
+      <nav aria-label="DevOps 서비스" className="relative isolate flex w-full justify-center px-6 pb-3 sm:pb-4">
         <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[10%] bottom-5 top-0 -z-10 blur-[10px]', LANDING_GLOW_BG)} />
         <ul className="grid w-full max-w-[46rem] auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {DEVOPS_SERVICES.map((svc) => <li key={svc.key}><ServiceCard svc={svc} /></li>)}
         </ul>
       </nav>
+      <div className="flex w-full justify-center px-6 pb-5"><HomeLinks /></div>
       <div className="w-full max-w-[46rem] px-6 sm:px-0"><NoticeTicker /></div>
     </PageShell>
   );

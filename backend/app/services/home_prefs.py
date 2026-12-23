@@ -14,12 +14,17 @@ from sqlalchemy.orm import Session
 from app.models.app_setting import AppSetting
 from app.schemas.home_prefs import (
     BUILTIN_DEFAULT_INSTALLED_APPS,
+    MAX_HOME_LINKS,
     HomePrefs,
     HomePrefsOut,
     HomePrefsUpdate,
 )
 
 DEFAULTS_KEY = "home_prefs_defaults"
+
+
+class TooManyLinks(ValueError):
+    """홈 링크가 개수 상한을 넘었다."""
 
 
 # 레일·상단바에서 없어진 경로 — 저장된 설치 목록·고정 경로·조직 기본값을 읽을 때 **버린다**(상태 없는 읽기 시점
@@ -144,4 +149,14 @@ def apply_update(current: HomePrefs, payload: HomePrefsUpdate, defaults: list[st
             touched = True
     if touched or fields.get("installed_apps_reset"):
         updated = updated.model_copy(update={"installed_apps": apps})
-    return updated
+
+    links = [link for link in updated.links if link.id != payload.link_remove]
+    saved = payload.link_save
+    if saved is not None:
+        if any(link.id == saved.id for link in links):
+            links = [saved if link.id == saved.id else link for link in links]
+        elif len(links) >= MAX_HOME_LINKS:
+            raise TooManyLinks(f"링크는 {MAX_HOME_LINKS}개까지 추가할 수 있다")
+        else:
+            links.append(saved)
+    return updated.model_copy(update={"links": links})

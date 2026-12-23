@@ -1,4 +1,4 @@
-"""홈/네비게이션 개인화 설정 — 기본 홈 탭, 즐겨찾기 경로, 사이드바/상단바 설치 앱.
+"""홈/네비게이션 개인화 설정 — 기본 홈 탭, 즐겨찾기 경로, 사이드바/상단바 설치 앱, 홈 링크 카드.
 
 `user_settings` 의 ``home_prefs`` 키에 저장되는 사용자별 JSON 설정이다. 기기·브라우저를
 넘어 따라오는 서버 저장 선호이고(로컬 전용 최근 방문과 다름), 새 컬럼/테이블이 아니라
@@ -18,7 +18,7 @@ from app.models.user import User
 from app.models.user_setting import UserSetting
 from app.auth.deps import get_current_user
 from app.schemas.home_prefs import HomePrefsOut, HomePrefsUpdate
-from app.services.home_prefs import apply_update, get_default_installed_apps, load_prefs, to_out
+from app.services.home_prefs import TooManyLinks, apply_update, get_default_installed_apps, load_prefs, to_out
 from app.services import local_prefs
 from app.services.user_settings import get_user_setting
 
@@ -54,7 +54,10 @@ def update_home_prefs(
     for attempt in range(2):
         row = _locked_row(db, user.id)
         current = load_prefs(row.value if row is not None else None)
-        updated = apply_update(current, payload, defaults)
+        try:
+            updated = apply_update(current, payload, defaults)
+        except TooManyLinks as e:
+            raise HTTPException(status_code=409, detail=str(e)) from e
         value = updated.model_dump()
         try:
             if row is None:
