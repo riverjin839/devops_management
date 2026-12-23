@@ -33,7 +33,7 @@ SKIP_NODE_AGENT="${SKIP_NODE_AGENT:-}"
 # 앱 이미지 외에 배포에 필요한 공개 이미지 — "원본 사내레지스트리에서의경로". deploy/k8s/overlays/airgap 의 images 와 짝이다
 # (backend/tests/test_airgap_images.py 가 어긋남을 검사). podman 은 짧은 이름을 거부할 수 있어 원본은 전체 이름으로 적는다.
 BASE_IMAGES=(
-    "docker.io/library/postgres:15-alpine library/postgres:15-alpine"
+    "ghcr.io/riverjin839/devops_management/postgres-pgvector:pg15 k8s-monitor/postgres-pgvector:pg15"
     "docker.io/library/redis:7-alpine library/redis:7-alpine"
     "docker.io/prom/prometheus:v2.51.0 prom/prometheus:v2.51.0"
     "docker.io/prom/node-exporter:v1.7.0 prom/node-exporter:v1.7.0"
