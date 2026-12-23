@@ -149,7 +149,7 @@ celery:
       limits:
         memory: "512Mi"
         cpu: "500m"
-  # LLM 전용 워커 — `llm` 큐만 소비(알람 자동 분석·임베딩 백필). 기본 워커와 격리해
+  # LLM 전용 워커 — `llm` 큐만 소비(AI 진단·점검 리포트·위키 동기화·임베딩 백필). 기본 워커와 격리해
   # LLM 대기(120s+)가 점검/배치잡을 밀어내지 않게 한다. LLM 부하 상한 = concurrency.
   llmWorker:
     enabled: true

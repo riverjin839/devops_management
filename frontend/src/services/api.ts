@@ -901,10 +901,6 @@ export const llmApi = {
     api.delete<{ ok: boolean }>(`/llm/credentials/${encodeURIComponent(name)}`),
   ragSearch: (q: string, k = 5) =>
     api.get<{ data: import('@/types').RagCitation[] }>('/llm/rag-search', { params: { q, k }, timeout: 30000 }),
-  getAnalysisScope: () =>
-    api.get<{ data: import('@/types').LlmAnalysisScope }>('/llm/analysis-scope'),
-  updateAnalysisScope: (data: import('@/types').LlmAnalysisScope) =>
-    api.put<{ data: import('@/types').LlmAnalysisScope; warnings: string[] }>('/llm/analysis-scope', data),
 };
 
 // PromQL Metric Cards API
@@ -2546,7 +2542,7 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
-// ── 노드 메트릭 — K8S 허브 ▸ 노드 ▸ 메트릭 ─────────────────────────────────────────────────
+// ── 노드 메트릭 — K8S 허브 ▸ 메트릭 ─────────────────────────────────────────────────
 const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
 export const nodeMetricsApi = {
   definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),

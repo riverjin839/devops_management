@@ -71,7 +71,7 @@ Recipes). 디렉터리 골격은 `ls` 로 보고, 파일을 찾는 중이라면 
 | K8s 핫리로드 | `make skaffold-dev` | |
 
 그 외 타깃은 `make help`. Compose 는 postgres+redis+backend+frontend+celery(worker/worker-llm/beat)
-+kubewatch+grafana-renderer 를 띄운다.
++grafana-renderer 를 띄운다.
 
 **머지 전 게이트 (CI 와 동일 — 전부 통과해야 함):**
 

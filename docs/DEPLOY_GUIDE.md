@@ -230,7 +230,7 @@ CTR_CLI=podman REGISTRY=registry.company.internal:5000 REGISTRY_USER=admin REGIS
 ```
 
 - **버전 고정**: `IMAGE_TAG=<릴리스 버전>` 을 붙인다. 빼면 `latest` 라 이미 떠 있는 파드가 새 이미지로 바뀌지 않는다.
-- **공개 이미지**(postgres·redis·모니터링·kubewatch 등 9개): `push`·`all` 이 레지스트리에 없는 것만 원본에서 받아 올린다. 이미 있으면 건드리지 않고,
+- **공개 이미지**(postgres·redis·모니터링 등 8개): `push`·`all` 이 레지스트리에 없는 것만 원본에서 받아 올린다. 이미 있으면 건드리지 않고,
   받지 못한 이미지는 이름을 알려 준다. 목록은 스크립트의 `BASE_IMAGES`.
 - **이미 운영 중인 곳**: DB 이미지가 `library/postgres` 에서 `k8s-monitor/postgres-pgvector:pg15` 로 바뀌었다. `deploy` 전에 `push` 로 새 이미지를 먼저 올린다
   (없으면 postgres 파드가 뜨지 않는다). DB 가 한 번 재시작하므로 백업해 둔다. PostgreSQL 메이저 버전이 같아 기존 데이터는 그대로 쓴다.
@@ -289,10 +289,10 @@ helm upgrade k8s-monitor ./deploy/helm/k8s-daily-monitor \
 인터넷 되는 PC에서:
 ```bash
 bash scripts/deploy/deploy-airgap.sh save
-# → images/ 디렉토리에 tar.gz 약 12개 생성 (받지 못한 이미지는 건너뛰고 이름을 알려 준다)
+# → images/ 디렉토리에 tar.gz 약 11개 생성 (받지 못한 이미지는 건너뛰고 이름을 알려 준다)
 #   (앱: backend, frontend, node-agent + DB: postgres-pgvector, redis
 #    + 모니터링 스택: prometheus, grafana, grafana-image-renderer, node-exporter, blackbox-exporter, kube-state-metrics
-#    + K8S 이벤트: kubewatch / Ollama 를 쓰면 수 GB 1개 추가)
+#    / Ollama 를 쓰면 수 GB 1개 추가)
 # USB 등으로 폐쇄망 전송
 ```
 
@@ -728,7 +728,6 @@ dev 에서 문제없으면 prod·airgap(`components:` 에 한 줄)과 Helm 으�
 | node-exporter | 65534, 읽기 전용 루트 | 없음 | 없음 | liveness·readiness `/` |
 | blackbox-exporter | root (이미지), 읽기 전용 루트 | NET_RAW (ICMP probe) | 없음 | liveness·readiness `/-/healthy` |
 | kube-state-metrics | 65534, 읽기 전용 루트 | 없음 | 없음 | — |
-| kubewatch | 1001 | 없음 | 없음 | 없음 (HTTP 엔드포인트 없음) |
 
 - celery-beat 는 확인할 엔드포인트가 없어 probe 를 두지 않는다. 예전 celery-worker liveness(`inspect ping`, `-d` 없음)는 다른 워커가 대신 답해 멈춘 워커도 통과했다.
 - 파드가 `CreateContainerConfigError`(runAsNonRoot) 나 권한 오류로 뜨지 않으면 해당 컨테이너 행의 capability·사용자부터 확인한다. 이미지를 바꿔 실행 사용자가 달라졌으면 이 표와 `components/hardening/*.yaml` 을 같이 고친다.

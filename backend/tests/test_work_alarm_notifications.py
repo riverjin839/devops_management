@@ -625,14 +625,21 @@ def test_hold_until_quiet_end_and_next_digest():
     assert ud.hold_until(digest, None, datetime(2026, 1, 1, 9, 5, tzinfo=tz)) is None
 
 
-def test_ai_analysis_notify_is_scoped_to_cluster():
-    """AI 분석 완료 알림은 테넌트에 묶인 클러스터를 볼 수 없는 사용자에게 가지 않는다(D-101)."""
-    import ast
-    import pathlib
+def test_broadcast_with_cluster_reaches_only_cluster_viewers(db, people):
+    """클러스터에 묶인 알림은 그 클러스터를 볼 수 있는 사용자에게만 간다(D-101)."""
+    from app.models.cluster import Cluster
+    from app.models.tenant import ClusterBinding, Tenant, TenantMember
 
-    src = (pathlib.Path(__file__).resolve().parents[1] / "app" / "celery_app.py").read_text(encoding="utf-8")
-    calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call)
-             and getattr(n.func, "id", getattr(n.func, "attr", None)) == "notify_broadcast"]
-    assert calls
-    for c in calls:
-        assert "cluster_id" in {k.arg for k in c.keywords}, f"celery_app.py:{c.lineno} cluster_id 누락"
+    cluster = Cluster(name=f"{TAG}-c", api_endpoint="https://c:6443")
+    tenant = Tenant(name=f"{TAG}-t")
+    db.add_all([cluster, tenant])
+    db.flush()
+    db.add_all([
+        TenantMember(tenant_id=tenant.id, user_id=people["lee"].id),
+        ClusterBinding(tenant_id=tenant.id, cluster_id=cluster.id, access="read"),
+    ])
+    db.flush()
+    made = un.notify_broadcast(db, type="node_alert", title="NotReady", cluster_id=cluster.id)
+    ids = {n.recipient_user_id for n in made}
+    assert people["lee"].id in ids
+    assert people["park"].id not in ids
