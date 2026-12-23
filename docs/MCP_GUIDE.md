@@ -43,6 +43,8 @@ python3 pep_mcp.py chat --area 점검 "ops-prod 정기 점검에서 문제만 �
 | 운영 작업 | `get_resource` `list_changes` `gitops_apps` `work_items` `member_work` | `create_work_item` `update_work_item` |
 
 - `run_inspection` 은 정기 실행에 등록된 (클러스터, 그룹)만 돌린다. JOB 의 SSH 계정은 화면에서만 넣는다.
+- `save_inspection_job` 으로 주기만 바꾸면 꺼 둔 JOB 은 꺼진 채로 남는다.
+- `inspection_results` 의 명령에 든 비밀번호·토큰은 `****` 로 가린다.
 - `create_gitlab_mr` 은 MR 만 만든다. 승인·병합은 GitLab 에서, 가져오기는 PEP 화면에서 사람이 한다.
 - `propose_wiki_page` 는 변경 제안만 만든다. 관리자가 LLM 위키에서 승인해야 반영된다. 새 페이지는 관리자 토큰만 만든다.
 - 클러스터 리소스를 바꾸거나 배포하는 도구는 없다.

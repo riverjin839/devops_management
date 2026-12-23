@@ -179,6 +179,9 @@ def test_inspection_job_register_run_and_read(write_env, monkeypatch):
 
     job = _ok(client, raw, "save_inspection_job", cluster=cluster.name, group="정기 점검", cron="0 9 * * *")
     assert job["cron"] == "0 9 * * *" and job["enabled"] is True
+    off = _ok(client, raw, "save_inspection_job", cluster=cluster.name, group="regular", cron="0 9 * * *", enabled=False)
+    moved = _ok(client, raw, "save_inspection_job", cluster=cluster.name, group="regular", cron="0 8 * * *")
+    assert off["enabled"] is moved["enabled"] is False and moved["cron"] == "0 8 * * *"
     run = _ok(client, raw, "run_inspection", cluster=cluster.name, group="regular")
     assert run["status"] == "queued" and len(queued) == 1
     assert _ok(client, raw, "inspection_jobs", cluster=cluster.name)["jobs"][0]["recent"][0]["seq"] == run["seq"]
@@ -190,9 +193,12 @@ def test_inspection_results_use_cluster_values(write_env):
 
     db, client, raw, _read, _user, cluster = write_env
     db.add(ClusterDefinitionOverride(cluster_id=cluster.id, kind="item", key="os.swappiness", mode="patch", patch={"expected": "3"}))
+    db.add(ClusterDefinitionOverride(cluster_id=cluster.id, kind="item", key="os.swap_off", mode="patch",
+                                     patch={"spec": {"command": "mysql -phunter22 -e 'select 1'"}}))
     db.commit()
     rows = {r["key"]: r for r in _ok(client, raw, "inspection_results", cluster=cluster.name, all=True)}
     assert rows["os.swappiness"]["condition"] == "첫 숫자 ≤ 3"
+    assert rows["os.swap_off"]["command"] == "mysql -p**** -e 'select 1'"
 
 
 def test_gitlab_changes_and_mr(write_env, monkeypatch):

@@ -22,6 +22,7 @@ from app.models.user import User
 from app.models.work_item import WorkItem
 from app.models.work_item_comment import WorkItemComment
 from app.services import audit_logger
+from app.services.command_mask import mask_command
 from app.services.inspector import catalog as CAT
 from app.services.inspector import schedule as SCH
 from app.services.inspector import service as INS
@@ -77,7 +78,7 @@ def inspection_results(db: Session, user: User, args: dict[str, Any]) -> Any:
         if r["status"] not in _PROBLEM and not args.get("all"):
             continue
         item = CAT.item_out(it)
-        out.append({**_pick(item, "key", "title", "executor", "command", "condition", "remediation"),
+        out.append({**_pick(item, "key", "title", "executor", "condition", "remediation"), "command": mask_command(item["command"]),
                     **_pick(r, "status", "value", "checked_at"), "nodes": r["nodes"][:10]})
     return out
 
@@ -119,7 +120,7 @@ def save_inspection_job(db: Session, user: User, args: dict[str, Any]) -> Any:
     group = _group_key(CAT.cluster_view(db, c.id), args)
     cur = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == c.id,
                                              InspectorSchedule.group_key == group).first()
-    body = ScheduleBody(cron=text_arg(args, "cron"), enabled=args.get("enabled", True),
+    body = ScheduleBody(cron=text_arg(args, "cron"), enabled=args.get("enabled", cur.enabled if cur else True),
                         affects_status=cur.affects_status if cur else True)
     out = put_schedule(c.id, group, body, None, db, user)["schedule"]
     return _pick(out, "cluster_name", "group_name", "cron", "enabled", "item_count", "ssh_item_count", "next_run_at")
@@ -133,7 +134,7 @@ def gitlab_changes(db: Session, user: User, args: dict[str, Any]) -> Any:
     if out["error"]:
         raise ToolError(out["error"])
     return {**_pick(out, "branch", "head", "checked_at"),
-            "changes": [_pick(r, "path", "kind", "name", "dir", "summary", "mr", "error") for r in out["rows"][:200]],
+            "changes": [_pick(r, "path", "kind", "name", "dir", "summary", "mr", "error", "secret") for r in out["rows"][:200]],
             "total": len(out["rows"]),
             "merge_requests": [_pick(m, "iid", "url", "title", "state", "approvers", "author")
                                for m in merge_requests(c.id, db, user)["rows"][:20]]}
@@ -380,9 +381,9 @@ OPS_TOOLS: dict[str, Tool] = {
         "inspect", "점검 그룹을 정기 JOB 으로 등록하거나 주기를 바꾼다. SSH 계정은 화면에서만 넣는다",
         schema(("cluster", "group", "cron"), cluster=CLUSTER, group=_GROUP,
                cron={"type": "string", "description": "분 시 일 월 요일. 예: 0 9 * * 1-5"},
-               enabled={"type": "boolean", "default": True}), save_inspection_job, write=True),
+               enabled={"type": "boolean", "description": "비우면 지금 값 그대로(새 JOB 은 켬)"}), save_inspection_job, write=True),
     "gitlab_changes": Tool(
-        "inspect", "GitLab 과 다른 점검·메트릭 정의와 MR 목록. dir: out=PEP 에서 고침, in=Git 에서 고침, both=충돌",
+        "inspect", "GitLab 과 다른 점검·메트릭 정의와 MR 목록. dir: out=PEP 에서 고침, in=Git 에서 고침, both=충돌. secret 이 있으면 올릴 수 없다",
         schema(("cluster",), cluster=CLUSTER), gitlab_changes),
     "create_gitlab_mr": Tool(
         "inspect", "PEP 에서 고친 정의(dir=out)를 GitLab MR 로 올린다. 승인·병합·가져오기는 사람이 화면에서 한다",
