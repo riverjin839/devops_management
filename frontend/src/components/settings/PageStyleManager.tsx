@@ -175,7 +175,7 @@ export function PageStyleManager() {
             type="button"
             onClick={resetTarget}
             disabled={!hasAnyStyle(pageStyles[target]) || updateSettings.isPending}
-            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-sm font-medium border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm font-medium border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <RotateCcw className="w-3.5 h-3.5" /> 이 페이지 초기화
           </button>

@@ -99,14 +99,14 @@ export function WorkItemDetailPage() {
                   <WatchButton item={item} />
                   <button
                     onClick={() => navigate(`/tasks-mgmt/new?parentId=${item.id}`)}
-                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
                     title="하위 업무 추가"
                   >
                     <Plus className="w-3.5 h-3.5" /> 하위
                   </button>
                   <button
                     onClick={handleDelete}
-                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-lg transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-xl transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> 삭제
                   </button>

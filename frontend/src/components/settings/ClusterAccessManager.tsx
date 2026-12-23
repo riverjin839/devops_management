@@ -376,7 +376,7 @@ function UserGrantEditor({ userId }: { userId: string }) {
                           disabled={isAdmin}
                           onChange={(c) => setDraft((d) => ({ ...d, [r.clusterId]: c }))}
                         />
-                        {isChanged && <span className="text-xs text-primary whitespace-nowrap">변경됨</span>}
+                        {isChanged && <span className="text-xs font-semibold text-foreground whitespace-nowrap">변경됨</span>}
                       </div>
                     </td>
                     <td className="py-2 pr-3 whitespace-nowrap text-muted-foreground">
@@ -521,7 +521,7 @@ function RoleGrantEditor() {
                         </TooltipContent>
                       </Tooltip>
                     )}
-                    {changedClusters.has(r.clusterId) && <span className="ml-2 text-xs text-primary">변경됨</span>}
+                    {changedClusters.has(r.clusterId) && <span className="ml-2 text-xs font-semibold text-foreground">변경됨</span>}
                   </td>
                   {GRANT_ROLES.map((role) => {
                     const k = cellKey(r.clusterId, role);

@@ -523,7 +523,7 @@ export function AddPlaybookModal({
                   {playbookFileId && (
                     <button
                       type="button" onClick={() => setEditFileId(playbookFileId)}
-                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-xl"
                       title="이 파일 편집"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -574,7 +574,7 @@ export function AddPlaybookModal({
                   {inventoryId && (
                     <button
                       type="button" onClick={() => setEditInvId(inventoryId)}
-                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-xl"
                       title="이 inventory 편집"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -683,7 +683,7 @@ export function AddPlaybookModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg"
+              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
             >
               취소
             </button>

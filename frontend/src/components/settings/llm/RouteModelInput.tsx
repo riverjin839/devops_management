@@ -24,10 +24,10 @@ export function RouteModelInput({
         list={`${id}-models`}
         value={value}
         onChange={(e) => onChange(e.target.value.trim())}
-        placeholder={profileDefault ? `기본: ${profileDefault}` : '모델 선택'}
+        placeholder={profileDefault || '모델 선택'}
         aria-label={label}
         title={data?.error ? `모델 목록 조회 실패: ${data.error}` : label}
-        className={cn(fieldClass, 'w-48 px-2 text-sm font-mono h-8', missing ? 'border-destructive' : 'border-border')}
+        className={cn(fieldClass, 'w-52 px-2 text-sm font-mono h-8', missing ? 'border-destructive' : 'border-border')}
       />
       <datalist id={`${id}-models`}>
         {models.map((m) => <option key={m} value={m}>{m}</option>)}

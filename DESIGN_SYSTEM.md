@@ -1041,7 +1041,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
-| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
+| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`hint`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만) 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
 | 4 | **카드는 섹션 1단, `rounded-lg` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, 카드에 `rounded-xl`(버튼·입력용), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250) (hover-lift·큰 그림자·blur·그라디언트·`transition-all` 금지는 D-277 로 걷었다) | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-lg` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외) |
@@ -1094,7 +1094,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 화면에 있던 것 | 처리 | 구현 |
 |---|---|---|
-| 페이지 설명 부제 | h1 hover | `PageHeader` `titleExtra={<InfoHint text="…" />}` (`description` 은 데이터 1줄 전용) |
+| 페이지 설명 부제 | h1 hover | `PageHeader` `hint="…"` (`description` 은 늘 보이는 데이터 1줄 전용) |
 | 카드 설명 | 카드 제목 hover | `MacCard` `titleExtra` 에 `InfoHint` (`description` 은 데이터 전용) |
 | 라벨 괄호 설명 `대상 노드 (glob, 쉼표로 여러 개)` | 라벨은 명사만, 괄호 내용은 라벨 hover | `<label>대상 노드 <InfoHint text="…" /></label>` |
 | 입력 아래 help 문장, 형식 예시 | 라벨 hover | 위와 같음. `placeholder` 에 설명을 넣지 않는다(입력하면 사라짐) |
@@ -1306,12 +1306,12 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 편집기 도구 막대 / 본문 | `#333` / `#000` | `.editor-toolbar` / 자동 |
 | 링크 | `hsl(240 100% 47%)` 파랑 | `text-primary` |
 | 액션·hover | `#5c51d6` 보라 | 면·테두리는 `bg-primary`·`border-primary`, **글자에는 hover 때만**(자동) |
-| 기본 버튼 | 테두리 `#8f9094` · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동 |
+| 기본 버튼 | 테두리 `#8f9094` · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
 | 주 버튼 | 바탕 `#5c51d6` · hover `#342e73` | `Button`·`BTN_PRIMARY` — `bg-primary` 버튼이면 자동 |
 | 모달 안 버튼 모서리 | 4px | 자동 |
 | 상세 섹션(키 = 값) | 테두리 `#d0d1d6` · 8px · 바탕 `#f7f8fd` · 안쪽 여백 16px 24px · 구분선 `#e8e8e8` · 라벨 13px 65% · 값 14px 굵게 | `<dl className="detail-section">` + `dt`·`dd` (묶을 때는 `<div className="contents">`) |
 
-- `text-primary` 는 **링크**다. 선택된 탭·칩은 면이나 밑줄로 알리고 글자는 기본색이다 — `role="tab"`·`aria-current`·`aria-pressed`·`aria-selected`·`bg-primary/10~20` 이면 자동.
+- `text-primary` 는 **링크**다. 선택된 탭·칩은 면이나 밑줄로 알리고 글자는 기본색이다 — `role="tab"`·`aria-current`·`aria-pressed`·`aria-selected`·`bg-primary/10~20`·`border-primary`·`data-[state=active|checked]` 와 아이콘(`svg`)이면 자동. 강조 문구에 `text-primary` 를 쓰지 않는다.
 - 위험·경고 글자색(`text-status-critical`·`text-status-warning`)을 단 버튼은 hover 에도 그 색을 지킨다.
 - 다크 테마는 역할이 같고 읽히는 값만 다르다(액션 면은 같은 `#5c51d6`, hover 글자는 밝은 보라, 링크는 밝은 파랑).
 - 예외: DevOps 홈 제목 그라디언트(D-259)는 액션 보라에서 시작하는 장식이라 남긴다.

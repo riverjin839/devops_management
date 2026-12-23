@@ -116,7 +116,7 @@ export function CommonServicesPage() {
       <PageHeader
         icon={Network}
         title="공통 서비스"
-        description="여러 클러스터가 함께 쓰는 서비스의 설정값을 가져와 보고, 바뀌면 감지합니다."
+        hint="여러 클러스터가 함께 쓰는 서비스의 설정값을 가져와 보고, 바뀌면 감지합니다."
         className="mb-3"
         actions={(
           <Button variant="outline" size="sm" onClick={() => setSettingsOpen(true)} title="주기 수집·알람 설정" aria-label="감시 설정">

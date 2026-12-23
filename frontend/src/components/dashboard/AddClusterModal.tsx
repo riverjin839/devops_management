@@ -517,7 +517,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             type="button"
             onClick={step === 0 ? handleClose : goPrev}
             disabled={isSubmitting}
-            className="h-8 flex items-center gap-1.5 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40"
+            className="h-8 flex items-center gap-1.5 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40"
           >
             {step > 0 && <ChevronLeft className="w-4 h-4" />}
             {step === 0 ? '취소' : '이전'}
