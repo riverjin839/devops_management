@@ -455,10 +455,10 @@ html.manager :is([aria-modal="true"], .modal-content) { --muted-foreground: 0 0%
 :where([aria-modal="true"], .modal-content) :is(h1, h2, h3, h4, input, select, textarea, button) { color: hsl(var(--foreground)); }
 :is([aria-modal="true"], .modal-content) :is(button, a):is(.rounded-xl, .rounded-lg) { border-radius: calc(4px * var(--corner)); }
 
-/* 비활성·자리표시자 — 채운 버튼은 배경 위 흰 글자를 지켜야 읽히므로 흐림만 준다. */
+/* 비활성·자리표시자 — 채운 버튼과 SegTabs 의 선택 칸(보라 면은 형제 요소)은 배경 위 흰 글자를 지켜야 읽히므로 흐림만 준다. */
 html ::placeholder { color: var(--text-disabled); opacity: 0.5; }
 html :is(button, input, select, textarea):disabled { opacity: 0.5; }
-html :is(button, input, select, textarea):disabled:not(.bg-primary, .bg-destructive, .bg-status-critical) { color: var(--text-disabled); }
+html :is(button, input, select, textarea):disabled:not(.bg-primary, .bg-destructive, .bg-status-critical, .text-primary-foreground) { color: var(--text-disabled); }
 html :disabled::placeholder { opacity: 1; }
 
 /* 상세 섹션 — <dl className="detail-section"> 에 dt·dd 쌍(또는 `contents` div 로 묶은 쌍)을 넣는다. */

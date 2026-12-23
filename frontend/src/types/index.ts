@@ -6638,7 +6638,10 @@ export interface NodeMetricInput {
   enabled: boolean;
   description: string;
 }
-interface NodeMetricOwned { key: string; builtin: boolean; /** 기본값에서 고쳤다. */ changed: boolean; updatedBy: string | null; updatedAt: string | null }
+/** 클러스터별 정의(D-321) — common 은 공통 그대로, patch 는 일부 값만 다름, own 은 그 클러스터에만 있음. */
+export type ClusterDefScope = 'common' | 'patch' | 'own';
+export interface ClusterDefOff { key: string; name: string; updatedBy: string | null }
+interface NodeMetricOwned { key: string; /** 클러스터 정의를 읽었을 때만. */ scope?: ClusterDefScope; builtin: boolean; /** 기본값에서 고쳤다. */ changed: boolean; updatedBy: string | null; updatedAt: string | null }
 export interface NodeMetricDef extends NodeMetricInput, NodeMetricOwned {}
 export interface NodeMetricSourceInput { name: string; command: string; description: string }
 export interface NodeMetricSource extends NodeMetricSourceInput, NodeMetricOwned { /** 이 읽기를 쓰는 메트릭 수. */ used: number }
@@ -6651,6 +6654,9 @@ export interface NodeMetricDefinitions {
   commands: { command: string; label: string }[];
   functions: { name: string; label: string }[];
   settings: NodeMetricSettings;
+}
+export interface NodeMetricClusterDefinitions extends Pick<NodeMetricDefinitions, 'metrics' | 'sources'> {
+  off: { metrics: ClusterDefOff[]; sources: ClusterDefOff[] };
 }
 export interface NodeMetricRawItem { instance: string; target: string; raw: string | null; error: string | null }
 export interface NodeMetricRaw { command: string; receivedAt: string; waiting: string | null; items: NodeMetricRawItem[] }
@@ -7651,6 +7657,7 @@ export interface InspectorItem extends InspectorItemInput {
   /** 사람이 읽는 통과 조건 — 「첫 숫자 ≤ 85」. */
   condition: string;
   origin: 'builtin' | 'custom';
+  scope: ClusterDefScope;
   sortOrder: number;
   updatedBy: string | null;
   updatedAt: string | null;
@@ -7662,8 +7669,15 @@ export interface InspectorGroup {
   /** day0~day3 — 단계 전환 관문 그룹만. */
   stage: LifecycleStage | null;
   builtin: boolean;
+  scope: ClusterDefScope;
   sortOrder: number;
   itemKeys: string[];
+}
+export interface InspectorDefinitions {
+  items: InspectorItem[];
+  groups: InspectorGroup[];
+  /** 이 클러스터에서 뺀 것 — 공통 정의를 읽으면 없다. */
+  off?: { items: ClusterDefOff[]; groups: ClusterDefOff[] };
 }
 export interface InspectorNodeHit { name: string; value: string; status: InspectorStatus }
 export interface InspectorResult {
@@ -7940,3 +7954,87 @@ export interface McpToken {
   createdAt: string; expiresAt: string | null; lastUsedAt: string | null;
   token?: string;
 }
+
+// ── GitLab 동기화(D-321) ─────────────────────────────────────────────────────
+export type GitlabTarget = 'metrics' | 'items' | 'groups' | 'schedules';
+export interface GitlabSettingsInput {
+  url: string;
+  project: string;
+  verifyTls: boolean;
+  caCert: string;
+  branch: string;
+  workBranch: string;
+  targets: GitlabTarget[];
+  approvals: number;
+  intervalMin: number;
+  autoImport: boolean;
+}
+export interface GitlabSettings extends GitlabSettingsInput {
+  configured: boolean;
+  tokenSaved: boolean;
+  tokenExpiresAt: string | null;
+  targetOptions: { value: GitlabTarget; label: string }[];
+}
+export interface GitlabClusterRow {
+  clusterId: string;
+  name: string;
+  branch: string | null;
+  out: number;
+  in: number;
+  both: number;
+  mrs: { iid: number; url: string }[];
+  applied: string | null;
+  checkedAt: string | null;
+  syncedAt: string | null;
+  error: string | null;
+}
+/** [부호, 내용, 옛 줄, 새 줄] — 부호 「…」는 건너뛴 자리. */
+export type GitlabDiffLine = [string, string, number | null, number | null];
+export type GitlabDirection = 'out' | 'in' | 'both';
+export interface GitlabChange {
+  path: string;
+  kind: string;
+  name: string;
+  dir: GitlabDirection;
+  summary: string;
+  error: string | null;
+  /** 같은 내용으로 이미 열려 있는 MR. */
+  mr: number | null;
+  diffs: { label: string; lines: GitlabDiffLine[] }[];
+  adminOnly: boolean;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+/** 조회는 GitLab 이 멈춰도 200 이고 사유는 `error` 에 온다. */
+interface GitlabView<R> { error: string | null; head: string | null; rows: R[] }
+export interface GitlabChanges extends GitlabView<GitlabChange> { branch?: string; applied?: string | null; checkedAt?: string | null; ignored?: string[] }
+export interface GitlabMr {
+  iid: number;
+  url: string;
+  title: string;
+  kind: string;
+  /** waiting = 병합됐지만 PEP 에 아직 가져오지 않음. */
+  state: 'opened' | 'waiting' | 'merged' | 'closed' | 'locked';
+  approvers: string[] | null;
+  count: number | null;
+  author: string | null;
+  updatedAt: string | null;
+}
+export interface GitlabMrs extends GitlabView<GitlabMr> { need?: number }
+export interface GitlabVersion {
+  version: number;
+  sha: string;
+  title: string;
+  iid: number | null;
+  url: string | null;
+  at: string;
+  author: string | null;
+  state: '' | 'applied' | 'waiting';
+}
+export type GitlabVersions = GitlabView<GitlabVersion>;
+export interface GitlabVersionDetail extends GitlabView<{ path: string; kind: string; name: string; summary: string; lines: GitlabDiffLine[] }> {
+  version?: number;
+  /** 긴급 적용하면 PEP 에서 바뀔 정의 수. null 이면 지금 PEP 가 읽지 못하는 옛 파일. */
+  pepChanges?: number | null;
+}
+export interface GitlabRollbackResult { version: number; applied: number; iid: number | null; url: string | null; mrError: string | null }
