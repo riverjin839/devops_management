@@ -653,7 +653,7 @@ def test_crud(client, operator):
 
 def test_celery_registered():
     assert &quot;internal.tasks.count_asset_notes&quot; in celery_app.tasks
-    assert &quot;check-matrix-dispatch&quot; in celery_app.conf.beat_schedule  # 코어 스케줄이 그대로 남아 있다</pre></details>
+    assert &quot;inspector-schedule-dispatcher&quot; in celery_app.conf.beat_schedule  # 코어 스케줄이 그대로 남아 있다</pre></details>
 <p><code>test_contract.py</code> 는 외부 업데이트가 사내 코드의 발판을 바꿨는지 알려 주는 시험이다. 사내 코드가 코어 API 를 부르게 되면 <code>CORE_APIS_IN_USE</code> 에 한 줄 더한다.</p>
 
 <h2 id="api-list">7. API 목록</h2>

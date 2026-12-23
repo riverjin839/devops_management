@@ -257,19 +257,3 @@ def test_cluster_list_is_filtered(client_as, world):
 def test_cluster_detail_is_blocked(client_as, world):
     assert client_as(world["op_outsider"]).get(f"/api/v1/clusters/{world['bound'].id}").status_code == 403
     assert client_as(world["op_member"]).get(f"/api/v1/clusters/{world['bound'].id}").status_code == 200
-
-
-def test_check_matrix_grid_hides_columns(client_as, world):
-    r = client_as(world["op_outsider"]).get("/api/v1/check-matrix/grid")
-    assert r.status_code == 200
-    cols = {c["id"] for c in r.json()["clusters"]}
-    assert str(world["bound"].id) not in cols
-    assert str(world["open"].id) in cols
-    for row in r.json()["cells"].values():
-        assert str(world["bound"].id) not in row
-
-
-def test_dashboard_summary_is_filtered(client_as, world):
-    r = client_as(world["op_outsider"]).get("/api/v1/daily-check/summary")
-    assert r.status_code == 200
-    assert str(world["bound"].id) not in {s["cluster_id"] for s in r.json()}

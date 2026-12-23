@@ -48,13 +48,10 @@
 | `LOG_STREAM_MAX_DURATION_SECONDS` | `1800` | `follow=True` pod 로그·클러스터 이벤트 스트림 최대 수명(초). 초과 시 `event: end`(`max_duration`)를 보내고 끊는다 — 화면 상태 줄의 "이어 받기"로 `since_seconds` 기준 재개 (D-187) |
 | `SYNC_THREADPOOL_SIZE` | `100` | sync 라우트(전체의 대다수)가 공유하는 anyio 스레드풀 총량. 기본값(40)은 kubectl subprocess·SSH·로그 스트림처럼 오래 걸리는 sync 요청 비중이 높은 이 앱에는 작아서 부팅 시 lifespan 에서 이 값으로 올린다 |
 | `KUBECONFIG_STORE_DIR` | `/tmp/k8s-monitor/kubeconfigs` | content 방식 kubeconfig 저장 위치 |
-| `KUBEWATCH_TOKEN` | *(empty)* | kubewatch 웹훅 Bearer 토큰. **fail-closed** — 미설정 시 웹훅 수신 자체를 503 으로 거부(deep_check ingest 의 `SUPERPOD_INGEST_TOKEN` 과 동일 정책) |
+| `KUBEWATCH_TOKEN` | *(empty)* | kubewatch 웹훅 Bearer 토큰. **fail-closed** — 미설정 시 웹훅 수신 자체를 503 으로 거부 |
 | `ALERT_INGEST_TOKEN` | *(empty)* | push 모드 관측 스냅샷 수신 Bearer 토큰(이름은 2026-12 에 없앤 알람 수신구에서 이어받음). **fail-closed** — 미설정 시 `POST /observability/snapshot/ingest` 를 503 으로 거부 |
 | `NODE_PARAM_INGEST_TOKEN` | *(empty)* | 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰. **fail-closed** — 미설정 시 `POST /node-params/agent/report` 를 503 으로 거부. 직접 만들어 앱 Secret 과 에이전트 Secret(`deploy/k8s/node-param-agent/`)에 같은 값을 넣는다(`NODE_AGENT_GUIDE.md`). 보고 주기·무응답 기준·에이전트 이미지는 환경변수가 아니라 화면 설정(AppSetting `node_param_watch.settings`) |
 | `MGMT_NAMESPACE` | `k8s-monitor` | 관리 네임스페이스 (K8sEvent 채널) |
-| `SUPERPOD_MODE` | `centralized` | `in_cluster` \| `centralized` — deep check 실행 모드 |
-| `SUPERPOD_INGEST_URL` / `SUPERPOD_INGEST_TOKEN` | *(empty)* | in-cluster CronJob 결과 push 대상. 토큰은 fail-closed |
-| `SUPERPOD_CLUSTER_ID` | *(empty)* | in_cluster 모드에서 자기 클러스터 식별자 |
 
 ## AI / LLM / Embedding
 
@@ -116,7 +113,7 @@
 | `K8S_CLIENT_POOL_MAXSIZE` | `8` | 동일 — 클러스터 1개당 동시 keep-alive 연결 상한(urllib3 풀 크기) |
 | `K8S_CLUSTER_MAX_INFLIGHT` | `8` | `services/k8s_concurrency.py` — 대상 apiserver(host) 1개로 PEP 전체(API replica + Celery 워커)가 동시에 보내는 요청 수 상한(Redis 세마포어, Redis 없으면 프로세스 단위). `0` 이면 비활성. 가이드: `docs/K8S_APISERVER_PROTECTION.md` |
 | `K8S_CLUSTER_SLOT_WAIT` | `20` | 동일 — 슬롯 대기 최대 시간(초). 넘으면 요청 포기(목록 API 는 503 + 사유) |
-| `K8S_DISPATCH_JITTER_SECONDS` | `20` | `celery_app.py` — 점검 매트릭스·K8S 효율화 수집 디스패처가 같은 분에 due 한 작업을 0~N초 랜덤 지연해 같은 클러스터로 동시에 몰리지 않게 함. `0` 이면 즉시 |
+| `K8S_DISPATCH_JITTER_SECONDS` | `20` | `celery_app.py` — K8S 효율화 수집 디스패처가 같은 분에 due 한 작업을 0~N초 랜덤 지연해 같은 클러스터로 동시에 몰리지 않게 함. `0` 이면 즉시 |
 | `K8S_LIST_CACHE_FRESH` | `5` | `services/k8s_list_cache.py` — `/k8s-manage` 목록(`resources/{kind}`·`nodes`·`pods`·객체 이벤트) 서버 캐시를 그대로 응답하는 시간(초) |
 | `K8S_LIST_CACHE_STALE` | `30` | 동일 — 이 시간(초)까지는 캐시를 즉시 응답하고 백그라운드에서 1회 갱신(SWR). 넘으면 동기 조회. 풀 클라이언트를 거치는 모든 쓰기(POST/PUT/PATCH/DELETE — 탐색기·효율화 적용·노드 라벨·RBAC 등)와 배치잡의 kubectl 삭제가 해당 apiserver 캐시를 즉시 무효화(Redis 세대 값 — replica·워커 공유) |
 | `K8S_LIST_CACHE_MAX` | `256` | 동일 — 프로세스당 캐시 항목 수 상한(apiserver × 종류 × 네임스페이스). STALE 을 넘긴 항목은 저장할 때마다 지운다 |

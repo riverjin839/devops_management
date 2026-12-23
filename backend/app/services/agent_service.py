@@ -51,7 +51,7 @@ class AIAgentService:
     """LLM 게이트웨이(``services/llm``) 위의 fail-safe 파사드.
 
     직접 Ollama 를 호출하던 구현은 ``services/llm/ollama_provider.py`` 로 이관됐다.
-    이 클래스는 기존 호출부(라우터·review_service·cluster_item_service)의 공개
+    이 클래스는 기존 호출부(라우터·cluster_item_service)의 공개
     시그니처를 유지하면서, 실제 호출을 프로필 × 용도 라우팅 게이트웨이에 위임한다.
     """
 

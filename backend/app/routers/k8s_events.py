@@ -80,7 +80,7 @@ def _verify_kubewatch_token(authorization: str = Header(default="")) -> None:
     """Bearer <KUBEWATCH_TOKEN> 검증.
 
     Fail-closed: 토큰 미설정 시 무인증으로 통과시키지 않고 ingest 자체를 비활성화한다
-    (deep_check ingest 의 _verify_superpod_token 과 동일 정책). 예전에는 토큰 미설정 시
+    예전에는 토큰 미설정 시
     경고 로그만 남기고 통과시켜, 배포자가 KUBEWATCH_TOKEN 설정을 빠뜨리면 인증 없이
     위조 K8s 이벤트를 주입할 수 있었다.
     비교는 타이밍 공격 방지를 위해 secrets.compare_digest 사용.

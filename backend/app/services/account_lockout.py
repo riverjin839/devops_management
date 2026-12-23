@@ -205,7 +205,7 @@ class UnlockError(Exception):
 def _email_channel(db):
     """메일 발송 채널 — 개인 알림 발송 설정(`user_notify.delivery`)의 메일 채널, 없으면 켜진 메일 채널 하나,
     그것도 없으면 환경변수 SMTP(설정돼 있을 때). 저장하지 않는 임시 채널 객체를 돌려준다."""
-    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
     from app.services.user_notify_delivery import get_delivery_settings
 
     ch = None

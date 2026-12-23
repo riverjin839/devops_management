@@ -164,9 +164,6 @@ export interface ClusterManageUpdate {
   observabilityEnabled?: boolean;
 }
 
-// NOTE: 이름 충돌 회피 — daily-check 추이용 `TrendPoint`(checkedAt/status/...) 가
-// 이 파일 하단에 이미 존재한다. 같은 이름의 interface 두 개는 TS 선언 병합으로
-// 엉뚱하게 합쳐지므로, per-node 메트릭 포인트는 `TrendDataPoint` 로 둔다.
 export interface TrendDataPoint {
   t: number;            // UNIX epoch seconds
   v: number | null;
@@ -274,7 +271,7 @@ export type PlaybookUpdatePayload = Omit<Partial<Playbook>, 'description' | 'tag
 };
 
 /** D-066 — playbook_runs 이력 1건. `Playbook.lastResult`(최신 스냅샷 덮어쓰기)와 달리
- *  append-only 로 전부 보존된다(수동 실행 + 점검 매트릭스 셀 실행 모두 여기 쌓인다). */
+ *  append-only 로 전부 보존된다. */
 export interface PlaybookRunHistoryEntry {
   id: string;
   playbookId: string;
@@ -2205,7 +2202,7 @@ export interface EtcdSystemdCollectResponse {
   errors: string[];
 }
 
-// ── kubeadm 인증서 만료 수집 (Ops Checks cert_expiry 의 snapshot 경로용) ────────
+// ── kubeadm 인증서 만료 수집 (인스펙터 cert_expiry 점검의 snapshot 경로용) ────────
 export interface KubeadmCertsCollectRequest {
   hosts: string[];
   port?: number;
@@ -2526,7 +2523,7 @@ export interface ScriptTestRunRequest {
   params?: Record<string, any>;
 }
 
-// DeepCheckExecStep 과 동일 shape — ExecutionStepsTimeline(components/daily-check/) 재사용.
+// ExecutionStepsTimeline(components/daily-check/) 입력과 같은 모양.
 export interface ScriptExecutionStep {
   id: string;
   label: string;
@@ -3099,98 +3096,9 @@ export interface AnalyzeIncidentContext {
 }
 
 
-// ─── Deep Check / Super Pod / 알림 ─────────────────────────────────────
+// ─── 실행 단계 · 알림 ───────────────────────────────────────────────
 
-export type DeepCheckType =
-  | 'cert_expiry'
-  | 'etcd_defrag'
-  | 'cni_flow'
-  | 'pvc_health'
-  | 'image_pull'
-  | 'audit_rbac'
-  | string;
-
-export interface DeepCheckFieldSpec {
-  name: string;
-  type: 'int' | 'float' | 'string' | 'boolean' | 'list' | string;
-  label: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  default: any;
-  help?: string | null;
-}
-
-export interface DeepCheckTypeSchema {
-  checkType: DeepCheckType;
-  displayName: string;
-  description: string;
-  category?: string;
-  /** 실행 기술 (k8s_api | kubectl | http | promql | snapshot | ssh_bash | 자유 문자열) */
-  execTech?: string | null;
-  thresholdFields: DeepCheckFieldSpec[];
-  paramFields: DeepCheckFieldSpec[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  defaultThresholds: Record<string, any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  defaultParams: Record<string, any>;
-  /** false = admin 이 인스턴스를 직접 만드는 커스텀(템플릿형) 타입 */
-  seedDefault?: boolean;
-}
-
-export interface DeepCheckDefinition {
-  id: string;
-  clusterId?: string | null;
-  checkType: DeepCheckType;
-  name: string;
-  description?: string | null;
-  enabled: boolean;
-  /** opt-in — true 면 이 정의의 최신 결과가 클러스터 종합 상태 집계에 들어간다. 기본 false. */
-  affectsClusterStatus: boolean;
-  scheduleCron?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  thresholds?: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any> | null;
-  sortOrder: number;
-  lastRunAt?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  // with_status=true 조회 시에만 채워지는 최근 실행 요약
-  lastStatus?: Status | null;
-  lastCheckedAt?: string | null;
-  lastMessage?: string | null;
-  lastDurationMs?: number | null;
-}
-
-export type DeepCheckDefinitionInput = Omit<
-  DeepCheckDefinition,
-  | 'id' | 'createdAt' | 'updatedAt' | 'lastRunAt'
-  | 'lastStatus' | 'lastCheckedAt' | 'lastMessage' | 'lastDurationMs'
->;
-
-export interface DeepCheckPreviewInput {
-  checkType: DeepCheckType;
-  clusterId?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  thresholds?: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any> | null;
-}
-
-export interface DeepCheckResult {
-  id: string;
-  clusterId: string;
-  dailyCheckLogId?: string | null;
-  definitionId?: string | null;
-  checkType: DeepCheckType;
-  status: Status;
-  message?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details?: Record<string, any> | null;
-  durationMs: number;
-  checkedAt: string;
-}
-
-// Deep check 실행 단계(로그 + 2D 애니메이션)
+// 실행 단계(로그 + 2D 애니메이션)
 export interface DeepCheckExecStep {
   id: string;
   label: string;
@@ -3202,78 +3110,6 @@ export interface DeepCheckExecStep {
   durationMs?: number;
 }
 export interface DeepCheckStepPlanItem { id: string; label: string }
-
-export interface DeepCheckTestResult {
-  definitionId?: string;
-  checkType: DeepCheckType;
-  status: Status;
-  message: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details?: Record<string, any> | null;
-  durationMs: number;
-  persistedResultId?: string;
-  steps?: DeepCheckExecStep[];
-  stepPlan?: DeepCheckStepPlanItem[];
-}
-
-export interface DiffSummary {
-  available: boolean;
-  previousLogId?: string;
-  previousCheckedAt?: string | null;
-  errorsAdded?: string[];
-  errorsRemoved?: string[];
-  warningsAdded?: string[];
-  warningsRemoved?: string[];
-  statusChanged?: boolean;
-  previousStatus?: string | null;
-  currentStatus?: string | null;
-  readyNodesDelta?: number;
-}
-
-export interface TrendPoint {
-  checkedAt: string | null;
-  status: string;
-  errors: number;
-  warnings: number;
-  readyNodes: number;
-  totalNodes: number;
-}
-
-export interface TrendSummary {
-  days: number;
-  available: boolean;
-  totals?: Record<string, number>;
-  points: TrendPoint[];
-}
-
-export interface DailyCheckTrend {
-  clusterId: string;
-  days: number;
-  points: Array<{
-    id: string;
-    checkedAt: string | null;
-    overallStatus: string;
-    scheduleType?: string | null;
-    readyNodes: number;
-    totalNodes: number;
-    errors: number;
-    warnings: number;
-  }>;
-  totals: Record<string, number>;
-}
-
-export interface DeepCheckReview {
-  dailyCheckLogId: string;
-  clusterId: string;
-  overallStatus: Status;
-  aiSummary?: string | null;
-  aiRemediation?: string | null;
-  aiDiff?: DiffSummary | null;
-  aiTrend?: TrendSummary | null;
-  aiStatus?: string | null;
-  aiGeneratedAt?: string | null;
-  deepResults: DeepCheckResult[];
-}
 
 export type NotificationChannelType = 'slack' | 'email' | 'webhook' | 'k8s_event';
 
@@ -3298,7 +3134,6 @@ export type NotificationChannelInput = Omit<
 export interface NotificationLogEntry {
   id: string;
   channelId?: string | null;
-  dailyCheckLogId?: string | null;
   status: string;
   subject?: string | null;
   body?: string | null;
@@ -4329,320 +4164,6 @@ export interface TerminalAppearance {
 export interface TerminalAppearanceResponse {
   appearance: TerminalAppearance;
   shared: TerminalTemplate[];
-}
-
-// ── 점검 매트릭스 (플랫폼 현황 — 행: 점검 항목, 열: 클러스터) ──────────────
-// batch_job/playbook — D-066: 등록된 BatchJob(SSH)/Playbook(Ansible)을 매트릭스 행으로 편입.
-export type CheckMatrixSourceType = 'core_bundle' | 'deep_check' | 'addon' | 'batch_job' | 'playbook' | 'manual';
-
-export interface CheckMatrixItem {
-  id: string;
-  name: string;
-  description?: string | null;
-  unit?: string | null;
-  sourceType: CheckMatrixSourceType;
-  sourceRef?: string | null;
-  /** 영역 구분 (k8s | network | storage | os | app | 자유 문자열) */
-  category?: string | null;
-  /** 실행 기술 (k8s_api | kubectl | http | promql | snapshot | ssh_bash | manual | 자유 문자열) */
-  execTech?: string | null;
-  /** 실제 점검 대상 식별자(예: "etcd") — D-062 "대상 중복 표시". category 와 같은 자유 문자열. */
-  targetKey?: string | null;
-  /** targetKey 를 공유하면서 exec_tech 가 서로 다른 동료 행 수(자기 자신 제외). 0 = 중복 아님. */
-  targetDuplicateCount?: number;
-  /** 그 동료 행 목록(툴팁용) — targetDuplicateCount 가 0 이면 항상 빈 배열. */
-  targetPeers?: { itemId: string; name: string; execTech?: string | null }[];
-  /** 행 배경 색 — 차트 토큰 프리셋 키('chart-1'..'chart-8'), null = 무색 */
-  color?: string | null;
-  /** 이 행 전용 deep_check 정의 id — 값이 있으면 같은 점검 종류의 다른 행과 설정을 공유하지 않는다(커스텀 카드). */
-  definitionId?: string | null;
-  /** true = 시스템 항목(core_bundle) — 삭제 불가, Cluster.status 산정에 사용 */
-  isSystem: boolean;
-  /** false = 그리드에서 숨김 + 자동(cron)·일괄 실행에서도 제외 */
-  enabled: boolean;
-  /** 배치잡·플레이북·수동 입력 행 — 결과를 클러스터 종합 상태에 반영(opt-in, 기본 false). */
-  affectsClusterStatus?: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/** 등록 마법사에서 그 자리에 만들어 등록하는 Ansible 플레이북 (커스텀 카드). */
-export interface CheckMatrixNewPlaybookInput {
-  name: string;
-  content: string;
-  description?: string | null;
-  tags?: string | null;
-  /** ansible extra vars — 사용자가 정한 이름이 요청 인터셉터의 키 변환에 망가지지 않도록
-   *  키가 아니라 `name` 값 자리에 둔다(런북 inputs 와 같은 패턴). */
-  extraVars?: { name: string; value: string }[] | null;
-  /** 이 플레이북을 실행할 클러스터들 — 열마다 같은 이름의 Playbook 실행 단위가 생긴다. */
-  clusterIds: string[];
-  /** 클러스터별 인벤토리 지정(선택) — 비우면 클러스터 기본 인벤토리, 그것도 없으면 K8s 노드 목록. */
-  inventories?: { clusterId: string; inventoryId: string }[] | null;
-  /** 라이브러리에 이미 있는 플레이북 파일을 그대로 쓸 때(본문 재작성 없음). */
-  playbookFileId?: string | null;
-  /** 같은 이름의 라이브러리 파일이 있을 때 덮어쓰기(기본 false = 409). */
-  overwrite?: boolean;
-}
-
-/** 저장 전 미리 실행(등록 마법사의 "테스트" 단계) 요청. */
-export interface CheckMatrixItemPreviewInput {
-  sourceType: CheckMatrixSourceType;
-  sourceRef?: string | null;
-  clusterId: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  thresholds?: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  config?: Record<string, any> | null;
-  /** 아직 저장 전인 플레이북 본문을 그대로 시험 실행(sourceType='playbook', sourceRef 없음). */
-  playbookContent?: string | null;
-  inventoryId?: string | null;
-  /** 키 변환 회피 — 이름을 값 자리에 둔다(CheckMatrixNewPlaybookInput.extraVars 와 동일). */
-  extraVars?: { name: string; value: string }[] | null;
-  tags?: string | null;
-  /** 기본 true = ansible --check(dry-run). false 면 실제로 변경이 나간다(admin 만). */
-  checkMode?: boolean;
-  /** 저장된 항목을 "지금 설정으로" 시험할 때 — 그 행의 실효 정의 값이 기본으로 깔린다. */
-  itemId?: string | null;
-}
-
-/** 미리 실행 결과 — deep_check 는 DeepCheckResult 형태, addon 은 CheckResult 형태라 필드가
- *  약간 다르므로 공통 부분만 엄격히 두고 나머지는 열어둔다. */
-export interface CheckMatrixItemPreviewResult {
-  status: Status;
-  message?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details?: Record<string, any> | null;
-  durationMs?: number | null;
-  /** 실행 상세 로그(단계/명령 출력) — 화면의 "로그 보기"가 펼쳐 보여준다. */
-  log?: string | null;
-  /** true = 안전상 실제로 실행하지 않았다(기존 배치잡/플레이북) — status 는 pending. */
-  skipped?: boolean;
-}
-
-/** 셀의 가장 최근 수행 — 결과 값과 별개로 "최근 실행이 실패/건너뜀" 을 보이게 한다. */
-export interface CheckMatrixLastRun {
-  lastRunState?: CheckMatrixRunState | null;
-  lastRunAt?: string | null;
-  lastRunMessage?: string | null;
-  lastRunId?: string | null;
-}
-
-export interface CheckMatrixCell extends CheckMatrixLastRun {
-  status: Status | null;
-  value: number | null;
-  message?: string | null;
-  checkedAt: string | null;
-  cronExpr: string | null;
-  scheduleEnabled: boolean;
-  hasResult: boolean;
-}
-
-export interface CheckMatrixGridCluster {
-  id: string;
-  name: string;
-  checkCronExpr: string | null;
-  /** 저장된 cron 을 지우지 않고 켜고 끄는 스위치 — false 면 cron 이 있어도 실행되지 않는다. */
-  checkCronEnabled: boolean;
-  /** cluster_status_service.recompute() 가 기록한 종합 상태(핵심 번들+애드온+opt-in 심층
-   *  점검 롤업). 원인 목록은 `GET /clusters/{id}/status-breakdown`. */
-  status?: Status | null;
-}
-
-/** 항목 상세(`/checks/:itemId`) 의 클러스터별 한 행 — `GET /check-matrix/items/{itemId}/detail`. */
-export interface CheckMatrixItemDetailCell extends CheckMatrixLastRun {
-  clusterId: string;
-  clusterName: string;
-  status: Status | null;
-  value: number | null;
-  message?: string | null;
-  checkedAt: string | null;
-  cronExpr: string | null;
-  scheduleEnabled: boolean;
-}
-
-/** `GET /check-matrix/items/{itemId}/detail` — 항목 상세 페이지(R-4 6차 라운드 4단계)의 진입 데이터. */
-export interface CheckMatrixItemDetail {
-  item: CheckMatrixItem;
-  cells: CheckMatrixItemDetailCell[];
-}
-
-export interface CheckMatrixGrid {
-  items: CheckMatrixItem[];
-  clusters: CheckMatrixGridCluster[];
-  /** cells[itemId][clusterId] */
-  cells: Record<string, Record<string, CheckMatrixCell>>;
-  /** cron 을 해석하는 기준 시간대(디스패처와 동일, 예: Asia/Seoul) */
-  timezone?: string;
-}
-
-export interface CheckMatrixHistoryPoint {
-  checkedAt: string;
-  status: Status;
-  value: number | null;
-}
-
-export interface CheckMatrixHistoryChange {
-  checkedAt: string;
-  status: Status;
-  message?: string | null;
-}
-
-export interface CheckMatrixHistory {
-  points: CheckMatrixHistoryPoint[];
-  changes: CheckMatrixHistoryChange[];
-}
-
-/** 런북 명령 1건 — 실제로 대상 클러스터에 나가는 호출. */
-export interface CheckMatrixRunbookCommand {
-  /** kubectl = 서브프로세스 · k8s_api = python SDK · http = 직접 호출 · ssh = SSH(batch_job 포함) ·
-   *  ansible = ansible-playbook 서브프로세스 · db = PEP DB 전용 */
-  kind: 'kubectl' | 'k8s_api' | 'http' | 'ssh' | 'ansible' | 'db';
-  command: string;
-  description: string;
-  /** false = 대상에 변경을 일으킬 수 있는 명령 */
-  readonly: boolean;
-}
-
-/**
- * 런북에 표시할 설정값 1건.
- *
- * dict 가 아니라 `{name, value}` 리스트인 이유 — api.ts 응답 인터셉터가 모든 JSON **키**를
- * camelCase 로 바꾸기 때문이다. 파라미터 이름(`label_selector` 등)은 운영자가 Ops Checks
- * 화면에서 그대로 입력해야 하는 값이라 변환되면 안 되므로, 백엔드가 이름을 값 자리에 담아 보낸다.
- */
-export interface CheckMatrixRunbookInput {
-  group: string;
-  name: string;
-  value: string;
-}
-
-/** 소스 설정 편집 폼용 필드 명세 — deep check spec 의 threshold/param 필드. */
-export interface CheckMatrixFieldSpec {
-  group: 'thresholds' | 'params';
-  name: string;
-  type: 'int' | 'float' | 'string' | 'boolean' | 'list';
-  label: string;
-  help?: string | null;
-}
-
-/** 소스 설정 저장 요청 1건 — 값은 문자열로 보내고 서버가 타입을 강제한다(빈 값 = 기본값 복귀). */
-export interface CheckMatrixSourceConfigEntry {
-  group: string;
-  name: string;
-  value: string;
-}
-
-/** 셀(항목 × 클러스터)의 실행 계획 — "이 점검이 내 클러스터에서 무슨 일을 하는가". */
-export interface CheckMatrixRunbook {
-  itemId: string;
-  itemName: string;
-  clusterId: string;
-  clusterName: string;
-  sourceType: CheckMatrixSourceType;
-  sourceRef?: string | null;
-  /** 이 클러스터에서 해석된 실제 실행 대상(정의/애드온). 없으면 null */
-  target?: string | null;
-  runnable: boolean;
-  blockedReason?: string | null;
-  /** deep_check: 해석된 점검 정의 id — 소스 설정 편집 대상 */
-  definitionId?: string | null;
-  /** 'global' = 같은 점검 종류의 모든 행/클러스터가 공유 (UI 경고 필요)
-   *  'item'   = 이 행 전용 정의 — 다른 행은 영향받지 않는다 (커스텀 카드)
-   *  'cluster'= 이 클러스터 전용 오버라이드 */
-  definitionScope?: 'cluster' | 'global' | 'item' | null;
-  /** addon: 해석된 애드온 인스턴스 id */
-  addonId?: string | null;
-  /** 이 화면에서 params/thresholds(또는 addon config) 수정 가능 여부 */
-  configEditable: boolean;
-  /** 편집 폼 라벨/타입/도움말 (deep_check 만) */
-  fieldSpecs: CheckMatrixFieldSpec[];
-  steps: DeepCheckStepPlanItem[];
-  commands: CheckMatrixRunbookCommand[];
-  inputs: CheckMatrixRunbookInput[];
-  notes: string[];
-  kubectlPrefix?: string | null;
-}
-
-export type CheckMatrixTrigger =
-  | 'cron' | 'manual_cell' | 'manual_cluster' | 'manual_item' | 'manual_entry';
-export type CheckMatrixRunState = 'queued' | 'running' | 'success' | 'failed' | 'skipped' | 'cancelled';
-
-/** POST /check-matrix/runs/{id}/cancel · /batches/{id}/cancel */
-export interface CheckMatrixCancelResult {
-  cancelled: number;
-  wasRunning: number;
-  runIds: string[];
-  revokeErrors: string[];
-}
-
-/** 실제로 실행된 명령 1건 — 런북(설계)과 대조하는 실측값. */
-export interface CheckMatrixExecutedCommand {
-  kind: string;
-  command: string;
-  exitCode?: number | null;
-  durationMs?: number;
-  stdout?: string;
-  stderr?: string;
-  truncated?: boolean;
-}
-
-/** 수행 로그 1건. 목록 응답에는 상세(steps/commands/runbook)가 빠져 있다. */
-export interface CheckMatrixRun {
-  id: string;
-  batchId?: string | null;
-  itemId: string;
-  clusterId: string;
-  itemName?: string | null;
-  clusterName?: string | null;
-  trigger: CheckMatrixTrigger;
-  triggeredBy?: string | null;
-  runState: CheckMatrixRunState;
-  status?: Status | null;
-  value?: number | null;
-  message?: string | null;
-  error?: string | null;
-  durationMs?: number | null;
-  queuedAt: string;
-  startedAt?: string | null;
-  finishedAt?: string | null;
-  /** 셀 실행 응답 전용 — true 면 이미 대기/실행 중이던 수행을 돌려받은 것(새로 만들지 않음). */
-  deduplicated?: boolean;
-}
-
-export interface CheckMatrixRunDetail extends CheckMatrixRun {
-  steps: DeepCheckExecStep[];
-  stepPlan: DeepCheckStepPlanItem[];
-  commands: CheckMatrixExecutedCommand[];
-  runbook?: CheckMatrixRunbook | null;
-  /** 실행 진행 로그 — 대기열 등록·실행 시작·대상 해석·단계·마감이 시각과 함께 실시간으로 쌓인다. */
-  logLines?: string[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details: Record<string, any>;
-}
-
-export interface CheckMatrixRunList {
-  total: number;
-  limit: number;
-  offset: number;
-  runs: CheckMatrixRun[];
-}
-
-/** 일괄 수행(클러스터 열 / 항목 행) 큐잉 결과. */
-export interface CheckMatrixBatchResult {
-  batchId: string;
-  total: number;
-  queued: number;
-  /** 이미 대기/실행 중이라 새로 큐잉하지 않은 셀 수 */
-  skipped?: number;
-  errors: string[];
-  runIds: string[];
-  activeRunIds?: string[];
-  /** 항목(행) 실행 — 실행 권한이 있어 대상이 된 클러스터 수 */
-  clusterCount?: number;
 }
 
 // ── 스키마 점검 (모델 vs 실제 DB 드리프트) ──────────────────────────────────
@@ -6909,8 +6430,7 @@ export interface SignupRequestList {
   counts: Record<SignupStatus, number>;
 }
 
-// ── 클러스터 점검 상태 요약 (/ops-checks/summary) — K8s 허브 점검 탭 결과가 원천 ──
-/** 점검 소스 — deep_check / addon / batch_job / playbook */
+// ── 클러스터 점검 상태 요약 (/inspector/summary) ──
 export type ClusterCheckLevel = 'healthy' | 'warning' | 'critical' | 'none';
 
 export interface ClusterCheckProblem {

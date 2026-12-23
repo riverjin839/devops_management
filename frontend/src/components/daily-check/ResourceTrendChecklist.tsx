@@ -33,7 +33,7 @@ function TrendCell({ row }: { row: MetricTrendRow }) {
   );
 }
 
-/** 일일점검 리뷰 — 리소스 수 추세 체크리스트 (오늘/어제/7일/2주/4주 + 추세 + 체크). */
+/** 리소스 수 추세 체크리스트 (오늘/어제/7일/2주/4주 + 추세 + 체크). */
 export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);

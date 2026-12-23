@@ -6,7 +6,7 @@
 > 지역을 누르면 `?zone=<지역>` 의 클러스터 시트와 추이가 나온다(「전체」 = `?zone=all`). 지역이 하나뿐이면 지역 표를 건너뛴다. 구성·NIC 탭과 추이 차트도 고른 지역만 본다.
 > 지역은 클러스터의 `region`, 값이 없으면 「미지정」, 순서는 설정 ▸ 운영레벨·지역. 판단은 `hooks/useZones.ts`·`lib/zones.ts` 한 곳.
 > 점검 전용 화면은 [`inspect.md`](inspect.md) 로 나뉘었다. 이 화면의 이름은 「K8S 운영」 — 아래 「K8S MANAGER」는 이력이다.
-> 클러스터 시트의 「점검」 머리글은 자동 점검 항목([`checks.md`](checks.md))으로, 문제 칸은 그 항목(인스펙터 문제면 K8S 인스펙터)으로 간다(D-313). 칸 판정은 `components/manager/checkCell.ts`.
+> 클러스터 시트의 「점검」 머리글과 문제 칸은 K8S 인스펙터로 간다(D-319). 칸 판정은 `components/manager/checkCell.ts`.
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
 > 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` `NIC_GLOW_BG` — 바이올렛 없는 파랑·청록 + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만, 메뉴는 반투명·트리거 폭) · 「전체 | DIFF N」 탭 ·
@@ -53,12 +53,12 @@
 > **점검**(K8S 인스펙터 정기 실행의 문제 항목 — 「이름 외 N」, D-319) · 버전 · 노드. 이상 칸만 상태색 + 짧은 사유(전문은 칸 hover, 누르면 해당 화면), 정상 칸은 회색 점.
 > 행 상태·접기는 인스펙터 결과까지 합친 레벨로 판정한다(개요 `level` 에 없는 점검 문제도 위로). 정상 클러스터는 묶음마다 「정상 N개 · 이름들」 한 줄로 접힌다(누르면 펼침).
 > 카드 머리 = 상태별 개수 + 「+」 앱 서비스 등록(`ManagerAppDialog`, 클러스터는 대화상자에서). 오른쪽은 **DevOps 서비스** 시트(`ManagerDevopsList` — 상태 · 서비스(종류 아이콘) · 문제,
-> 문제 먼저·정상 접기, 종류별 묶음은 없앴다), 추이 차트는 그 아래 전체 폭(1280px 미만은 DevOps 서비스가 시트 아래로). 그리드의 영역별 펼침(`mgr:status-grid:expanded`)은 없어졌다 — 점검 항목별은 `/checks`.
+> 문제 먼저·정상 접기, 종류별 묶음은 없앴다), 추이 차트는 그 아래 전체 폭(1280px 미만은 DevOps 서비스가 시트 아래로). 그리드의 영역별 펼침(`mgr:status-grid:expanded`)은 없어졌다 — 점검 항목별은 K8S 인스펙터.
 > 공용 줄(`ServiceLine`·`AppLine`·`OkFold`)은 `components/manager/ManagerLines.tsx` 로 옮겼다.
 
 > **[2026-12-09] 상태 그리드 고정 · 실시간 추이 · Grafana 공유 패널** — 상태 탭 오른쪽 위에 **상태 그리드**(`ManagerStatusGrid`)가 늘 보인다
 > (「서비스 매트릭스」 토글·`ManagerMatrix` 삭제). 열 = 클러스터(왼쪽 목록과 같은 순서 — 운영 레벨별·문제 먼저, 2026-12-16) + 「이상」 수, 행 = **서비스**(K8S 서비스 7개·노드 OS·앱 서비스(정상/전체))
-> + **점검**(운영 점검 + 점검 매트릭스 영역 K8S·네트워크·스토리지·OS·앱 — 영역은 가장 나쁜 상태, ▸ 로 항목별 펼침, 펼침 상태는 localStorage `mgr:status-grid:expanded`).
+> + **점검**(K8S 인스펙터 영역 K8S·네트워크·스토리지·OS·앱 — 영역은 가장 나쁜 상태, ▸ 로 항목별 펼침, 펼침 상태는 localStorage `mgr:status-grid:expanded`).
 > 정상 칸은 회색, 경고·위험만 상태색 · 상태형 실패 빗금 · 판정 보류 점선 · 결과 없음 테두리 · 최근 실행 실패 점(`heatmapModel` 재사용). 칸 hover = 사유 툴팁 + 왼쪽 목록 행과 열 강조(서로),
 > 칸 클릭 = 서비스·노드 OS·앱·점검 화면. 범례는 카드 ⓘ. 왼쪽 목록의 걸러 보기·검색 줄은 지웠다.
 > 그 아래 **추이**(`ManagerCharts`) — 접기(localStorage `mgr:charts:open`) · 고른 범위 안에서 **실시간 갱신**(30분 10초·1시간 15초·6시간 30초·1일 1분·7일 5분마다,
@@ -87,7 +87,7 @@
   - 상태 탭 — 클러스터 시트(`ManagerClusterSheet`, 위 2026-12-17 참고). 아래는 옛 목록(`ManagerClusterList`, 지움) 설명: **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
   - 상태 탭 아래 — 추이 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
   - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).
-- **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산, 범위·클러스터 집합별 8초 캐시 — 여러 화면의 실시간 조회가 겹쳐도 한 번만 질의. Grafana live 차트는 `/api/ds/query` 로 클러스터마다) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사, Grafana 차트는 홈 범위·허용 호스트만) · `GET|PUT /manager/grafana/settings`(admin, AppSetting `manager.grafana` — 허용 호스트·토큰 `secret_box` 암호화, 감사 `manager.grafana.update`) · `POST /manager/grafana/inspect`(admin — 공유 주소 읽기 + `/api/dashboards/uid/{uid}` 패널 분석(접힌 행 포함, `${ds}` 변수 해석) + 임베드 허용(X-Frame-Options) 확인, 실패는 `error` 로).
+- **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `inspector/health.py` `check_summary`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산, 범위·클러스터 집합별 8초 캐시 — 여러 화면의 실시간 조회가 겹쳐도 한 번만 질의. Grafana live 차트는 `/api/ds/query` 로 클러스터마다) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사, Grafana 차트는 홈 범위·허용 호스트만) · `GET|PUT /manager/grafana/settings`(admin, AppSetting `manager.grafana` — 허용 호스트·토큰 `secret_box` 암호화, 감사 `manager.grafana.update`) · `POST /manager/grafana/inspect`(admin — 공유 주소 읽기 + `/api/dashboards/uid/{uid}` 패널 분석(접힌 행 포함, `${ds}` 변수 해석) + 임베드 허용(X-Frame-Options) 확인, 실패는 `error` 로).
 - **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩, 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 상태 그리드에 「앱 서비스」 행(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.
 - **Backend 추가**: 개요가 앱 서비스(`manager_apps.apps_status_bulk` — (클러스터, 네임스페이스)마다 K8S 목록 한 번, 병렬, 12초 예산)와 노드 목록(`os_nodes_bulk` — 기준·다수결 불일치·NotReady·에이전트 무응답)을 캐시에 없는 클러스터만 먼저 읽는다. 차트 정의는 범위 3개(cluster·app·os) — AppSetting `manager.charts` 의 `charts`·`app_charts`·`os_charts`, 차트 편집 대화상자에 범위 탭.
 - **[2026-12-17 목업 Page 2] 탭 = 상태 / 모든 문제 / 구성**(「모든 문제」는 2026-12-19 제거) — 「AI 운영」 탭과 상태 탭 오른쪽 「DevOps 서비스」 시트는 K8S 화면이 아니라 화면에서 뺐다.

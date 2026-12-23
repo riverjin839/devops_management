@@ -487,7 +487,6 @@ class ChannelOut(BaseModel):
 class NotificationLogOut(BaseModel):
     id: UUID
     channel_id: Optional[UUID] = None
-    daily_check_log_id: Optional[UUID] = None
     status: str
     subject: Optional[str] = None
     body: Optional[str] = None

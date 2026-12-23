@@ -57,7 +57,7 @@ class NodeInspectorChecker(DeepCheckerBase):
     def run(self, ctx: DeepCheckContext) -> DeepCheckOutcome:
         if ctx.cluster is None:
             return DeepCheckOutcome(status=StatusEnum.pending,
-                                    message="cluster 컨텍스트가 없어 노드 인스펙터를 실행할 수 없습니다 (centralized 모드 전용).")
+                                    message="cluster 컨텍스트가 없어 노드 인스펙터를 실행할 수 없습니다.")
         mode = str(ctx.params.get("mode") or "regular")
         if mode not in MODES:
             mode = "regular"

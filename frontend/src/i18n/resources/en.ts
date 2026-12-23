@@ -19,7 +19,7 @@ export const en: TranslationResource = {
       k9s: 'k9s Console',
       clusters: 'Cluster Details',
       k8sLogs: 'Pod Logs',
-      dailyCheckReview: 'Check Results Review',
+      dailyCheckReview: 'AI Diagnosis',
       lakeServices: 'LAKE Services',
       commonServices: 'Common Services',
       docs: 'Knowledge Hub',

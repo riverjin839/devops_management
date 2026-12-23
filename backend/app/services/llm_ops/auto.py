@@ -1,4 +1,4 @@
-"""자동 AI 진단 — 점검 매트릭스 결과가 설정 수준 이상이면 그 클러스터 분석을 llm 큐에 넣는다.
+"""자동 AI 진단 — 인스펙터 정기 실행 결과가 설정 수준 이상이면 그 클러스터 분석을 llm 큐에 넣는다.
 
 - 설정 ``auto_analyze``(off|critical|warning) · ``auto_debounce_minutes`` (AppSetting ``llm_ops.settings``).
 - 디바운스는 Redis ``SET NX EX`` — Redis 가 없으면 보내지 않는다(무제한 LLM 호출보다 보수적으로).
