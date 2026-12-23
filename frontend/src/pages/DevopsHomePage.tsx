@@ -101,12 +101,12 @@ export function DevopsHomePage() {
   const openPalette = useCommandPaletteStore((s) => s.setOpen);
   return (
     <PageShell density="hub" className="app-min-h-screen mx-auto flex flex-col items-center justify-center">
-      <section aria-labelledby="home-title" className="mb-7 flex w-full max-w-[46rem] flex-col items-center gap-2.5 px-6 text-center sm:px-0">
-        <h1 id="home-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-4xl"><span className="home-flow-text">DEVOPS MANAGER</span></h1>
-        <p className="text-sm text-muted-foreground sm:text-lg">운영 · 점검 · 배포 · 저장소 · 인증 · 문서</p>
+      <section aria-labelledby="home-title" className="mb-6 flex w-full max-w-[46rem] flex-col items-center gap-2.5 px-6 text-center sm:px-0">
+        <h1 id="home-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-6xl"><span className="home-flow-text">DEVOPS MANAGER</span></h1>
+        <p className="text-sm text-muted-foreground sm:text-xl">운영 · 점검 · 배포 · 저장소 · 인증 · 문서</p>
         <button type="button" onClick={() => openPalette(true)}
           aria-keyshortcuts="Control+K Meta+K" title="클러스터·서비스·문서를 이름으로 찾아 바로 이동"
-          className="mt-2.5 flex h-11 w-full items-center gap-2.5 rounded-xl border border-border bg-card/85 pl-3.5 pr-2 text-left text-sm text-muted-foreground shadow-[0_6px_16px_-10px_hsl(var(--foreground)/0.14)] transition-colors hover:border-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-14 sm:gap-3 sm:pl-5 sm:pr-3.5 sm:text-base">
+          className="mt-2.5 flex h-11 w-full items-center gap-2.5 rounded-xl border border-border bg-card/85 pl-3.5 pr-2 text-left text-sm text-muted-foreground shadow-[0_6px_16px_-10px_hsl(var(--foreground)/0.14)] transition-colors hover:border-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-14 sm:gap-3 sm:pl-5 sm:pr-3.5 sm:text-lg">
           <Search className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
           <span>찾기</span>
           <kbd className="ml-auto shrink-0 rounded border border-border bg-background px-1.5 py-0.5 text-xs sm:text-sm">Ctrl K</kbd>

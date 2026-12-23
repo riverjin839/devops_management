@@ -8,7 +8,7 @@ import { cn, formatApiError } from '@/lib/utils';
 import type { HomeLink } from '@/types';
 import { HomeLinkDialog } from './HomeLinkDialog';
 
-const LINK_CARD = 'flex h-14 w-full items-center gap-2.5 rounded-launcher px-3.5 text-left sm:h-16 sm:gap-3 sm:px-5';
+const LINK_CARD = 'flex h-14 w-full items-center gap-2.5 rounded-launcher px-3.5 text-left sm:gap-3 sm:px-5';
 
 /** 새 창은 크기를 줘야 탭이 아니라 창으로 열린다. Ctrl·Shift·가운데 클릭은 브라우저 기본 동작에 맡긴다. */
 function openWindow(e: MouseEvent<HTMLAnchorElement>, url: string) {
