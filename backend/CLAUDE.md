@@ -27,7 +27,7 @@
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `10` / `20` | replica 합계 × (pool+overflow) ≤ Postgres `max_connections` 이 되게 배포별 오버라이드 |
 | `OLLAMA_URL` / `OLLAMA_MODEL` | `http://ollama:11434` / `llama3` | 폐쇄망 overlay 는 `qwen2.5-coder:7b` |
 | `PROMETHEUS_URL` | `http://prometheus-k8s.monitoring.svc:9090` | 미도달 시 카드가 offline 표시 |
-| `KUBEWATCH_TOKEN` · `ALERT_INGEST_TOKEN` | *(empty)* | **fail-closed** — 미설정 시 웹훅 수신을 503 으로 거부 |
+| `ALERT_INGEST_TOKEN` | *(empty)* | **fail-closed** — 미설정 시 관측 스냅샷 수신을 503 으로 거부 |
 | `ALERTMANAGER_URL` | `http://alertmanager-operated.monitoring.svc:9093` | Observability 대시보드용. 클러스터별 `clusters.alertmanager_url` 이 우선 |
 
 ⚠️ `ANALYZER_BACKEND`(`services/analyzers/factory.py`) 와 `ALLOWED_ORIGINS`(`main.py`) 는
@@ -97,7 +97,7 @@ All routers are imported from `app/routers/__init__.py` and mounted under `/api/
 확인하거나 해당 라우터 파일을 읽는다. 마운트 목록은 `backend/app/routers/__init__.py`.
 
 대부분의 라우터는 JWT 인증(`_auth` dependency)이 걸려 있고, **비인증 마운트 예외는
-`auth`, `auth_oidc`, `auth_token_sso`, `auth_ldap`, `auth_signup`, `check_ingest`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `tcpdump_session`, `k8s_events_ingest`,
+`auth`, `auth_oidc`, `auth_token_sso`, `auth_ldap`, `auth_signup`, `check_ingest`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `tcpdump_session`,
 `observability_ingest`, `node_param_ingest`, `daily_report_public`, `external_services_public`, `sheets_collab`, `mcp`** 다
 (`*_public` 은 로그인 없는 공개 화면 `/daily-report`·`/external-services` 용 읽기 전용 `/public/...` — 테넌트 바인딩 없는 클러스터만 노출, 화면 설정 공개 방식이 `link` 면 만료 기한 있는 공유 링크 토큰 `?t=` 필요(거절은 403), 판정 `services/public_pages.py`)
 (`auth_oidc`·`auth_token_sso` 는 SSO 진입·콜백·교환과 공개 설정만 비인증이고 `/auth/oidc/settings*`·`/auth/token-sso/settings*` 는 엔드포인트에 `require_admin` 을 직접 건다. `auth_ldap` 은 설정 엔드포인트뿐이며 전부 `require_admin` 을 직접 건다. `auth_signup` 은 신청 접수·공개 설정만 비인증이고 설정·목록·승인·거절은 `require_admin` 을 직접 건다)

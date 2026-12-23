@@ -134,7 +134,6 @@ grafana/grafana:10.4.0 grafana/grafana:10.4.0
 grafana/grafana-image-renderer:latest grafana/grafana-image-renderer:latest
 registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics/kube-state-metrics:v2.12.0
 # 공개 pull 이 안 된 이미지 — 구했으면 주석을 풀고 kustomization.yaml 의 replicas 0 패치에서 뺀다.
-# bitnami/kubewatch:latest bitnami/kubewatch:latest
 # ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder:7b pep/ollama-qwen2.5-coder:7b</pre></details>
 
 <h3 id="setup-repo">4.2 사내 저장소 만들기</h3>
@@ -774,7 +773,6 @@ images:
   - {name: grafana/grafana,            newName: registry.corp.example/grafana/grafana}
   - {name: grafana/grafana-image-renderer, newName: registry.corp.example/grafana/grafana-image-renderer}
   - {name: registry.k8s.io/kube-state-metrics/kube-state-metrics, newName: registry.corp.example/kube-state-metrics/kube-state-metrics}
-  - {name: bitnami/kubewatch,          newName: registry.corp.example/bitnami/kubewatch}
   - {name: ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder, newName: registry.corp.example/pep/ollama-qwen2.5-coder}
   # base 의 postgres:15-alpine 에는 pgvector 가 없어 새 DB 에서 테이블 생성이 통째로 실패한다.
   - {name: postgres, newName: registry.corp.example/pep/postgres-pgvector, newTag: pg15}
@@ -820,7 +818,7 @@ patches:
       - {op: test, path: /spec/template/spec/containers/0/command/2, value: app.celery_app}
       - {op: replace, path: /spec/template/spec/containers/0/command/2, value: internal.celery_app}
   # 이미지를 구하지 못한 선택 구성은 0 으로 둔다(internal/images.txt 끝 참고).
-  - target: {kind: Deployment, name: &quot;kubewatch|ollama&quot;}
+  - target: {kind: Deployment, name: ollama}
     patch: |-
       - {op: add, path: /spec/replicas, value: 0}
   # metrics-server 가 없는 클러스터 기준. 있으면 이 패치를 지워 자동 확장을 켠다.
@@ -850,7 +848,7 @@ kubectl exec -i -n k8s-monitor statefulset/postgres -- pg_restore -U postgres -d
 git switch --detach deploy/&lt;이전 태그&gt; &amp;&amp; SKIP_BUILD=1 internal/scripts/redeploy.sh &lt;이전 리비전&gt;</pre></figure>
 
 <h3 id="deploy-trouble">8.5 안 될 때</h3>
-<div class="scroll"><table><tr><th>증상</th><th>원인</th><th>조치</th></tr><tr><td><code>ImagePullBackOff</code></td><td>레지스트리에 이미지가 없거나 로그인 필요</td><td><code>kubectl describe pod</code> 의 이미지 이름을 레지스트리에서 찾는다. 없으면 4.4, 권한이면 8.1 의 pull 비밀</td></tr><tr><td><code>CreateContainerConfigError</code></td><td><code>k8s-monitor-secret</code> 이 없거나 키가 빠짐</td><td>8.1 의 키 7개 확인</td></tr><tr><td>backend 가 SECRET_KEY 오류로 재시작</td><td>32자 미만이거나 기본값</td><td>8.1 처럼 새로 만든다</td></tr><tr><td>테이블이 거의 없고 화면마다 500</td><td>DB 에 pgvector 가 없음. 외부 기본 배포의 <code>postgres:15-alpine</code> 이 그렇다</td><td><code>pep/postgres-pgvector:pg15</code> 를 쓰는지 확인하고 backend 를 다시 띄운다</td></tr><tr><td>postgres 가 <code>Pending</code></td><td>기본 StorageClass 없음</td><td>관리자에게 기본 StorageClass 지정을 요청</td></tr><tr><td>고친 화면이 안 보임</td><td>브라우저 캐시 또는 frontend 태그 미변경</td><td><code>kubectl get deploy frontend -n k8s-monitor -o wide</code> 로 태그를 본 뒤 강력 새로고침</td></tr><tr><td>예약 작업이 옛 코드로 돎</td><td>celery 미배포</td><td><code>redeploy.sh</code> 로 다시 배포</td></tr><tr><td>챗봇·AI 분석이 offline</td><td><code>ollama</code> 를 0 으로 꺼 둠</td><td>사내 LLM 주소를 설정 화면에 넣거나 <code>docs/AIRGAP_LLM_NEXUS.md</code> 로 모델 반입</td></tr><tr><td>K8S 이벤트가 안 들어옴</td><td><code>kubewatch</code> 를 0 으로 꺼 둠</td><td>이미지를 구해 올리고 <code>kustomization.yaml</code> 의 replicas 패치에서 뺀다</td></tr></table></div>
+<div class="scroll"><table><tr><th>증상</th><th>원인</th><th>조치</th></tr><tr><td><code>ImagePullBackOff</code></td><td>레지스트리에 이미지가 없거나 로그인 필요</td><td><code>kubectl describe pod</code> 의 이미지 이름을 레지스트리에서 찾는다. 없으면 4.4, 권한이면 8.1 의 pull 비밀</td></tr><tr><td><code>CreateContainerConfigError</code></td><td><code>k8s-monitor-secret</code> 이 없거나 키가 빠짐</td><td>8.1 의 키 7개 확인</td></tr><tr><td>backend 가 SECRET_KEY 오류로 재시작</td><td>32자 미만이거나 기본값</td><td>8.1 처럼 새로 만든다</td></tr><tr><td>테이블이 거의 없고 화면마다 500</td><td>DB 에 pgvector 가 없음. 외부 기본 배포의 <code>postgres:15-alpine</code> 이 그렇다</td><td><code>pep/postgres-pgvector:pg15</code> 를 쓰는지 확인하고 backend 를 다시 띄운다</td></tr><tr><td>postgres 가 <code>Pending</code></td><td>기본 StorageClass 없음</td><td>관리자에게 기본 StorageClass 지정을 요청</td></tr><tr><td>고친 화면이 안 보임</td><td>브라우저 캐시 또는 frontend 태그 미변경</td><td><code>kubectl get deploy frontend -n k8s-monitor -o wide</code> 로 태그를 본 뒤 강력 새로고침</td></tr><tr><td>예약 작업이 옛 코드로 돎</td><td>celery 미배포</td><td><code>redeploy.sh</code> 로 다시 배포</td></tr><tr><td>챗봇·AI 분석이 offline</td><td><code>ollama</code> 를 0 으로 꺼 둠</td><td>사내 LLM 주소를 설정 화면에 넣거나 <code>docs/AIRGAP_LLM_NEXUS.md</code> 로 모델 반입</td></tr></table></div>
 <p>외부 저장소의 <code>scripts/deploy/deploy-airgap.sh</code> 와 <code>overlays/airgap</code> 은 쓰지 않는다. 외부 릴리스를 그대로 올리는 경로라 사내에서 고친 소스와 사내 진입점(<code>deploy/internal</code>)이 빠지고, 이미지 빌드에 인터넷이나 사내 미러가 필요하다.</p>
 
 <h2 id="sync">9. 외부 업데이트 반영</h2>

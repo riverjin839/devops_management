@@ -48,7 +48,6 @@
 | `LOG_STREAM_MAX_DURATION_SECONDS` | `1800` | `follow=True` pod 로그·클러스터 이벤트 스트림 최대 수명(초). 초과 시 `event: end`(`max_duration`)를 보내고 끊는다 — 화면 상태 줄의 "이어 받기"로 `since_seconds` 기준 재개 (D-187) |
 | `SYNC_THREADPOOL_SIZE` | `100` | sync 라우트(전체의 대다수)가 공유하는 anyio 스레드풀 총량. 기본값(40)은 kubectl subprocess·SSH·로그 스트림처럼 오래 걸리는 sync 요청 비중이 높은 이 앱에는 작아서 부팅 시 lifespan 에서 이 값으로 올린다 |
 | `KUBECONFIG_STORE_DIR` | `/tmp/k8s-monitor/kubeconfigs` | content 방식 kubeconfig 저장 위치 |
-| `KUBEWATCH_TOKEN` | *(empty)* | kubewatch 웹훅 Bearer 토큰. **fail-closed** — 미설정 시 웹훅 수신 자체를 503 으로 거부 |
 | `ALERT_INGEST_TOKEN` | *(empty)* | push 모드 관측 스냅샷 수신 Bearer 토큰(이름은 2026-12 에 없앤 알람 수신구에서 이어받음). **fail-closed** — 미설정 시 `POST /observability/snapshot/ingest` 를 503 으로 거부 |
 | `NODE_PARAM_INGEST_TOKEN` | *(empty)* | 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰. **fail-closed** — 미설정 시 `POST /node-params/agent/report` 를 503 으로 거부. 직접 만들어 앱 Secret 과 에이전트 Secret(`deploy/k8s/node-param-agent/`)에 같은 값을 넣는다(`NODE_AGENT_GUIDE.md`). 보고 주기·무응답 기준·에이전트 이미지는 환경변수가 아니라 화면 설정(AppSetting `node_param_watch.settings`) |
 | `MGMT_NAMESPACE` | `k8s-monitor` | 관리 네임스페이스 (K8sEvent 채널) |

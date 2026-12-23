@@ -41,7 +41,6 @@ BASE_IMAGES=(
     "docker.io/grafana/grafana:10.4.0 grafana/grafana:10.4.0"
     "docker.io/grafana/grafana-image-renderer:latest grafana/grafana-image-renderer:latest"
     "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics/kube-state-metrics:v2.12.0"
-    "docker.io/robustadev/kubewatch:v2.17.0 robustadev/kubewatch:v2.17.0"
 )
 
 # 폐쇄망 Nexus 프록시 설정 (선택, backend+frontend 모두 Alpine 기반)

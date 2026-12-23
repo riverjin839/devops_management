@@ -36,13 +36,11 @@ celery_app.conf.update(
     redis_socket_connect_timeout=3,
 )
 
-# LLM 자동 분석은 전용 `llm` 큐로 라우팅한다 — 점검/배치잡이 쓰는 기본(celery) 큐의
+# LLM 을 오래 기다리는 작업은 전용 `llm` 큐로 라우팅한다 — 점검/배치잡이 쓰는 기본(celery) 큐의
 # 2-slot 워커 풀을 LLM 대기(최대 120s+)로 점유하지 않도록 격리. 소비자는
 # `celery -A app.celery_app worker -Q llm --concurrency=1` 로 따로 띄운다
 # (deploy/k8s/base/celery/worker-llm.yaml · docker-compose `celery-worker-llm`).
 celery_app.conf.task_routes = {
-    "app.celery_app.run_auto_incident_analysis": {"queue": "llm"},
-    "app.celery_app.run_auto_incident_analysis_k8s_event": {"queue": "llm"},
     "app.celery_app.backfill_embeddings": {"queue": "llm"},
     "app.celery_app.run_llm_ops_analysis": {"queue": "llm"},
     "app.celery_app.run_llm_ops_report": {"queue": "llm"},
@@ -1090,139 +1088,6 @@ def dispatch_weekly_report(self):
     except Exception as exc:  # noqa: BLE001 - 디스패처는 절대 죽지 않는다
         log.warning("weekly report dispatcher failed: %s", exc)
         return {"dispatched": False, "reason": "error"}
-    finally:
-        db.close()
-
-
-
-def _run_incident_analyzer(db, cluster_id, ctx):
-    """자동 분석 실행 — 클러스터 소유 테넌트의 LLM 컨텍스트 안에서 분석기를 고르고 돌린다(D-114).
-
-    테넌트가 incident_analysis LLM 을 지정했으면 게이트웨이 경유 분석기가 선택되고(factory),
-    LLM 사용량도 그 테넌트에 귀속된다. 소유 테넌트가 없으면 전역 설정 그대로.
-    """
-    from app.services.analyzers.factory import get_analyzer
-    from app.services.llm.service import llm_tenant_context
-    from app.services.tenant_concurrency import owner_tenant
-    from app.services.tenant_scope import llm_tenant_dict
-
-    import logging
-
-    log = logging.getLogger(__name__)
-    try:
-        tenant = llm_tenant_dict(owner_tenant(db, cluster_id))
-    except Exception:  # noqa: BLE001 — 테넌트 조회 실패가 분석을 막지 않게(전역 설정으로)
-        log.warning("auto incident analysis: 소유 테넌트 조회 실패 (cluster=%s)", cluster_id, exc_info=True)
-        # 실패한 쿼리로 세션이 aborted 상태로 남으면 이후 설정 조회·결과 commit 이 모두 실패해
-        # 분석 행이 running 에 고착된다 — 되돌려 두고 전역 설정으로 진행한다.
-        try:
-            db.rollback()
-        except Exception:  # noqa: BLE001
-            log.debug("auto incident analysis: rollback 실패", exc_info=True)
-        tenant = None
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    try:
-        with llm_tenant_context(tenant):
-            analyzer = get_analyzer(db)
-            # run_until_complete 가 만드는 태스크는 현재 contextvars 를 복사하므로 테넌트가 이어진다.
-            return loop.run_until_complete(analyzer.analyze(ctx))
-    finally:
-        loop.close()
-
-@celery_app.task(bind=True, name="app.celery_app.run_auto_incident_analysis_k8s_event",
-                 ignore_result=True, time_limit=240)
-def run_auto_incident_analysis_k8s_event(self, k8s_event_id: str, rule_id: str | None = None,
-                                         include_logs: bool = False, notify_analysis: bool = False):
-    """K8s 이벤트(kubewatch) 1건에 대한 AI 자동 분석 — 전용 `llm` 큐에서 실행.
-
-    `services/observability/analysis_hook.maybe_enqueue_analysis_for_k8s_event` 가
-    scope 매칭·디바운스·레이트 검사를 통과시킨 이벤트만 여기 도착한다 (수동 실행은
-    `POST /events/{id}/analyze`). 분석 전용/fail-safe 계약 — 실패해도 이벤트 자체에는 영향이 없다.
-    """
-    import logging
-    import time as _time
-    import uuid as _uuid
-    from datetime import datetime as _dt
-
-    from app.database import SessionLocal
-    from app.models import K8sEvent, IncidentAnalysis
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        try:
-            event_uuid = _uuid.UUID(str(k8s_event_id))
-        except ValueError:
-            return {"ok": False, "reason": "bad_id"}
-        event = db.query(K8sEvent).filter(K8sEvent.id == event_uuid).first()
-        if event is None:
-            return {"ok": False, "reason": "k8s_event_not_found"}
-
-        analysis = IncidentAnalysis(
-            k8s_event_id=event.id,
-            cluster_id=event.cluster_id,
-            namespace=event.namespace,
-            resource=event.resource_name,
-            trigger="k8s_event" if rule_id else "manual",
-            status="running",
-            matched_rule_id=rule_id,
-        )
-        db.add(analysis)
-        db.flush()
-        event.analysis_id = analysis.id
-        event.analysis_status = "running"
-        db.commit()
-        db.refresh(analysis)
-
-        started = _time.monotonic()
-        try:
-            from app.services.incident_context_builder import build_context_from_k8s_event
-
-            ctx = build_context_from_k8s_event(db, event, include_logs=include_logs)
-            result = _run_incident_analyzer(db, event.cluster_id, ctx)
-
-            analysis.severity = result.severity
-            analysis.root_cause = result.root_cause
-            analysis.suggested_actions = list(result.suggested_actions or [])
-            analysis.related_runbooks = list(result.related_runbooks or [])
-            analysis.citations = list(getattr(result, "citations", None) or [])
-            analysis.confidence = result.confidence
-            analysis.analyzed_by = result.analyzed_by
-            analysis.degraded = bool(getattr(result, "degraded", False))
-            # 분석기 실패·응답 파싱 실패로 만든 대체 결과는 성공(done)으로 저장하지 않는다 (D-115).
-            if analysis.degraded:
-                analysis.status = "failed"
-                analysis.error = (result.degraded_reason or "분석기 응답 없음 — 대체 결과")[:500]
-            else:
-                analysis.status = "done"
-        except Exception as exc:  # noqa: BLE001
-            log.warning("auto incident analysis failed (k8s_event=%s): %s", k8s_event_id, exc)
-            analysis.status = "failed"
-            analysis.degraded = False
-            analysis.error = str(exc)[:500]
-        analysis.duration_ms = int((_time.monotonic() - started) * 1000)
-        analysis.finished_at = _dt.utcnow()
-        event.analysis_status = analysis.status
-        db.commit()
-
-        if notify_analysis and analysis.status == "done":
-            try:
-                from app.services.user_notify import notify_broadcast
-                summary = (analysis.root_cause or "")[:200]
-                notify_broadcast(
-                    db,
-                    type="k8s_event",
-                    title=f"[AI 분석] {event.resource_kind}/{event.resource_name}",
-                    body=f"원인 분석: {summary}",
-                    link="/k8s-events",
-                    cluster_id=event.cluster_id,  # 볼 수 있는 사용자에게만(D-101)
-                )
-                db.commit()
-            except Exception:  # noqa: BLE001
-                log.exception("analysis notify failed")
-
-        return {"ok": True, "analysis_id": str(analysis.id), "status": analysis.status}
     finally:
         db.close()
 

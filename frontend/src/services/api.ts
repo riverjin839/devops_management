@@ -901,10 +901,6 @@ export const llmApi = {
     api.delete<{ ok: boolean }>(`/llm/credentials/${encodeURIComponent(name)}`),
   ragSearch: (q: string, k = 5) =>
     api.get<{ data: import('@/types').RagCitation[] }>('/llm/rag-search', { params: { q, k }, timeout: 30000 }),
-  getAnalysisScope: () =>
-    api.get<{ data: import('@/types').LlmAnalysisScope }>('/llm/analysis-scope'),
-  updateAnalysisScope: (data: import('@/types').LlmAnalysisScope) =>
-    api.put<{ data: import('@/types').LlmAnalysisScope; warnings: string[] }>('/llm/analysis-scope', data),
 };
 
 // PromQL Metric Cards API

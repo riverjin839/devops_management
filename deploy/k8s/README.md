@@ -58,13 +58,9 @@ deploy/k8s/
 │   │   ├── openbmp-collector.yaml
 │   │   ├── telegraf-snmp.yaml
 │   │   └── README.md
-│   ├── grafana-renderer/              # Grafana 이미지 렌더러 사이드카
-│   │   ├── deployment.yaml
-│   │   └── service.yaml
-│   └── kubewatch/                     # K8s 이벤트 감시 및 알림
+│   └── grafana-renderer/              # Grafana 이미지 렌더러 사이드카
 │       ├── deployment.yaml
-│       ├── configmap.yaml
-│       └── rbac.yaml
+│       └── service.yaml
 │
 ├── overlays/                          # 환경별 Kustomize 오버레이
 │   ├── dev/                           # 개발 환경 (k8s-monitor-dev)
@@ -210,18 +206,6 @@ Grafana 패널을 PNG/PDF 이미지로 렌더링하는 사이드카 서비스입
 |---|---|
 | `deployment.yaml` | `grafana/grafana-image-renderer` 컨테이너. 포트 8081, Grafana Deployment 와 통신 |
 | `service.yaml` | ClusterIP Service. Grafana 가 `http://grafana-renderer:8081` 로 렌더 요청 전달 |
-
----
-
-### base/kubewatch/ — K8s 이벤트 감시 및 알림
-
-K8s 클러스터에서 발생하는 Pod CrashLoop, 배포 실패 등의 이벤트를 감지하여 Slack 또는 Webhook 으로 알림을 전송합니다.
-
-| 파일 | 역할 |
-|---|---|
-| `deployment.yaml` | kubewatch 컨테이너. 클러스터 이벤트 구독 및 알림 발송 |
-| `configmap.yaml` | kubewatch 설정 (감시 리소스 종류, Slack webhook URL 등) |
-| `rbac.yaml` | ClusterRole + ClusterRoleBinding. Pod·Deployment·Service 이벤트 Watch 권한 |
 
 ---
 

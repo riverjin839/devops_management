@@ -1,5 +1,5 @@
-# 관측 스택 — 이미지가 원래 비루트(472/65534/1001)로 돈다. 쓰기는 emptyDir·/tmp 로만.
-# blackbox 는 ICMP probe 용 NET_RAW 만 남긴다. kubewatch 는 HTTP 엔드포인트가 없어 probe 를 두지 않는다.
+# 관측 스택 — 이미지가 원래 비루트(472/65534)로 돈다. 쓰기는 emptyDir·/tmp 로만.
+# blackbox 는 ICMP probe 용 NET_RAW 만 남긴다.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -190,25 +190,3 @@ spec:
           runAsNonRoot: true
           runAsUser: 65534
           runAsGroup: 65534
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: kubewatch
-  namespace: k8s-monitor
-spec:
-  template:
-    spec:
-      securityContext:
-        seccompProfile:
-          type: RuntimeDefault
-      containers:
-      - name: kubewatch
-        securityContext:
-          allowPrivilegeEscalation: false
-          capabilities:
-            drop:
-            - ALL
-          runAsNonRoot: true
-          runAsUser: 1001
-          runAsGroup: 1001
