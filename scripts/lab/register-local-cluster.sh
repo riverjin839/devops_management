@@ -172,7 +172,7 @@ echo "      클러스터 ID: ${CLUSTER_ID}"
 
 # ── 즉시 헬스체크 실행 (실제 연결 검증) ────────────────────
 echo "[4/4] 헬스체크 실행 중..."
-curl -s --max-time 60 -X POST "${API_URL}/api/v1/daily-check/run/${CLUSTER_ID}?schedule_type=manual" \
+curl -s --max-time 60 -X POST "${API_URL}/api/v1/health/check/${CLUSTER_ID}" \
   -H "Authorization: Bearer ${TOKEN}" \
   | python3 -m json.tool 2>/dev/null || echo "(헬스체크 트리거 완료 — 대시보드에서 결과 확인)"
 

@@ -184,7 +184,7 @@ def _send(db, channel, kind: str, user, subject: str, body: str, link: str) -> t
 
 def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
     """대기 중인 외부 발송을 처리한다. 반환: 처리 결과별 건수."""
-    from app.models.check_definitions import NotificationChannel
+    from app.models.notification_channel import NotificationChannel
     from app.models.user import User
     from app.models.user_notification import UserNotification, UserNotificationPref
 

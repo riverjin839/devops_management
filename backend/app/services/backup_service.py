@@ -7,7 +7,7 @@ JSON 기반 애플리케이션-레벨 백업. pg_dump 이 아닌 SQLAlchemy 모�
 - UUID / datetime / Enum / bytes / Decimal 은 JSON 친화 형식으로 직렬화.
 - 민감 필드 (kubeconfig_content, SSH 비밀번호 없음 — 이미 저장 안 함) 는
   옵션으로 제외 가능.
-- 대용량 로그성 테이블 (check_logs, daily_check_logs, cluster_config_snapshots,
+- 대용량 로그성 테이블 (check_logs, cluster_config_snapshots,
   topology_audit_logs) 은 옵션으로 포함/제외.
 
 ## 부팅/스키마 드리프트 안전성 (Fault tolerance)
@@ -44,18 +44,12 @@ LOG_TABLES: frozenset[str] = frozenset({
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
     "check_logs",
     "ansible_adhoc_runs",  # 클러스터 콘솔 ▸ Ansible 모듈 실행 기록
-    "daily_check_logs",
     "cluster_config_snapshots",
     "topology_audit_logs",
     "audit_logs",
-    "ops_check_runs",
-    "ops_check_run_items",
     "os_param_changes",
     "resource_count_snapshots",
     "metric_check_states",
-    "deep_check_results",
-    "check_matrix_result_logs",
-    "check_matrix_runs",
     # 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
     # observability_metrics)은 로그가 아니므로 제외하지 않는다.
     "observability_snapshots",

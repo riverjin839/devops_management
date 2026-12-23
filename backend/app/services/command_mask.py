@@ -26,7 +26,7 @@
 from __future__ import annotations
 
 import re
-from typing import Callable, Iterable
+from typing import Any, Callable, Iterable
 
 MASK = "****"
 
@@ -145,3 +145,22 @@ def audit_hosts(hosts: Iterable[str | None], limit: int = AUDIT_HOSTS_MAX) -> li
         if len(out) >= limit:
             break
     return out
+
+
+# 설정 dict 에서 값을 가릴 키 — 애드온 config 등에는 토큰·비밀번호가 들어 있을 수 있다.
+_SECRET_KEY_HINTS = ("token", "password", "passwd", "secret", "apikey", "api_key", "private_key", "credential")
+MASKED_VALUE = "********"
+
+
+def is_secret_key(name: Any) -> bool:
+    low = str(name or "").lower().replace("-", "_")
+    return any(h in low for h in _SECRET_KEY_HINTS)
+
+
+def mask_secrets(obj: Any) -> Any:
+    """dict/list 를 재귀로 훑어 비밀값 키의 값을 ``********`` 로 바꾼 사본을 돌려준다."""
+    if isinstance(obj, dict):
+        return {k: (MASKED_VALUE if is_secret_key(k) and v not in (None, "") else mask_secrets(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [mask_secrets(v) for v in obj]
+    return obj

@@ -285,7 +285,7 @@ DEFAULT_SKILLS: tuple[dict[str, Any], ...] = (
          body="# 이벤트 타임라인\n\n- 구간 안의 이벤트·변경·점검 결과를 시각순 표(시각 · 출처 · 대상 · 내용)로 만든다.\n- 같은 원인으로 보이는 줄은 묶어 표시한다.\n\n" + _GUARD,
          output_template="## 타임라인\n## 처음 이상\n## 추정 원인", examples="어제 02시~03시 사이에 무슨 일이 있었어"),
     dict(slug="daily-check", label="일일 점검 요약", category="점검", effort="medium",
-         description="오늘 점검 매트릭스·심층 점검·노드 인스펙터 결과에서 이상만 모아 요약할 때.",
+         description="오늘 인스펙터 정기 점검·노드 검사 결과에서 이상만 모아 요약할 때.",
          tools=["check_results", "node_inspector", "k8s_top"],
          body="# 일일 점검 요약\n\n- 정상 항목은 개수만, 이상 항목은 클러스터·항목·값·직전 대비를 표로.\n- 어제와 같은 이상은 '지속', 새 이상은 '신규'로 표시한다.\n\n" + _GUARD,
          output_template="## 신규 이상\n## 지속 이상\n## 정상 개수", examples="오늘 점검 결과 요약"),

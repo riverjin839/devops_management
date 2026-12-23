@@ -121,12 +121,14 @@ def execute(db: Session, run_id: Any, schedule_id: Any) -> Optional[InspectorRun
     else:
         run = svc.run_sync(db, run_id, creds, lambda _ev: None)
     if run.trigger == "schedule" and run.status != "cancelled":
+        from app.services.llm_ops.auto import maybe_enqueue_analysis
         from app.services.notifier import notify_for_inspector_run
         try:
             notify_for_inspector_run(db, run)
         except Exception:  # noqa: BLE001 — 알림 실패가 실행 결과를 바꾸지 않는다
             db.rollback()
             _log.exception("inspector notify failed run=%s", run_id)
+        maybe_enqueue_analysis(db, run.cluster_id, svc.run_level(run))
     return run
 
 

@@ -341,6 +341,14 @@ def job_status(run: InspectorRun) -> str:
     return "partial" if sum(counts.values()) > errors else "failed"
 
 
+def run_level(run: InspectorRun) -> str:
+    """실행 1회의 심각도 — 알림 채널·자동 AI 진단의 기준 수준과 비교한다."""
+    job, counts = job_status(run), run.summary or {}
+    if job == "failed" or counts.get("fail"):
+        return "critical"
+    return "warning" if job == "partial" or counts.get("warn") else "healthy"
+
+
 def run_out(run: InspectorRun, *, is_admin: bool, detail: bool = True) -> dict[str, Any]:
     out = {"id": str(run.id), "seq": run.seq, "group_keys": list(run.group_keys or []), "status": run.status,
            "trigger": run.trigger, "job_status": job_status(run),

@@ -27,7 +27,7 @@ description: 새 React 페이지(특히 클러스터 선택형 운영 페이지)
 - 섹션은 `MacCard`. 카드 제목을 본문에서 `<h2>` 로 중복 금지.
 - 상태 표시는 `StatusBadge`/`StatusDot`(+ `statusToVariant`). 필터칩은 LakeServicesPage 의 FilterChip 패턴.
 - 직접 카드 div 금지. 모서리는 카드 `rounded-lg`(MacCard 내장)·버튼 `rounded-xl`, 인라인 스타일 금지.
-- 참고 스켈레톤: `pages/DailyCheckReview.tsx`, `pages/OpsCheckConsolePage.tsx`.
+- 참고 스켈레톤: `pages/K8sInspectorPage.tsx`, `pages/ServiceConfigPage.tsx`.
 
 ## 데이터 (api + hooks)
 - `src/services/api.ts` 에 `export const xApi = { ... }` 추가. axios 인터셉터가 **camel↔snake 자동 변환**하므로

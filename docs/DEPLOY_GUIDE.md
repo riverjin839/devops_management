@@ -542,7 +542,7 @@ Secret 에 넣을 키 — 차트 `templates/secret.yaml` 이 만드는 키와 �
 | `SECRET_KEY` | 32자 이상, 기본값 금지 (`openssl rand -hex 32`) |
 | `DATABASE_URL` | `postgresql://<user>:<password>@postgres:5432/k8s_monitor` |
 | `REDIS_URL` · `CELERY_BROKER_URL` · `CELERY_RESULT_BACKEND` | `redis://redis:6379/0` |
-| `SUPERPOD_INGEST_TOKEN` · `SLACK_WEBHOOK_URL` · `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASSWORD` · `SMTP_FROM` · `SMTP_USE_TLS` | 쓰지 않으면 빈 값 |
+| `SLACK_WEBHOOK_URL` · `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASSWORD` · `SMTP_FROM` · `SMTP_USE_TLS` | 쓰지 않으면 빈 값 |
 | `NODE_PARAM_INGEST_TOKEN` | 노드 에이전트를 쓸 때만 ([`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md)) |
 | `LLM_API_KEY` | `llm.apiKey` 를 쓰던 경우만 |
 

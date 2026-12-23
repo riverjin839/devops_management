@@ -20,10 +20,10 @@
   - 실행 상태 실시간 표시(healthy/warning/critical/running, `runningIds` Zustand 세트)
   - Dashboard 노출 토글(`show_on_dashboard`) — 메인 Dashboard 화면에 카드로 표시
   - 클러스터 단일 선택 시 해당 클러스터 한정 Markdown 리포트 export, 다중/전체 선택 시 전체 export
-  - **[2026-09-15, D-066]** 실행 이력이 `Playbook.last_result`(최신 1건만 덮어씀) 와 별개로 `PlaybookRun` 테이블에 append-only 로 전부 보존 — 로그 다이얼로그에서 과거 실행들을 함께 확인 가능. 이 화면 밖에서도 점검 매트릭스/운영 점검 콘솔이 **이름**으로 이 Playbook 을 카탈로그 항목으로 연결해 실행할 수 있다(아래 "요청사항" 및 "운영 점검 콘솔"/"홈" 섹션 참고) — 그 실행도 동일하게 `PlaybookRun` 에 쌓인다.
+  - **[2026-09-15, D-066]** 실행 이력이 `Playbook.last_result`(최신 1건만 덮어씀) 와 별개로 `PlaybookRun` 테이블에 append-only 로 전부 보존 — 로그 다이얼로그에서 과거 실행들을 함께 확인 가능.
 - **URL 상태(D-029)**: `?cluster=`(쉼표 구분 다중) · `sort`(`manual`|`name`|`status`|`lastRunAt`)/`dir` · `view`. 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
-  - **[2026-10-12]** 등록·수정 모달(`AddPlaybookModal`)에 **실행 제한 시간(초, 10~1800)** 입력 — `playbooks.timeout_seconds`, 비우면 기본 30초. 점검 매트릭스·스케줄 실행에 그대로 적용되고 매트릭스 셀 태스크 한도도 +60초로 늘어난다.
+  - **[2026-10-12]** 등록·수정 모달(`AddPlaybookModal`)에 **실행 제한 시간(초, 10~1800)** 입력 — `playbooks.timeout_seconds`, 비우면 기본 30초.
   - **[2026-10-21] 화면 점검 반영(F1~F4·S1·D1~D4)** — 정렬에 **사용자 지정 순서**(`?sort=manual`) 추가: 다른 정렬 중에 드래그하면 보이는 순서를 저장하고 manual 로 전환(예전엔 정렬이 드래그를 덮었고, `useLocalOrder` 가 첫 로딩 때 저장 순서를 지워 새로고침마다 초기화). 카드 보기에 실행 로그 버튼·클러스터 이름(`PlaybookCard` `onViewLog`/`clusterName`/`dragHandle`, MacCard 슬롯). 전체 실행은 `useMyClusterAccess` 로 operate 권한 없는 클러스터 플레이북을 제외하고 확인 창에 제외 건수 표시, 대상 0개면 확인 창 자동 닫힘(`busy` 오용 제거). `RunCredsModal` "기억하기" 기본 꺼짐(이전에 켠 세션이면 유지, 끄고 실행하면 저장값 삭제). 버튼·입력 `rounded-xl`, 정렬 방향 아이콘, 리포트 파일명 `playbook-report-<날짜>.md`, 목록 행은 `Card` 프리미티브.
   - **[2026-10-21] 실시간 로그(R1)·실행 취소(R2)** — 실행 버튼이 `POST /playbooks/{id}/runs` 로 백그라운드 실행을 시작하고(자격증명은 그 backend 프로세스의 실행 스레드에만, 저장·브로커 전달 없음) `GET /playbooks/runs/{run_id}?since=N` 을 1초마다 읽어 PLAY·TASK·호스트별 결과를 따라간다(`useRunPlaybook`, 오류·경고는 토스트(D-261)). **실행 취소**(여러 건이면 "실행 N건 취소") → `POST /playbooks/runs/{run_id}/cancel` → 실행 스레드가 1초 안에 ansible 프로세스 그룹을 끊고 `cancelled` 로 마감(플레이북 상태·최신 결과는 그대로). 같은 플레이북 중복 실행은 409. 진행 줄은 `PlaybookRun.log_lines`(상한 2000줄), 서버 재시작으로 끊긴 실행은 조회 시 실패로 마감(`reap_if_stale`). 진행·결과는 콜백 플러그인 `services/ansible_callbacks/pep_events.py` 가 만든다 — 이미지의 ansible-core 2.16 에 `json` stdout 콜백이 없어 실행이 "Invalid callback for stdout specified: json" 으로 실패하던 문제도 함께 해결(원문 출력은 기본 콜백의 사람이 읽는 출력). 로그 다이얼로그가 camelCase 응답 키를 못 읽어 원문 출력·실패 태스크가 비어 보이던 문제 수정, 이력의 `실행 중`/`취소됨` 배지. 대시보드 플레이북 카드 실행도 같은 경로.

@@ -41,12 +41,12 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-271 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
 | D-313 K8S 점검 = 인스펙터 (2026-12-22) | D-305 의 「점검도 지역 → 클러스터 순서로 들어간다」(점검 쪽만) | `docs/screens/inspect.md` |
-| D-319 인스펙터 정기 실행 (2026-12-22) | D-313 의 「자동 점검 엔진(check-matrix)은 남긴다」 | `docs/screens/manager-clusters-inspector.md` |
+| D-319 인스펙터 정기 실행 (2026-12-22) | D-313 의 「자동 점검 엔진(check-matrix)은 남긴다」 · D-062~D-066 · D-084 (점검 매트릭스 화면) | `docs/screens/manager-clusters-inspector.md` |
 | D-312 박스 입체감 (2026-12-22, 사용자 결정) | D-262 의 테마 모양 중 모서리 3px·그림자 없음 · D-309 의 「다크는 그림자 없음」 | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.17 |
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
-- **D-261 의 예외(유효)**: 저장된 실행 이력 보기 — 점검 매트릭스 수행 로그(`CheckMatrixRunLog`), 적용 이력, K8S 효율화 실행 기록
+- **D-261 의 예외(유효)**: 저장된 실행 이력 보기 — 인스펙터 실행 이력(`RunHistory`), 적용 이력, K8S 효율화 실행 기록
   (`EfficiencyRunLog` — 저장된 run 을 읽어 단계·결과·롤백을 보인다), 플레이북 실행 기록. 노드·클러스터로 나간 명령은
   `services/command_trace.py` 가 계속 기록한다.
 
@@ -116,11 +116,11 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-059 | 레일 버튼 동작 비일관 + 서비스 도메인 모드 분산 | 유효 | 2026-07-29 | `docs/design/audits/R4-05.md` (R-4 5차) |
 | D-060 | 랜딩(work 모드) 위 폴드에 플랫폼 상태가 KPI 필 1개뿐 | 유효 | 2026-07-29 | `docs/design/audits/R4-05.md` (R-4 5차) |
 | D-061 | 점검 매트릭스가 홈의 탭 하나에 숨어 있고 기본 탭이 "업무 현황" | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
-| D-062 | "자동 점검 (Deep Check)/(Addon)/수동 입력"이라는 구현 세부가 그대로 사용자 언어 | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
-| D-063 | 매트릭스에 클러스터명·항목명 클릭 이동이 없다 | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
-| D-064 | 저장 전 테스트(미리 실행) 수단이 매트릭스에 없다 | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
-| D-065 | cron(운영 적용)이 셀 상세·클러스터 배지·정의 화면 세 곳에 분산되고, 임계값 편집 시 클러스터 전용 정의를 자동 생성하… | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
-| D-066 | 배치잡(SSH bash/python)·플레이북(Ansible)이 매트릭스·운영 점검 콘솔 어디에도 실제 항목으로 없다 | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) · `docs/CHECK_MATRIX_GUIDE.md` §2.3 |
+| D-062 | "자동 점검 (Deep Check)/(Addon)/수동 입력"이라는 구현 세부가 그대로 사용자 언어 | 대체됨→D-319 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
+| D-063 | 매트릭스에 클러스터명·항목명 클릭 이동이 없다 | 대체됨→D-319 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
+| D-064 | 저장 전 테스트(미리 실행) 수단이 매트릭스에 없다 | 대체됨→D-319 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
+| D-065 | cron(운영 적용)이 셀 상세·클러스터 배지·정의 화면 세 곳에 분산되고, 임계값 편집 시 클러스터 전용 정의를 자동 생성하… | 대체됨→D-319 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
+| D-066 | 배치잡(SSH bash/python)·플레이북(Ansible)이 매트릭스·운영 점검 콘솔 어디에도 실제 항목으로 없다 | 대체됨→D-319 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) · `docs/screens/checks.md` |
 | D-067 | `Cluster.status` writer 가 2곳(DailyChecker·HealthChecker)이라 서로 덮어쓰고, 심층… | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
 | D-068 | 애드온 등록 템플릿(frontend/src/config/addons.config.ts)의 type 값이 core/ne… | 유효 | 2026-09-08 | `docs/design/audits/R4-06.md` (R-4 6차) |
 | D-069 | 구 제품명 "DEVOPS MANAGEMENT" 가 첫 두 화면에 남아 있다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
@@ -138,7 +138,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-081 | 레거시 `Header.tsx` 잔존 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-082 | viewer 에게도 실행·추가·설정 버튼이 동일하게 보인다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-083 | 배치잡 "즉시 실행"이 `enabled=false` 여도 그대로 실행됐다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
-| D-084 | 점검 매트릭스가 항목 수만큼 그대로 세로로 늘어나 admin 이 "지금 어느 영역이 문제인가"를 스크롤 없이 파악할 수 없었다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
+| D-084 | 점검 매트릭스가 항목 수만큼 그대로 세로로 늘어나 admin 이 "지금 어느 영역이 문제인가"를 스크롤 없이 파악할 수 없었다 | 대체됨→D-319 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-085 | 셀 상세 "실행 방식" 탭의 실행 단계 타임라인이 실행 중엔 항상 회색(대기)으로만 보였다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-086 | 노드 동시 수정 시 인프라 토폴로지 화면이 백지가 된다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-087 | 인프라 토폴로지 변경 동작에 역할 게이팅이 없다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
@@ -367,10 +367,10 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-310 | DevOps 홈은 다른 화면보다 크게 그리고(폭 736px, 제목 36px), 서비스 바로가기 카드만 모서리를 더 둥글게(`rounded-launcher`) 한다 — D-259 홈 예외에 더함. 모서리 설정 「각진」은 그대로 따른다 | 유효 | 2026-12-22 | `docs/screens/home.md` · `DESIGN_SYSTEM.md` §12 모서리 · `frontend/tailwind.config.js` |
 | D-311 | D-309 의 모양(회색 바탕·흰 카드와 얕은 그림자·진한 머리 줄·굵은 가운데 항목명·바이올렛 행 hover)을 모든 화면과 새 화면의 기본 패턴으로 정한다 — 색은 공용 부품·`index.css` 자동 규칙·`SHEET_HEAD`·`bg-row-hover` 에서만 나오고, CI 검사가 벗어난 화면을 막는다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.0 · `docs/design/audits/R4-17.md` §11 · `scripts/ui/check_page_pattern.py` |
 | D-312 | 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고(버튼·입력 6px, 카드·시트 8px) 그림자 1~2단계로 살짝 떠 보이게 한다 — 새 화면의 기본 컨셉. 화면마다 적지 않고 `index.css` 가 공용 규칙으로 입히며, `manager` 테마의 모서리 3px·그림자 없음을 없앤다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.17 · `frontend/src/index.css` 「박스 입체감」 · `frontend/tailwind.config.js` |
-| D-313 | K8S 점검의 중심은 **K8S 인스펙터** 하나다 — `/inspect` 는 실패가 가장 많은 클러스터의 인스펙터를 바로 열고, 점검 현황(지역 표)·히트맵·점검 항목 탭은 지운다. 자동 점검 엔진(check-matrix)은 K8S 운영의 「점검」 칸·클러스터 상태·AI 진단·인스펙터 항목이 읽으므로 남기고, 주기·기준은 `/checks` 에서 고친다. 새 점검은 인스펙터 항목으로 만든다. 알림 채널은 설정으로 옮긴다 | 유효 | 2026-12-22 | `docs/screens/inspect.md` · `docs/screens/checks.md` · `frontend/src/pages/InspectPage.tsx` |
+| D-313 | K8S 점검의 중심은 **K8S 인스펙터** 하나다 — `/inspect` 는 실패가 가장 많은 클러스터의 인스펙터를 바로 열고, 점검 현황(지역 표)·히트맵·점검 항목 탭은 지운다. 자동 점검 엔진(check-matrix)은 K8S 운영의 「점검」 칸·클러스터 상태·AI 진단·인스펙터 항목이 읽으므로 남기고, 주기·기준은 `/checks` 에서 고친다. 새 점검은 인스펙터 항목으로 만든다. 알림 채널은 설정으로 옮긴다 | 유효 (일부 →D-319: 자동 점검 엔진 유지) | 2026-12-22 | `docs/screens/inspect.md` · `docs/screens/checks.md` · `frontend/src/pages/InspectPage.tsx` |
 | D-314 | K8S 인스펙터의 실행 탭은 **내가 만든 그룹만** 고른다(그룹명·설명·실행 개수). 그룹 탭은 항목 보기·관리 → 최근 결과 → 이력 순서로 두고, 영역·EXECUTOR·SSH 접속과 DAY 전환은 그룹 탭에 둔다 — 기본 그룹(DAY0~3·노드 추가 전·정기 점검)은 그룹 탭의 「실행」으로 돌린다. 항목 상세는 「수정」을 눌러야 열리고 쓰이지 않는 설정은 「해당 없음」으로 잠근다. 화면 표기는 「EXECUTOR」 | 유효 | 2026-12-22 | `docs/screens/manager-clusters-inspector.md` · `frontend/src/components/k8s-inspector/` |
 | D-315 | 함께 보고하던 에이전트가 모든 클러스터에서 한꺼번에 끊기면 노드 무응답이 아니라 PEP 수신 문제로 본다 — 노드는 「미확인」, 알림은 한 건. 정말로 모든 노드가 죽은 경우도 같은 한 건(위험)으로 나가므로 알림이 사라지지 않는다. 보고하던 에이전트가 한 대뿐이면 가릴 수 없어 그 노드의 무응답으로 알린다 | 유효 | 2026-12-22 | `backend/app/services/node_health/judge.py` · `docs/screens/manager-clusters-node-metrics.md` |
 | D-316 | 노드 [위험] 알림은 방해 금지 시간·하루 요약을 기다리지 않고 바로 보낸다 — 기본 켬, 사용자마다 끌 수 있다. K8S 이벤트 알림은 묶음·중복 제거가 없어 대상이 아니다 | 유효 | 2026-12-22 | `backend/app/services/user_notify_delivery.py` · `docs/screens/notifications.md` |
 | D-317 | K8S 인스펙터는 클러스터마다 한 번에 하나만 돈다 — 결과가 항목마다 한 행이라 함께 돌면 서로 덮어쓴다. 「중지」는 서버 실행을 멈추고, 일부 노드만 본 결과로는 판정하지 않는다(끝난 EXECUTOR 결과만 저장, 나머지는 직전 결과 유지) | 유효 | 2026-12-22 | `backend/app/services/run_control.py` · `docs/screens/manager-clusters-inspector.md` |
 | D-318 | K8S 인스펙터의 DAY3 는 **데일리 점검·클러스터 변경 작업처럼 주기적으로 하는 운영 작업** 그룹이다(전에는 「고도화 — 튜닝·자동화」). Cilium 운영 점검은 DAY3 와 「Cilium」 그룹에 함께 넣는다 | 유효 | 2026-12-22 | `docs/screens/manager-clusters-inspector.md` · `backend/app/services/inspector/catalog.py` |
-| D-319 | 정기 점검은 **K8S 인스펙터 정기 실행**이 맡는다 — (클러스터, 그룹)마다 cron 1개, 배치잡처럼 JOB 성공 여부와 이력을 남긴다. JOB 결과(성공·일부 수집 실패·실패)는 「점검이 제대로 돌았는가」이고 점검이 찾은 문제와 따로 보인다. 클러스터 상태·「점검」 칸·알림·AI 진단은 「상태 반영」을 켠 그룹의 최신 결과만 읽는다(수집 실패는 클러스터 문제로 세지 않는다). 옛 자동 점검 엔진(check-matrix)은 화면 확인 뒤 기록까지 지운다 — D-313 의 「엔진은 남긴다」를 대신한다 | 유효 | 2026-12-22 | `backend/app/services/inspector/{schedule,health,checks,migrate_checks}.py` · `docs/screens/manager-clusters-inspector.md` |
+| D-319 | 정기 점검은 **K8S 인스펙터 정기 실행**이 맡는다 — (클러스터, 그룹)마다 cron 1개, 배치잡처럼 JOB 성공 여부와 이력을 남긴다. JOB 결과(성공·일부 수집 실패·실패)는 「점검이 제대로 돌았는가」이고 점검이 찾은 문제와 따로 보인다. 클러스터 상태·「점검」 칸·알림·AI 진단은 「상태 반영」을 켠 그룹의 최신 결과만 읽는다(수집 실패는 클러스터 문제로 세지 않는다). 옛 자동 점검 엔진(점검 매트릭스·심층 점검·superpod 러너)은 2026-12-23 화면·API·기록까지 지웠다 — D-313 의 「엔진은 남긴다」를 대신한다 | 유효 | 2026-12-22 | `backend/app/services/inspector/{schedule,health,checks,migrate_checks}.py` · `docs/screens/manager-clusters-inspector.md` |

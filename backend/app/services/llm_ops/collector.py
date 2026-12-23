@@ -50,7 +50,7 @@ def _sev(status: Any) -> Optional[str]:
 
 
 def _evidence(obj: Any) -> str:
-    from app.services.check_matrix_runbook import mask_secrets
+    from app.services.command_mask import mask_secrets
 
     if obj in (None, "", {}, []):
         return ""

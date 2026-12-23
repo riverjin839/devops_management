@@ -271,7 +271,7 @@ bash scripts/lab/register-local-cluster.sh \
    (클러스터 B 는 이미 `192.168.10.100:6443` 이라 그대로지만, 명시적으로 지정해 둔다)
 3. `admin/admin` 로그인 → Bearer 토큰
 4. `POST /api/v1/clusters` 로 `kubeconfig_content` 와 함께 등록
-5. `POST /api/v1/daily-check/run/{id}` 로 즉시 헬스체크 실행
+5. `POST /api/v1/health/check/{id}` 로 즉시 헬스체크 실행
 
 > 등록은 기본적으로 `skip_connectivity_check=true` 로 진행되고, **실제 도달성은 헬스체크 결과로 확인**한다.
 > 등록 시점에 엄격히 검증하려면 `--check` 옵션을 추가.
@@ -311,7 +311,7 @@ backend 가 **처음 부팅될 때** `main.py` 의 `_seed_*` 단계가 아래를
 |---|---|
 | `metric_cards` | 기본 PromQL 카드 6종 (CrashLoop/Failed Pod, CPU/메모리, PVC, 네트워크) |
 | `playbooks` | 기본 Ansible 플레이북 |
-| `deep_check_definitions` / `metric_checklist_items` | 운영 점검(Ops Checks) 항목 |
+| `inspector_items` / `metric_checklist_items` | K8S 인스펙터 점검 항목 · 리소스 수 추세 항목 |
 | `lake_service_types` / `lake_service_entries` | Data Lake 서비스 카탈로그 |
 | `cluster_items` / `trend_sources` | 클러스터 항목·트렌드 소스 기본값 |
 | `initial_admin` | 부트스트랩 관리자 계정 `admin / admin` (`INITIAL_ADMIN_*` 로 변경 가능) |

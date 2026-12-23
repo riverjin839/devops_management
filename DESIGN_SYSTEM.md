@@ -828,7 +828,7 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
 > **오류는 `useToast` 오류 토스트**(제목 + 대상·위치까지 적은 사유 한 줄 + 요청 ID 복사, 빈 「실패했습니다」 금지)로만 알린다.
 > 부분 실패(여러 대상 중 일부)는 결과 표의 해당 행에 상태·사유를 남기고 토스트는 요약 한 번. 진행 중 표시는 버튼 스피너·결과 표 상태 열로.
 > 기존 화면의 `RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`·`useLogPref` 는 2026-12-14 일괄 제거했다. `useRunLog` 는 남아 실행 중 상태(`running`)와
-> error/warn 줄을 모아 실행 끝에 토스트 한 번(앞 3건 + 「외 N건」)으로 띄운다 — info·cmd 줄은 버린다. 저장된 실행 이력 보기(점검 매트릭스 수행 로그,
+> error/warn 줄을 모아 실행 끝에 토스트 한 번(앞 3건 + 「외 N건」)으로 띄운다 — info·cmd 줄은 버린다. 저장된 실행 이력 보기(인스펙터 실행 이력,
 > 규칙 적용·공통 서비스 실행 이력)는 기록 화면이라 남는다. 아래 내용은 제거 전 구현 설명이다.
 > 노드·클러스터로 나가는 명령은 계속 `services/command_trace.py` `record()` 로 기록한다(감사·추적용).
 
@@ -877,13 +877,13 @@ runLog.begin('K8s 동기화', '요청 전송'); … runLog.log('info', '생성 3
     진행 중인 실행 모두의 줄·단계 앞에 `[제목]` 을 붙인다. `running` 은 진행 중인 실행이 하나라도 있으면 참, 헤더는 "첫 실행 외 N건".
     핸들 없는 `runLog.log`·`runLog.end` 는 단일 실행 화면의 하위 호환이다(`runLog.end` 는 진행 중인 실행 전부를 끝낸다).
   - 적용 레퍼런스: versions 수집 모달 5종(`streamLogged` — 호스트가 끝날 때마다 줄, `…/collect-*/stream`), `/clusters/:id` 점검 실행(애드온별 줄 —
-    `POST /health/check/{id}` 응답 `addons[]`), `/daily-check/review` 심층 점검·배치잡 일괄 실행·지금 스냅샷(`pollIntoRunLog`).
+    `POST /health/check/{id}` 응답 `addons[]`), 배치잡 일괄 실행·리소스 추세 지금 스냅샷(`pollIntoRunLog`).
 - 모달이 페이지의 실행 로그 패널을 가리는 실행(예: 노드 검증)은 모달 안에도 같은 `RunLogPanel` 을 렌더한다.
   실행 직후 닫히는 모달(자격증명 입력 등)은 **페이지** 실행 로그에 기록한다.
 - **적용 범위(D-135)** — 필수: 클러스터·노드·외부 시스템에 명령을 보내거나 수 초 이상 걸리는 실행·수집·점검·배포·적용·복구·분석·
   내보내기 버튼(단건 ▶·일괄·"테스트 실행"·"미리 실행" 포함). **예외**(실행 로그 대신 인라인 결과로 충분): ① 설정 폼의 즉시 응답
   "연결 테스트"(LLM 프로필·PromQL·알림 채널·Isilon 서버·노드 SSH 접속·Jira·Confluence·ServiceNow·`JiraConnectCard`) — 단 실패 사유는 인라인으로 반드시 보인다 ② 실행 이력을 자체 진행
-  패널로 이미 보여주는 도메인 패널(`EfficiencyRunLog`·`ProvisionConsole`·`CheckMatrixRunLog`·`ClusterOpsCheckPanel` 진행 카드)
+  패널로 이미 보여주는 도메인 패널(`EfficiencyRunLog`·`ProvisionConsole`)
   ③ 라이브 스트림 뷰(Cilium Monitor/Hubble, K8s 이벤트·파드 로그) ④ 화면을 열 때 자동으로 도는 조회(주간보고 미리보기 마운트 로딩 등 — 사용자가 버튼을 누른 경우만 로그).
 - **연동 작업(Jira·Confluence·ServiceNow, D-136)**: 응답이 HTTP 200 + `status`/`ok` 로 실패를 알리므로 `summarize` 에서 `status !== 'ok'` 를 error
   (conflict·partial·missing 은 warn)로 판정하고, status 가 ok 가 아니면 성공 토스트를 띄우지 않는다. 응답 배열(`items[]`·`changes[]`·`errors[]`·

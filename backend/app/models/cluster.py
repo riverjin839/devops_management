@@ -60,7 +60,7 @@ class Cluster(Base):
     # API server 호출 시 TLS 인증서 검증 여부. 기본 False = 기존 동작 유지 (자체 서명 인증서 환경).
     # 신뢰 가능한 CA 가 있는 클러스터는 True 로 설정해 MITM 방어. K8s Python SDK 기반 체크
     # (BaseChecker family) 는 kubeconfig 의 CA 를 자동 사용하므로 영향 없음 — 영향 범위는
-    # DailyChecker / HealthChecker 의 httpx 직접 호출만.
+    # HealthChecker 의 httpx 직접 호출만.
     tls_verify = Column(Boolean, nullable=False, default=False, server_default="false")
     # 자동 수집되는 버전 정보
     # VARCHAR(32) 는 일부 배포판(OpenShift eks-xxxxx 해시 / RKE2 빌드 태그 /
@@ -99,15 +99,6 @@ class Cluster(Base):
     alertmanager_url = Column(String(512), nullable=True)
     observability_mode = Column(String(16), nullable=False, default="pull", server_default="pull")
     observability_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
-
-    # 점검 매트릭스(Check Matrix) — core_bundle 행(DailyChecker 원자 실행)의 클러스터별 cron.
-    # NULL 이면 미실행(cron 자체를 저장한 적 없음). check_cron_enabled 는 저장된 cron 을
-    # 지우지 않고 켜고 끄는 스위치 — 항목별 CheckMatrixSchedule.enabled 와 동일한 패턴을
-    # 클러스터 레벨에도 맞춘 것(꺼둬도 다음에 다시 켜면 입력값이 남아 있다).
-    # check_schedules(구 아침/점심/저녁) 를 완전 대체.
-    check_cron_expr = Column(String(100), nullable=True)
-    check_cron_enabled = Column(Boolean, nullable=False, default=True, server_default="true")
-    check_last_run_at = Column(DateTime, nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -25,7 +25,7 @@ PEP는 다음 구성요소로 동작합니다.
 
 - **Frontend**: React 기반 운영 대시보드 (NodePort: `30080` 기본)
 - **Backend**: FastAPI 기반 API 서버 (NodePort: `30800` 기본)
-- **Worker/Scheduler**: Celery Worker + Beat (매분 check-matrix cron 디스패처 + 배치잡/트렌드/리소스 스냅샷 등 6개 스케줄)
+- **Worker/Scheduler**: Celery Worker + Beat (인스펙터 정기 실행·배치잡·리소스 스냅샷 등 — 전체는 `docs/BACKEND_REFERENCE.md`)
 - **DB**: PostgreSQL (클러스터/점검/업무/지식/설정 데이터 저장)
 - **Cache/Broker**: Redis (비동기 작업 큐)
 - **kubewatch**: K8s 이벤트 웹훅 수집 · **grafana-renderer**: 패널 이미지 렌더링 (둘 다 선택 구성)
@@ -96,20 +96,18 @@ kubectl logs deploy/backend -n k8s-monitor --tail=200   # prod 오버레이는 d
 - kubeconfig는 최소 권한 원칙(RBAC read 중심)
 - 테스트/임시 클러스터는 운영타입을 `test`/`dev` 로 명확히 구분
 
-### 4.2 점검 스케줄 운영 (check-matrix cron)
+### 4.2 정기 점검 운영 (K8S 인스펙터)
 
-구 아침/점심/저녁 3회 고정 스케줄은 **check-matrix cron 디스패처로 완전 대체**됐다.
-Celery Beat 가 **매분** 아래 두 스케줄 단위를 평가해 due 한 점검을 실행한다.
+정기 점검은 **K8S 점검(`/inspect`) ▸ 정기 실행** 탭에서 클러스터 × 그룹마다 cron 하나로 건다.
+Celery Beat 가 매분 cron 을 평가해 때가 된 그룹을 실행하고, 실행마다 JOB 결과(성공·일부 수집 실패·실패)와 이력을 남긴다.
 
-- **core 번들**: 클러스터별 `Cluster.check_cron_expr` (일일 API/노드/시스템파드 점검)
-- **개별 항목**: `CheckMatrixSchedule` (점검 항목 × 클러스터, 항목별 cron_expr + enabled)
-
-점검 항목의 기준·주기·활성화는 **"자동 점검 항목"(`/checks`, K8S 운영 표의 「점검」)** 에서,
-일괄/개별 수동 실행은 **"운영 점검 콘솔"(`/ops-checks`)** 에서 한다.
+- **무엇을 점검하나**: 「정기 점검」 그룹(또는 직접 만든 그룹)의 켜진 항목. 항목의 기준은 그룹 탭 ▸ 항목 상세 ▸ 수정.
+- **지금 한 번**: 정기 실행 탭의 실행 버튼 — 정기 실행과 같은 접속 정보·작업자를 쓴다.
+- **클러스터 상태**: 「상태 반영」을 켠 그룹의 최신 결과만 읽는다.
 
 운영자는 월 1회 이상 아래를 확인합니다.
 
-- 각 클러스터/점검 항목의 cron_expr 및 `enabled` 상태
+- 클러스터별 정기 실행의 cron·켜짐과 최근 JOB 결과
 - 최근 `last_run_at` 기준 최근 7일 동안 점검 누락(실행 기록 없음)이 없는지
 - Celery Beat(디스패처) Pod 가 정상 동작 중인지 (§5.3)
 
@@ -281,9 +279,8 @@ kubectl get pods -n k8s-monitor
 |---|---|---|
 | 사용자 관리 | Settings → 시스템 담당자 → 로그인 계정 서브탭 (admin) | 계정 생성/삭제/역할변경/비밀번호 초기화 |
 | 감사 로그 | Settings → 감사 로그 탭 | 로그인 성공/실패, 사용자 변경, 백업 import 등 이력 |
-| 자동 점검 항목 | `/checks` (K8S 운영 표 「점검」) | 항목별 기준값·클러스터별 전용 값·실행 주기 |
+| K8S 인스펙터 | `/inspect` | 점검 항목·기준값, 그룹별 정기 실행(cron)과 JOB 이력 |
 | 알림 채널 | Settings → 연동 → 알림 채널 | 점검·계정 잠금·사용자 알림 발송 채널 |
-| 운영 점검 콘솔 | `/ops-checks` | 점검 항목 선택 일괄/개별 실행, 진행률/로그 |
 | Batch Jobs | `/batch-jobs` | cron 기반 원격 명령 실행(무인, 저장 자격증명 필요) |
 | 관리서버(Bastion) | Settings → 관리서버 탭 | Jump host 등록 및 핑 체크 |
 | 기능 접근 제어 | Settings → 접근 제어 탭 | 화면/기능 단위 노출 제어(예: `/wbs`) |
