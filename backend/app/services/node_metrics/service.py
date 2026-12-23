@@ -12,6 +12,7 @@ from sqlalchemy.orm import Query, Session
 
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_param_watch import NodeParamAgent
+from app.services import cluster_defs as CD
 from app.services.node_health import view as health_view
 from app.services.node_health.settings import get_settings as health_settings
 from app.services.node_metrics import catalog as K
@@ -32,6 +33,8 @@ MIN_RATE_SECONDS = 10.0
 METRIC_COLUMNS = ("name", "area", "source_key", "per_line", "fields", "formula", "unit", "direction", "warn", "crit", "alert", "in_table", "enabled",
                   "description")
 SOURCE_COLUMNS = ("name", "command", "description")
+# 서로 맞아야 하는 값은 하나만 달라도 함께 저장한다 — 공통 정의가 나중에 바뀌어도 클러스터 값끼리 어긋나지 않는다
+_TOGETHER = (("source_key", "per_line", "fields", "formula"), ("direction", "warn", "crit"))
 
 
 # ── 정의 ─────────────────────────────────────────────────────────────────────
@@ -81,13 +84,76 @@ def load_metrics(db: Session, enabled_only: bool = False) -> list[NodeMetricDef]
     return metric_query(db, enabled_only).all()
 
 
-def check_metric(db: Session, m: Mapping[str, Any]) -> C.Read:
+# ── 클러스터별 정의(D-321) ─────────────────────────────────────────────────────
+
+def cluster_metrics(db: Session, cluster_id: Any, enabled_only: bool = False) -> list[dict[str, Any]]:
+    """이 클러스터가 쓰는 메트릭 — 공통 정의에 이 클러스터의 차이를 합친 값."""
+    over = CD.rows(db, [cluster_id], ("metric",))[cluster_id]["metric"]
+    merged = CD.apply({m.key: {**metric_dict(m), "seq": m.seq} for m in load_metrics(db)}, over)
+    rows = [{"changed": False, **m} for m in merged.values() if m["enabled"] or not enabled_only]
+    for m in rows:
+        if isinstance(m["updated_at"], datetime):
+            m["updated_at"] = m["updated_at"].isoformat()
+    return sorted(rows, key=lambda m: (m["seq"], m["name"]))
+
+
+def cluster_sources(db: Session, cluster_id: Any) -> dict[str, dict[str, Any]]:
+    over = CD.rows(db, [cluster_id], ("source",))[cluster_id]["source"] if cluster_id else {}
+    return CD.apply({s.key: {"key": s.key, **{c: getattr(s, c) for c in SOURCE_COLUMNS}, "builtin": s.builtin, "updated_by": s.updated_by,
+                             "updated_at": s.updated_at} for s in db.query(NodeMetricSource)}, over)
+
+
+def save_cluster_metric(db: Session, cluster_id: Any, key: str, value: Optional[dict[str, Any]], user: str) -> None:
+    """``value`` 는 ``METRIC_COLUMNS``·``seq`` 전체, None 이면 이 클러스터에서 뺀다. commit 은 부르는 쪽이 한다."""
+    common = db.get(NodeMetricDef, key)
+    if value is None:
+        _remove(db, cluster_id, "metric", key, common is not None, user)
+        return
+    check_metric(db, value, cluster_id)
+    if common is None:
+        CD.put(db, cluster_id, "metric", key, "own", value, user)
+        return
+    patch = CD.diff({**{c: getattr(common, c) for c in (*METRIC_COLUMNS, "seq")}, "description": common.description or ""}, value)
+    for group in _TOGETHER:
+        if any(c in patch for c in group):
+            patch.update({c: value[c] for c in group})
+    CD.put(db, cluster_id, "metric", key, "patch", patch, user)
+
+
+def save_cluster_source(db: Session, cluster_id: Any, key: str, value: Optional[dict[str, Any]], user: str) -> None:
+    common = db.get(NodeMetricSource, key)
+    if value is None:
+        _remove(db, cluster_id, "source", key, common is not None, user)
+        return
+    C.parse(value["command"])
+    if common is None:
+        CD.put(db, cluster_id, "source", key, "own", value, user)
+    else:
+        CD.put(db, cluster_id, "source", key, "patch", CD.diff({c: getattr(common, c) or "" for c in SOURCE_COLUMNS}, value), user)
+
+
+def _remove(db: Session, cluster_id: Any, kind: str, key: str, has_common: bool, user: str) -> None:
+    if has_common:
+        CD.put(db, cluster_id, kind, key, "off", {}, user)
+    else:
+        CD.drop(db, cluster_id, kind, key)
+
+
+def check_cluster(db: Session, cluster_id: Any) -> None:
+    """뺀 읽기 명령을 쓰는 메트릭이 남지 않았는지."""
+    sources = cluster_sources(db, cluster_id)
+    lost = [m["name"] for m in cluster_metrics(db, cluster_id) if m["source_key"] not in sources]
+    if lost:
+        raise ValueError(f"읽기 명령이 없는 메트릭이 있습니다: {', '.join(lost[:3])}{' 외' if len(lost) > 3 else ''}")
+
+
+def check_metric(db: Session, m: Mapping[str, Any], cluster_id: Any = None) -> C.Read:
     """저장·시험 전 검사 — 문제가 있으면 화면에 그대로 보일 ValueError."""
     if m["area"] not in K.AREAS:
         raise ValueError("영역을 고르세요")
-    source = db.get(NodeMetricSource, m["source_key"])
+    source = cluster_sources(db, cluster_id).get(m["source_key"])
     if source is None:
-        raise ValueError("읽기 명령을 고르세요")
+        raise ValueError(f"없는 읽기 명령입니다: {m['source_key']}" if m["source_key"] else "읽기 명령을 고르세요")
     names: list[str] = []
     for f in m["fields"]:
         if not _FIELD_RE.match(f["name"]) or f["name"] in F.FUNCTIONS:
@@ -103,7 +169,7 @@ def check_metric(db: Session, m: Mapping[str, Any]) -> C.Read:
     warn, crit = m.get("warn"), m.get("crit")
     if warn is not None and crit is not None and (warn > crit if m["direction"] == "gte" else warn < crit):
         raise ValueError("경고 기준이 위험 기준보다 느슨해야 합니다")
-    return C.parse(source.command)
+    return C.parse(source["command"])
 
 
 def save_metric(db: Session, key: str, data: dict[str, Any], user: str, create: bool) -> NodeMetricDef:
@@ -151,6 +217,7 @@ def delete_metric(db: Session, key: str) -> None:
         raise LookupError("메트릭을 찾을 수 없습니다")
     if row.builtin:
         raise ValueError("기본 메트릭은 지울 수 없습니다 — 끄면 수집하지 않습니다")
+    CD.forget(db, "metric", key)
     db.delete(row)
     db.commit()
 
@@ -162,8 +229,10 @@ def delete_source(db: Session, key: str) -> None:
     if row.builtin:
         raise ValueError("기본 읽기 명령은 지울 수 없습니다")
     used = [n for (n,) in db.query(NodeMetricDef.name).filter(NodeMetricDef.source_key == key)]
+    used += [f"{o.key}(클러스터별)" for o in db.query(CD.Override).filter(CD.Override.kind == "metric", CD.Override.patch["source_key"].astext == key)]
     if used:
         raise ValueError(f"쓰는 메트릭이 있어 지울 수 없습니다: {', '.join(used[:3])}{' 외' if len(used) > 3 else ''}")
+    CD.forget(db, "source", key)
     db.delete(row)
     db.commit()
 
@@ -180,13 +249,13 @@ def reset(db: Session, kind: str, key: str, user: str) -> dict[str, Any]:
 
 # ── 보고 처리 ────────────────────────────────────────────────────────────────
 
-def _reads(sources: Iterable[NodeMetricSource]) -> dict[str, C.Read]:
+def _reads(sources: Iterable[Mapping[str, Any]]) -> dict[str, C.Read]:
     out = {}
     for s in sources:
         try:
-            out[s.key] = C.parse(s.command)
+            out[s["key"]] = C.parse(s["command"])
         except C.CommandError as exc:  # 저장 때 막지만, 백업 복원 등으로 들어온 값에 보고 전체가 죽지 않게 한다
-            logger.warning("node metric source %s 해석 실패: %s", s.key, exc)
+            logger.warning("node metric source %s 해석 실패: %s", s["key"], exc)
     return out
 
 
@@ -201,15 +270,20 @@ class Definitions:
 
 # 보고마다 읽으므로 계산에 쓰는 열만 읽는다
 _CALC_COLUMNS = [getattr(NodeMetricDef, c) for c in ("key", "name", "source_key", "per_line", "fields", "formula", "unit",
-                                                     "direction", "warn", "crit", "alert")]
+                                                     "direction", "warn", "crit", "alert", "enabled")]
 
 
-def definitions(db: Session) -> Definitions:
+def definitions(db: Session, cluster_id: Any = None) -> Definitions:
+    """``cluster_id`` 를 주면 그 클러스터의 차이(D-321)를 합친 정의."""
     cfg = get_settings(db)
-    metrics = [dict(m._mapping) for m in metric_query(db, enabled_only=True).with_entities(*_CALC_COLUMNS)]
-    sources = db.query(NodeMetricSource.key, NodeMetricSource.command, NodeMetricSource.builtin).all()
-    reads = _reads(sources)
-    used = {m["source_key"] for m in metrics} | {s.key for s in sources if not s.builtin}
+    metrics = {m.key: dict(m._mapping) for m in metric_query(db).with_entities(*_CALC_COLUMNS)}
+    sources = {s.key: dict(s._mapping) for s in db.query(NodeMetricSource.key, NodeMetricSource.command, NodeMetricSource.builtin)}
+    if cluster_id:
+        over = CD.rows(db, [cluster_id], ("metric", "source"))[cluster_id]
+        metrics, sources = CD.apply(metrics, over["metric"]), CD.apply(sources, over["source"])
+    metrics = [m for m in metrics.values() if m["enabled"]]
+    reads = _reads(sources.values())
+    used = {m["source_key"] for m in metrics} | {k for k, s in sources.items() if not s["builtin"]}
     return Definitions(cfg, metrics, reads, {k: r for k, r in sorted(reads.items()) if k in used} if cfg["enabled"] else {})
 
 
@@ -221,9 +295,9 @@ def agent_sources(defs: Definitions, agent_version: Optional[str]) -> list[dict[
     return [r.as_agent(k) for k, r in defs.active.items() if r.kind != C.SERVER_KIND and _supports(agent_version, r)]
 
 
-def reads_pods(db: Session) -> bool:
+def reads_pods(db: Session, cluster_id: UUID) -> bool:
     """켜진 메트릭이 파드를 읽는가 — 설치 매니페스트에 쿠버네티스 조회 권한을 넣을지 정한다."""
-    return any(r.kind == "pods" for r in definitions(db).active.values())
+    return any(r.kind == "pods" for r in definitions(db, cluster_id).active.values())
 
 
 def _server_raw(db: Session, defs: Definitions, cluster_id: UUID, node: str, now: datetime) -> dict[str, Any]:
@@ -236,9 +310,9 @@ def _server_raw(db: Session, defs: Definitions, cluster_id: UUID, node: str, now
     return out
 
 
-def filesystem_mounts(db: Session) -> list[str]:
+def filesystem_mounts(db: Session, cluster_id: UUID) -> list[str]:
     """설치 매니페스트가 읽기 전용으로 연결할 경로. ``/`` 는 기본 마운트로 잰다(``agent-rs`` ``mounted_path``)."""
-    return sorted({t for r in _reads(db.query(NodeMetricSource)).values() if r.kind == "statfs" for t in r.targets} - {"/"})
+    return sorted({t for r in _reads(cluster_sources(db, cluster_id).values()).values() if r.kind == "statfs" for t in r.targets} - {"/"})
 
 
 def _clean_raw(sources: Any) -> dict[str, Any]:
@@ -384,7 +458,7 @@ def worst(rows: list[dict[str, Any]], metric: Mapping[str, Any]) -> Optional[dic
 
 def table_values(db: Session, cluster_id: UUID) -> dict[str, Any]:
     """노드 표용 — 열(표에 보이는 메트릭)과 노드별 가장 나쁜 값, 기준을 넘은 메트릭."""
-    metrics = [metric_dict(m) for m in load_metrics(db, enabled_only=True)]
+    metrics = cluster_metrics(db, cluster_id, enabled_only=True)
     nodes: dict[str, Any] = {}
     offline = agent_settings(db)["offline_minutes"]
     stale_before = datetime.utcnow() - timedelta(minutes=offline) if offline else None
@@ -425,12 +499,11 @@ def _state(db: Session, cluster_id: UUID, node: str) -> NodeMetricState:
 def node_detail(db: Session, cluster_id: UUID, node: str) -> dict[str, Any]:
     st = _state(db, cluster_id, node)
     items = []
-    for m in load_metrics(db, enabled_only=True):
-        d = metric_dict(m)
-        items.append({**{k: d[k] for k in ("key", "name", "area", "unit", "description")},
-                      "values": _with_level(st.values.get(m.key) or [], d)})
+    for m in cluster_metrics(db, cluster_id, enabled_only=True):
+        items.append({**{k: m[k] for k in ("key", "name", "area", "unit", "description")},
+                      "values": _with_level(st.values.get(m["key"]) or [], m)})
     version = _agent_version(db, cluster_id, node)
-    old = any(not _supports(version, r) for r in definitions(db).active.values())
+    old = any(not _supports(version, r) for r in definitions(db, cluster_id).active.values())
     return {"node": node, "received_at": st.received_at.isoformat(), "items": items, "notice": _old_agent(version) if old else None}
 
 
@@ -455,7 +528,7 @@ def _waiting(db: Session, st: NodeMetricState, key: str, read: C.Read) -> Option
     """이 읽기의 원문이 아직 없는 까닭. 있으면 None."""
     if E.items_of(st.raw, key, read.rev):
         return None
-    defs = definitions(db)
+    defs = definitions(db, st.cluster_id)
     if key not in defs.active:
         return "쓰는 메트릭이 꺼져 있어 읽지 않습니다" if defs.settings["enabled"] else "수집이 꺼져 있습니다"
     entry = st.raw.get(key) or {}
@@ -469,29 +542,29 @@ def _waiting(db: Session, st: NodeMetricState, key: str, read: C.Read) -> Option
 
 def source_raw(db: Session, cluster_id: UUID, node: str, key: str) -> dict[str, Any]:
     """읽기 명령 1개가 이 노드에서 마지막으로 낸 원문."""
-    source = db.get(NodeMetricSource, key)
+    source = cluster_sources(db, cluster_id).get(key)
     if source is None:
         raise LookupError("읽기 명령을 찾을 수 없습니다")
-    st, read = _state(db, cluster_id, node), C.parse(source.command)
-    return {"command": source.command, "received_at": st.received_at.isoformat(), "waiting": _waiting(db, st, key, read),
+    st, read = _state(db, cluster_id, node), C.parse(source["command"])
+    return {"command": source["command"], "received_at": st.received_at.isoformat(), "waiting": _waiting(db, st, key, read),
             "items": [{"instance": C.instance_name(read, t), "target": t, "raw": i.get("raw"), "error": i.get("error")}
                       for t, i in E.items_of(st.raw, key, read.rev).items()]}
 
 
 def process(db: Session, cluster_id: UUID, node: str, metric: Mapping[str, Any]) -> dict[str, Any]:
     """메트릭 1개를 이 노드의 마지막 원문으로 처음부터 계산한 과정. 저장 전 정의도 그대로 시험한다."""
-    read = check_metric(db, metric)
-    source = db.get(NodeMetricSource, metric["source_key"])
+    read = check_metric(db, metric, cluster_id)
+    command = cluster_sources(db, cluster_id)[metric["source_key"]]["command"]
     st = _state(db, cluster_id, node)
     seconds = _seconds(st)
     rows = _with_level(E.compute(metric, read, st.raw, st.prev_raw, seconds), metric)
     checks = []
     for f in metric["fields"]:
-        cmd = C.extract_command(source.command, read, f.get("line") or "", f["word"], f.get("sep") or "", metric["per_line"])
+        cmd = C.extract_command(command, read, f.get("line") or "", f["word"], f.get("sep") or "", metric["per_line"])
         if cmd:
             checks.append({"name": f["name"], "command": cmd})
     return {
-        "command": source.command,
+        "command": command,
         "received_at": st.received_at.isoformat(),
         "seconds": seconds if F.needs_previous(F.parse(metric["formula"])) else None,
         "waiting": _waiting(db, st, metric["source_key"], read),

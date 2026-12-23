@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -24,6 +24,7 @@ from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult,
 from app.models.user import User
 from app.routers.node_inspector import SshAuth, _creds
 from app.services import audit_logger, command_trace, run_control
+from app.services import cluster_defs as CD
 from app.services.cluster_access import ClusterScope
 from app.services.cluster_status_service import recompute
 from app.services.inspector import catalog as CAT
@@ -31,16 +32,15 @@ from app.services.inspector import checks as CHK
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
 from app.services.inspector import health
+from app.services.inspector import overrides as OV
 from app.services.inspector import schedule as SCH
 from app.services.inspector import service as svc
 from app.services.inspector import settings as ST
+from app.services.inspector.item_input import ItemBody, clean_spec, item_value, validate_item
 from app.services.secret_box import encrypt
 from app.services.sse import Emit, stream_async_job
 
 router = APIRouter(prefix="/inspector", tags=["K8S Inspector"])
-
-_KEY_RE = r"^[a-z0-9][a-z0-9._-]*$"
-
 
 def _cluster(db: Session, cluster_id: UUID) -> Cluster:
     c = db.query(Cluster).filter(Cluster.id == cluster_id).first()
@@ -82,74 +82,6 @@ def list_items(db: Session = Depends(get_db), _: User = Depends(get_current_user
             "groups": [CAT.group_out(g, items) for g in CAT.load_groups(db)]}
 
 
-class ItemBody(BaseModel):
-    key: Optional[str] = Field(default=None, max_length=64, pattern=_KEY_RE)
-    title: str = Field(min_length=1, max_length=200)
-    area: str = Field(max_length=16)
-    executor: str = Field(max_length=16)
-    spec: dict[str, Any] = Field(default_factory=dict)
-    target: str = Field(default="node", max_length=8)
-    node_glob: Optional[str] = Field(default=None, max_length=500)
-    parse: str = Field(default="first_line", max_length=24)
-    parse_arg: Optional[str] = Field(default=None, max_length=300)
-    op: str = Field(default="eq", max_length=16)
-    expected: Optional[str] = Field(default=None, max_length=500)
-    severity: str = Field(default="fail", max_length=8)
-    groups: list[str] = Field(default_factory=list, max_length=20)
-    hint: str = Field(default="", max_length=500)
-    remediation: Optional[str] = Field(default=None, max_length=4000)
-    cluster_ids: list[UUID] = Field(default_factory=list, max_length=500)
-    enabled: bool = True
-
-
-def _clean_spec(executor: str, spec: dict[str, Any]) -> dict[str, Any]:
-    keep = {"bash": ("command",), "ansible": ("tasks",), "python": ("builtin", "params", "cluster_params", "source"),
-            "k8s_api": ("path", "name_path")}[executor]
-    out = {k: spec[k] for k in keep if spec.get(k) not in (None, "")}
-    for k in ("command", "tasks", "source"):
-        if k in out:
-            out[k] = str(out[k])[:20000]
-    return out
-
-
-def validate_item(db: Session, body: ItemBody) -> list[str]:
-    errs: list[str] = []
-    if body.area not in CAT.AREAS:
-        errs.append(f"영역은 {', '.join(CAT.AREAS)} 중 하나")
-    if body.executor not in CAT.EXECUTOR_LABEL:
-        errs.append(f"실행기는 {', '.join(CAT.EXECUTOR_LABEL)} 중 하나")
-        return errs
-    if body.target not in CAT.TARGETS:
-        errs.append("대상은 node 또는 cluster")
-    if body.executor == "k8s_api" and body.target != "cluster":
-        errs.append("K8S API 항목은 클러스터 대상")
-    if body.executor in ("bash", "ansible") and body.target != "node":
-        errs.append(f"{CAT.EXECUTOR_LABEL[body.executor]} 항목은 노드 대상")
-    if body.severity not in CAT.SEVERITIES:
-        errs.append("심각도는 fail 또는 warn")
-    errs += EX.validate_spec(body.executor, _clean_spec(body.executor, body.spec))
-    builtin = body.executor == "python" and body.spec.get("builtin")
-    if not builtin:
-        if body.parse not in EV.PARSES:
-            errs.append(f"알 수 없는 해석 방식 {body.parse}")
-        elif body.parse in EV.ARG_PARSES and not (body.parse_arg or "").strip():
-            errs.append(f"{EV.PARSES[body.parse]} 인자가 비어 있음")
-        if body.op not in EV.OPS:
-            errs.append(f"알 수 없는 연산자 {body.op}")
-        elif body.op not in EV.NO_EXPECTED_OPS and (body.expected is None or body.expected == ""):
-            errs.append("기준값이 비어 있음")
-        if body.parse == "regex" and body.parse_arg:
-            try:
-                re.compile(body.parse_arg)
-            except re.error as e:
-                errs.append(f"정규식 오류: {e}")
-    known = {g.key for g in CAT.load_groups(db)}
-    unknown = [g for g in body.groups if g not in known]
-    if unknown:
-        errs.append(f"알 수 없는 그룹: {', '.join(unknown[:5])}")
-    return errs
-
-
 def _python_source_guard(user: User, body: ItemBody, prev: Optional[InspectorItem]) -> None:
     src = body.spec.get("source") if body.executor == "python" else None
     before = (prev.spec or {}).get("source") if prev is not None and prev.executor == "python" else None
@@ -180,10 +112,12 @@ def _slug(title: str, have: set[str]) -> str:
 
 def _apply(it: InspectorItem, body: ItemBody, user: User) -> None:
     data = body.model_dump(exclude={"key"})
-    data["spec"] = _clean_spec(body.executor, body.spec)
+    data["spec"] = clean_spec(body.executor, body.spec)
     data["groups"] = list(dict.fromkeys(body.groups))
     data["cluster_ids"] = [str(c) for c in body.cluster_ids]
     data["node_glob"] = (body.node_glob or "").strip() or None
+    if body.sort_order is None:
+        del data["sort_order"]
     for k, v in data.items():
         setattr(it, k, v)
     it.updated_by = user.username
@@ -276,6 +210,7 @@ def delete_item(key: str, request: Request, db: Session = Depends(get_db),
     if (it.spec or {}).get("source") and user.role != "admin":
         raise HTTPException(status_code=403, detail="Python 코드 항목은 관리자만 지울 수 있습니다.")
     db.query(InspectorResult).filter(InspectorResult.item_key == key).delete()
+    CD.forget(db, "item", key)
     db.delete(it)
     db.commit()
     audit_logger.record(db, action="inspector.item.delete", actor=user, target_type="inspector_item",
@@ -348,11 +283,83 @@ def delete_group(key: str, request: Request, db: Session = Depends(get_db),
         raise HTTPException(status_code=409, detail="DAY 단계 그룹은 지울 수 없습니다 — 단계 전환 관문입니다.")
     _set_members(db, key, [])
     db.query(InspectorSchedule).filter(InspectorSchedule.group_key == key).delete()
+    CD.forget(db, "group", key)
     db.delete(g)
     db.commit()
     audit_logger.record(db, action="inspector.group.delete", actor=user, target_type="inspector_group",
                         target_id=key, details={}, request=request)
     return {"ok": True}
+
+
+# ── 클러스터별 항목·그룹(D-321) ───────────────────────────────────────────────
+
+def _definitions(db: Session, cluster_id: UUID) -> dict[str, Any]:
+    items, groups = CAT.cluster_view(db, cluster_id)
+    over = CD.rows(db, [cluster_id], ("item", "group"))[cluster_id]
+    return {"items": [CAT.item_out(it) for it in items], "groups": [CAT.group_out(g, items) for g in groups],
+            "off": {"items": CD.off(over["item"], {it.key: it.title for it in CAT.load_items(db)}),
+                    "groups": CD.off(over["group"], {g.key: g.name for g in CAT.load_groups(db)})}}
+
+
+@router.get("/clusters/{cluster_id}/definitions")
+def cluster_definitions(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """이 클러스터가 쓰는 항목·그룹 — 공통 정의에 이 클러스터의 차이를 합친 값."""
+    _cluster(db, cluster_id)
+    return _definitions(db, cluster_id)
+
+
+def _saved(db: Session, request: Request, user: User, cluster_id: UUID, kind: str, action: str, key: str) -> dict[str, Any]:
+    db.commit()
+    recompute(db, cluster_id)
+    audit_logger.record(db, action=f"inspector.{kind}.cluster_{action}", actor=user, target_type="cluster", target_id=str(cluster_id),
+                        details={"key": key}, request=request)
+    return _definitions(db, cluster_id)
+
+
+@router.put("/clusters/{cluster_id}/items/{key}")
+def put_cluster_item(cluster_id: UUID, key: str, body: ItemBody, request: Request, db: Session = Depends(get_db),
+                     user: User = Depends(require_operator)) -> dict[str, Any]:
+    """이 클러스터에서만 다른 값 — 공통과 같은 값은 저장하지 않는다."""
+    _cluster(db, cluster_id)
+    view = CAT.cluster_view(db, cluster_id)
+    prev = next((it for it in view.items if it.key == key), None)
+    if prev is None:
+        raise HTTPException(status_code=404, detail="점검 항목을 찾을 수 없습니다.")
+    _python_source_guard(user, body, prev)
+    errs = validate_item(db, body, {g.key for g in view.groups})
+    if errs:
+        raise HTTPException(status_code=422, detail="; ".join(errs)[:500])
+    OV.save_item(db, cluster_id, key, item_value(body, prev.sort_order), user.username)
+    OV.set_item_groups(db, cluster_id, key, body.groups, user.username)
+    return _saved(db, request, user, cluster_id, "item", "update", key)
+
+
+@router.put("/clusters/{cluster_id}/groups/{key}")
+def put_cluster_group(cluster_id: UUID, key: str, body: GroupBody, request: Request, db: Session = Depends(get_db),
+                      user: User = Depends(require_operator)) -> dict[str, Any]:
+    _cluster(db, cluster_id)
+    view = CAT.cluster_view(db, cluster_id)
+    prev = next((g for g in view.groups if g.key == key), None)
+    if prev is None:
+        raise HTTPException(status_code=404, detail="그룹을 찾을 수 없습니다.")
+    known = {it.key for it in view.items}
+    items = {it.key for it in view.items if key in it.groups} if body.item_keys is None else set(body.item_keys) & known
+    OV.save_group(db, cluster_id, key, {"name": body.name.strip(), "hint": body.hint, "sort_order": prev.sort_order, "items": items}, user.username)
+    return _saved(db, request, user, cluster_id, "group", "update", key)
+
+
+@router.delete("/clusters/{cluster_id}/definitions/{kind}/{key}")
+def reset_cluster_definition(cluster_id: UUID, kind: Literal["items", "groups"], key: str, request: Request, db: Session = Depends(get_db),
+                             user: User = Depends(require_operator)) -> dict[str, Any]:
+    """이 클러스터의 차이를 지우고 공통 정의로 되돌린다. 이 클러스터에만 있는 정의면 지워진다."""
+    _cluster(db, cluster_id)
+    row = CD.get(db, cluster_id, kind[:-1], key)
+    if row is None:
+        raise HTTPException(status_code=404, detail="이 클러스터에서 바꾼 값이 없습니다.")
+    if "source" in (row.patch.get("spec") or {}) and user.role != "admin":
+        raise HTTPException(status_code=403, detail="Python 코드 항목은 관리자만 고칠 수 있습니다.")
+    CD.drop(db, cluster_id, kind[:-1], key)
+    return _saved(db, request, user, cluster_id, kind[:-1], "reset", key)
 
 
 # ── 실행기 설정 ──────────────────────────────────────────────────────────────
@@ -441,7 +448,7 @@ async def test_item(cluster_id: UUID, body: TestRequest, db: Session = Depends(g
     cluster = _cluster(db, cluster_id)
     _python_source_guard(user, body.item, None)
     draft = body.item.model_dump()
-    draft["spec"] = _clean_spec(body.item.executor, body.item.spec) if body.item.executor in CAT.EXECUTOR_LABEL else {}
+    draft["spec"] = clean_spec(body.item.executor, body.item.spec) if body.item.executor in CAT.EXECUTOR_LABEL else {}
     creds = _creds(body.ssh)
     try:
         return {"result": await asyncio.to_thread(svc.test_item, db, cluster, draft, creds)}
@@ -519,24 +526,14 @@ def _schedule(db: Session, cluster_id: UUID, group_key: str) -> InspectorSchedul
 def put_schedule(cluster_id: UUID, group_key: str, body: ScheduleBody, request: Request, db: Session = Depends(get_db),
                  user: User = Depends(require_operator)) -> dict[str, Any]:
     cluster = _cluster(db, cluster_id)
-    if db.get(InspectorGroup, group_key) is None:
+    view = CAT.cluster_view(db, cluster_id)
+    if group_key not in {g.key for g in view.groups}:
         raise HTTPException(status_code=404, detail="그룹을 찾을 수 없습니다.")
-    cron = " ".join(body.cron.split())
+    creds = _creds(body.ssh)
     try:
-        SCH.validate_cron(cron)
+        sch = SCH.save(db, cluster_id, group_key, body.model_dump(), user.username)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from None
-    creds = _creds(body.ssh)
-    sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id,
-                                             InspectorSchedule.group_key == group_key).first()
-    if sch is None:
-        sch = InspectorSchedule(cluster_id=cluster_id, group_key=group_key, enabled=False)
-        db.add(sch)
-    # 새 주기·다시 켠 스케줄은 지난 시각을 따라잡아 바로 돌지 않게 지금을 기준점으로 삼는다.
-    if sch.cron != cron or (body.enabled and not sch.enabled):
-        sch.last_run_at = datetime.utcnow()
-        sch.last_note = None
-    sch.cron, sch.enabled, sch.affects_status, sch.updated_by = cron, body.enabled, body.affects_status, user.username
     if creds or body.clear_ssh:
         sch.encrypted_password = encrypt(creds.password) if creds else None
         sch.encrypted_private_key = encrypt(creds.private_key) if creds else None
@@ -547,9 +544,9 @@ def put_schedule(cluster_id: UUID, group_key: str, body: ScheduleBody, request: 
     recompute(db, cluster_id)
     audit_logger.record(db, action="inspector.schedule.update", actor=user, target_type="cluster",
                         target_id=str(cluster_id), request=request,
-                        details={"group": group_key, "cron": cron, "enabled": body.enabled,
+                        details={"group": group_key, "cron": sch.cron, "enabled": body.enabled,
                                  "ssh": "changed" if creds else "cleared" if body.clear_ssh else "kept"})
-    return {"schedule": SCH.schedule_out(db, sch, cluster, db.get(InspectorGroup, group_key), CAT.load_items(db))}
+    return {"schedule": SCH.schedule_out(db, sch, cluster, view)}
 
 
 @router.delete("/clusters/{cluster_id}/schedules/{group_key}")

@@ -8,13 +8,15 @@ import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { INPUT, LABEL, LAYOUT, MONO, ROW, TABLE } from '@/components/k8s-inspector/inspectorMeta';
+import { DefScopeTabs, OffBar, ScopeMark } from '@/components/cluster-defs/DefScope';
+import type { MetricScope } from './metricScope';
 import { ADMIN_HINT, EditorBar, KEY_RE } from './EditorBar';
 import { NEW } from './newKey';
 import { RawText } from './RawText';
 
-export function SourcesTab({ clusterId, defs, node, nodes, isAdmin, source, onSource, onNode, onMetric, onNewMetric }: {
-  clusterId: string; defs: NodeMetricDefinitions; node: string; nodes: string[]; isAdmin: boolean; source: string;
-  onSource: (key: string | null) => void; onNode: (n: string) => void; onMetric: (key: string) => void; onNewMetric: (source: string) => void;
+export function SourcesTab({ clusterId, scope, defs, node, nodes, isAdmin, source, onSource, onNew, onNode, onMetric, onNewMetric }: {
+  clusterId: string; scope: MetricScope; defs: NodeMetricDefinitions; node: string; nodes: string[]; isAdmin: boolean; source: string;
+  onSource: (key: string | null) => void; /** 공통에 새 명령. */ onNew: () => void; onNode: (n: string) => void; onMetric: (key: string) => void; onNewMetric: (source: string) => void;
 }) {
   const isNew = source === NEW;
   const current = isNew ? null : defs.sources.find((s) => s.key === source) ?? defs.sources[0] ?? null;
@@ -22,9 +24,14 @@ export function SourcesTab({ clusterId, defs, node, nodes, isAdmin, source, onSo
     <div className={cn(LAYOUT, 'lg:grid-cols-[minmax(0,1fr)_520px]')}>
       <MacCard title="명령" titleExtra={(
         <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><span className="tabular-nums">{defs.sources.length}</span>
-          <InfoHint text={'에이전트가 보고할 때마다 읽습니다. 노드에 셸을 두지 않아 정해진 읽기 명령만 됩니다.\n고치면 다음 보고부터 모든 클러스터에 적용됩니다.'} /></span>
+          <InfoHint text={'에이전트가 보고할 때마다 읽습니다. 노드에 셸을 두지 않아 정해진 읽기 명령만 됩니다.\n고치면 다음 보고부터 적용됩니다.'} /></span>
       )} rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
-        actions={<button type="button" className={BTN} onClick={() => onSource(NEW)} disabled={!isAdmin} title={isAdmin ? undefined : ADMIN_HINT}><Plus className="h-4 w-4" aria-hidden />명령</button>}>
+        actions={(
+          <>
+            <DefScopeTabs clusterId={clusterId} common={scope.common} onChange={scope.onChange} />
+            <button type="button" className={BTN} onClick={onNew} disabled={!isAdmin} title={isAdmin ? '공통에 명령 추가 — 모든 클러스터' : ADMIN_HINT}><Plus className="h-4 w-4" aria-hidden />명령</button>
+          </>
+        )}>
         <table className={TABLE}>
           <thead><tr><th className={SHEET_TH}>이름</th><th className={SHEET_TH}>명령</th><th className={cn(SHEET_TH, 'text-right')}>메트릭</th></tr></thead>
           <tbody>
@@ -33,7 +40,7 @@ export function SourcesTab({ clusterId, defs, node, nodes, isAdmin, source, onSo
                 <td className={SHEET_TD}>
                   <button type="button" aria-pressed={current?.key === s.key} title={[s.key, s.description].filter(Boolean).join('\n')}
                     className="rounded text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{s.name}</button>
-                  {!s.builtin ? <span className="ml-1.5 text-xs text-muted-foreground">추가</span>
+                  {s.scope ? <ScopeMark scope={s.scope} by={s.updatedBy} /> : !s.builtin ? <span className="ml-1.5 text-xs text-muted-foreground">추가</span>
                     : s.changed && <span className="ml-1.5 text-xs text-muted-foreground" title={s.updatedBy ?? undefined}>고침</span>}
                 </td>
                 <td className={SHEET_TD}><code className="block max-w-[560px] truncate font-mono text-xs" title={s.command}>{s.command}</code></td>
@@ -42,15 +49,16 @@ export function SourcesTab({ clusterId, defs, node, nodes, isAdmin, source, onSo
             ))}
           </tbody>
         </table>
+        <OffBar rows={scope.off?.sources} disabled={!isAdmin} hint={isAdmin ? undefined : ADMIN_HINT} onRestore={(r) => scope.onRestore('sources', r)} />
       </MacCard>
-      <SourceEditor key={isNew ? NEW : `${current?.key}:${current?.updatedAt}`} clusterId={clusterId} defs={defs} item={current} isAdmin={isAdmin} node={node} nodes={nodes}
+      <SourceEditor key={isNew ? NEW : `${String(scope.common)}:${current?.key}:${current?.updatedAt}`} clusterId={clusterId} common={scope.common} defs={defs} item={current} isAdmin={isAdmin} node={node} nodes={nodes}
         onNode={onNode} onMetric={onMetric} onNewMetric={onNewMetric} onSaved={onSource} onDeleted={() => onSource(null)} />
     </div>
   );
 }
 
-function SourceEditor({ clusterId, defs, item, isAdmin, node, nodes, onNode, onMetric, onNewMetric, onSaved, onDeleted }: {
-  clusterId: string; defs: NodeMetricDefinitions; item: NodeMetricSource | null; isAdmin: boolean; node: string; nodes: string[];
+function SourceEditor({ clusterId, common, defs, item, isAdmin, node, nodes, onNode, onMetric, onNewMetric, onSaved, onDeleted }: {
+  clusterId: string; common: boolean; defs: NodeMetricDefinitions; item: NodeMetricSource | null; isAdmin: boolean; node: string; nodes: string[];
   onNode: (n: string) => void; onMetric: (key: string) => void; onNewMetric: (source: string) => void; onSaved: (key: string) => void; onDeleted: () => void;
 }) {
   const toast = useToast();
@@ -61,7 +69,7 @@ function SourceEditor({ clusterId, defs, item, isAdmin, node, nodes, onNode, onM
   const metrics = defs.metrics.filter((m) => m.sourceKey === item?.key);
   const save = () => {
     const k = item?.key ?? key;
-    saveM.mutate({ kind: 'sources', key: k, body: d, create: !item }, {
+    saveM.mutate({ kind: 'sources', key: k, body: d, create: !item, clusterId: common ? undefined : clusterId }, {
       onSuccess: () => { toast.success(`${d.name} 저장`, '다음 보고부터 읽습니다'); onSaved(k); },
       onError: (e) => toast.error('명령 저장 실패', formatApiError(e)),
     });
@@ -120,7 +128,7 @@ function SourceEditor({ clusterId, defs, item, isAdmin, node, nodes, onNode, onM
           </>
         )}
       </div>
-      <EditorBar kind="sources" item={item} isAdmin={isAdmin} valid={!!d.name.trim() && !!d.command.trim() && (!!item || KEY_RE.test(key))} saving={saveM.isPending}
+      <EditorBar kind="sources" clusterId={common ? undefined : clusterId} item={item} isAdmin={isAdmin} valid={!!d.name.trim() && !!d.command.trim() && (!!item || KEY_RE.test(key))} saving={saveM.isPending}
         deleteBlocked={metrics.length ? `쓰는 메트릭 ${metrics.length}개` : undefined} onSave={save} onDeleted={onDeleted} />
     </MacCard>
   );

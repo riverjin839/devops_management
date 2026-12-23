@@ -2546,6 +2546,11 @@ export const nodeHubApi = {
 const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
 export const nodeMetricsApi = {
   definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').NodeMetricClusterDefinitions>(`/node-metrics/clusters/${clusterId}/definitions`),
+  saveCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string, body: import('@/types').NodeMetricInput | import('@/types').NodeMetricSourceInput) =>
+    api.put(`/node-metrics/clusters/${clusterId}/${kind}/${encodeURIComponent(key)}`, body),
+  resetCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string) =>
+    api.delete(`/node-metrics/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
   overview: (clusterId: string) => api.get<import('@/types').NodeMetricOverview>(`/node-metrics/clusters/${clusterId}/nodes`),
   node: (clusterId: string, node: string) => api.get<import('@/types').NodeMetricDetail>(nodeMetricPath(clusterId, node)),
   history: (clusterId: string, node: string, metric: string, minutes: number) =>
@@ -2581,7 +2586,14 @@ export const lifecycleApi = {
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
-  items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
+  items: () => api.get<import('@/types').InspectorDefinitions>('/inspector/items'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions`),
+  updateClusterItem: (clusterId: string, key: string, body: import('@/types').InspectorItemInput) =>
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/items/${encodeURIComponent(key)}`, body),
+  updateClusterGroup: (clusterId: string, key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/groups/${encodeURIComponent(key)}`, body),
+  resetClusterDef: (clusterId: string, kind: 'items' | 'groups', key: string) =>
+    api.delete<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
   createItem: (body: import('@/types').InspectorItemInput) => api.post<{ item: import('@/types').InspectorItem }>('/inspector/items', body),
   updateItem: (key: string, body: import('@/types').InspectorItemInput) =>
     api.put<{ item: import('@/types').InspectorItem }>(`/inspector/items/${encodeURIComponent(key)}`, body),
@@ -2617,6 +2629,31 @@ export const inspectorApi = {
     api.post<{ result: import('@/types').InspectorTestResult }>(`/inspector/clusters/${clusterId}/test`, body),
   advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
     api.post<{ state: import('@/types').LifecycleState }>(`/inspector/clusters/${clusterId}/advance`, body),
+};
+
+// ── GitLab 동기화(D-321) ────────────────────────────────────────────────────────
+const gitlabPath = (clusterId: string) => `/gitlab-sync/clusters/${clusterId}`;
+type GitlabPick = { paths: string[]; head: string; title?: string };
+export const gitlabSyncApi = {
+  settings: () => api.get<import('@/types').GitlabSettings>('/gitlab-sync/settings'),
+  saveSettings: (body: import('@/types').GitlabSettingsInput & { token: string | null }) =>
+    api.put<import('@/types').GitlabSettings>('/gitlab-sync/settings', body),
+  test: () => api.post<{ ok: boolean; detail: string; expiresAt: string | null }>('/gitlab-sync/settings/test'),
+  overview: () => api.get<{ rows: import('@/types').GitlabClusterRow[] }>('/gitlab-sync/overview'),
+  exportMany: (clusterIds: string[], title: string) =>
+    api.post<{ rows: { clusterId: string; name: string; iid: number | null; error: string | null }[] }>('/gitlab-sync/export', { clusterIds, title }),
+  createBranch: (clusterId: string) => api.post<{ branch: string; note: string | null }>(`${gitlabPath(clusterId)}/branch`),
+  unlink: (clusterId: string) => api.delete(`${gitlabPath(clusterId)}/branch`),
+  changes: (clusterId: string) => api.get<import('@/types').GitlabChanges>(`${gitlabPath(clusterId)}/changes`),
+  exportMr: (clusterId: string, body: GitlabPick) =>
+    api.post<{ iid: number; url: string; updated: boolean; count: number }>(`${gitlabPath(clusterId)}/export`, body),
+  importGit: (clusterId: string, body: GitlabPick) => api.post<{ applied: number }>(`${gitlabPath(clusterId)}/import`, body),
+  keepPep: (clusterId: string, body: GitlabPick) => api.post<{ ok: boolean }>(`${gitlabPath(clusterId)}/keep`, body),
+  mrs: (clusterId: string) => api.get<import('@/types').GitlabMrs>(`${gitlabPath(clusterId)}/merge-requests`),
+  versions: (clusterId: string) => api.get<import('@/types').GitlabVersions>(`${gitlabPath(clusterId)}/versions`),
+  version: (clusterId: string, sha: string) => api.get<import('@/types').GitlabVersionDetail>(`${gitlabPath(clusterId)}/versions/${sha}`),
+  rollback: (clusterId: string, body: { sha: string; head: string; emergency: boolean }) =>
+    api.post<import('@/types').GitlabRollbackResult>(`${gitlabPath(clusterId)}/rollback`, body),
 };
 
 export const nodeInspectorApi = {
