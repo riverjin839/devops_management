@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from app.models.inspector import InspectorSchedule
+from app.services.command_mask import MASK, mask_command
 from app.services.inspector import catalog as CAT
 from app.services.inspector import item_input as II
 from app.services.node_metrics import service as NM
@@ -161,6 +162,28 @@ def export(db: Session, cluster_id: Any, targets: list[str]) -> dict[str, Entry]
 def in_targets(path: str, targets: list[str]) -> bool:
     found = split(path)
     return bool(found) and {"source": "metrics", "metric": "metrics", "item": "items", "group": "groups", "schedule": "schedules"}[found[0].key] in targets
+
+
+# ── 비밀값 ───────────────────────────────────────────────────────────────────
+
+# 셸·Ansible 이 실행할 때 채우는 참조는 비밀값이 아니다.
+_REF = re.compile(r"""["']?(?:\{\{.*?\}\}|\$\([^()]*\)|\$\{?\w+\}?)["']?""")
+_SECRETS = (
+    re.compile(r"""(?:password|passwd|secret|token|api_?key)["']?\s*[:=]\s*["'][^"'*]{4,}["']""", re.IGNORECASE),
+    # 따옴표 없는 YAML 값. ``secret:`` 은 K8S Secret 이름일 때가 많아 뺀다.
+    re.compile(r"""^[\s-]*(?:\w+_)?(?:password|passwd|token|api_?key):\s+(?!null$|true$|false$)[^\s"'*]{4,}$""", re.IGNORECASE),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bglpat-[\w-]{10,}"),
+)
+
+
+def secret_lines(text: str) -> list[int]:
+    """비밀값으로 보이는 글자가 있는 줄 번호(1부터)."""
+    out = []
+    for n, line in enumerate(text.splitlines(), 1):
+        line = _REF.sub(MASK, line)
+        if mask_command(line) != line or any(p.search(line) for p in _SECRETS):
+            out.append(n)
+    return out
 
 
 # ── 읽기 ─────────────────────────────────────────────────────────────────────

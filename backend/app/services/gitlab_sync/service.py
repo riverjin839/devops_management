@@ -51,6 +51,12 @@ class Row:
     def pep_obj(self) -> Optional[dict[str, Any]]:
         return self.pep.obj if self.pep else None
 
+    @property
+    def secret(self) -> Optional[str]:
+        """GitLab 에 올릴 수 없는 이유 — PEP 값에 비밀값으로 보이는 글자가 있다."""
+        lines = F.secret_lines(F.text_of(self.path, self.pep.obj)) if self.pep and self.dir != "in" else []
+        return f"비밀값으로 보이는 글자가 있어 올릴 수 없습니다({lines[0]}번째 줄) — 환경 변수나 파일로 옮기세요" if lines else None
+
     def out(self) -> dict[str, Any]:
         kind = F.split(self.path)[0]
         old, new = (self.pep_obj, self.git) if self.dir == "in" else (self.git, self.pep_obj)
@@ -63,7 +69,7 @@ class Row:
         else:
             diffs = [{"label": "PEP → Git", "lines": diff_lines(pep_text, git_text)}]
         return {"path": self.path, "kind": kind.label, "name": F.name_of(self.path, self.pep_obj, self.git), "dir": self.dir,
-                "summary": self.error or F.summary(self.path, old, new), "error": self.error, "mr": self.mr, "diffs": diffs,
+                "summary": self.error or F.summary(self.path, old, new), "error": self.error, "secret": self.secret, "mr": self.mr, "diffs": diffs,
                 "admin_only": kind.key in ADMIN_ONLY or A.has_python(self.pep_obj, self.git),
                 "updated_by": self.pep.updated_by if self.pep and self.dir != "in" else None,
                 "updated_at": _iso(self.pep.updated_at) if self.pep and self.dir != "in" else None}
@@ -272,7 +278,9 @@ def create_branch(db: Session, gl: Gitlab, cfg: dict[str, Any], cluster: Cluster
     if gl.head(branch) is None:
         info = gl.info()
         start = None if info.get("empty_repo") else info["default_branch"]
-        want = {p: F.text_of(p, e.obj) for p, e in F.export(db, cluster.id, cfg["targets"]).items()} | {F.MANIFEST: F.manifest(cluster)}
+        pep = F.export(db, cluster.id, cfg["targets"])
+        _refuse_secrets([Row(p, "out", e, None, "") for p, e in pep.items()])
+        want = {p: F.text_of(p, e.obj) for p, e in pep.items()} | {F.MANIFEST: F.manifest(cluster)}
         tree = {p: s for p, s in gl.tree(start).items() if F.split(p) or p == F.MANIFEST} if start else {}
         acts = _actions(tree, {**{p: None for p in tree}, **want})
         state.first_sha = state.applied_sha = gl.commit(branch, f"{cluster.name} 처음 내보내기\n\nPEP 요청: {user}", acts, start_branch=start)
@@ -308,6 +316,23 @@ def _actions(tree: dict[str, str], want: dict[str, Optional[str]]) -> list[dict[
 
 # ── 내보내기 ─────────────────────────────────────────────────────────────────
 
+def _refuse_secrets(rows: list[Row]) -> None:
+    found = [(F.name_of(r.path, r.pep_obj), r.secret) for r in rows if r.secret]
+    if found:
+        more = f" 외 {len(found) - 1}건" if len(found) > 1 else ""
+        raise GitlabError(f"「{found[0][0]}」{more}: {found[0][1]}", 422)
+
+
+def _one_line(s: str) -> str:
+    """제목 — 줄바꿈 뒤나 맨 앞의 ``/tag`` 같은 GitLab 빠른 명령이 토큰 권한으로 실행되지 않게 한다."""
+    return " ".join(s.split()).lstrip("/ ")
+
+
+def _code(s: str) -> str:
+    """사용자가 쓴 글자를 코드로 감싼다 — GitLab 이 멘션·빠른 명령(``/merge``)으로 읽지 않는다."""
+    return "`" + " ".join(s.replace("`", "'").split()) + "`"
+
+
 def export_mr(db: Session, gl: Gitlab, cfg: dict[str, Any], cluster: Cluster, paths: Optional[list[str]], title: str, user: str,
               head: Optional[str] = None) -> dict[str, Any]:
     """고른 변경으로 MR. PEP 가 올린 열린 MR 이 아직 승인 전이면 새로 만들지 않고 거기에 더한다. ``paths`` 가 None 이면 전부."""
@@ -327,9 +352,10 @@ def export_mr(db: Session, gl: Gitlab, cfg: dict[str, Any], cluster: Cluster, pa
             break
     if req:
         rows = list({r.path: r for r in [*(outs[p] for p in req.paths if p in outs), *rows]}.values())
+    _refuse_secrets(rows)
     want = {r.path: F.text_of(r.path, r.pep.obj) if r.pep else None for r in rows} | {F.MANIFEST: F.manifest(cluster)}
     lines = [f"{F.name_of(r.path, r.pep_obj, r.git)}: {F.summary(r.path, r.git, r.pep_obj)}" for r in rows]
-    title = title.strip() or lines[0][:180] + (f" 외 {len(lines) - 1}건" if len(lines) > 1 else "")
+    title = _one_line(title) or _one_line(lines[0])[:180] + (f" 외 {len(lines) - 1}건" if len(lines) > 1 else "")
     mr = _push(w, "export", want, title, lines, [r.path for r in rows], user, req, mr)
     db.commit()
     return {"iid": mr["iid"], "url": mr["web_url"], "updated": req is not None, "count": len(rows)}
@@ -342,8 +368,8 @@ def _push(w: Work, kind: str, want: dict[str, Optional[str]], title: str, lines:
     slug = w.state.branch.rsplit("/", 1)[-1]
     stamp = datetime.now(ZoneInfo(timezone_name())).strftime("%y%m%d-%H%M%S")
     branch = req.branch if req else w.cfg["work_branch"].replace("{cluster}", slug).replace("{time}", stamp)
-    body = "\n".join(f"- {ln}" for ln in lines[:100]) + (f"\n- 외 {len(lines) - 100}건" if len(lines) > 100 else "")
-    note = f"{body}\n\nPEP {KIND_LABEL[kind]} · 클러스터 {w.cluster.name} · 요청 {user}"
+    body = "\n".join(f"- {_code(ln)}" for ln in lines[:100]) + (f"\n- 외 {len(lines) - 100}건" if len(lines) > 100 else "")
+    note = f"{body}\n\nPEP {KIND_LABEL[kind]} · 클러스터 {_code(w.cluster.name)} · 요청 {_code(user)}"
     w.gl.commit(branch, f"{title}\n\n{note}", acts, start_sha=w.snap.head, force=req is not None)
     if req:
         req.paths, req.requesters = paths, sorted({*req.requesters, user})

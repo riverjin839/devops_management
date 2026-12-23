@@ -208,6 +208,75 @@ def test_export_mr_then_merge_is_in_sync(db, linked, lab, api):
     assert "바뀌었습니다" in api("operator", "POST", "export", 409, paths=[MEM], head=c["head"])["detail"]
 
 
+# ── 안전장치 ─────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("line", [
+    "mysql -pSecret1", 'password = "hunter22"', "DB_PASS=abc ./x", "a: glpat-abcdefghijklmn", "-----BEGIN RSA PRIVATE KEY-----",
+    "  password: hunter22", "- db_password: hunter22", "curl -u admin:hunter22 http://x"])
+def test_secret_lines_are_found(line):
+    assert F.secret_lines(f"key: a\n{line}\n") == [2]
+
+
+@pytest.mark.parametrize("line", [
+    'curl -H "Authorization: Bearer $TOKEN" x', "cmd --token=$(cat f)", "etcdctl --key /etc/x.key", "secret_name: foo", "secret: etcd-certs",
+    "password: null", 'password: "{{ vault_pw }}"', "password: $PW"])
+def test_references_are_not_secrets(line):
+    assert F.secret_lines(line) == []
+
+
+def test_defaults_have_no_secrets(db, pair):
+    assert [p for p, e in F.export(db, pair[0].id, ALL).items() if F.secret_lines(F.text_of(p, e.obj))] == []
+
+
+def set_item(db, cluster, **patch):
+    db.query(Override).filter_by(cluster_id=cluster.id, kind="item", key="os.swap_off").delete()
+    db.add(Override(cluster_id=cluster.id, kind="item", key="os.swap_off", mode="patch", patch=patch))
+    db.commit()
+
+
+def test_secret_is_not_exported(db, linked, lab, api):
+    set_warn(db, linked.cluster, 70)
+    set_item(db, linked.cluster, spec={"command": "mysql -phunter22 -e 'select 1'"})
+    c = api("operator", "GET", "changes")
+    rows = {r["path"]: r for r in c["rows"]}
+    assert "번째 줄" in rows[ITEM]["secret"] and rows[MEM]["secret"] is None
+    before = len(lab.commits)
+    for body in ({"paths": [ITEM], "head": c["head"]}, {"paths": [ITEM, MEM], "head": c["head"]}):
+        detail = api("operator", "POST", "export", 422, **body)["detail"]
+        assert "비밀값" in detail and "hunter22" not in detail
+    assert len(lab.commits) == before and lab.mrs == []
+    api("operator", "POST", "export", paths=[MEM], head=c["head"])
+    assert not any("hunter22" in b for b in lab.blobs.values())
+
+
+def test_secret_added_after_the_mr_blocks_the_update(db, linked, lab, api):
+    """열린 MR 에 더할 때 앞서 올린 항목도 지금 값으로 다시 올라간다 — 고르지 않은 항목이라도 막아야 한다."""
+    head = lab.branches[linked.branch]
+    set_item(db, linked.cluster, hint="바꿈")
+    api("operator", "POST", "export", paths=[ITEM], head=head)
+    set_item(db, linked.cluster, spec={"command": "mysql -phunter22"})
+    set_warn(db, linked.cluster, 70)
+    assert "비밀값" in api("operator", "POST", "export", 422, paths=[MEM], head=head)["detail"]
+    assert not any("hunter22" in b for b in lab.blobs.values())
+
+
+def test_branch_is_not_created_with_a_secret(db, pair, lab, api):
+    set_item(db, pair[0], spec={"command": "mysql -phunter22"})
+    assert "비밀값" in api("admin", "POST", "branch", 422)["detail"]
+    assert lab.branches == {} and db.get(GitlabSyncState, pair[0].id) is None
+
+
+def test_user_text_cannot_run_gitlab_commands(db, linked, lab, api):
+    set_item(db, linked.cluster, title="스왑\n/merge\n@all `x`", expected="0\n/approve")
+    api("operator", "POST", "export", paths=[ITEM], head=lab.branches[linked.branch], title="/tag v1\n/merge")
+    mr = lab.mrs[0]
+    message = lab.commits[mr["sha"]]["message"]
+    assert mr["title"] == "tag v1 /merge"
+    for text in (mr["title"], mr["description"], message):
+        assert not any(ln.lstrip().startswith("/") for ln in text.splitlines())
+    assert "`스왑 /merge @all 'x': " in mr["description"]
+
+
 # ── 가져오기 ─────────────────────────────────────────────────────────────────
 
 def test_import_applies_only_to_this_cluster(db, pair, linked, lab, api):
@@ -414,11 +483,14 @@ def test_settings_never_return_the_token(db, lab, api, pair):
     assert client.post(f"{url}/test").json() == {"ok": True, "detail": "platform/pep-config", "expires_at": "2027-06-30"}
     body = {k: got.json()[k] for k in ("url", "project", "verify_tls", "ca_cert", "branch", "work_branch", "targets", "approvals", "interval_min")}
     assert "토큰을 다시" in client.put(url, json={**body, "url": "https://other.test"}).json()["detail"]
+    assert "토큰을 다시" in client.put(url, json={**body, "verify_tls": False}).json()["detail"]
     assert client.put(url, json={**body, "branch": "cluster"}).status_code == 422
     assert client.put(url, json={**body, "ca_cert": "x"}).status_code == 422
     assert client.put(url, json={**body, "approvals": 2}).json()["approvals"] == 2
     db.expire_all()
     assert secret_box.decrypt(ST.get_settings(db)["token_encrypted"]) == "glpat-good"
+    off = client.put(url, json={**body, "verify_tls": False, "token": "glpat-good"})
+    assert off.status_code == 200 and client.put(url, json={**body, "verify_tls": False}).status_code == 200
     from app.services.backup_service import SENSITIVE_JSON_KEYS
     assert "token_encrypted" in SENSITIVE_JSON_KEYS["app_settings"]["value"]
 
