@@ -100,7 +100,7 @@ function ServiceCard({ svc }: { svc: DevopsService }) {
 export function DevopsHomePage() {
   const openPalette = useCommandPaletteStore((s) => s.setOpen);
   return (
-    <PageShell density="hub" className="app-min-h-screen flex flex-col items-center justify-center">
+    <PageShell density="hub" className="app-min-h-screen mx-auto flex flex-col items-center justify-center">
       <section aria-labelledby="home-title" className="mb-7 flex w-full max-w-[46rem] flex-col items-center gap-2.5 px-6 text-center sm:px-0">
         <h1 id="home-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-4xl"><span className="home-flow-text">DEVOPS MANAGER</span></h1>
         <p className="text-sm text-muted-foreground sm:text-lg">운영 · 점검 · 배포 · 저장소 · 인증 · 문서</p>
