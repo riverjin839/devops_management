@@ -398,17 +398,17 @@ export function K9sPage() {
             <>
               {/* 세션 중에도 대상·옵션이 한눈에 보이도록 요약을 남긴다(폼은 접속 전에만 보인다). */}
               <MacCard title={termStatus === 'closed' || termStatus === 'error' ? '끊긴 세션' : '연결 중인 세션'} className="space-y-2">
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                  <dt className="text-muted-foreground">대상</dt>
-                  <dd className="font-mono text-foreground break-all">{session.username}@{session.host}:{session.port}</dd>
-                  <dt className="text-muted-foreground">읽기 전용</dt>
-                  <dd className={session.readonly ? 'text-foreground' : guarded ? 'text-status-critical font-medium' : 'text-foreground'}>
+                <dl className="detail-section">
+                  <dt>대상</dt>
+                  <dd className="font-mono">{session.username}@{session.host}:{session.port}</dd>
+                  <dt>읽기 전용</dt>
+                  <dd className={session.readonly ? undefined : guarded ? 'text-status-critical' : undefined}>
                     {session.readonly ? '켜짐 (--readonly)' : '꺼짐 — 수정·삭제 가능'}
                   </dd>
                   {session.namespace && (
                     <>
-                      <dt className="text-muted-foreground">네임스페이스</dt>
-                      <dd className="font-mono text-foreground">{session.namespace}</dd>
+                      <dt>네임스페이스</dt>
+                      <dd className="font-mono">{session.namespace}</dd>
                     </>
                   )}
                 </dl>
@@ -652,21 +652,21 @@ export function K9sPage() {
           if (mode) doConnect(mode);
         }}
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">클러스터</dt>
-          <dd className="text-foreground">{cluster?.name ?? clusterId} · {levelText}</dd>
-          <dt className="text-muted-foreground">대상</dt>
-          <dd className="font-mono text-foreground break-all">{username}@{effectiveHost}:{port}</dd>
-          <dt className="text-muted-foreground">인증</dt>
-          <dd className="text-foreground">{authMode === 'password' ? '비밀번호' : '개인키'}</dd>
+        <dl className="detail-section">
+          <dt>클러스터</dt>
+          <dd>{cluster?.name ?? clusterId} · {levelText}</dd>
+          <dt>대상</dt>
+          <dd className="font-mono">{username}@{effectiveHost}:{port}</dd>
+          <dt>인증</dt>
+          <dd>{authMode === 'password' ? '비밀번호' : '개인키'}</dd>
           {namespace.trim() && (
             <>
-              <dt className="text-muted-foreground">네임스페이스</dt>
-              <dd className="font-mono text-foreground">{namespace.trim()}</dd>
+              <dt>네임스페이스</dt>
+              <dd className="font-mono">{namespace.trim()}</dd>
             </>
           )}
-          <dt className="text-muted-foreground">읽기 전용</dt>
-          <dd className={readonly ? 'text-foreground' : 'text-status-critical font-medium'}>
+          <dt>읽기 전용</dt>
+          <dd className={readonly ? undefined : 'text-status-critical'}>
             {readonly ? '켜짐 (--readonly)' : '꺼짐 — 수정·삭제 가능'}
           </dd>
         </dl>

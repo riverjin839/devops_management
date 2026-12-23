@@ -31,7 +31,7 @@ function findTarget(anchor: HTMLElement): HTMLElement | null {
  * 마우스를 올리거나 키보드로 포커스하면 툴팁을 띄운다(D-266). 스크린리더는 대상의 `aria-describedby` 로 읽는다.
  * 화면 본문에는 데이터(값·건수·상태·시각)와 결과·오류 문구만 두고, "이건 무엇이다" 류 설명은 여기로 옮긴다(DESIGN_SYSTEM §12.12.1).
  */
-export function InfoHint({ text, label, side = 'top' }: { text: string; label?: string; side?: Side }) {
+export function InfoHint({ text, label, side = 'top', align = 'center' }: { text: string; label?: string; side?: Side; align?: 'start' | 'center' }) {
   const id = useId();
   const [anchor, setAnchor] = useState<HTMLSpanElement | null>(null);
   const [target, setTarget] = useState<HTMLElement | null>(null);
@@ -76,7 +76,7 @@ export function InfoHint({ text, label, side = 'top' }: { text: string; label?: 
       <span ref={setAnchor} id={id} data-info-hint="" hidden>{label ? `${label}: ${text}` : text}</span>
       <BaseTooltip.Root open={open && !!target}>
         <BaseTooltip.Portal>
-          <BaseTooltip.Positioner anchor={target} side={side} sideOffset={6}>
+          <BaseTooltip.Positioner anchor={target} side={side} align={align} sideOffset={6}>
             <BaseTooltip.Popup className="pointer-events-none z-50 max-w-[320px] whitespace-pre-line rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-normal text-popover-foreground shadow-md">
               {text}
             </BaseTooltip.Popup>

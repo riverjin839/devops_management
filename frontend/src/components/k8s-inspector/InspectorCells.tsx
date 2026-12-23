@@ -13,7 +13,7 @@ export function OwnMark({ own }: { own?: InspectorOwn | null }) {
   if (!own) return null;
   return own.removed
     ? <span className="ml-1.5 text-xs" title="이 클러스터에서는 쓰지 않습니다">제외</span>
-    : <span className="ml-1.5 text-xs font-medium text-primary" title={`이 클러스터만 다른 값 — ${own.fields.join(', ')}`}>전용</span>;
+    : <span className="ml-1.5 text-xs font-medium" title={`이 클러스터만 다른 값 — ${own.fields.join(', ')}`}>전용</span>;
 }
 
 export function CmdCell({ item }: { item: InspectorItem }) {

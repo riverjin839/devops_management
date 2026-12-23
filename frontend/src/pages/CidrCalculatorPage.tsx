@@ -252,7 +252,7 @@ export function CidrCalculatorPage() {
         <PageHeader
           icon={Calculator}
           title="CIDR 계산기"
-          description="서브넷 계산 · 분할 · 충돌 검사"
+          hint="서브넷 계산 · 분할 · 충돌 검사"
           actions={
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">

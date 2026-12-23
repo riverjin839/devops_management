@@ -398,7 +398,7 @@ export function WorkflowBoardPage() {
         className="px-5 py-3 border-b border-border flex-shrink-0"
         icon={GitFork}
         title="워크플로"
-        description="업무 흐름을 단계와 연결로 기획하고 진행 상태를 추적합니다."
+        hint="업무 흐름을 단계와 연결로 기획하고 진행 상태를 추적합니다."
         actions={
           <button
             onClick={() => setShowCreateWf(true)}

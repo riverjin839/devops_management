@@ -109,21 +109,21 @@ export function ProvisionConsole({ clusterId, stream, onReview, onRevoke }: Prov
       {result && (
         <MacCard title={result.dryRun ? '모의 실행 결과 (변경 없음)' : '발급 결과'}>
           <div className="space-y-3">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              <dt className="text-xs text-muted-foreground">ServiceAccount</dt>
-              <dd className="font-mono text-xs">
+            <dl className="detail-section">
+              <dt>ServiceAccount</dt>
+              <dd className="font-mono">
                 {result.namespace}/{result.serviceAccount}
               </dd>
-              <dt className="text-xs text-muted-foreground">적용 네임스페이스</dt>
-              <dd className="font-mono text-xs">{result.namespaces.join(', ')}</dd>
-              <dt className="text-xs text-muted-foreground">권한 오브젝트</dt>
-              <dd className="font-mono text-xs">{result.roleName}</dd>
-              <dt className="text-xs text-muted-foreground">토큰 만료</dt>
-              <dd className="font-mono text-xs">
+              <dt>적용 네임스페이스</dt>
+              <dd className="font-mono">{result.namespaces.join(', ')}</dd>
+              <dt>권한 오브젝트</dt>
+              <dd className="font-mono">{result.roleName}</dd>
+              <dt>토큰 만료</dt>
+              <dd className="font-mono">
                 {result.tokenExpiresAt ? result.tokenExpiresAt.replace('T', ' ').slice(0, 16) : '만료 없음'}
               </dd>
-              <dt className="text-xs text-muted-foreground">소요</dt>
-              <dd className="text-xs tabular-nums">{result.elapsedSeconds}초</dd>
+              <dt>소요</dt>
+              <dd className="tabular-nums">{result.elapsedSeconds}초</dd>
             </dl>
 
             {result.created.length > 0 && (

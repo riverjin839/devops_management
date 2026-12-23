@@ -358,7 +358,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
           </p>
           <div className="flex gap-2">
             <button onClick={onClose} disabled={applying}
-              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
               닫기
             </button>
             <button onClick={handleApply}

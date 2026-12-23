@@ -118,7 +118,7 @@ export function GitVersions({ clusterId, clusterName, onRequested }: { clusterId
           <tbody>{items.map((v, i) => (
             <tr key={v.sha} className={cn(ROW, 'cursor-pointer', v === current && 'bg-primary/5')} onClick={() => setParams({ ver: v.id, file: null })}>
               <td className={cn(SHEET_TD, 'tabular-nums')} title={v.id}><button type="button" className="font-medium text-primary" aria-pressed={v === current}>{nameOf(v)}</button>
-                {i === 0 && <span className="ml-1.5 text-xs text-primary">현재</span>}</td>
+                {i === 0 && <span className="ml-1.5 text-xs font-medium">현재</span>}</td>
               <td className={cn(SHEET_TD, 'max-w-[320px] truncate')} title={v.title}>{v.title}</td>
               <td className={SHEET_TD} onClick={(e) => e.stopPropagation()}>{v.url && (
                 <a href={v.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline" aria-label={`${nameOf(v)} 커밋 열기`}>

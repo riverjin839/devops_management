@@ -64,7 +64,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 
 ## 설계/기획 (내부)
 - `02-design/`, `03-analysis/` — 기능별 설계/분석
-  - [02-design/inspector-gitlab.md](02-design/inspector-gitlab.md) — **K8S 인스펙터 GitLab 연동 설계**(D-322): 클러스터마다 브랜치 하나, 파일 구조, 비교·MR·가져오기·되돌리기 4단계(1~3단계 구현)
+  - [02-design/inspector-gitlab.md](02-design/inspector-gitlab.md) — **K8S 인스펙터 GitLab 연동 설계**(D-323): 클러스터마다 브랜치 하나, 파일 구조, 비교·MR·가져오기·되돌리기 4단계(1~3단계 구현)
   - [02-design/nic-apply.md](02-design/nic-apply.md) — **NIC 적용(2차) 설계**: ring buffer·채널·offload·본딩 해시/LACP rate/miimon 을 서비스 구성 9번째 서비스 `nic` 으로 버전 관리·드리프트, **SSH 현재 값 수집(에이전트는 선택)**, SSH 적용(하위 인터페이스 순차·LACP 재집계 확인·데드맨 원복)·NetworkManager 영구 기록, 500노드 동시 상한. 2-a(설정 버전·드리프트·SSH 수집)·2-b(적용) 구현
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모: 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)
   - [02-design/devops-ai-assistant/README.md](02-design/devops-ai-assistant/README.md) — **DEVOPS AI ASSISTANT 설계**(상단 화면 검색 → 어시스턴트 아이콘, `/assistant` 사이드바: 새 대화·채팅·기능 센터·프로젝트, Claude 도구 호출 루프 + 읽기 전용 K8S/PEP 도구, 기능 센터 스킬 목록·생성·편집기(SKILL.md 호환·버전), 업무 관리 → LLM Wiki ingest/query/lint) (설계만)

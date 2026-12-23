@@ -395,7 +395,7 @@ export function NodeSshPage() {
           <PageHeader
             icon={TerminalSquare}
             title="SSH"
-            description="노드 여러 대(다른 클러스터 포함)에 로그인 셸을 열어 화면 안에서 최대 4분할로 사용"
+            hint="노드 여러 대(다른 클러스터 포함)에 로그인 셸을 열어 화면 안에서 최대 4분할로 사용"
           />
 
           {hub?.toolbarSlot ? createPortal(toolbar, hub.toolbarSlot) : toolbar}

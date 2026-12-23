@@ -374,7 +374,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
                       <button
                         type="button"
                         onClick={clearSel}
-                        className="h-8 inline-flex items-center gap-1 px-2 text-sm rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                        className="h-8 inline-flex items-center gap-1 px-2 text-sm rounded-xl border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors"
                       >
                         <X className="w-3 h-3" /> 해제
                       </button>

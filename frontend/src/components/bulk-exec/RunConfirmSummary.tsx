@@ -25,7 +25,7 @@ export function RunConfirmSummary({
       <div>
         <p className="text-xs font-medium text-muted-foreground mb-1">접속 정보</p>
         <p className="font-mono">
-          <span className="text-primary">{username}</span>
+          <span className="text-foreground">{username}</span>
           <span className="text-muted-foreground">@</span>
           <span className="text-foreground">(선택된 {selectedHosts.length}개 host, {clusterIds.length}개 클러스터)</span>
           <span className="text-muted-foreground">:{port}</span>
