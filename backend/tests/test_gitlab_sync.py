@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from types import SimpleNamespace as NS
 
 import pytest
@@ -206,6 +207,21 @@ def test_export_mr_then_merge_is_in_sync(db, linked, lab, api):
     # 비교를 본 뒤 Git 이 바뀌었으면 거절
     set_warn(db, linked.cluster, 60)
     assert "바뀌었습니다" in api("operator", "POST", "export", 409, paths=[MEM], head=c["head"])["detail"]
+
+
+def test_two_merge_requests_in_the_same_second(db, linked, lab, api, monkeypatch):
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 23, 13, 37, 12, tzinfo=tz)
+
+    monkeypatch.setattr("app.services.gitlab_sync.service.datetime", Frozen)
+    for warn in (70, 71):
+        set_warn(db, linked.cluster, warn)
+        mr = api("operator", "POST", "export", paths=[MEM], head=lab.branches[linked.branch])
+        lab.approve(mr["iid"], "lead")
+    a, b = (m["source_branch"] for m in lab.mrs)
+    assert a != b and all("/261223-133712-" in name for name in (a, b))
 
 
 # ── 안전장치 ─────────────────────────────────────────────────────────────────

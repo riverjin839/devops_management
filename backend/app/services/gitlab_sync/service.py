@@ -8,6 +8,7 @@ from __future__ import annotations
 import difflib
 import logging
 import re
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -366,7 +367,8 @@ def _push(w: Work, kind: str, want: dict[str, Optional[str]], title: str, lines:
     """작업 브랜치에 커밋 하나를 올리고 MR 을 만든다(``req`` 가 있으면 그 브랜치를 새 커밋으로 바꾼다)."""
     acts = _actions(w.snap.tree, want)
     slug = w.state.branch.rsplit("/", 1)[-1]
-    stamp = datetime.now(ZoneInfo(timezone_name())).strftime("%y%m%d-%H%M%S")
+    # 같은 초에 MR 을 둘 만들어도 이름이 겹치지 않게 임의 문자를 붙인다
+    stamp = f"{datetime.now(ZoneInfo(timezone_name())):%y%m%d-%H%M%S}-{secrets.token_hex(3)}"
     branch = req.branch if req else w.cfg["work_branch"].replace("{cluster}", slug).replace("{time}", stamp)
     body = "\n".join(f"- {_code(ln)}" for ln in lines[:100]) + (f"\n- 외 {len(lines) - 100}건" if len(lines) > 100 else "")
     note = f"{body}\n\nPEP {KIND_LABEL[kind]} · 클러스터 {_code(w.cluster.name)} · 요청 {_code(user)}"

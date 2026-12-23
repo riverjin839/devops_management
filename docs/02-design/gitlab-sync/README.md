@@ -45,7 +45,7 @@ cluster/prod-seoul              ← 보호 브랜치. MR 로만 바뀐다
 ├─ inspector/items/<key>.yaml
 ├─ inspector/groups/<key>.yaml  소속 항목 목록 포함
 └─ inspector/schedules/<group>.yaml  cron·켜짐·상태 반영
-pep/prod-seoul/1223-1050        ← MR 용 작업 브랜치. 병합되면 지운다
+pep/prod-seoul/261223-105012-3f9a1c  ← MR 용 작업 브랜치(시각 + 임의 문자). 병합되면 지운다
 ```
 
 - 넣지 않는 것: SSH·토큰, 점검 결과, 수정자·수정 시각(누를 때마다 차이가 생긴다), 클러스터 UUID 가 든 `cluster_ids`·`cluster_params`(합친 값으로 푼다).
