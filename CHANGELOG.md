@@ -9,7 +9,12 @@
 
 ## [Unreleased]
 
-2.33.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.33.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.33.1] - 2026-12-23
+
+### Fixed
+- 같은 클러스터에서 GitLab MR 두 개를 같은 초에 만들면 작업 브랜치 이름이 겹쳐 「GitLab 오류 400」으로 실패하던 것을 고쳤다.
 
 ### Fixed
 - **K8S·Helm 으로 새로 설치하면 로그인부터 500 이던 문제** — DB 이미지에 pgvector 가 없어 테이블이 만들어지지 않았다. dev·prod·kind·vagrant·airgap overlay 와 Helm 기본값을 pgvector 포함 이미지
