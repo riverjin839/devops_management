@@ -882,6 +882,29 @@ export interface ServiceNowConfig {
   priorityMap: Record<string, string>;
 }
 
+// ── GitLab 연동 (인스펙터 설정을 클러스터 브랜치와 비교) ──────────────────────────
+export interface GitlabConfig {
+  enabled: boolean;
+  baseUrl: string;
+  project: string;
+  /** `{cluster}` 자리에 클러스터 이름이 들어간다. */
+  branchPattern: string;
+  path: string;
+  verifyTls: boolean;
+  caCertPem: string;
+  hasToken: boolean;
+}
+/** `token` — 없으면 저장된 값을 그대로 둔다. */
+export type GitlabConfigInput = Omit<GitlabConfig, 'hasToken'> & { token?: string };
+export interface GitlabTestResult {
+  ok: boolean;
+  detail: string;
+  version?: string | null;
+  access?: string | null;
+  scopes?: string[];
+  expiresAt?: string | null;
+}
+
 export interface ServiceNowConfigUpdate {
   baseUrl?: string;
   enabled?: boolean;
@@ -7720,6 +7743,33 @@ export interface InspectorSchedule {
   recent: InspectorRun[];
 }
 export interface InspectorScheduleInput { cron: string; enabled: boolean; affectsStatus: boolean; ssh?: InspectorSshAuth | null; clearSsh?: boolean }
+export type InspectorGitKind = 'item' | 'group' | 'cluster' | 'schedule';
+/** 어느 쪽에 있나 — 동기화 기록이 없어 누가 나중에 바꿨는지는 모른다. */
+export type InspectorGitSide = 'pep' | 'git' | 'both';
+export interface InspectorGitEntry {
+  path: string;
+  side: InspectorGitSide;
+  kind: InspectorGitKind;
+  name: string;
+  summary: string;
+  /** GitLab 파일을 읽지 못한 사유. */
+  error: string | null;
+  /** 통합 diff — `-` GitLab · `+` PEP. */
+  diff: string;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+export interface InspectorGitStatus {
+  status: 'ok' | 'disabled' | 'error';
+  detail: string | null;
+  branch: string | null;
+  branchUrl: string | null;
+  exists: boolean;
+  protected: boolean | null;
+  commit: { id: string; title: string | null; author: string | null; at: string | null } | null;
+  same: number;
+  entries: InspectorGitEntry[];
+}
 export interface InspectorTestResult {
   status: InspectorStatus;
   value: string;

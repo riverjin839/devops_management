@@ -1124,6 +1124,12 @@ export const serviceNowApi = {
     api.post<import('@/types').ServiceNowRegisterResult>(`/servicenow/register/${itemId}`, undefined, { timeout: 2 * 60_000 }),
 };
 
+export const gitlabApi = {
+  getConfig: () => api.get<import('@/types').GitlabConfig>('/gitlab/config'),
+  updateConfig: (body: import('@/types').GitlabConfigInput) => api.put<import('@/types').GitlabConfig>('/gitlab/config', body),
+  test: () => api.post<import('@/types').GitlabTestResult>('/gitlab/test'),
+};
+
 // Today work items summary — task + issue 모두 대상 (백엔드 동일).
 // primary_assignee 와 secondary_assignee 둘 다 그룹 키로 등록되므로 같은 아이템이
 // 두 사람의 그룹에 중복 노출될 수 있다 (협업자 가시성용).
@@ -2601,6 +2607,8 @@ export const inspectorApi = {
   cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
   runs: (clusterId: string, params: { limit?: number; group_key?: string; jobs?: boolean } = {}) =>
     api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params }),
+  /** GitLab 응답을 기다리므로 넉넉히. */
+  git: (clusterId: string) => api.get<import('@/types').InspectorGitStatus>(`/inspector/clusters/${clusterId}/git`, { timeout: 90_000 }),
   summary: () => api.get<ClusterCheckSummary[]>('/inspector/summary'),
   schedules: () => api.get<{ timezone: string; items: import('@/types').InspectorSchedule[] }>('/inspector/schedules'),
   saveSchedule: (clusterId: string, groupKey: string, body: import('@/types').InspectorScheduleInput) =>

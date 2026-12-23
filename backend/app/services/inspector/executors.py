@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.services import command_trace, ssh_session
+from app.services.inspector.catalog import cluster_params
 from app.services.playbook_executor import _run_streaming
 from app.services.run_control import RunWatch
 
@@ -374,10 +375,8 @@ def run_python(ctx: RunCtx, items: list[Any]) -> dict[str, Any]:
         if spec.get("builtin"):
             if pctx is None:
                 pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log)
-            # 이 클러스터만 다른 기준 값은 공통 값 위에 덮는다.
-            own = next((c.get("params") or {} for c in spec.get("cluster_params") or []
-                        if str(c.get("cluster_id")) == str(ctx.cluster.id)), {})
-            check = SimpleNamespace(probe=spec["builtin"], params={**(spec.get("params") or {}), **own}, node_mode=None)
+            params = {**(spec.get("params") or {}), **cluster_params(spec, ctx.cluster.id)}
+            check = SimpleNamespace(probe=spec["builtin"], params=params, node_mode=None)
             r = P.run_probe(pctx, check)
             status = {"pending": "error"}.get(r["status"], r["status"])
             nodes = [{"name": n.get("name", "-"), "value": str(n.get("value") or "")[:200],

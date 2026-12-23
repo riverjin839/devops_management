@@ -45,6 +45,7 @@ from app.routers import (
     jira_router,
     confluence_router,
     servicenow_router,
+    gitlab_router,
     projects_router,
     sprints_router,
     ui_settings_router,
@@ -2816,6 +2817,7 @@ app.include_router(work_items_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(jira_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(confluence_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(servicenow_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(gitlab_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(projects_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sprints_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ui_settings_router, prefix="/api/v1", dependencies=_auth)

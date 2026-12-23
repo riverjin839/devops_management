@@ -360,7 +360,17 @@ def item_out(it: Any, *, is_admin: bool = True) -> dict[str, Any]:
 
 
 def is_builtin(it: Any) -> bool:
-    return it.executor == "python" and bool((it.spec or {}).get("builtin"))
+    return is_builtin_spec(it.executor, it.spec)
+
+
+def is_builtin_spec(executor: Any, spec: Any) -> bool:
+    return executor == "python" and isinstance(spec, dict) and bool(spec.get("builtin"))
+
+
+def cluster_params(spec: Any, cluster_id: Any) -> dict[str, Any]:
+    """이 클러스터만 다른 기준 값 — 공통 ``params`` 위에 덮는다."""
+    return next((c.get("params") or {} for c in (spec or {}).get("cluster_params") or []
+                 if str(c.get("cluster_id")) == str(cluster_id)), {})
 
 
 def command_text(executor: str, spec: dict[str, Any]) -> str:

@@ -14,6 +14,7 @@ const inspectorKeys = {
   runs: (clusterId: string, limit: number, groupKey?: string, jobs?: boolean) => ['inspector', 'runs', clusterId, limit, groupKey ?? '', !!jobs] as const,
   schedules: ['inspector', 'schedules'] as const,
   summary: ['inspector', 'summary'] as const,
+  git: (clusterId: string) => ['inspector', 'git', clusterId] as const,
   run: (clusterId: string, runId: string) => ['inspector', 'run', clusterId, runId] as const,
 };
 
@@ -56,6 +57,16 @@ export function useInspectorSchedules() {
     queryKey: inspectorKeys.schedules,
     queryFn: async () => (await inspectorApi.schedules()).data,
     refetchInterval: (q) => (q.state.data?.items.some((s) => ['queued', 'running'].includes(s.recent[0]?.jobStatus)) ? 5_000 : 60_000),
+  });
+}
+
+/** 클러스터 브랜치와 지금 설정의 비교 — 외부 호출이라 화면을 열 때와 「다시 읽기」에서만 부른다. */
+export function useInspectorGit(clusterId: string) {
+  return useQuery({
+    queryKey: inspectorKeys.git(clusterId),
+    queryFn: async () => (await inspectorApi.git(clusterId)).data,
+    enabled: !!clusterId,
+    refetchOnWindowFocus: false,
   });
 }
 

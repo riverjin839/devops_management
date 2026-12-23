@@ -30,7 +30,7 @@ from app.services.inspector import catalog as CAT
 from app.services.inspector import checks as CHK
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
-from app.services.inspector import health
+from app.services.inspector import git_compare, health
 from app.services.inspector import schedule as SCH
 from app.services.inspector import service as svc
 from app.services.inspector import settings as ST
@@ -481,6 +481,14 @@ def cancel_run(cluster_id: UUID, run_id: UUID, request: Request, db: Session = D
     audit_logger.record(db, action="inspector.cancel", actor=user, target_type="cluster", target_id=str(cluster_id),
                         details={"run_id": str(run_id), "seq": run.seq}, request=request)
     return {"status": run.status}
+
+
+# ── GitLab ────────────────────────────────────────────────────────────────────
+
+@router.get("/clusters/{cluster_id}/git")
+async def git_status(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """클러스터 브랜치와 지금 설정의 비교 — 읽기만 한다. GitLab 오류도 200 과 ``status``·``detail`` 로 돌려준다."""
+    return await git_compare.compare_cluster(db, _cluster(db, cluster_id))
 
 
 # ── 정기 실행 ─────────────────────────────────────────────────────────────────

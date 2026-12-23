@@ -9,6 +9,7 @@ from app.routers.work_items import router as work_items_router
 from app.routers.jira import router as jira_router
 from app.routers.confluence import router as confluence_router
 from app.routers.servicenow import router as servicenow_router
+from app.routers.gitlab import router as gitlab_router
 from app.routers.ui_settings import router as ui_settings_router
 from app.routers.node_labels import router as node_labels_router
 from app.routers.k8s_rbac import router as k8s_rbac_router
@@ -152,6 +153,7 @@ __all__ = [
     "jira_router",
     "confluence_router",
     "servicenow_router",
+    "gitlab_router",
     "ui_settings_router",
     "node_labels_router",
     "k8s_rbac_router",
