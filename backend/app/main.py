@@ -105,6 +105,7 @@ from app.routers import (
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
@@ -2886,6 +2887,7 @@ app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Activity, Boxes, Gauge, ScrollText, Zap, TrendingUp,
-  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, Server, ScanSearch, Sparkles, HeartPulse, History,
+  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, Server, ScanSearch, Sparkles, HeartPulse, History, GitMerge,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
@@ -22,6 +22,7 @@ import { K9sPage } from '@/pages/K9sPage';
 import { NodeSshPage } from '@/pages/NodeSshPage';
 import { NodesPage } from '@/pages/NodesPage';
 import { NodeMetricsPage } from '@/pages/NodeMetricsPage';
+import { GitlabSyncPage } from '@/pages/GitlabSyncPage';
 import { AnsibleConsolePage } from '@/pages/AnsibleConsolePage';
 
 /**
@@ -112,6 +113,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'rbac', category: 'config', label: '접근 권한', icon: KeyRound, navKey: '/k8s-rbac', component: K8sRbacPage },
   { id: 'node-labels', category: 'config', label: '노드 라벨', icon: Tags, navKey: '/node-labels', component: NodeLabelsPage },
   { id: 'node-images', category: 'config', label: '노드 이미지', icon: Package, navKey: '/node-images', component: NodeImagesPage },
+  // GitLab — 메트릭·항목·그룹·정기 실행을 클러스터 브랜치와 동기화(D-321). 접근 권한 키는 서비스 구성과 같다.
+  { id: 'gitlab', category: 'config', label: 'GitLab', icon: GitMerge, navKey: '/k8s-services', component: GitlabSyncPage },
   { id: 'etcdctl', category: 'console', label: 'etcdctl', icon: Database, navKey: '/etcdctl', component: EtcdCtlPage },
   { id: 'k9s', category: 'console', label: 'k9s', icon: Dog, navKey: '/k9s', component: K9sPage },
   { id: 'node-ssh', category: 'console', label: 'SSH', icon: TerminalSquare, navKey: '/node-ssh', component: NodeSshPage, keepAcrossClusters: true },

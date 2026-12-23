@@ -10,6 +10,15 @@ export function useNodeMetricDefinitions() {
   return useQuery({ queryKey: [...ROOT, 'definitions'], queryFn: async () => (await nodeMetricsApi.definitions()).data });
 }
 
+/** 이 클러스터가 쓰는 메트릭·명령 — 공통 정의에 이 클러스터의 차이를 합친 값. */
+export function useNodeMetricClusterDefs(clusterId: string) {
+  return useQuery({
+    queryKey: [...ROOT, 'definitions', clusterId],
+    queryFn: async () => (await nodeMetricsApi.clusterDefs(clusterId)).data,
+    enabled: !!clusterId,
+  });
+}
+
 export function useNodeMetricOverview(clusterId: string) {
   return useQuery({
     queryKey: [...ROOT, 'overview', clusterId],
@@ -88,18 +97,20 @@ export function useNodeAgentManifest(clusterId: string) {
   return useQuery({ queryKey: [...ROOT, 'manifest', clusterId], queryFn: async () => (await nodeMetricsApi.manifest(clusterId)).data.yaml });
 }
 
-type SaveVars =
-  | { kind: 'metrics'; key: string; body: NodeMetricInput; create: boolean }
-  | { kind: 'sources'; key: string; body: NodeMetricSourceInput; create: boolean };
+type SaveVars = { key: string; create: boolean; /** 이 클러스터에서만 바꾼다. */ clusterId?: string }
+  & ({ kind: 'metrics'; body: NodeMetricInput } | { kind: 'sources'; body: NodeMetricSourceInput });
+type DefRef = Pick<SaveVars, 'kind' | 'key' | 'clusterId'>;
 
 function useWrite<V>(mutationFn: (v: V) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn, onSuccess: () => qc.invalidateQueries({ queryKey: ROOT }) });
 }
 
-export const useSaveNodeMetric = () => useWrite((v: SaveVars) => nodeMetricsApi.save(v.kind, v.key, v.body, v.create));
-export const useResetNodeMetric = () => useWrite((v: Pick<SaveVars, 'kind' | 'key'>) => nodeMetricsApi.reset(v.kind, v.key));
-export const useDeleteNodeMetric = () => useWrite((v: Pick<SaveVars, 'kind' | 'key'>) => nodeMetricsApi.remove(v.kind, v.key));
+export const useSaveNodeMetric = () => useWrite((v: SaveVars) => (
+  v.clusterId ? nodeMetricsApi.saveCluster(v.clusterId, v.kind, v.key, v.body) : nodeMetricsApi.save(v.kind, v.key, v.body, v.create)));
+export const useResetNodeMetric = () => useWrite((v: DefRef) => (
+  v.clusterId ? nodeMetricsApi.resetCluster(v.clusterId, v.kind, v.key) : nodeMetricsApi.reset(v.kind, v.key)));
+export const useDeleteNodeMetric = () => useWrite((v: DefRef) => nodeMetricsApi.remove(v.kind, v.key));
 export const useSaveNodeAlertSettings = () => useWrite((body: NodeAlertSettings) => nodeMetricsApi.saveAlerts(body));
 export const useSaveNodeMetricSettings = () => useWrite((body: Partial<NodeMetricSettings>) => nodeMetricsApi.saveSettings(body));
 export const useSaveNodeAgentDefaults = () => useWrite((body: NodeAgentDefaults) => nodeMetricsApi.saveAgentDefaults(body));

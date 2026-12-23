@@ -21,8 +21,13 @@ export function useInspectorMeta() {
   return useQuery({ queryKey: inspectorKeys.meta, queryFn: async () => (await inspectorApi.meta()).data, staleTime: Infinity });
 }
 
-export function useInspectorItems() {
-  return useQuery({ queryKey: inspectorKeys.items, queryFn: async () => (await inspectorApi.items()).data, staleTime: 30_000 });
+/** 항목·그룹. `clusterId` 를 주면 공통 정의에 그 클러스터의 차이를 합친 값, 비우면 공통 정의. */
+export function useInspectorDefs(clusterId: string) {
+  return useQuery({
+    queryKey: [...inspectorKeys.items, clusterId],
+    queryFn: async () => (clusterId ? await inspectorApi.clusterDefs(clusterId) : await inspectorApi.items()).data,
+    staleTime: 30_000,
+  });
 }
 
 export function useInspectorExecutors() {
@@ -90,8 +95,11 @@ export function useInvalidateInspector() {
 export function useSaveInspectorItem() {
   const invalidate = useInvalidateInspector();
   return useMutation({
-    mutationFn: async (v: { key?: string; body: InspectorItemInput }) =>
-      (v.key ? await inspectorApi.updateItem(v.key, v.body) : await inspectorApi.createItem(v.body)).data.item,
+    mutationFn: async (v: { key?: string; body: InspectorItemInput; /** 이 클러스터에서만 바꾼다. */ clusterId?: string }) => {
+      if (!v.key) return (await inspectorApi.createItem(v.body)).data.item.key;
+      await (v.clusterId ? inspectorApi.updateClusterItem(v.clusterId, v.key, v.body) : inspectorApi.updateItem(v.key, v.body));
+      return v.key;
+    },
     onSuccess: invalidate,
   });
 }
@@ -112,8 +120,11 @@ export function useImportInspectorItems() {
 export function useSaveInspectorGroup() {
   const invalidate = useInvalidateInspector();
   return useMutation({
-    mutationFn: async (v: { key?: string; body: { name: string; hint: string; itemKeys?: string[] } }) =>
-      (v.key ? await inspectorApi.updateGroup(v.key, v.body) : await inspectorApi.createGroup(v.body)).data.group,
+    mutationFn: async (v: { key?: string; body: { name: string; hint: string; itemKeys?: string[] }; clusterId?: string }) => {
+      if (!v.key) return (await inspectorApi.createGroup(v.body)).data.group.key;
+      await (v.clusterId ? inspectorApi.updateClusterGroup(v.clusterId, v.key, v.body) : inspectorApi.updateGroup(v.key, v.body));
+      return v.key;
+    },
     onSuccess: invalidate,
   });
 }
@@ -121,6 +132,15 @@ export function useSaveInspectorGroup() {
 export function useDeleteInspectorGroup() {
   const invalidate = useInvalidateInspector();
   return useMutation({ mutationFn: async (key: string) => (await inspectorApi.deleteGroup(key)).data, onSuccess: invalidate });
+}
+
+/** 이 클러스터에서 바꾼 값을 버리고 공통 정의로. */
+export function useResetInspectorDef(clusterId: string) {
+  const invalidate = useInvalidateInspector();
+  return useMutation({
+    mutationFn: (v: { kind: 'items' | 'groups'; key: string }) => inspectorApi.resetClusterDef(clusterId, v.kind, v.key),
+    onSuccess: invalidate,
+  });
 }
 
 export function useSaveInspectorExecutors() {
