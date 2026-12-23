@@ -67,7 +67,7 @@ kubectl -n k8s-monitor set env deployment/backend --from=secret/k8s-monitor-secr
    | `NODE_PARAM_INGEST_TOKEN` | 2 에서 확인한 값 (`REPLACE-WITH-NODE_PARAM_INGEST_TOKEN` 자리) |
    | `PEP_API_URL` | **노드에서 닿는** PEP 주소 + `/api/v1`. 화면을 연 주소가 들어 있으므로 `localhost` 나 포트포워드 주소면 바꾼다 |
    | `PEP_TLS_VERIFY` | 사설 인증서면 `"false"` |
-   | `image` | 폐쇄망이면 `<레지스트리>/k8s-monitor/node-agent:<태그>` (반입: [`DEPLOY_GUIDE.md`](DEPLOY_GUIDE.md) 방법 C). 메트릭은 2.2.0 이상이 보낸다 |
+   | `image` | 폐쇄망이면 `<레지스트리>/k8s-monitor/node-agent:<태그>` (반입: [`DEPLOY_GUIDE.md`](DEPLOY_GUIDE.md) 방법 C). 메트릭은 2.2.0, 파드·etcd 는 2.3.0 이상이 보낸다 |
 
 3. **대상 클러스터**에 적용한다.
 
@@ -86,6 +86,14 @@ kubectl -n k8s-monitor-agent logs ds/node-param-agent --tail=20
 
 `보고 완료 …` 가 주기마다 한 줄씩 찍히고, 노드 ▸ 메트릭 ▸ **현황**에 노드가 보이면 끝이다.
 
+## 파드·etcd 메트릭
+
+에이전트 2.3.0 이상이 읽는다. 2.2.x 에서 올릴 때는 이미지만 바꾸지 말고 **매니페스트를 다시 받아 적용**한다 — 파드 조회 권한(ServiceAccount·ClusterRole)이 새로 들어간다. 토큰 자리는 다시 채운다.
+
+- **파드**: 파드 목록은 API 서버, 사용량은 그 노드의 kubelet(`KUBELET_URL`, 기본 `https://127.0.0.1:10250`)에서 읽는다. kubelet `address` 를 노드 IP 로만 열어 두었으면 이 값을 바꾼다.
+- **etcd**: kubeadm 은 `--listen-metrics-urls=http://127.0.0.1:2381` 로 열어 두므로 그대로 읽힌다. 다른 방식으로 설치했으면 이 옵션을 켜거나, 메트릭 ▸ **명령** ▸ etcd 에서 주소를 바꾼다.
+  클라이언트 인증서가 필요한 `https://…:2379/metrics` 는 읽지 않는다.
+
 ## 문제 해결
 
 | 로그 | 원인 | 조치 |
@@ -94,6 +102,7 @@ kubectl -n k8s-monitor-agent logs ds/node-param-agent --tail=20
 | `보고 실패 HTTP 401 토큰 불일치` | 두 Secret 의 값이 다름 | 에이전트 토큰 바꾸기(아래) |
 | `보고 실패 HTTP 404 …` | `PEP_CLUSTER` 가 PEP 에 등록된 클러스터가 아님 | 그 클러스터 화면에서 매니페스트를 다시 받는다 |
 | `보고 실패` + 연결·인증서 오류 | 노드에서 PEP 주소에 닿지 않거나 사설 인증서 | `PEP_API_URL` · 방화벽 · `PEP_TLS_VERIFY` |
+| `… 읽기 권한이 없습니다(HTTP 403)`(화면의 파드 메트릭) | 매니페스트를 다시 적용하지 않아 조회 권한이 없음 | 매니페스트를 다시 받아 적용 |
 | 파드 `ImagePullBackOff` | 노드가 이미지를 받지 못함 | 이미지 반입 후 `image` 변경 |
 
 **매니페스트를 다시 받아 적용하면 토큰이 자리표시자로 덮여 401 이 난다.** 이미지만 올릴 때도 토큰을 채운 뒤 적용한다.
