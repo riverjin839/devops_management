@@ -18,6 +18,13 @@ kubeconfig 시크릿 마운트를 쓴다. 실패 사유는 배치잡 사전 점�
 실행 로그의 kubeconfig 해석 단계에 그대로 표시된다(`services/kubeconfig.py`
 `resolve_kubeconfig`).
 
+## 파드는 정상인데 로그인부터 500 — DB 에 pgvector 가 없다
+
+`work_items`·`work_guides` 등에 `VECTOR` 컬럼이 있어, 확장이 없는 빈 DB 에서는 테이블 생성이 통째로 취소된다. backend 는 그래도
+기동하므로 `/health` 는 200 이고, 로그에 `create_all failed … type "vector" does not exist` 가 남는다. 이미 쓰던 DB 라면 기존 화면은 되고
+나중에 추가된 테이블만 빠진다 — 설정 ▸ 스키마 점검의 `missing_table` 로 확인한다. DB 이미지를
+`ghcr.io/riverjin839/devops_management/postgres-pgvector:pg15` 로 바꾸고 backend 를 다시 띄우면 만들어진다.
+
 ## PromQL 카드가 "offline" 로 뜬다 (로컬에선 정상)
 
 `docker-compose.yml` 에 Prometheus 가 포함돼 있지 않다. `PROMETHEUS_URL` 을 도달 가능한

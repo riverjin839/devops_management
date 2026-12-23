@@ -232,6 +232,8 @@ CTR_CLI=podman REGISTRY=registry.company.internal:5000 REGISTRY_USER=admin REGIS
 - **버전 고정**: `IMAGE_TAG=<릴리스 버전>` 을 붙인다. 빼면 `latest` 라 이미 떠 있는 파드가 새 이미지로 바뀌지 않는다.
 - **공개 이미지**(postgres·redis·모니터링 등 8개): `push`·`all` 이 레지스트리에 없는 것만 원본에서 받아 올린다. 이미 있으면 건드리지 않고,
   받지 못한 이미지는 이름을 알려 준다. 목록은 스크립트의 `BASE_IMAGES`.
+- **이미 운영 중인 곳**: DB 이미지가 `library/postgres` 에서 `k8s-monitor/postgres-pgvector:pg15` 로 바뀌었다. `deploy` 전에 `push` 로 새 이미지를 먼저 올린다
+  (없으면 postgres 파드가 뜨지 않는다). DB 가 한 번 재시작하므로 백업해 둔다. PostgreSQL 메이저 버전이 같아 기존 데이터는 그대로 쓴다.
 - **저장소 파일은 고치지 않는다**: 레지스트리 주소와 태그는 적용할 때만 바꾸므로 배포 뒤에도 바로 다른 버전을 checkout 할 수 있다.
 
 직접 빌드할 때 외부 사이트가 막혀 있으면 사내 미러를 환경변수로 준다:
@@ -288,7 +290,7 @@ helm upgrade k8s-monitor ./deploy/helm/k8s-daily-monitor \
 ```bash
 bash scripts/deploy/deploy-airgap.sh save
 # → images/ 디렉토리에 tar.gz 약 11개 생성 (받지 못한 이미지는 건너뛰고 이름을 알려 준다)
-#   (앱: backend, frontend, node-agent + DB: postgres, redis
+#   (앱: backend, frontend, node-agent + DB: postgres-pgvector, redis
 #    + 모니터링 스택: prometheus, grafana, grafana-image-renderer, node-exporter, blackbox-exporter, kube-state-metrics
 #    / Ollama 를 쓰면 수 GB 1개 추가)
 # USB 등으로 폐쇄망 전송

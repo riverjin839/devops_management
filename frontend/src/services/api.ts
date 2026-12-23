@@ -1907,6 +1907,10 @@ export const serviceCategoriesApi = {
   remove: (id: string) => api.delete(`/service-categories/${id}`),
 };
 
+/** 튜닝한 노드만 다시 수집 — 수집 모달은 아래 스트림을 쓴다. */
+export const collectNicNodes = (clusterId: string, payload: import('@/types').NicCollectRequest) =>
+  api.post<import('@/types').NicCollectResponse>(`/clusters/${clusterId}/collect-nic`, payload, { timeout: SYNC_RUN_TIMEOUT });
+
 /** versions SSH 수집의 SSE 버전(D-135) — 호스트가 끝날 때마다 log·step, 마지막에 동기 응답과 같은 result. */
 export type VersionsCollectKind = 'etcd-systemd' | 'kernel-params' | 'kubelet-config' | 'kubeadm-certs' | 'node-nics' | 'containerd-config' | 'nic';
 export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollectKind) =>

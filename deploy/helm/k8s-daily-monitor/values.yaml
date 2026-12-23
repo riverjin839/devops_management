@@ -104,8 +104,9 @@ frontend:
 postgresql:
   enabled: true
   image:
-    repository: postgres
-    tag: "15-alpine"
+    # pgvector 포함 이미지여야 한다 — 일반 postgres 로는 새 DB 에서 테이블 생성이 통째로 실패한다.
+    repository: ghcr.io/riverjin839/devops_management/postgres-pgvector
+    tag: "pg15"
   storage:
     size: 10Gi
     storageClassName: ""

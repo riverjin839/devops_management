@@ -9,12 +9,34 @@
 
 ## [Unreleased]
 
-2.32.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.33.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Removed
 - **kubewatch 를 걷어냈다** — 배포 구성(K8S·compose·폐쇄망 이미지), 웹훅 수신·이벤트 API(`/events`), 설정 ▸ AI/LLM 의 「자동 분석 범위 (K8S 이벤트)」, 알림 설정의 「K8S 이벤트」와 `KUBEWATCH_TOKEN` 이 없어졌다.
   화면에 쓰이지 않던 기능이라 클러스터 「변경」·이벤트 스트림·인스펙터 정기 실행·노드 알림은 그대로다. 저장된 이벤트·분석 테이블은 지우지 않는다(보관 기간 21일·90일 정리는 그대로 돈다). `.env` 에 옛 `KUBEWATCH_TOKEN` 이 남아 있어도 기동된다. 이미 띄운 kubewatch 파드는 자동으로 사라지지 않으니
   배포 뒤 한 번 지운다: `kubectl -n k8s-monitor delete deployment/kubewatch configmap/kubewatch-config serviceaccount/kubewatch`, `kubectl delete clusterrolebinding/kubewatch clusterrole/kubewatch`(dev·prod 는 네임스페이스와 이름 앞의 `dev-`·`prod-` 를 맞춘다) (D-325).
+
+## [2.33.2] - 2026-12-23
+
+### Fixed
+- **K8S·Helm 으로 새로 설치하면 로그인부터 500 이던 문제** — DB 이미지에 pgvector 가 없어 테이블이 만들어지지 않았다. dev·prod·kind·vagrant·airgap overlay 와 Helm 기본값을 pgvector 포함 이미지
+  (`postgres-pgvector:pg15`)로 바꿨다. 이미 운영 중인 곳은 다음 배포 때 DB 파드가 한 번 재시작한다. 폐쇄망은 배포 전에 `deploy-airgap.sh push` 로 새 이미지를 먼저 올린다.
+  Helm 값 파일에 `postgresql.image.repository` 를 직접 적어 쓰면 새 이미지로 고친다(기본 태그가 `pg15` 로 바뀌었다).
+- pgvector 이미지를 arm64 로도 빌드한다 — Apple Silicon Mac 의 kind·vagrant 용.
+
+## [2.33.1] - 2026-12-23
+
+### Fixed
+- 같은 클러스터에서 GitLab MR 두 개를 같은 초에 만들면 작업 브랜치 이름이 겹쳐 「GitLab 오류 400」으로 실패하던 것을 고쳤다.
+
+## [2.33.0] - 2026-12-23
+
+### Added
+- **NIC 튜닝 뒤 변경 전후 확인** — 개별·묶음 튜닝이 끝나면 값을 바꾼 노드만 다시 수집해 Ring·채널의 변경 전 → 후를 보인다.
+  열려 있는 NIC 시트도 바로 새 값으로 바뀐다.
+
+### Changed
+- NIC 수집 팝업을 키우고, 수집이 끝나면 버튼이 「완료」·「다시 실행」으로 바뀐다. 튜닝 창은 수집 팝업과 같은 자리에 뜬다.
 
 ## [2.32.2] - 2026-12-23
 
