@@ -155,6 +155,34 @@ def test_off_own_and_common_delete(db, pair):
     assert ITEM in {it.key for it in CAT.cluster_view(db, a.id).items}
 
 
+def test_gone_definition_takes_its_schedule_and_result(db, pair, client_for):
+    from app.models.inspector import InspectorResult, InspectorSchedule
+    from app.services.inspector import overrides as OV
+
+    a, b = pair
+    value = {f: getattr(_item(db, a), f) for f in CAT.ITEM_FIELDS}
+    for c in pair:
+        OV.save_item(db, c.id, "only.here", value, "u")
+        OV.save_group(db, c.id, "mine", {"name": "내 그룹", "hint": "", "sort_order": 5, "items": ["only.here"]}, "u")
+        OV.save_group(db, c.id, "day2", {"name": "운영", "hint": "", "sort_order": 5, "items": []}, "u")
+        db.add_all([InspectorSchedule(cluster_id=c.id, group_key=g, cron="0 6 * * *") for g in ("mine", "day2")])
+        db.add_all([InspectorResult(cluster_id=c.id, item_key=k, status="fail") for k in ("only.here", ITEM)])
+    OV.save_item(db, a.id, ITEM, None, "u")
+    db.commit()
+
+    def left(c):
+        db.expire_all()
+        return ({k for (k,) in db.query(InspectorSchedule.group_key).filter(InspectorSchedule.cluster_id == c.id)},
+                {k for (k,) in db.query(InspectorResult.item_key).filter(InspectorResult.cluster_id == c.id)})
+
+    assert left(a) == ({"mine", "day2"}, {"only.here"})
+    api = client_for("operator")
+    for path in ("groups/mine", "groups/day2", "items/only.here", f"items/{ITEM}"):
+        assert api.delete(f"/api/v1/inspector/clusters/{a.id}/definitions/{path}").status_code == 200, path
+    assert left(a) == ({"day2"}, set())
+    assert left(b) == ({"mine", "day2"}, {"only.here", ITEM})
+
+
 def test_metric_override_changes_only_that_cluster(db, pair, client_for):
     a, b = pair
     api = client_for("admin")
