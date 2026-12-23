@@ -8,9 +8,11 @@
 import uuid
 
 import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
 
 from app.routers import home_prefs as home_prefs_router
-from app.schemas.home_prefs import HomePrefsUpdate
+from app.schemas.home_prefs import MAX_HOME_LINKS, HomePrefsUpdate
 
 
 @pytest.fixture
@@ -336,3 +338,38 @@ def test_manager_k8s_island_and_hub_paths_are_dropped():
     assert prefs.installed_apps == ["/tasks-mgmt", "/bulk-exec"]
     assert prefs.pinned_paths == []
     assert _clean_ids(["/k8s", "/manager", "island", "/island", "/versions", "/wbs"]) == ["/wbs"]
+
+
+def _put(db, me, **kw):
+    return home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(**kw), db=db, user=me)
+
+
+def test_link_save_adds_edits_and_removes_one_link(db, me, cleanup):
+    cleanup.append(me.id)
+    _put(db, me, link_save={"name": " Grafana ", "url": "https://grafana.example.local"})
+    links = _put(db, me, link_save={"name": "Jira", "url": "http://jira.example.local/x", "open_in": "window"}).links
+    assert [(link.name, link.open_in) for link in links] == [("Grafana", "tab"), ("Jira", "window")]
+
+    # 같은 id 로 저장하면 자리를 지킨 채 고친다. 다른 설정만 바꾸는 저장은 링크를 건드리지 않는다.
+    _put(db, me, link_save={"id": links[0].id, "name": "대시보드", "url": "https://grafana.example.local"})
+    _put(db, me, theme="dark")
+    assert [link.name for link in home_prefs_router.get_home_prefs(db=db, user=me).links] == ["대시보드", "Jira"]
+
+    assert [link.name for link in _put(db, me, link_remove=links[0].id).links] == ["Jira"]
+
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "grafana.example.local", "https://", "https://a b"])
+def test_link_url_must_be_http(url):
+    with pytest.raises(ValidationError):
+        HomePrefsUpdate(link_save={"name": "x", "url": url})
+
+
+def test_link_limit(db, me, cleanup):
+    cleanup.append(me.id)
+    for i in range(MAX_HOME_LINKS):
+        last = _put(db, me, link_save={"name": f"l{i}", "url": "https://example.local"})
+    with pytest.raises(HTTPException) as e:
+        _put(db, me, link_save={"name": "넘침", "url": "https://example.local"})
+    assert e.value.status_code == 409
+    # 가득 차도 고치기는 된다.
+    assert _put(db, me, link_save={"id": last.links[0].id, "name": "수정", "url": "https://example.local"}).links[0].name == "수정"

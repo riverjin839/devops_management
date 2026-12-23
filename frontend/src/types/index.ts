@@ -4544,6 +4544,14 @@ export interface AlertIncidentAnalysis {
 }
 
 // ── 홈/네비게이션 개인화 (user_settings 의 home_prefs 키) ─────────────────────
+/** DevOps 홈의 개인 링크 카드 — 새 탭 또는 새 창으로 연다. */
+export interface HomeLink {
+  id: string;
+  name: string;
+  url: string;
+  openIn: 'tab' | 'window';
+}
+
 export interface HomePrefs {
   defaultHomeTab?: 'work' | 'platform' | null;
   pinnedPaths: string[];
@@ -4556,11 +4564,12 @@ export interface HomePrefs {
   installedApps: string[];
   /** true = 사용자가 직접 고른 목록, false = 조직 기본값을 따름. */
   readonly installedAppsCustomized?: boolean;
+  links: HomeLink[];
   /** 서버 관리 레이아웃 버전(읽기 전용) — 부팅 이관 대상 판정용. 0 = 이관 전 행. */
   readonly layoutVersion?: number;
 }
 
-export type HomePrefsUpdate = Partial<Omit<HomePrefs, 'layoutVersion' | 'installedAppsCustomized'>> & {
+export type HomePrefsUpdate = Partial<Omit<HomePrefs, 'layoutVersion' | 'installedAppsCustomized' | 'links'>> & {
   /** 원자적 델타 연산 — 서버가 행 잠금 아래에서 현재 목록에 적용한다(동시 편집에도 유실 없음). */
   installedAppsAdd?: string[];
   installedAppsRemove?: string[];
@@ -4568,6 +4577,9 @@ export type HomePrefsUpdate = Partial<Omit<HomePrefs, 'layoutVersion' | 'install
   installedAppsReset?: boolean;
   /** 순서 변경 — id 를 before 앞으로(before 없으면 맨 끝). 한 항목만 옮기는 원자적 연산. */
   installedAppsMove?: { id: string; before?: string | null };
+  /** 홈 링크 한 건 저장 — id 가 없으면 추가, 있으면 수정. */
+  linkSave?: Omit<HomeLink, 'id'> & { id?: string };
+  linkRemove?: string;
 };
 
 // ── K8S 접근 권한 (RBAC) — /k8s-rbac ────────────────────────────────────────
