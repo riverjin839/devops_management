@@ -147,7 +147,7 @@ export const GROUPS: NavGroup[] = [
   // 클러스터 화면(옛 K8s 클러스터 허브, D-240) — 2026-12-09 DevOps Manager 안(`/manager/clusters/:id/:view`)으로 옮기고
   // 레일 앱(`/manager`·`/k8s`)을 지웠다. 그룹은 설치할 앱이 없어 카탈로그에 나오지 않고, 흡수된 옛 경로(`HUB_ABSORBED_PATHS`)를
   // 접근 제어 목록에서 묶는 이름으로만 쓴다(`groupLabelForPath`).
-  { id: 'k8s',       label: '클러스터 화면', labelKey: 'k8s', descriptionKey: 'k8s', icon: ShipWheel, description: 'DevOps Manager 에서 클러스터를 골라 노드·상세 관리·자원·점검·구성·콘솔을 한 화면에서', domain: 'platform',
+  { id: 'k8s',       label: '클러스터 화면', labelKey: 'k8s', descriptionKey: 'k8s', icon: ShipWheel, description: 'DevOps Manager 에서 클러스터를 골라 노드·메트릭·상세 관리·자원·점검·구성·콘솔을 한 화면에서', domain: 'platform',
     paths: [] },
   { id: 'observe',   label: '관측', labelKey: 'observe', descriptionKey: 'observe', icon: Eye,    description: '상태를 본다 — 읽기 전용', domain: 'platform',
     paths: ['/isilon-nfs', '/lake-services'] },

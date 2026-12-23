@@ -2673,7 +2673,7 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
-// ── 노드 메트릭 — K8S 허브 ▸ 노드 ▸ 메트릭 ─────────────────────────────────────────────────
+// ── 노드 메트릭 — K8S 허브 ▸ 메트릭 ─────────────────────────────────────────────────
 const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
 export const nodeMetricsApi = {
   definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),

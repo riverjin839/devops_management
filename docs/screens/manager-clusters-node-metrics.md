@@ -9,6 +9,8 @@
 >
 > **[2026-12-22] containerd·kubelet 설정 변경 알림(D-308).** 「알림」의 규칙 「설정 변경」과 「상태」 기록의 「변경」을 더했다.
 
+> **[2026-12-23] 「노드」 탭의 하위 메뉴에서 클러스터 화면의 독립 탭 「메트릭」으로 옮겼다.** 주소와 접근 권한(노드와 같은 키)은 그대로다.
+
 - **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,AgentDefaultsCard,ManifestCard,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
 - **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 모든 클러스터가 함께 쓴다.
 - **UI 구성** (`SegTabs` 6개, `?scope=`):
