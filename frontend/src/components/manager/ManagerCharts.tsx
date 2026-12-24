@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint } from '@/components/common/InfoHint';
+import { MorphText } from '@/components/common/MorphText';
 import { LIVE_REFRESH_MS, useManagerCharts } from '@/hooks/useManager';
 import type { ManagerChart, ManagerChartScope, ManagerCharts as ManagerChartsData, ManagerCluster, ManagerGrafanaPanelRef, ManagerLevel } from '@/types';
 import { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
@@ -137,7 +138,7 @@ function SeriesCard({ chart, range, levels }: { chart: ManagerChart; range: stri
         {top.map((s, i) => (
           <span key={s.clusterId} className="inline-flex items-center gap-1">
             <i className={cn('inline-block h-0.5 w-2.5 rounded-full', ['bg-chart-1', 'bg-chart-2', 'bg-chart-3'][i % 3])} aria-hidden="true" />
-            {s.name}<b className="font-semibold tabular-nums text-foreground">{fmtVal(s.last, chart.unit)}</b>
+            {s.name}<b className="font-semibold tabular-nums text-foreground"><MorphText text={fmtVal(s.last, chart.unit)} /></b>
           </span>
         ))}
         {rest.length > 0 && (
