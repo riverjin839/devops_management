@@ -64,6 +64,7 @@ from app.routers import (
     dc_inventory_router,
     tcpdump_router,
     tcpdump_session_router,
+    drop_trace_router,
     analyze_router,
     versions_router,
     bulk_exec_router,
@@ -2838,6 +2839,7 @@ app.include_router(management_server_router, prefix="/api/v1", dependencies=_aut
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(infra_nodes_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(tcpdump_router, prefix="/api/v1", dependencies=_cluster_scoped)  # 본문 cluster_id·host 는 엔드포인트가 operate 판정(D-169)
+app.include_router(drop_trace_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(analyze_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(versions_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(bulk_exec_router, prefix="/api/v1", dependencies=_cluster_scoped)

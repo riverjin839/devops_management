@@ -54,6 +54,11 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.run_log_tables_purge",
         "schedule": crontab(hour=3, minute=20),
     },
+    # 드롭 추적이 남긴 pwru 임시 특권 파드 정리 — 실행 중 서버 재시작·삭제 실패 대비.
+    "drop-trace-cleanup": {
+        "task": "app.celery_app.run_drop_trace_cleanup",
+        "schedule": crontab(minute="*/5"),
+    },
     # 업무 마감 알림 — 담당자에게 내일 마감·오늘 마감·지연 전환(하루 1회, dedupe_key 로 중복 방지). 08:40 KST.
     "work-item-due-reminder": {
         "task": "app.celery_app.run_work_item_due_reminder",
@@ -613,6 +618,18 @@ def run_log_tables_purge(self):
     except Exception as e:  # noqa: BLE001
         logging.getLogger(__name__).exception("run_log_tables_purge failed: %s", e)
         return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.run_drop_trace_cleanup", ignore_result=True)
+def run_drop_trace_cleanup(self):
+    from app.database import SessionLocal
+    from app.services.drop_trace import kernel
+
+    db = SessionLocal()
+    try:
+        return kernel.cleanup(db)
     finally:
         db.close()
 
