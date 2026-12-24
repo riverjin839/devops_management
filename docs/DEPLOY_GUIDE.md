@@ -305,9 +305,8 @@ NODE_AGENT_SOURCE_IMAGE=ghcr.io/riverjin839/devops_management/node-agent:<릴리
 bash scripts/deploy/deploy-airgap.sh save      # images/node-agent.tar.gz 포함
 ```
 
-- 예전 Python 에이전트(backend 이미지)만 쓰면 `SKIP_NODE_AGENT=1` 로 건너뛸 수 있습니다. 이미지가 없거나 pull 이 실패해도 나머지 흐름은 계속 진행합니다(경고만).
+- 노드 에이전트를 쓰지 않으면 `SKIP_NODE_AGENT=1` 로 건너뛸 수 있습니다. 이미지가 없거나 pull 이 실패해도 나머지 흐름은 계속 진행합니다(경고만).
 - 반입 뒤 매니페스트의 `image` 를 `${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG}` 로 바꿔 설치합니다([`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md)).
-  이미지를 backend 이미지로 두면 Python 에이전트 방식으로 렌더됩니다. 전환 절차는 `deploy/k8s/node-param-agent/README.md` 의 "Python → Rust 전환(canary)".
 
 폐쇄망에서:
 ```bash

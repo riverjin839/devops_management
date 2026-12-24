@@ -1591,19 +1591,6 @@ def test_watch_dispatch_due_and_collect_cluster(db, watch_cleanup, monkeypatch):
     assert out["errors"] and out["static_pods_changed"] == 0
 
 
-def test_agent_read_files(tmp_path):
-    from app.node_param_agent import agent as AG
-
-    (tmp_path / "etc/containerd").mkdir(parents=True)
-    (tmp_path / "etc/containerd/config.toml").write_text(CTD_V2)
-    targets = [{"id": "containerd", "path": "/etc/containerd/config.toml"}, {"id": "kubelet", "path": "/var/lib/kubelet/config.yaml"}]
-    out = AG.read_files(targets, tmp_path, {})
-    assert out["containerd"]["content"] == CTD_V2 and out["containerd"]["sha256"]
-    assert "error" in out["kubelet"]
-    again = AG.read_files(targets, tmp_path, {"containerd": out["containerd"]["sha256"]})
-    assert "content" not in again["containerd"]  # 해시가 같으면 내용 생략
-
-
 def test_numeric_ranges_seeded_and_in_view(db, linux_v1):
     from app.models.service_config import ServiceConfigItem
     from app.services.service_config import view as V

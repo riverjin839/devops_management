@@ -226,6 +226,11 @@ mod tests {
         fs::create_dir_all(root.join("etc/sysctl.d")).unwrap();
         fs::write(root.join("etc/sysctl.d/99.conf"), "vm.swappiness=1\n").unwrap();
         fs::write(root.join("etc/sysctl.conf"), "vm.swappiness=5\n").unwrap();
+        // 호스트 절대 경로 링크 — 컨테이너의 /etc 가 아니라 마운트한 호스트 파일을 읽어야 한다
+        std::os::unix::fs::symlink("/etc/sysctl.conf", root.join("etc/sysctl.d/99-sysctl.conf"))
+            .unwrap();
+        let linked = root.join("etc/sysctl.d/99-sysctl.conf");
+        assert_eq!(host_path(&linked, &root), root.join("etc/sysctl.conf"));
         let r = read_persistent(&["vm.swappiness".to_string()], &root);
         assert_eq!(r["vm.swappiness"]["value"], "5");
     }

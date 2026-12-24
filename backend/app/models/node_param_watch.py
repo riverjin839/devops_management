@@ -1,6 +1,6 @@
 """노드 OS(커널) 파라미터 감시 — 감시 규칙 + 노드 에이전트 상태.
 
-노드마다 떠 있는 에이전트(DaemonSet, ``python -m app.node_param_agent``)가 ``/proc/sys`` 의 런타임 값과
+노드마다 떠 있는 에이전트(DaemonSet, ``agent-rs/``)가 ``/proc/sys`` 의 런타임 값과
 ``/etc/sysctl.d`` 등 영구 설정 값을 주기적으로 보고하면, 백엔드가 아래 규칙으로 판정한다. 값 자체의 이력은
 ``cluster_config_snapshots``(component ``node_params:{node}``)와 ``os_param_changes`` 가 들고 있다.
 
