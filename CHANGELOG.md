@@ -9,7 +9,9 @@
 
 ## [Unreleased]
 
-2.36.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.36.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.36.2] - 2026-12-24
 
 ### Fixed
 - GitLab 동기화의 비밀값 검사가 `secret_key`·`client-secret`·`apiToken` 같은 이름과 명령 중간에 적은 `api-key: 값` 을 놓치던 것 (D-321).
