@@ -83,7 +83,7 @@ export function GroupDialog({ initial, items, part, clusterId, removal, onClose,
                             <input type="checkbox" className="h-4 w-4 rounded accent-primary" checked={keys.has(it.key)} onChange={() => toggle(it.key)} />
                             <span className="min-w-0 flex-1 truncate" title={it.key}>{it.title}</span>
                             <span className="shrink-0 text-xs text-muted-foreground">{EX_LABEL[it.executor]}</span>
-                            <span className="w-48 shrink-0 truncate text-right font-mono text-xs text-muted-foreground" title={it.command}>{it.command}</span>
+                            <span className="w-48 shrink-0 truncate text-right font-mono text-xs" title={it.command}>{it.command}</span>
                           </label>
                         </li>
                       ))}

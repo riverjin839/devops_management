@@ -35,14 +35,14 @@ const PLACEHOLDER: Record<InspectorExecutor, string> = {
 };
 
 // 보기 상태에서도 값은 또렷하게 — 공용 입력의 disabled 흐림을 걷고 바탕만 바꾼다.
-const VIEW = 'disabled:cursor-default disabled:border-transparent disabled:bg-secondary disabled:opacity-100';
+const VIEW = 'disabled:cursor-default disabled:border-transparent disabled:bg-secondary disabled:!text-foreground disabled:opacity-100';
 const FIELD = cn(INPUT, VIEW);
 // 분절 탭은 고른 것만 또렷하게.
 const SEG_VIEW = '[&_button[aria-pressed=true]]:!opacity-100';
 const CODE = cn(fieldClass, VIEW, 'w-full p-2 font-mono text-xs leading-5');
 
 const chipClass = (on: boolean) => cn('h-6 rounded-xl border px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
-  on ? 'border-primary text-primary' : 'border-border text-muted-foreground enabled:hover:bg-secondary disabled:border-dashed disabled:opacity-50');
+  on ? 'border-primary text-primary disabled:!text-foreground disabled:!opacity-100' : 'border-border text-muted-foreground enabled:hover:bg-secondary disabled:border-dashed disabled:opacity-50');
 
 function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
@@ -322,7 +322,7 @@ export function ItemEditor({ item, groups, clusterId, common, onSaved, onClose }
             </>
           )}
           <p className="rounded-xl bg-secondary/60 px-2 py-1.5 text-xs">
-            <span className="font-mono">{condition}</span> <span className="text-muted-foreground">→ 통과 · 아니면 {d.severity === 'fail' ? '실패' : '경고'}</span>
+            <span>{condition}</span> <span className="text-muted-foreground">→ 통과 · 아니면 {d.severity === 'fail' ? '실패' : '경고'}</span>
           </p>
         </Field>
         <div className="grid grid-cols-[1fr_2fr] gap-2">

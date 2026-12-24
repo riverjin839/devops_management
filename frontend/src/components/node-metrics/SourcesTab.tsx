@@ -84,7 +84,7 @@ function SourceEditor({ clusterId, common, defs, item, isAdmin, node, nodes, onN
               <input className={INPUT} value={d.name} maxLength={100} onChange={(e) => setD({ ...d, name: e.target.value })} /></label>
             {!item && (
               <label className="space-y-1"><span className={LABEL}>키 <InfoHint text="영문 소문자로 시작, 소문자·숫자·밑줄. 만든 뒤에는 바꿀 수 없습니다." /></span>
-                <input className={cn(INPUT, 'font-mono')} value={key} maxLength={64} aria-invalid={!!key && !KEY_RE.test(key)} onChange={(e) => setKey(e.target.value)} /></label>
+                <input className={cn(INPUT, 'font-mono text-xs')} value={key} maxLength={64} aria-invalid={!!key && !KEY_RE.test(key)} onChange={(e) => setKey(e.target.value)} /></label>
             )}
           </div>
           <label className="block space-y-1"><span className={LABEL}>명령</span>
@@ -94,7 +94,7 @@ function SourceEditor({ clusterId, common, defs, item, isAdmin, node, nodes, onN
               <summary className="cursor-pointer text-xs text-muted-foreground">쓸 수 있는 명령</summary>
               <ul className="mt-1.5 space-y-1">
                 {defs.commands.map((c) => (
-                  <li key={c.command} className="text-xs"><button type="button" className="font-mono text-primary hover:underline" onClick={() => setD({ ...d, command: c.command })}>{c.command}</button>
+                  <li key={c.command} className="text-xs"><button type="button" className="text-left font-mono text-primary hover:underline" onClick={() => setD({ ...d, command: c.command })}>{c.command}</button>
                     <span className="ml-2 text-muted-foreground">{c.label}</span></li>
                 ))}
               </ul>

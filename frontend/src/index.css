@@ -407,6 +407,7 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
   h4, h5, h6 { font-weight: 600; }
 
   label { font-weight: 500; }
+  label :is(input, select, textarea) { font-weight: 400; }  /* 라벨로 감싼 입력값은 본문 굵기 */
   /* D-254 — UI 크롬의 강조는 semibold(600)까지. 사용자 문서 본문(.rich-content·.ProseMirror)은 아래에서 700 유지 */
   strong, b { font-weight: 600; }
 }
