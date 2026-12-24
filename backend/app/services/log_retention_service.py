@@ -22,6 +22,7 @@ from app.models.node_nic_daily import NodeNicDailySnapshot
 from app.models.node_health import NodeHealthEvent, NodeHealthSpan
 from app.models.node_inspector import NodeInspectRun
 from app.models.inspector import InspectorRun
+from app.models.drop_trace import DropTraceRun
 from app.models.llm_ops import LlmOpsReport, LlmOpsRun
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigChange
 from app.models.ansible_adhoc import AnsibleAdhocRun
@@ -58,6 +59,8 @@ RETENTION_DAYS: dict[str, int] = {
     "service_config_changes": 400,
     # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용이라 90일.
     "node_nic_daily_snapshots": 90,
+    # 드롭 추적 실행(명령 출력 원본 포함) — 장애 회고용 90일.
+    "drop_trace_runs": 90,
     # 노드 상태 판정 — 화면은 30일까지 보이고 `pep health` 는 90일까지 집계한다.
     "node_health_events": 90,
     "node_health_spans": 90,
@@ -134,6 +137,7 @@ def purge_all(db: Session) -> dict[str, Any]:
         ("node_health_spans", NodeHealthSpan, NodeHealthSpan.ended_at),
         ("node_inspect_runs", NodeInspectRun, NodeInspectRun.started_at),
         ("inspector_runs", InspectorRun, InspectorRun.started_at),
+        ("drop_trace_runs", DropTraceRun, DropTraceRun.started_at),
         ("llm_ops_runs", LlmOpsRun, LlmOpsRun.started_at),
         ("llm_ops_reports", LlmOpsReport, LlmOpsReport.created_at),
         ("ansible_adhoc_runs", AnsibleAdhocRun, AnsibleAdhocRun.started_at),

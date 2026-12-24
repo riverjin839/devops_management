@@ -5,19 +5,21 @@ import { Radar, RotateCw } from 'lucide-react';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusters } from '@/hooks/useCluster';
+import { useDropTrace, useDropTraceSettings } from '@/hooks/useDropTrace';
 import { useRunLog } from '@/hooks/useRunLog';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { useTcpdumpSession } from '@/hooks/useTcpdumpSession';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { EmptyState, PageHeader, PageShell, SegTabs, SelectClusterEmptyState, useToast } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { CaptureConsole, SetupWizard, TcpdumpPanel } from '@/components/tcpdump';
-import { authOf, EMPTY_SETUP, nextSport, type TcpdumpSetup } from '@/components/tcpdump/setup';
+import { CaptureConsole, SetupWizard, TcpdumpPanel, TraceConfirm, TraceConsole, TraceSettingsDialog } from '@/components/tcpdump';
+import { MAX_TRACE_CALLS } from '@/components/tcpdump/trace/TraceConfirm';
+import { authOf, EMPTY_SETUP, nextSport, targetLabel, type TcpdumpSetup } from '@/components/tcpdump/setup';
 
 // 도해 그림(약 60KB gzip)은 「흐름」을 눌렀을 때만 받는다.
 const FlowDialog = lazy(() => import('@/components/tcpdump/flow/FlowDialog'));
 
-const MODES = [['multi', '여러 지점'], ['single', '노드 한 곳']] as const;
+const MODES = [['multi', '여러 지점'], ['single', '노드 한 곳'], ['trace', '드롭 추적']] as const;
 
 export function TcpdumpPage() {
   const hub = useK8sHub();
@@ -29,7 +31,7 @@ export function TcpdumpPage() {
   useTerminalEnvSync(clusters, clusterId || null);
   const singleLog = useRunLog();
 
-  const [mode, setMode] = useState<'multi' | 'single'>('multi');
+  const [mode, setMode] = useState<(typeof MODES)[number][0]>('multi');
   const [setup, setSetup] = useState<TcpdumpSetup>(EMPTY_SETUP);
   const [wizard, setWizard] = useState(false);
   const [flow, setFlow] = useState(false);
@@ -38,8 +40,16 @@ export function TcpdumpPage() {
   const session = useTcpdumpSession((message) => toast.error('TCPDUMP 실행 실패', message));
   const { close, start } = session;
   const login = useSshLogin({ open: wizard });
+  const trace = useDropTrace(clusterId);
+  /** 캡처에서 이어받은 추적 대상 — 「다시 실행」이 다시 쓴다. */
+  const [traceOf, setTraceOf] = useState<{ setup: TcpdumpSetup; sports: number[] } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [traceSettings, setTraceSettings] = useState(false);
+  const { data: settings } = useDropTraceSettings(clusterId, asking);
 
-  useEffect(() => { setSetup(EMPTY_SETUP); setActive(null); setWizard(false); close(); }, [clusterId, close]);
+  useEffect(() => {
+    setSetup(EMPTY_SETUP); setActive(null); setWizard(false); setTraceOf(null); setAsking(false); close();
+  }, [clusterId, close]);
 
   const run = (s: TcpdumpSetup) => {
     setWizard(false);
@@ -48,6 +58,19 @@ export function TcpdumpPage() {
     start({ ...s.spec, clusterId, ...authOf(s, login) });
     const { test } = s.spec;
     setSetup({ ...s, spec: { ...s.spec, test: { ...test, sport: nextSport(test, test.count) } } });
+  };
+
+  const traceNodes = [...new Map((traceOf?.setup.spec.points ?? [])
+    .filter((p) => p.role === 'hop' && p.host !== traceOf?.setup.senderHost).map((p) => [p.host, p])).values()];
+  const runTrace = () => {
+    if (!traceOf) return;
+    const { setup: s, sports } = traceOf;
+    setAsking(false);
+    setMode('trace');
+    void trace.start({
+      clusterId, test: s.spec.test, senderHost: s.senderHost, sports,
+      nodes: traceNodes.map(({ name, host, iface }) => ({ name, host, iface })), ...authOf(s, login),
+    }, targetLabel(s.spec.test));
   };
 
   if (!clusterId) return <SelectClusterEmptyState />;
@@ -72,17 +95,36 @@ export function TcpdumpPage() {
               {setupButtons}
             </>
           )}
+          {mode === 'trace' && (
+            <>
+              <Button type="button" variant="outline" onClick={() => setTraceSettings(true)}>설정</Button>
+              {traceOf && (
+                <Button type="button" variant="outline" disabled={!canOperate || !!trace.live} title={withHint('실패한 호출을 다시 보내 한 번 더 추적한다')}
+                  aria-label={ariaWithHint('다시 실행')} onClick={() => setAsking(true)}><RotateCw aria-hidden /> 다시 실행</Button>
+              )}
+            </>
+          )}
         </>
       )} />
       {mode === 'single' && <TcpdumpPanel clusterId={clusterId} runLog={singleLog} />}
       {mode === 'multi' && (active ? (
         <CaptureConsole key={active.id} session={session} points={active.setup.spec.points}
-          senderName={active.setup.spec.test.sender} canOperate={canOperate} />
+          senderName={active.setup.spec.test.sender} canOperate={canOperate}
+          onTrace={active.setup.spec.options.proto === 'udp' || trace.live ? undefined : (lost) => {
+            setTraceOf({ setup: active.setup, sports: lost.slice(0, MAX_TRACE_CALLS) });
+            setAsking(true);
+          }} />
       ) : (
         <EmptyState icon={Radar} title="아직 캡처가 없습니다." description="보낼 테스트 호출을 정하면 캡처할 노드를 찾아 추천합니다.">
           <div className="mt-4 flex items-center gap-2">{setupButtons}</div>
         </EmptyState>
       ))}
+      {mode === 'trace' && <TraceConsole key={clusterId} clusterId={clusterId} trace={trace} canOperate={canOperate} onSetup={() => setWizard(true)} />}
+      {traceOf && (
+        <TraceConfirm open={asking} source={traceOf.setup.senderHost} target={targetLabel(traceOf.setup.spec.test)} calls={traceOf.sports.length}
+          nodeNames={traceNodes.map((n) => n.name)} settings={settings} onConfirm={runTrace} onCancel={() => setAsking(false)} />
+      )}
+      {traceSettings && <TraceSettingsDialog clusterId={clusterId} onClose={() => setTraceSettings(false)} />}
       {wizard && <SetupWizard clusterId={clusterId} initial={setup} login={login} onClose={() => setWizard(false)} onRun={run} />}
       {flow && <Suspense fallback={null}><FlowDialog onClose={() => setFlow(false)} /></Suspense>}
     </PageShell>

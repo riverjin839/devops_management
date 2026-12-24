@@ -1,5 +1,6 @@
 // 캡처 화면 — 위 한 줄(단계·판정·보기)과 묶음 줄(명령·종료·새 창), 나머지는 창 격자가 채운다.
 import { useCallback, useMemo, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { ConfirmDialog, EmptyState, InfoHint, PopoutWindow, SegTabs, StepRail, useToast } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,9 +20,11 @@ interface Props {
   points: TcpdumpPoint[];
   senderName: string;
   canOperate: boolean;
+  /** 유실로 판정된 호출의 출발 포트로 드롭 추적을 시작한다. 추적할 수 없는 호출(UDP)이면 없다. */
+  onTrace?: (sports: number[]) => void;
 }
 
-export function CaptureConsole({ session, points, senderName, canOperate }: Props) {
+export function CaptureConsole({ session, points, senderName, canOperate, onTrace }: Props) {
   const toast = useToast();
   const { panes, steps, result, open, stop, exec } = session;
   const [view, setView] = useState<View>('panes');
@@ -37,6 +40,7 @@ export function CaptureConsole({ session, points, senderName, canOperate }: Prop
   const live = (n: string) => panes[n]?.state === 'running' || panes[n]?.state === 'connecting' || panes[n]?.running > 0;
   const liveNames = points.map((p) => p.name).filter(live);
   const problems = result?.calls.filter((c) => c.verdict.level !== 'ok') ?? [];
+  const lost = problems.filter((c) => c.verdict.level === 'error').map((c) => c.sport);
   const running = steps.some((s) => s.status === 'running');
 
   const toggleGroup = useCallback((name: string) => setGroup((g) => {
@@ -80,6 +84,10 @@ export function CaptureConsole({ session, points, senderName, canOperate }: Prop
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {onTrace && lost.length > 0 && (
+            <Button type="button" size="sm" disabled={!canOperate} title="유실된 호출을 다시 보내 어느 노드의 어느 계층이 버리는지 찾는다"
+              onClick={() => onTrace(lost)}>드롭 추적 <ArrowRight aria-hidden /></Button>
+          )}
           {inside.length > PER_SCREEN && (
             <Button type="button" variant="outline" size="sm" title={`${PER_SCREEN}개만 남기고 나머지를 별도 브라우저 창에 모아 띄운다`}
               onClick={() => { popOut(inside.slice(PER_SCREEN).map((p) => p.name)); setView('panes'); }}>
