@@ -25,7 +25,7 @@ SKIP_OLLAMA="${SKIP_OLLAMA:-}"
 # 폐쇄망에는 crates.io 가 없어 agent-rs/Dockerfile 로 직접 빌드할 수 없다 → 인터넷이 되는 PC 에서
 #   NODE_AGENT_SOURCE_IMAGE=ghcr.io/riverjin839/devops_management/node-agent:<릴리스 버전>
 # 처럼 공개 이미지를 지정해 pull+retag 하는 것이 기본 경로다(릴리스 1.106.0 이상에서 제공).
-# 지정하지 않으면 agent-rs/ 를 직접 빌드한다(인터넷 필요). SKIP_NODE_AGENT=1 이면 건너뛴다(예전 Python 에이전트만 쓰는 경우).
+# 지정하지 않으면 agent-rs/ 를 직접 빌드한다(인터넷 필요). SKIP_NODE_AGENT=1 이면 건너뛴다(에이전트를 쓰지 않는 경우).
 # 반입 후 PEP 화면(노드 ▸ 메트릭 ▸ 설정)의 매니페스트에서 image 를 ${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG} 로 바꾼다.
 NODE_AGENT_SOURCE_IMAGE="${NODE_AGENT_SOURCE_IMAGE:-}"
 SKIP_NODE_AGENT="${SKIP_NODE_AGENT:-}"
@@ -234,7 +234,7 @@ print_config() {
 
 # ============================================
 # 노드 에이전트 이미지 — 공개 이미지를 pull+retag(권장) 하거나 agent-rs/ 를 빌드한다.
-# 실패해도 전체 흐름을 막지 않는다: 노드 에이전트는 선택 구성(Python 에이전트로도 동작)이라 경고만 남긴다.
+# 실패해도 전체 흐름을 막지 않는다: 노드 에이전트는 선택 구성이라 경고만 남긴다.
 # ============================================
 prepare_node_agent_image() {
     local target="${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG}"
@@ -246,7 +246,7 @@ prepare_node_agent_image() {
         if ${CTR_CLI} pull "${NODE_AGENT_SOURCE_IMAGE}" && ${CTR_CLI} tag "${NODE_AGENT_SOURCE_IMAGE}" "${target}"; then
             echo -e "  ${GREEN}✓ 노드 에이전트 이미지 준비 완료${NC}"
         else
-            echo -e "  ${YELLOW}⚠ 노드 에이전트 이미지 pull 실패 — 건너뜁니다(PEP 설치 화면에서 backend 이미지를 지정하면 Python 에이전트로 설치 가능)${NC}"
+            echo -e "  ${YELLOW}⚠ 노드 에이전트 이미지 pull 실패 — 건너뜁니다. NODE_AGENT_SOURCE_IMAGE 의 주소와 태그를 확인하세요.${NC}"
         fi
         return 0
     fi

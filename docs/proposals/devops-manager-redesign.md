@@ -47,10 +47,10 @@
 | ASGI 모듈 경로 | `app.main:app` | CMD · 문서 |
 | Celery 앱 경로 | `celery -A app.celery_app worker / beat`, LLM 큐 `-Q llm` | `celery-*.yaml` command |
 | Celery 태스크 이름 | `app.celery_app.run_check_matrix_*` 등 기존 `name=` 전부 | 큐에 남은 메시지·beat 스케줄과 맞아야 함 |
-| 모듈 실행 엔트리 | `python -m app.superpod.runner`, `python -m app.node_param_agent` | `deepcheck-cronjob.yaml`, node-param-agent |
+| 모듈 실행 엔트리 | `python -m app.superpod.runner` | `deepcheck-cronjob.yaml` |
 | 포트 / 프로브 | 8000 · `/health/live`(startup·liveness) · `/health`(readiness) · `/health/ready` | `values.yaml` |
 | API prefix | `/api/v1` (라우터 전부) | 프론트 nginx·외부 연동 |
-| 외부 수신 엔드포인트 | `POST /api/v1/node-params/agent/report`(Rust/Python 에이전트), `POST /api/v1/events/kubewatch`, superpod ingest, 공개 페이지 `?t=` 공유 링크 | 클러스터에 깔린 에이전트는 함께 교체되지 않는다 |
+| 외부 수신 엔드포인트 | `POST /api/v1/node-params/agent/report`(노드 에이전트), `POST /api/v1/events/kubewatch`, superpod ingest, 공개 페이지 `?t=` 공유 링크 | 클러스터에 깔린 에이전트는 함께 교체되지 않는다 |
 | 스트림 경로 | `/api/v1/k8s/{id}/exec`(WebSocket), `/api/v1/analyze/.../stream`(SSE) | nginx ConfigMap 의 정규식 location 이 이 경로만 장시간 타임아웃을 준다 |
 | 환경변수 | `Settings` 59개 이름·의미 그대로(`DATABASE_URL`, `REDIS_URL`, `CELERY_*`, `SECRET_KEY`, `DB_POOL_SIZE` …) | ConfigMap/Secret |
 | `DATABASE_URL` 형식 | `postgresql://…` (드라이버 접미사 없음) | 드라이버를 바꾸면 코드에서 정규화한다(§4) |
@@ -174,7 +174,6 @@ devops_manager/
 │  │  ├─ main.py              # 계약: app.main:app (조립만)
 │  │  ├─ celery_app.py        # 계약: app.celery_app (태스크 이름 재수출)
 │  │  ├─ superpod/runner.py   # 계약: python -m app.superpod.runner
-│  │  ├─ node_param_agent/    # 계약: python -m app.node_param_agent
 │  │  ├─ platform/            # db · auth · crypto(secret_box) · k8s · ssh · command_trace · settings
 │  │  └─ domains/{clusters,checks,diagnose,run,assets,system}/
 │  ├─ migrations/             # Alembic (0001_baseline = v2.2.0 스키마)

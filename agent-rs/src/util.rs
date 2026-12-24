@@ -2,7 +2,7 @@
 use chrono::Utc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// 한 줄 로그. Python 에이전트와 같은 포맷(`2026-01-01T00:00:00Z INFO  메시지`)이라 로그 수집 규칙이 그대로 통한다.
+/// 한 줄 로그 — `2026-01-01T00:00:00Z INFO  메시지`.
 pub fn log(level: &str, msg: &str) {
     println!(
         "{} {:<5} {}",

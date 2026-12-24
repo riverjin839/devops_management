@@ -32,7 +32,7 @@ from app.services.cluster_access import ClusterScope, require_cluster_access
 from app.services.node_param_watch import rules as R
 from app.services.node_param_watch import service as svc
 from app.services.node_param_watch.manifest import render_manifest
-from app.services.node_param_watch.settings import get_settings, manifest_image, set_settings
+from app.services.node_param_watch.settings import get_settings, is_backend_image, manifest_image, set_settings
 
 logger = logging.getLogger(__name__)
 
@@ -171,6 +171,8 @@ def update_settings(
     db: Session = Depends(get_db),
     user: User = Depends(require_admin),
 ) -> dict[str, Any]:
+    if is_backend_image(body.agent_image or ""):
+        raise HTTPException(status_code=400, detail="backend 이미지에는 에이전트가 없습니다 — node-agent 이미지를 지정하세요")
     patch = body.model_dump(exclude_unset=True)
     set_settings(db, patch)
     audit_logger.record(db, action="node_params.settings.update", actor=user, target_type="app_setting",

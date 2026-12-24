@@ -1,5 +1,4 @@
 //! PEP 노드 에이전트 — DaemonSet 으로 노드마다 떠서 sysctl·서비스 설정 파일 상태를 PEP 로 보고한다.
-//! Python `app.node_param_agent` 와 같은 환경 변수·보고 프로토콜·로그 포맷을 쓴다(서버 무변경).
 //!
 //! 한 주기: ① 감시 파라미터 런타임 값(`/proc/sys`) ② 영구 설정 값(sysctl.d 우선순위) ③ 서비스 구성 파일 해시(+변경분 내용)
 //! ④ 노드 메트릭 원문(`metrics.rs`) ⑤ `POST {PEP_API_URL}/node-params/agent/report` — 응답의 `params`·`files`·`metric_sources`·`interval_sec` 로 다음 주기를 정한다.
