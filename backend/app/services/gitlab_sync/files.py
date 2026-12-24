@@ -171,9 +171,11 @@ _REF = re.compile(r"""["']?(?:\{\{.*?\}\}|\$\([^()]*\)|\$\{?\w+\}?)["']?""")
 # 인증서 개인키는 값이 아니라 파일 경로로 준다.
 _KEY_FILE = re.compile(r"""(--[\w-]*(?:client|private|server|peer|signing|account)-key(?:=|\s+))["']?/[\w./-]+["']?""")
 _SECRETS = (
-    re.compile(r"""(?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*["'][^"'*]{4,}["']""", re.IGNORECASE),
+    re.compile(r"""(?:password|passwd|secret|token|(?:api|access|secret)[_-]?key)["']?\s*[:=]\s*["'][^"'*]{4,}["']""", re.IGNORECASE),
     # 따옴표 없는 YAML 값. ``secret:`` 은 K8S Secret 이름일 때가 많아 뺀다.
-    re.compile(r"""^[\s-]*(?:\w[\w-]*[_-])?(?:password|passwd|token|api[_-]?key):\s+(?!null$|true$|false$)[^\s"'*]{4,}$""", re.IGNORECASE),
+    re.compile(r"""^[\s-]*(?:\w[\w-]*)?(?:password|passwd|token|api[_-]?key):\s+(?!null$|true$|false$)[^\s"'*]{4,}$""", re.IGNORECASE),
+    # 줄 중간에 있거나 K8S 에서 이름을 가리키기도 하는 키(``secretKey: password``)는 값에 숫자가 있을 때만 — 설명 문장·파일 경로는 통과한다.
+    re.compile(r"""(?:password|passwd|token|(?:api|access|secret)[_-]?key|client[_-]?secret)["']?(?::\s+|=)(?!/\w[\w.-]*/)(?=[!-~]{4})(?=[^\s"'*]*\d)[^\s"'*]{4,}""", re.IGNORECASE),
     re.compile(r"""(?:-H|--header)[=\s]*["']?[\w-]*(?:token|secret|api-?key)[\w-]*:\s*[^\s"'*]{4,}""", re.IGNORECASE),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bglpat-[\w-]{10,}"),
 )

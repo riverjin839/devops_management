@@ -229,6 +229,8 @@ def test_two_merge_requests_in_the_same_second(db, linked, lab, api, monkeypatch
 @pytest.mark.parametrize("line", [
     "mysql -pSecret1", 'password = "hunter22"', "DB_PASS=abc ./x", "a: glpat-abcdefghijklmn", "-----BEGIN RSA PRIVATE KEY-----",
     "  password: hunter22", "- db_password: hunter22", "api-key: abc123", "  my-api-token: abc123", '{"api-key": "abc123"}', "curl -u admin:hunter22 http://x",
+    "secret_key: abc123", "client-secret: abc123", "accessKey: AKIA1234", "apiToken: hunter", "echo 'api-key: abc123' > f", "curl http://x?apikey=abc123",
+    "{user: a, password: hunter22}", 'secret_key = "hunter"',
     'curl -H "PRIVATE-TOKEN: abcdef123456" http://x', r'curl -d "{\"password\": \"hunter22\"}" http://x'])
 def test_secret_lines_are_found(line):
     assert F.secret_lines(f"key: a\n{line}\n") == [2]
@@ -236,6 +238,8 @@ def test_secret_lines_are_found(line):
 
 @pytest.mark.parametrize("line", [
     'curl -H "Authorization: Bearer $TOKEN" x', "cmd --token=$(cat f)", "etcdctl --key /etc/x.key", "secret_name: foo", "secret: etcd-certs",
+    "secretKey: password", "client-secret: oidc-client", "client-secret: /etc/oidc/secret1", "secret_key: $KEY1", "echo 'api-key: $KEY1' > f",
+    "hint: token: 90일마다 바꾼다", "hint: password: required", "http://token:8080/x", "max_tokens: 4096", "grep 'token: ' /var/log/x1",
     "password: null", 'password: "{{ vault_pw }}"', "password: $PW",
     "kubectl --client-key=/etc/k8s/a.key get no", 'curl -H "PRIVATE-TOKEN: $TOKEN" x'])
 def test_references_are_not_secrets(line):
