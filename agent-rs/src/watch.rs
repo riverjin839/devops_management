@@ -56,8 +56,12 @@ impl Watcher {
         let Ok(c) = CString::new(path.as_os_str().as_encoded_bytes()) else {
             return false;
         };
+        let mut mask = MASK | libc::IN_MODIFY;
+        if filter.whole {
+            mask |= libc::IN_ATTRIB; // 다른 파일로 바뀌면 옛 파일의 링크 수가 줄어든다
+        }
         // SAFETY: c 는 NUL 로 끝나는 유효한 경로이고 fd 는 우리가 연 inotify 다.
-        let wd = unsafe { libc::inotify_add_watch(self.fd, c.as_ptr(), MASK | libc::IN_MODIFY) };
+        let wd = unsafe { libc::inotify_add_watch(self.fd, c.as_ptr(), mask) };
         if wd < 0 {
             return false;
         }

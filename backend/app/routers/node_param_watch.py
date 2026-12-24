@@ -32,7 +32,7 @@ from app.services.cluster_access import ClusterScope, require_cluster_access
 from app.services.node_param_watch import rules as R
 from app.services.node_param_watch import service as svc
 from app.services.node_param_watch.manifest import render_manifest
-from app.services.node_param_watch.settings import get_settings, set_settings
+from app.services.node_param_watch.settings import get_settings, manifest_image, set_settings
 
 logger = logging.getLogger(__name__)
 
@@ -424,7 +424,7 @@ def agent_manifest(
     base = cfg["ingest_base_url"] or str(request.base_url).rstrip("/") + "/api/v1"
     yaml_text = render_manifest(
         cluster_id=str(cluster.id), cluster_name=cluster.name, api_base_url=base,
-        image=cfg["agent_image"], namespace=cfg["agent_namespace"], tls_verify=cfg["tls_verify"],
+        image=manifest_image(cfg["agent_image"], request.app.version), namespace=cfg["agent_namespace"], tls_verify=cfg["tls_verify"],
         config_dirs=_agent_host_dirs(db, cluster_id), pod_access=reads_pods(db, cluster_id),
     )
     return {

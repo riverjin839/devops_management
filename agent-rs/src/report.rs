@@ -1,5 +1,6 @@
 //! PEP 로 보고 전송 — 동기 HTTP(ureq + rustls). 운영자가 지정한 `PEP_API_URL` 로만 나간다.
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme};
 use serde_json::Value;
@@ -72,7 +73,7 @@ pub fn build_agent(
                 let pem =
                     std::fs::read(path).map_err(|e| format!("CA 파일 {path} 읽기 실패: {e}"))?;
                 let mut n = 0;
-                for cert in rustls_pemfile::certs(&mut pem.as_slice()) {
+                for cert in CertificateDer::pem_slice_iter(&pem) {
                     let cert = cert.map_err(|e| format!("CA 파일 {path} 해석 실패: {e}"))?;
                     roots
                         .add(cert)

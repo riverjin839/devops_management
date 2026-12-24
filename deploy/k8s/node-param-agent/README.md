@@ -29,6 +29,8 @@ $EDITOR secret.yaml
 
 # 2) kustomization 에 secret 포함
 sed -i 's|# - secret.yaml|- secret.yaml|' kustomization.yaml
+#    이미지는 릴리스 버전으로 고정한다 — latest 는 이미 받아 둔 노드가 새로 받지 않는다
+sed -i 's|node-agent:latest|node-agent:<PEP 버전>|' daemonset.yaml
 
 # 3) 배포
 kubectl apply -k .

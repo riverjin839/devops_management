@@ -127,10 +127,19 @@ pub fn parse_sources(v: Option<&Value>) -> Vec<Source> {
         .collect()
 }
 
+/// 다른 프로그램의 응답을 기다리는 읽기 — 몇 초씩 늦어질 수 있다.
+fn waits(s: &Source) -> bool {
+    matches!(s.kind.as_str(), "dns" | "http" | "pods")
+}
+
 /// `{boot_sec, sources: {key: {rev, items: [{target, raw | error}]}}}`
+///
+/// 서버는 `boot_sec` 의 간격으로 초당 값을 낸다. 커널 누적값을 읽는 때와 어긋나지 않게 시각을 먼저 재고, 기다리는 읽기는 뒤로 미룬다.
 pub fn collect(sources: &[Source], env: &Env) -> Value {
+    let boot = boot_seconds();
     let mut out = Map::new();
-    for s in sources {
+    let (slow, local): (Vec<&Source>, Vec<&Source>) = sources.iter().partition(|s| waits(s));
+    for s in local.into_iter().chain(slow) {
         let items: Vec<Value> = read(s, env)
             .into_iter()
             .map(|(target, r)| match r {
@@ -140,7 +149,7 @@ pub fn collect(sources: &[Source], env: &Env) -> Value {
             .collect();
         out.insert(s.key.clone(), json!({"rev": s.rev, "items": items}));
     }
-    json!({"boot_sec": boot_seconds(), "sources": out})
+    json!({"boot_sec": boot, "sources": out})
 }
 
 type Item = (String, Result<String, String>);
@@ -741,6 +750,35 @@ mod tests {
             .as_str()
             .unwrap()
             .starts_with("up 0\nerror "));
+    }
+
+    #[test]
+    fn slow_reads_do_not_shift_the_time_base() {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/metrics", server.local_addr().unwrap());
+        let serve = std::thread::spawn(move || {
+            let _held = server.accept().unwrap();
+            std::thread::sleep(Duration::from_millis(500));
+        });
+        let mut uptime = src("file", &["/proc/uptime"], &[]);
+        uptime.key = "uptime".into();
+        let slash = Path::new("/");
+        let env = Env {
+            root: slash,
+            host_root: slash,
+            proc_sys: slash,
+            node: "n",
+            host_ip: "",
+            kube: &kube::Reader::new("n", None, String::new(), Path::new("/none")),
+            stats: &SendStats::default(),
+        };
+        let r = collect(&[src("http", &[&url], &[]), uptime], &env);
+        serve.join().unwrap();
+        let boot = r["boot_sec"].as_f64().unwrap();
+        assert!(boot_seconds() - boot >= 0.5);
+        let raw = r["sources"]["uptime"]["items"][0]["raw"].as_str().unwrap();
+        let read_at: f64 = raw.split(' ').next().unwrap().parse().unwrap();
+        assert!((read_at - boot).abs() < 0.2, "{read_at} {boot}");
     }
 
     #[test]
