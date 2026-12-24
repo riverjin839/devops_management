@@ -1,0 +1,27 @@
+name: Node agent audit
+
+# 노드 에이전트(agent-rs) 의존성의 알려진 취약점 검사. 새 권고가 뜨면 코드가 그대로여도 실패하므로
+# ci.yml 에 넣지 않는다 — 무관한 PR 과 자동 릴리스를 막지 않고, 의존성을 바꾼 PR 과 매주 한 번만 돈다.
+on:
+  pull_request:
+    paths:
+      - 'agent-rs/Cargo.toml'
+      - 'agent-rs/Cargo.lock'
+      - '.github/workflows/agent-audit.yml'
+  schedule:
+    - cron: '23 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: cargo audit
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit --file agent-rs/Cargo.lock

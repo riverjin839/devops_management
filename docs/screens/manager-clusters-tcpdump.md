@@ -5,7 +5,7 @@
 > K8S 점검의 탭(2026-12-22, D-305 — 그 전엔 콘솔 탭). `/tcpdump` 는 이 뷰로 redirect, 접근 권한 키는 `/tcpdump`. 옛 「패킷 흐름 분석」의 노드 한 곳 캡처도 여기로 옮겼다(D-272). 설계 `docs/02-design/drop-trace/README.md`.
 
 - **파일**: `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/{SetupWizard,StepCall,StepTargets,StepExtra,CaptureConsole,CaptureGrid,CallsSheet,CommandsSheet,TcpdumpPanel}.tsx`·`setup.ts`·`flow/`·`trace/`, `hooks/useTcpdumpSession.ts`·`useDropTrace.ts`).
-- **목적 / UX**: 테스트 호출을 정하면 패킷이 지난 노드를 찾아 추천하고, 고른 대상마다 창을 띄워 동시에 캡처하면서 호출마다 어느 지점까지 갔는지 판정한다 — "node-b → api-b 구간 유실"(D-307). 유실이 나오면 「드롭 추적」이 같은 호출을 다시 보내 어느 노드의 어느 계층이 버렸는지까지 가른다(D-326).
+- **목적 / UX**: 테스트 호출을 정하면 패킷이 지난 노드를 찾아 추천하고, 고른 대상마다 창을 띄워 동시에 캡처하면서 호출마다 어느 지점까지 갔는지 판정한다 — "node-b → api-b 구간 유실"(D-307). 유실이 나오면 「드롭 추적」이 같은 호출을 다시 보내 어느 노드의 어느 계층이 버렸는지까지 가른다(D-327).
 - **UI 구성**: 머리 오른쪽 「캡처 방식」 = **여러 지점**(아래) | **노드 한 곳**(`TcpdumpPanel` — 노드 하나에 붙어 인터페이스 고르기·BPF 필터 프리셋·시간·패킷 수로 1회 캡처, 패킷 표) | **드롭 추적**(맨 아래).
   - **캡처 설정**(팝업 마법사 4단계)
     1. **호출** — 위치(K8S 노드 | 직접 입력) · 명령(nc·curl·직접) · 횟수·간격·출발 포트 · SSH 접속 · 접힌 캡처 옵션 · 프리셋. 「테스트」 또는 탐색 없이 「직접 고르기」.

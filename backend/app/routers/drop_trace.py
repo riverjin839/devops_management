@@ -1,4 +1,4 @@
-"""TCPDUMP ▸ 드롭 추적(D-326) — 실패한 호출을 다시 보내 버린 노드·계층을 찾는다.
+"""TCPDUMP ▸ 드롭 추적(D-327) — 실패한 호출을 다시 보내 버린 노드·계층을 찾는다.
 
 실행은 요청 안에서 SSE 로 돈다(Celery 아님) — SSH 자격증명을 큐·DB 에 싣지 않으려고. 화면을 떠나도 끝까지 돌고,
 멈추려면 ``/runs/{id}/cancel``. 클러스터당 동시 1회(409). 감사: `tcpdump.trace` · `tcpdump.trace_cancel` · `tcpdump.trace_settings`.

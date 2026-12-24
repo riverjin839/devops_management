@@ -29,8 +29,8 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigApplyRun
-from app.node_param_agent.nic import parse_proc_bonding
 from app.services import ssh_runner
+from app.services.nic_watch.ssh_collect import parse_proc_bonding
 from app.services.ssh_runner import SSHTarget
 from app.services.service_config import version_label as VL
 

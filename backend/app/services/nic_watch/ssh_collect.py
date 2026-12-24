@@ -1,7 +1,7 @@
 """NIC SSH 수집 — 노드에서 돌릴 조회 셸 스크립트와 그 출력 파서(순수 함수, 단위 테스트 대상).
 
 노드에서는 **조회 명령만** 실행한다(``cat`` sysfs·``/proc/net/bonding``, ``ethtool -g/-l/-k/-i/-S``, team·OVS 는 ``lag.py``). 파싱은 백엔드가 하므로
-노드에 python 이 필요 없다. 결과는 에이전트 보고(``node_param_agent/nic.collect``)와 **같은 형태**라
+노드에 python 이 필요 없다. 결과는 에이전트 보고(``agent-rs/src/nic.rs`` 의 ``collect``)와 **같은 형태**라
 ``nic_watch.service.ingest(..., source="ssh")`` 로 그대로 저장한다.
 
 출력 형식(인터페이스마다):
@@ -18,8 +18,16 @@ import fnmatch
 import re
 from typing import Any, Optional
 
-from app.node_param_agent.nic import DRIVER_STAT_RE, MAX_DRIVER_STATS, SYSFS_COUNTERS, parse_proc_bonding
 from app.services.nic_watch import lag as LG
+
+# 아래 셋은 에이전트(agent-rs/src/nic.rs)와 맞춘다 — 다르면 수집 방법에 따라 카운터가 달라진다.
+SYSFS_COUNTERS = (
+    "rx_packets", "tx_packets", "rx_dropped", "tx_dropped", "rx_errors", "tx_errors", "rx_missed_errors",
+    "rx_fifo_errors", "rx_over_errors", "rx_crc_errors", "rx_frame_errors", "rx_length_errors",
+)
+# 드라이버 통계(ethtool -S)는 수백 개라 드롭·버퍼 부족·오류로 보이는 것만 남긴다.
+DRIVER_STAT_RE = re.compile(r"(miss|no_?buf|out_of_buffer|discard|fifo|drop|crc|over|err|alloc_fail)", re.I)
+MAX_DRIVER_STATS = 40
 
 # ethtool -k 이름 → 커널 기능 이름(에이전트 형태와 맞춘다)
 ETHTOOL_K_TO_KERNEL = {
@@ -81,6 +89,70 @@ def _int(v: Any) -> Optional[int]:
         return int(str(v).strip())
     except (TypeError, ValueError):
         return None
+
+
+def parse_proc_bonding(text: str) -> dict[str, Any]:
+    """``/proc/net/bonding/<bond>`` 해석 — {active: {aggregator_id, ports, partner_mac, actor_key, partner_key},
+    slave_state: {이름: {mii_status, speed, duplex, link_failures, aggregator_id, partner_mac, partner_key}}}."""
+    active: dict[str, Any] = {}
+    slaves: dict[str, dict[str, Any]] = {}
+    cur: Optional[dict[str, Any]] = None   # None = 본딩 전체 구역
+    block = ""                             # 'active' | 'actor' | 'partner' | ''
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        low = line.lower()
+        if low.startswith("slave interface:"):
+            name = line.split(":", 1)[1].strip()
+            cur = slaves.setdefault(name, {})
+            block = ""
+            continue
+        if low.startswith("active aggregator info"):
+            block = "active"
+            continue
+        if low.startswith("details actor lacp pdu"):
+            block = "actor"
+            continue
+        if low.startswith("details partner lacp pdu"):
+            block = "partner"
+            continue
+        if ":" not in line:
+            continue
+        key, val = (x.strip() for x in line.split(":", 1))
+        key = key.lower()
+        if cur is None:
+            if block == "active":
+                if key == "aggregator id":
+                    active["aggregator_id"] = _int(val)
+                elif key == "number of ports":
+                    active["ports"] = _int(val)
+                elif key == "actor key":
+                    active["actor_key"] = _int(val)
+                elif key == "partner key":
+                    active["partner_key"] = _int(val)
+                elif key == "partner mac address":
+                    active["partner_mac"] = val.lower()
+            continue
+        if block == "partner":
+            if key == "system mac address":
+                cur["partner_mac"] = val.lower()
+            elif key == "oper key":
+                cur["partner_key"] = _int(val)
+            continue
+        if block == "actor":
+            continue
+        if key == "mii status":
+            cur["mii_status"] = val.lower()
+        elif key == "speed":
+            cur["speed"] = _int(val.split()[0]) if val and val.split()[0].isdigit() else None
+        elif key == "duplex":
+            cur["duplex"] = val.lower()
+        elif key == "link failure count":
+            cur["link_failures"] = _int(val)
+        elif key == "aggregator id":
+            cur["aggregator_id"] = _int(val)
+    return {"active": active, "slave_state": slaves}
 
 
 def _two_sections(text: str) -> tuple[dict[str, str], dict[str, str]]:

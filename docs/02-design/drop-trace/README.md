@@ -1,6 +1,6 @@
 # TCPDUMP (드롭 추적, Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
 
-> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/screens/manager-clusters-tcpdump.md`). **드롭 추적도 구현됨**(2026-12-24, D-326 — 지금 동작은 화면 명세와 코드가 기준). 지점 고르기는 마법사·결과는 대상별 창으로 바뀌었다(D-307 — §2.1 의 좌 제어/우 결과 구조는 옛 설계). 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음).
+> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/screens/manager-clusters-tcpdump.md`). **드롭 추적도 구현됨**(2026-12-24, D-327 — 지금 동작은 화면 명세와 코드가 기준). 지점 고르기는 마법사·결과는 대상별 창으로 바뀌었다(D-307 — §2.1 의 좌 제어/우 결과 구조는 옛 설계). 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음).
 > 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ `TCPDUMP` (`/manager/clusters/:clusterId/tcpdump`).
 > 결정 후보 8(화면 규칙)은 **D-266** 으로 등록됐다(2026-12-19). 나머지 후보는 승인되면 결정 대장에 올린다.
 >
