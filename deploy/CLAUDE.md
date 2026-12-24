@@ -28,6 +28,7 @@ Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 �
 - **CI (`ci.yml`, push/PR → `main`·`develop`)**: frontend lint → `tsc --noEmit` → 모달 어댑터 검사(`scripts/ui/check_dialogs.py`) → 시트 상수 검사(`scripts/ui/check_sheets.py`) → build,
   backend `pytest`(PostgreSQL·Redis 서비스 컨테이너 필요), 그리고 `docs-sync` job.
   머지 전 로컬 게이트는 루트 `CLAUDE.md` §Development & Tests 와 동일하다 — **CI 에서 처음 확인하지 말 것.**
+- **Node agent audit (`agent-audit.yml`, 매주·`agent-rs` 의존성 PR)**: `cargo audit` 로 알려진 취약점을 검사한다. 새 권고가 무관한 PR·자동 릴리스를 막지 않게 `ci.yml` 과 나눴다.
 - **A11y scan (`a11y.yml`, 수동 실행)**: Postgres·Redis·백엔드·vite 를 띄워 `scripts/a11y/axe_scan.py` 로 20 라우트 × 선택 테마를 axe(WCAG 2.1 A/AA) 검사하고 `--fail-on`(기본 serious) 이상이면 실패한다. 결과는 job summary + `a11y-report` 아티팩트. PR 게이트가 아니다.
 - **Visual diff (`visual.yml`, `frontend/**` 를 바꾼 PR)**: 백엔드 하나에 base(`:5174`)·head(`:5173`) vite 를 붙여 `scripts/visual/screenshot_diff.py` 로
   13 라우트 × `manager`·`dark` 를 찍고 비교한다. 바뀐 화면은 job summary, 원본·diff 이미지는 `visual-diff` 아티팩트. **보고만 하고 막지 않는다**

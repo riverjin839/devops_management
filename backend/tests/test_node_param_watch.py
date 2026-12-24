@@ -303,6 +303,15 @@ def test_ingest_endpoint_token_fail_closed(db, world, monkeypatch):
     assert r.status_code == 404
 
 
+def test_manifest_image_follows_pep_version():
+    from app.services.node_param_watch.settings import AGENT_IMAGE, _normalize, manifest_image
+
+    for stored in (None, {"agent_image": ""}, {"agent_image": f"{AGENT_IMAGE}:latest"}):  # latest 는 예전 기본값
+        assert manifest_image(_normalize(stored)["agent_image"], "9.8.7") == f"{AGENT_IMAGE}:9.8.7"
+    for chosen in (f"{AGENT_IMAGE}:2.1.0", "reg.local/k8s-monitor/node-agent:latest", "reg.local/pep-backend:1"):
+        assert manifest_image(_normalize({"agent_image": chosen})["agent_image"], "9.8.7") == chosen
+
+
 def test_repo_deploy_bundle_matches_renderer():
     """deploy/k8s/node-param-agent/ 는 화면 매니페스트 렌더러와 같은 권한·DaemonSet 이어야 한다."""
     import yaml

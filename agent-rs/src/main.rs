@@ -33,6 +33,8 @@ use util::{jitter, log};
 const SETTLE_SECS: f64 = 1.0;
 /// 변경 감지로 앞당긴 보고 사이의 최소 간격(초).
 const MIN_CHANGE_GAP_SECS: f64 = 5.0;
+/// 이만큼 떠 있은 뒤에만 스스로 다시 시작한다 — 쿠버네티스가 재시작 대기(CrashLoopBackOff)를 늘리지 않는 간격.
+const MIN_UPTIME: Duration = Duration::from_secs(600);
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
@@ -155,8 +157,16 @@ fn run(once: bool) -> i32 {
     let mut last_report: Instant;
     let mut interval: u64 = 60;
     let mut failures: u32 = 0;
+    let started_at = Instant::now();
 
     while !STOP.load(Ordering::SeqCst) {
+        if started_at.elapsed() >= MIN_UPTIME && sysctl::conf_replaced(&host_root) {
+            log(
+                "INFO",
+                "/etc/sysctl.conf 가 새 파일로 바뀌었습니다 — 다시 연결하려고 재시작합니다",
+            );
+            return 0;
+        }
         last_report = Instant::now();
         let (runtime, errors) = sysctl::read_runtime(&params, &proc_sys);
         let persistent = if params.is_empty() {
@@ -259,10 +269,13 @@ fn run(once: bool) -> i32 {
                     first_list = true; // NIC 설정을 막 받았다 — 바로 NIC 상태까지 보고
                 }
                 nic_cfg = new_nic;
-                let new_sources = metrics::parse_sources(resp.get("metric_sources"));
-                if new_sources != metric_sources {
-                    first_list = first_list || !new_sources.is_empty(); // 읽을 것이 바뀌었다 — 바로 읽어 보고
-                    metric_sources = new_sources;
+                // 서버가 메트릭 처리에 실패하면 목록이 빠진다 — 하던 대로 읽는다
+                if let Some(list) = resp.get("metric_sources") {
+                    let new_sources = metrics::parse_sources(Some(list));
+                    if new_sources != metric_sources {
+                        first_list = first_list || !new_sources.is_empty(); // 읽을 것이 바뀌었다 — 바로 읽어 보고
+                        metric_sources = new_sources;
+                    }
                 }
                 interval = resp
                     .get("interval_sec")
