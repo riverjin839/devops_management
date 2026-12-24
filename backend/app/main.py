@@ -547,6 +547,8 @@ def _run_migrations():
         _safe_add_column("tenants", "llm_routing", "JSONB")
         # 멀티테넌시 5단계 — 테넌트별 백그라운드 실행 동시성 상한 (NULL = 제한 없음)
         _safe_add_column("tenants", "max_concurrent_runs", "INTEGER")
+    if "mcp_tokens" in _existing_tables:
+        _safe_add_column("mcp_tokens", "can_write", "BOOLEAN NOT NULL DEFAULT false")
     for _t in TENANT_SCOPED_TABLES:
         if _t in _existing_tables:
             _safe_add_column(_t, "tenant_id", "UUID REFERENCES tenants(id) ON DELETE RESTRICT")
@@ -2702,7 +2704,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.35.0",
+    version="2.36.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2943,7 +2945,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.35.0",
+        "version": "2.36.0",
         "status": "running"
     }
 

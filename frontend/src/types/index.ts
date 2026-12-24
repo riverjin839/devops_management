@@ -7816,7 +7816,7 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
-// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · 읽기 전용 MCP ──
+// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
 export type K8sAuditLevel = 'crit' | 'warn';
 export interface K8sAuditRule { key: string; label: string; category: string; help: string }
 export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }
@@ -7875,14 +7875,14 @@ export interface K8sInvestigateResponse {
   errors: string[];
   investigatedAt: string;
 }
-export interface McpTool { name: string; description: string; allowed: boolean }
+export interface McpTool { name: string; description: string; area: string; write: boolean; allowed: boolean }
 export interface McpSettings {
   enabled: boolean;
   maxTokenDays: number;
   toolList: McpTool[];
 }
 export interface McpToken {
-  id: string; name: string; owner: string; prefix: string;
+  id: string; name: string; owner: string; prefix: string; canWrite: boolean;
   createdAt: string; expiresAt: string | null; lastUsedAt: string | null;
   token?: string;
 }
