@@ -29,7 +29,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
   // 행 사이 3px 공백·행 바탕·hover 는 index.css 가 sheet-cell 표식으로 입힌다(D-295) — 표·행에 border-collapse·hover 클래스를 적지 않는다
   ```
   엑셀형·게시판형 구분은 `DESIGN_SYSTEM.md` §12.12.4.
-- **D-266(2026-12-19)**: 상태 열·상태 원을 두지 않는다 — 첫 열은 식별자(링크 색 `text-primary`), 이상 값만 상태색 글자. 머리글·라벨은 `font-semibold text-foreground`, 모서리는 둥근 기본(버튼·입력 6px, 섹션 8px).
+- **D-266(2026-12-19)**: 상태 열·상태 원을 두지 않는다 — 첫 열은 식별자(링크 색 `text-primary`), 이상 값만 상태색 글자. 라벨은 `font-semibold text-foreground`, 시트 머리글은 `SHEET_TH`/`SHEET_HEAD` 그대로(굵기 700·가운데, D-309 — 화면에서 굵기를 다시 적지 않는다), 모서리는 둥근 기본(버튼·입력 6px, 섹션 8px).
 - 머리글은 길면 `sticky top-0`, 열이 많으면 가로 스크롤(`overflow-x-auto`) — 줄바꿈으로 행을 키우지 않는다.
 - 정렬·필터가 필요하면 머리글 클릭 정렬 + 시트 위 한 줄 필터(검색·상태 토글). 별도 필터 패널 금지.
 - 비교가 목적이면 **매트릭스 시트**(행 = 대상, 열 = 항목, 칸 = 상태, 정상은 회색·상태색은 이상에만, 사유는 칸 hover) — `components/manager/ManagerClusterSheet.tsx`(칸 = 상태 + 짧은 사유).
@@ -46,7 +46,8 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 ### 3. 영역 패턴 먼저
 - 그리기 전에 **같은 영역 기존 화면 2~3개**를 읽고 공용 컴포넌트·상수를 찾는다(`DESIGN_SYSTEM.md` §12.12.3 표).
-  - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelSr·CountBadge)·shared.ts(LEVEL_TEXT),ManagerLines.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
+  - 공통: 시트 칸 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`·`SHEET_HEAD`, D-267).
+  - DevOps Manager: `components/manager/shared.ts`(`BTN`·`BTN_PRIMARY`·`BTN_ICON`·`LEVEL_RANK`·`LEVEL_TEXT`) · `badges.tsx`(`LevelSr`·`CountBadge`) · `ManagerLines.tsx`(`OkFold`) — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
   - 클러스터 화면 실행형: §12.6.1 실행 → 결과 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 
@@ -54,8 +55,8 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 모션은 장식이 아니라 "눌렸다·바뀌었다·열렸다"를 알려 주는 반응이다. 디자인은 그대로 두고 움직임만 더한다. 토큰·규칙 원천은 `DESIGN_SYSTEM.md` §7.
 
 - **공용 클래스를 쓴다** — 버튼은 `ui/button` 또는 Manager `BTN`/`BTN_PRIMARY`(눌림 스프링 `.mi-press` 포함), 분절 탭은 `SegTabs`(표시자 슬라이드),
-  요약 숫자는 `StatTile`(카운트), 팝업은 `ui/popover`·`ui/tooltip`·`ui/dialog`(트리거 쪽에서 자라남), 타일 강조는 `.mi-neon`(네온 테두리),
-  「+」는 `ExpandButton`, 마법사는 `StepSlide`, 정렬 표는 `useFlip`, 삭제는 `useUndoableDelete`. transition 을 화면에서 새로 적지 않는다.
+  요약 숫자는 `StatTile`(카운트), 팝업은 `ui/popover`·`ui/tooltip`·`ui/dialog`(트리거 쪽에서 자라남), 타일 강조는 `.mi-neon`(네온 테두리 Border Glow),
+  아이콘 전환은 `MorphChevron`(선 모양이 바뀜, 아이콘을 바꿔 끼우거나 돌리지 않음), 「+」는 `ExpandButton`, 마법사는 `StepSlide`, 정렬 표는 `useFlip`, 삭제는 `useUndoableDelete`. transition 을 화면에서 새로 적지 않는다.
 - **중단 가능** — keyframe 대신 transition. 여는 도중 닫으면 바로 되돌아가야 한다.
 - **빠르게 들어오고 더 빨리 나간다** — 진입 200ms 안팎, 퇴장은 진입보다 짧게, 숫자 카운트만 600ms.
 - **transform/opacity 만** — 진행 막대는 `w-full origin-left` + `scaleX`, width·height 애니메이션 금지.
@@ -84,7 +85,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 - 글자는 검정, 보조는 `text-muted-foreground`. `text-primary` 는 링크(파랑)에만 쓴다.
 - 액션 보라 `#5c51d6` 는 면·테두리(`bg-primary`·`border-primary`)에 쓰고, 글자에는 hover 때만 나온다.
-- 버튼은 `Button`·`BTN`·`BTN_PRIMARY`, 모달은 `ui/dialog`·`ConfirmDialog` — 테두리·hover·4px 모서리가 따라온다.
+- 버튼은 `Button`·`BTN`·`BTN_PRIMARY`, 모달은 `ui/dialog`·`ConfirmDialog` — 테두리·hover 가 따라오고, 모달 **안 버튼**만 4px 모서리가 된다(모달 자체는 8px, 원칙 6).
 - 대상 하나의 키=값은 `<dl className="detail-section">` + `dt`·`dd`.
 
 ## 절차
@@ -95,7 +96,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 3. **글자 깎기** — 화면 글자를 전부 적고, 문장(~합니다/~됩니다)·용어 설명·보조 정보를 hover 로 옮긴다. 라벨은 1~2단어.
 4. **비교 스크린샷** — Playwright 로 새 화면과 같은 영역 기존 화면을 나란히 찍어(`deviceScaleFactor: 2`) 행 높이·머리글·버튼·아이콘이 같은지 본다.
    다르게 간 곳이 있으면 사용자에게 먼저 말한다. 스크린샷은 정지 화면만 보여 주므로, 버튼 누르기·툴팁 훑기·토스트·진행 막대는 직접 조작해 원칙 4 를 확인한다.
-5. **게이트** — `npm run lint`(SLOP_RE 포함) · `npx tsc --noEmit` · `npm run build` · `python3 scripts/ui/check_dialogs.py` · `python3 scripts/ui/check_page_pattern.py` · `python3 scripts/docs/check_docs_sync.py`.
+5. **게이트** — `npm run lint`(SLOP_RE 포함) · `npx tsc --noEmit` · `npm run build` · `python3 scripts/ui/check_dialogs.py` · `python3 scripts/ui/check_sheets.py` · `python3 scripts/ui/check_page_pattern.py` · `python3 scripts/docs/check_docs_sync.py`.
 
 ## 자가 점검 (하나라도 예면 고친다)
 
@@ -105,7 +106,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - [ ] 정상 대상이 문제 대상과 같은 무게로 섞여 있다(문제 먼저·정상 접기 안 함)
 - [ ] 같은 영역 공용 상수(`BTN`·`TH`·`TD`·`LEVEL_TEXT`)를 두고 클래스를 새로 적었다
 - [ ] 행 높이·머리글 색이 옆 화면과 다르다
-- [ ] 반복 조작(탭·행·정렬)에 애니메이션이 붙어 있다 / width·height 를 애니메이션한다
+- [ ] 상태가 바뀌는데 공용 모션(원칙 4)을 안 썼다 / 화면에서 transition·keyframe 을 새로 적었다 / width·height 를 애니메이션한다 / 장식 효과(hover-lift·그라데이션·자석·마우스 조명)를 넣었다
 - [ ] hover·클릭 뒤 무언가 손보다 늦게 따라온다(툴팁 지연 반복, 느린 전환, 드래그 지연)
 - [ ] 24px 보다 작게 눌리는 대상이 있다 / 행의 식별자 글자만 눌린다 / 실행 버튼이 대상과 멀다 / 삭제가 저장 바로 옆이다(D-276)
 - [ ] 링크가 아닌 글자에 `text-primary` 를 썼다 / 키=값을 `detail-section` 없이 그렸다(D-322)
