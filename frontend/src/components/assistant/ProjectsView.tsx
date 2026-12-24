@@ -9,7 +9,7 @@ import {
   useAssistantConversations, useAssistantProjects, useAssistantSkills, useDeleteAssistantProject, useSaveAssistantProject,
 } from '@/hooks/useAssistant';
 import type { AssistantProject, AssistantProjectInput } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { ASSISTANT_BASE, BTN, BTN_PRIMARY, REF_KINDS, REF_KIND_LABEL, SHEET_TD, SHEET_TH, errorText, shortTime } from './shared';
 import { fieldClass } from '@/components/ui/input';
 
@@ -63,8 +63,8 @@ function ProjectList() {
                   </td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{scopeText(p)}</td>
                   <td className={cn(SHEET_TD, 'font-mono text-xs text-muted-foreground')}>{p.defaultSkill ? `/${p.defaultSkill}` : ''}</td>
-                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{p.sources.length}</td>
-                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{p.conversations}</td>
+                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(p.sources.length)}</td>
+                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(p.conversations)}</td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')} title={p.owner ?? ''}>{p.shared ? '공유' : '나'}</td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{shortTime(p.updatedAt)}</td>
                 </tr>

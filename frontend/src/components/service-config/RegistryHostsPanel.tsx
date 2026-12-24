@@ -10,7 +10,7 @@ import { emptyForm, emptyHost, lineDiff, renderHostsToml } from './registryToml'
 import { entryText, type RegistryDraft } from './useRegistryDraft';
 import { fieldClass } from '@/components/ui/input';
 import { SHEET_HEAD } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 const INPUT = cn(fieldClass, 'w-full h-7 px-2.5 text-sm font-mono disabled:bg-secondary disabled:cursor-not-allowed');
 const TH = `px-2 py-1.5 whitespace-nowrap ${SHEET_HEAD}`;
@@ -90,7 +90,7 @@ export function RegistryHostsPanel({ registry, draft, groupMode, editable, lockR
   return (
     <div className="grid gap-3 lg:grid-cols-[16rem_minmax(0,1fr)] items-start">
       <MacCard title="레지스트리" bodyPadding="p-0"
-        titleExtra={<span className="text-xs text-muted-foreground">{names.length}개 · 노드 {registry.collectedNodes.length}/{nodeCount}</span>}>
+        titleExtra={<span className="text-xs text-muted-foreground">{names.length}개 · 노드 {formatNumber(registry.collectedNodes.length)}/{formatNumber(nodeCount)}</span>}>
         <ul role="listbox" aria-label="레지스트리" className="divide-y divide-border">
           {names.map((ns) => {
             const r = regs.find((x) => x.ns === ns);
@@ -103,7 +103,7 @@ export function RegistryHostsPanel({ registry, draft, groupMode, editable, lockR
                   <span className="text-sm font-semibold text-foreground break-all">{ns}</span>
                   {st.label && <span className={`self-start text-xs px-1.5 rounded-xl whitespace-nowrap ${levelChip(st.level)}`}>{st.label}</span>}
                   <span className="col-span-2 text-xs text-muted-foreground break-all">
-                    {ns === '_default' ? '모든 레지스트리 기본값' : (draft.entries[ns]?.form.server ?? r?.form.server ?? '서버 주소 없음')} · 노드 {nodesWith}/{registry.collectedNodes.length}
+                    {ns === '_default' ? '모든 레지스트리 기본값' : (draft.entries[ns]?.form.server ?? r?.form.server ?? '서버 주소 없음')} · 노드 {formatNumber(nodesWith)}/{formatNumber(registry.collectedNodes.length)}
                   </span>
                 </button>
               </li>
@@ -289,7 +289,7 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
                     </td>
                     <td className={`${TD} whitespace-nowrap`}>
                       {f.nodes.length === 0 ? <span className="text-status-warning">노드에 없음</span>
-                        : f.variantCount > 1 ? <span className="text-status-warning">{f.variantCount}가지</span> : `${f.nodes.length}대 같음`}
+                        : f.variantCount > 1 ? <span className="text-status-warning">{formatNumber(f.variantCount)}가지</span> : `${formatNumber(f.nodes.length)}대 같음`}
                     </td>
                     <td className={`${TD} whitespace-nowrap`}>
                       {f.kind === 'key' ? '감시만' : !f.inVersion ? <span className="text-muted-foreground">없음</span>
@@ -314,7 +314,7 @@ function NodeGroupRow({ nodes, text, same, versionText }: { nodes: string[]; tex
     <div className="py-2 text-xs">
       <div className="flex flex-wrap items-center gap-2">
         <span className={`px-1.5 rounded-xl ${differs ? levelChip('warning') : levelChip('ok')}`}>{versionText == null ? '수집 값' : differs ? '다름' : '같음'}</span>
-        <span className="font-semibold text-foreground">{nodes.length}대</span>
+        <span className="font-semibold text-foreground">{formatNumber(nodes.length)}대</span>
         <span className="text-muted-foreground break-all">{nodes.join(', ')}</span>
         {text == null && <span className="text-status-warning">hosts.toml 없음(인증서만)</span>}
         {differs && text != null && (

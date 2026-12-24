@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { AlertTriangle } from 'lucide-react';
 import { DoubleScrollX, ResizeGrip } from '@/components/common';
@@ -89,7 +89,7 @@ export function SummaryResultsTable({
                   )}
                 </td>
                 <td className="px-3 py-2 align-top whitespace-nowrap font-mono text-xs text-muted-foreground">
-                  {r.exitCode ?? '—'} · {r.durationMs}ms
+                  {r.exitCode ?? '—'} · {formatNumber(r.durationMs)}ms
                 </td>
                 <td className="px-3 py-2 align-top">
                   {r.error && (
@@ -104,7 +104,7 @@ export function SummaryResultsTable({
                         </p>
                       ))}
                       {moreCount > 0 && (
-                        <p className="text-xs text-muted-foreground">+{moreCount} 라인 더</p>
+                        <p className="text-xs text-muted-foreground">+{formatNumber(moreCount)} 라인 더</p>
                       )}
                     </div>
                   ) : (

@@ -18,6 +18,7 @@ import { LowEfficiencyRankingChart } from './LowEfficiencyRankingChart';
 import { MetricToggle, NsTrendChart, RangeToggle } from './NsTrendChart';
 import { PolicyDialog } from './PolicyDialog';
 import { RecommendationTable } from './RecommendationTable';
+import { formatNumber } from '@/lib/utils';
 
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const selectionKey = (ids: Iterable<string>) => [...ids].sort().join(',');
@@ -63,7 +64,7 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
     try {
       for (const id of ids) await m.dismiss.mutateAsync(id);
       setSelected((s) => { const n = new Set(s); ids.forEach((id) => n.delete(id)); return n; });
-      toast.show({ variant: 'success', title: ids.length > 1 ? `추천 ${ids.length}건 무시됨` : '추천 무시됨' });
+      toast.show({ variant: 'success', title: ids.length > 1 ? `추천 ${formatNumber(ids.length)}건 무시됨` : '추천 무시됨' });
     }
     catch (e) { toast.error('무시 실패', effErrMsg(e)); }
   };
@@ -173,7 +174,7 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
         description="클러스터 전수 순회(노드/파드) → ResourceQuota/워크로드 메타 → 사용률 → 샘플 저장 → 추천 생성 → 자동화 평가 순으로 Celery 워커가 실행합니다. 대형 클러스터는 수 분 걸릴 수 있습니다."
         onCancel={() => setCollectConfirm(false)}
         onConfirm={() => { setCollectConfirm(false); void runGuard(() => m.collect.mutateAsync(), '수집 시작'); }} />
-      <ConfirmDialog open={dismissConfirm} title={`추천 ${selected.size}건 무시`} confirmLabel="무시"
+      <ConfirmDialog open={dismissConfirm} title={`추천 ${formatNumber(selected.size)}건 무시`} confirmLabel="무시"
         description="선택한 추천을 목록에서 내립니다. 클러스터는 바뀌지 않으며, 다음 추천 생성 때 조건이 맞으면 다시 나타날 수 있습니다."
         busy={m.dismiss.isPending}
         onCancel={() => setDismissConfirm(false)}

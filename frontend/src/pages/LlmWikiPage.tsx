@@ -13,7 +13,7 @@ import {
   useLlmWikiSearch, useLlmWikiSources, usePreviewConfluenceSource, useSaveLlmWikiSource,
 } from '@/hooks/useLlmOps';
 import { llmWikiApi } from '@/services/api';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import {
   ConfirmDialog,
   EmptyState,
@@ -54,7 +54,7 @@ export function LlmWikiPage() {
   const openCount = proposalsQ.data?.length ?? 0;
   const tabs = [
     ['pages', '위키 페이지'], ['docs', '원문 문서'], ['sources', '소스'],
-    ['proposals', openCount ? `변경 제안 ${openCount}` : '변경 제안'], ['search', '검색'],
+    ['proposals', openCount ? `변경 제안 ${formatNumber(openCount)}` : '변경 제안'], ['search', '검색'],
   ] as const;
 
   const runStream = async (title: string, url: string, body: unknown) => {
@@ -134,7 +134,7 @@ function PagesTab({ isAdmin, pageId, onPick, runStream, running }: {
                       p.id === current && 'bg-secondary')}>
                     <span className="min-w-0 truncate text-foreground" title={p.topic}>{p.title}</span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {p.version ? `v${p.version}` : '초안 없음'}{p.openProposals ? ` · 제안 ${p.openProposals}` : ''}
+                      {p.version ? `v${p.version}` : '초안 없음'}{p.openProposals ? ` · 제안 ${formatNumber(p.openProposals)}` : ''}
                     </span>
                   </button>
                 </li>
@@ -253,7 +253,7 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
           )}
       </MacCard>
       <MacCard title={doc ? doc.path : '문서'}
-        titleExtra={doc ? <span className="text-xs text-muted-foreground tabular-nums">{doc.sourceName} · {doc.lineCount}줄 · 청크 {doc.chunks.length}
+        titleExtra={doc ? <span className="text-xs text-muted-foreground tabular-nums">{doc.sourceName} · {formatNumber(doc.lineCount)}줄 · 청크 {formatNumber(doc.chunks.length)}
           {doc.sourceUrl && <> · <a href={doc.sourceUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">원문</a></>}</span> : undefined}>
         {!docId ? <EmptyState compact icon={FileText} title="문서를 고르세요" />
           : docQ.isLoading ? <LoadingState />
@@ -261,9 +261,9 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
               : doc ? (
                 <div className="space-y-3">
                   <details>
-                    <summary className="cursor-pointer text-xs text-muted-foreground">청크 {doc.chunks.length}개</summary>
+                    <summary className="cursor-pointer text-xs text-muted-foreground">청크 {formatNumber(doc.chunks.length)}개</summary>
                     <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-                      {doc.chunks.map((c) => <li key={c.id}>#{c.ordinal} · {c.lineFrom}–{c.lineTo}행 · {c.chars}자 · {c.headingPath}</li>)}
+                      {doc.chunks.map((c) => <li key={c.id}>#{c.ordinal} · {c.lineFrom}–{c.lineTo}행 · {formatNumber(c.chars)}자 · {c.headingPath}</li>)}
                     </ul>
                   </details>
                   <pre className="max-h-[640px] overflow-auto rounded-xl bg-muted p-3 font-mono text-xs leading-relaxed text-foreground">
@@ -345,7 +345,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
                           : s.kind === 'confluence' ? confluenceScope(s.config) : '화면 업로드(.zip · .md)'}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
-                      문서 {s.docCount} · 청크 {s.chunkCount}
+                      문서 {formatNumber(s.docCount)} · 청크 {formatNumber(s.chunkCount)}
                       {s.lastSyncAt ? ` · ${formatRelativeTime(s.lastSyncAt)} ${s.lastSyncStatus === 'failed' ? '실패' : s.lastSyncStatus === 'partial' ? '일부 임베딩 실패' : '동기화'}` : ' · 동기화 전'}
                       {s.scheduleCron ? ` · 주기 ${s.scheduleCron}` : ''}
                     </p>
@@ -488,7 +488,7 @@ function ConfluenceFields({ config, setCfg }: { config: LlmWikiSourceInput['conf
             <p className="break-all font-mono text-muted-foreground">{r.cql}</p>
             {r.status !== 'ok' ? <p className="text-status-critical">{r.detail ?? r.status}</p> : (
               <>
-                <p className="text-muted-foreground">첫 쪽 {r.items.length}건{r.more ? ' (더 있음)' : ''} · 최대 {r.maxPages}건</p>
+                <p className="text-muted-foreground">첫 쪽 {formatNumber(r.items.length)}건{r.more ? ' (더 있음)' : ''} · 최대 {r.maxPages}건</p>
                 <ul className="max-h-40 overflow-auto">
                   {r.items.map((it) => (
                     <li key={it.id} className="truncate">

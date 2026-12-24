@@ -18,7 +18,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteManagerDevops, useManagerDevopsDetail, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { camelizeKeys, managerApi } from '@/services/api';
 import type { ManagerDevopsKind, ManagerLevel } from '@/types';
 import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
@@ -35,7 +35,7 @@ function fmtBytes(n: number | null): string {
   let i = 0;
   let v = n;
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i += 1; }
-  return `${v >= 100 ? v.toFixed(0) : v.toFixed(1)} ${u[i]}`;
+  return `${formatNumber(v, v >= 100 ? 0 : 1)} ${u[i]}`;
 }
 
 /** 공통 서비스 수집 컴포넌트 이름 → 화면 이름. */
@@ -259,7 +259,7 @@ export function ManagerDevopsPage() {
                   </div>
                 )}
               </MacCard>
-              <MacCard title="NFS 내보내기" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{iso.exports.length}</span>} bodyPadding="p-0">
+              <MacCard title="NFS 내보내기" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(iso.exports.length)}</span>} bodyPadding="p-0">
                 {iso.exports.length === 0 ? <EmptyState compact title="내보내기 없음" /> : (
                   <table className="w-full border-collapse text-sm">
                     <thead><tr><th className={TH}>경로</th><th className={TH}>클라이언트</th><th className={TH}>읽기 전용</th></tr></thead>
@@ -332,7 +332,7 @@ export function ManagerDevopsPage() {
                   {iso.commands.map((c) => (
                     <tr key={c.label} className="hover:bg-row-hover">
                       <td className={cn(TD, !c.ok && 'text-status-critical')} title={c.error ?? undefined}>{c.label}{c.error && <span className="block truncate text-xs text-status-critical">{c.error}</span>}</td>
-                      <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{c.durationMs}ms</td>
+                      <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{formatNumber(c.durationMs)}ms</td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,6 +1,7 @@
 import { SearchableSelect } from '@/components/common/SearchableSelect';
 import { useAnalyzeNamespaces } from '@/hooks/useIncidentAnalysis';
 import { NsRecentChips } from '@/components/k8s/NsRecentChips';
+import { formatNumber } from '@/lib/utils';
 
 interface Props {
   clusterId: string;
@@ -25,7 +26,7 @@ export function NamespaceSingleSelect({ clusterId, value, onChange, placeholder 
       onChange={onChange}
       options={nsQ.data?.namespaces ?? []}
       getKey={(n) => n.name}
-      getLabel={(n) => n.name + (typeof n.podCount === 'number' ? ` (${n.podCount})` : '')}
+      getLabel={(n) => n.name + (typeof n.podCount === 'number' ? ` (${formatNumber(n.podCount)})` : '')}
       placeholder={placeholder}
       disabled={!clusterId || nsQ.isLoading}
       loading={nsQ.isLoading || (nsQ.isError && nsQ.isFetching)}

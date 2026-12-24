@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input, Select } from '@/components/ui/input';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { bulkExecApi, tcpdumpApi } from '@/services/api';
 import type {
   TcpdumpCandidate, TcpdumpPlanCommand, TcpdumpPoint, TcpdumpPreset, TcpdumpProbeRequest, TcpdumpProbeResult,
@@ -219,7 +219,7 @@ export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props
                   <p className="text-xs text-muted-foreground tabular-nums">
                     {probe.service && <>서비스 <span className="text-foreground">{probe.service}</span> · </>}
                     테스트 호출 <span className={connected < probe.calls.length ? 'text-status-critical' : 'text-foreground'}
-                      title={probe.calls.map((c) => c.message).join('\n')}>{connected}/{probe.calls.length} 연결</span>
+                      title={probe.calls.map((c) => c.message).join('\n')}>{connected}/{formatNumber(probe.calls.length)} 연결</span>
                     {' '}· 노드 <span className={probe.probed < probe.total ? 'text-status-warning' : 'text-foreground'}
                       title={probe.probed < probe.total ? '상한 또는 NotReady 로 일부 노드는 탐색하지 않았다' : undefined}>{probe.probed}/{probe.total}</span> 탐색
                   </p>

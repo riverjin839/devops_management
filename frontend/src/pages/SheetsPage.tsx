@@ -12,7 +12,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAuthStore } from '@/stores/authStore';
 import { sheetsApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
@@ -146,7 +146,7 @@ export function SheetsPage() {
                     <td className="px-3 py-2 text-right tabular-nums">{d.cellCount.toLocaleString()}</td>
                     <td className="px-3 py-2">
                       {d.compatWarnings.length > 0 ? (
-                        <span className="text-status-warning" title={d.compatWarnings.map((w) => `${w.sheet ? `[${w.sheet}] ` : ''}${w.detail} (${w.count})`).join('\n')}>
+                        <span className="text-status-warning" title={d.compatWarnings.map((w) => `${w.sheet ? `[${w.sheet}] ` : ''}${w.detail} (${formatNumber(w.count)})`).join('\n')}>
                           빠짐 {d.compatWarnings.length}
                         </span>
                       ) : <span className="text-muted-foreground">-</span>}

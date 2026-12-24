@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/common';
 import { Layers, Tag } from 'lucide-react';
 import type { NodeImagesInfo } from '@/hooks/useNodeImages';
 import { formatBytes } from './utils';
+import { formatNumber } from '@/lib/utils';
 
 interface Props {
   nodes: NodeImagesInfo[];
@@ -139,7 +140,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground tabular-nums flex-shrink-0">
-                  {g.nodes.length}개 노드
+                  {formatNumber(g.nodes.length)}개 노드
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">

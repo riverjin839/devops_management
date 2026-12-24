@@ -28,6 +28,7 @@
 - **박스 입체감(D-312, 기본 컨셉)**: 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고 그림자 1~2단계 — `index.css` 가 자동으로 입히니 화면에서 `shadow-*` 를 새로 적지 않고, 시트는 `overflow-x-auto` 로 감싼다. 상세 `DESIGN_SYSTEM.md` §12.17.
 - **공통 디자인 규칙(D-322, `DESIGN_SYSTEM.md` §12.18)**: 글자 검정·보조 65% · `text-primary` 는 링크 파랑, 액션 보라 `#5c51d6` 는 면·테두리와 hover 글자에만 · 버튼·모달·자리표시자 모양은 `index.css` 가 자동으로 입힌다 ·
   키=값 상세는 `<dl className="detail-section">`. 화면에서 색을 따로 정하지 않는다.
+- **수량은 `formatNumber`(D-328)**: 세 자리마다 쉼표. 식별자(포트·버전·PID)와 명령·CSV·복사 값에는 쓰지 않는다 — `DESIGN_SYSTEM.md` §3.
 - **카드는 `MacCard`.** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **D-266(2026-12-19, 1차 전환됨)**: `InfoHint` 는 아이콘 없이 라벨·머리글 자체 hover(라벨 안·바로 뒤에 둔다) · 상태 원·상태 열 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, `LevelIcon` 은 없앰) · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본(아래 모서리).

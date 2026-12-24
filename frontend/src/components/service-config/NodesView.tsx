@@ -7,7 +7,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/components/common';
 import { useServiceConfigNodes } from '@/hooks/useServiceConfig';
-import { formatRelativeTime } from '@/lib/utils';
+import { formatRelativeTime, formatNumber } from '@/lib/utils';
 import type { ServiceConfigNodeRow } from '@/types';
 import { versionName } from './versionName';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
@@ -105,10 +105,10 @@ export function NodesView({
       title="노드"
       titleExtra={(
         <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-          {data.counts.nodes}대
-          {data.counts.restartPending > 0 && <StatusBadge variant="warning" label={`재시작 필요 ${data.counts.restartPending}`} />}
-          {data.counts.drift > 0 && <StatusBadge variant="critical" label={`드리프트 ${data.counts.drift}`} />}
-          {sel.size > 0 && <span>· 선택 {sel.size}</span>}
+          {formatNumber(data.counts.nodes)}대
+          {data.counts.restartPending > 0 && <StatusBadge variant="warning" label={`재시작 필요 ${formatNumber(data.counts.restartPending)}`} />}
+          {data.counts.drift > 0 && <StatusBadge variant="critical" label={`드리프트 ${formatNumber(data.counts.drift)}`} />}
+          {sel.size > 0 && <span>· 선택 {formatNumber(sel.size)}</span>}
           <InfoHint label="노드 탭" text={'적용은 지금 보고 있는 노드 그룹 범위의 최신 버전을 고른 노드(또는 그룹 전체)에 반영한다. 설정 대기 — 재시작 필요 = 적용 때 재시작을 미뤄 파일만 바뀐 노드. 「롤링 재시작」으로 한 번에 반영한다.'} />
         </span>
       )}
@@ -126,7 +126,7 @@ export function NodesView({
             onClick={() => onApply(sel.size ? [...sel] : null)}
             title={sel.size && crossGroup ? `고른 노드가 ${groupName} 그룹이 아닙니다 — 같은 그룹 노드만 고르거나 범위를 바꾸세요` : offHint(`${ver} 적용`)}
             aria-label={sel.size ? `선택 노드에 ${ver} 적용` : `${groupName} 그룹에 ${ver} 적용`}>
-            <Play /> {sel.size ? `선택 ${sel.size}대에 ${ver} 적용…` : `${groupName} 그룹 ${scopeRows.length}대에 ${ver} 적용…`}
+            <Play /> {sel.size ? `선택 ${formatNumber(sel.size)}대에 ${ver} 적용…` : `${groupName} 그룹 ${formatNumber(scopeRows.length)}대에 ${ver} 적용…`}
           </Button>
           {data.restartable && (
             <>

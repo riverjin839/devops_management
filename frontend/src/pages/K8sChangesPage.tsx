@@ -13,7 +13,7 @@ import { useCollectK8sChanges, useK8sChanges, useK8sChangeSettings } from '@/hoo
 import { useNsSelection } from '@/hooks/useNsPrefs';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useK8sHub } from '@/lib/k8sHub';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { K8sChange, K8sWarningEvent } from '@/types';
 
@@ -105,7 +105,7 @@ export function K8sChangesPage() {
         </div>
       </aside>
 
-      <MacCard title="변경" titleExtra={q.data && <span className="text-xs text-muted-foreground tabular-nums">{rows.length}{q.data.truncated ? '+' : ''}</span>}>
+      <MacCard title="변경" titleExtra={q.data && <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(rows.length)}{q.data.truncated ? '+' : ''}</span>}>
         {q.isLoading ? <LoadingState />
           : q.isError ? <ErrorState error={q.error} onRetry={() => { void q.refetch(); }} />
           : !q.data?.watching && rows.length === 0 ? (
@@ -149,7 +149,7 @@ export function K8sChangesPage() {
                               <td className={SHEET_TD} title={r.e.namespace || undefined}>
                                 <span className="mr-1.5 text-xs text-muted-foreground">{r.e.kind}</span>{r.e.name}
                               </td>
-                              <td className={cn(SHEET_TD, 'text-status-warning')} title={r.e.message}>{r.e.reason}{r.e.count > 1 ? ` ×${r.e.count}` : ''}</td>
+                              <td className={cn(SHEET_TD, 'text-status-warning')} title={r.e.message}>{r.e.reason}{r.e.count > 1 ? ` ×${formatNumber(r.e.count)}` : ''}</td>
                             </>
                           )}
                         </tr>

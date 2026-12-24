@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { InfoHint } from '@/components/common';
 import type { ServiceConfigStatus } from '@/types';
 import { versionName } from './versionName';
+import { formatNumber } from '@/lib/utils';
 
 const BASELINE_LABEL: Record<string, string> = { imported: '가져옴', applied: '적용됨' };
 
@@ -31,12 +32,12 @@ export function DriftBanner({ status, groupId, canApply, applyHint, onShowSummar
     <MacCard
       title={`노드 값이 ${baseName}${label ? `(${label})` : ''} 와(과) 다름`}
       titleExtra={<InfoHint label="드리프트" text={`노드에서 직접 바뀌었거나 적용이 일부만 된 값이다. 기준은 마지막으로 가져오거나 적용한 버전(${baseName}). '다시 적용' 은 그 버전 값으로 다른 노드만 되돌린다.`} />}
-      description={`노드 ${nodes.length}개 · 키 ${keys.length}개`}
+      description={`노드 ${formatNumber(nodes.length)}개 · 키 ${keys.length}개`}
       actions={(
         <>
           <Button size="sm" variant="outline" onClick={onShowSummary}>요약에서 보기</Button>
           <Button size="sm" disabled={!canApply} onClick={() => onReapply(nodes)} title={applyHint}
-            aria-label={`${baseName} 을(를) 다른 노드 ${nodes.length}개에 다시 적용`}>다시 적용…</Button>
+            aria-label={`${baseName} 을(를) 다른 노드 ${formatNumber(nodes.length)}개에 다시 적용`}>다시 적용…</Button>
         </>
       )}
     >

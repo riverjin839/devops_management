@@ -12,7 +12,7 @@ import {
 } from './columns';
 import { ActionCountPills, ACTION_LABEL, DiffRow } from './DiffRow';
 import { buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 // 대용량 붙여넣기/CSV 가 UI 를 그대로 얼릴 수 있어 임계치 이상이면 경고만 하고 계속 진행
 // (거부하지 않음 — 서버 처리량은 별개 문제이므로 프론트는 "느릴 수 있다"만 알려준다).
@@ -110,7 +110,7 @@ function rowsFromCsv(table: string[][]): { rows: NodeSpecCsvRow[]; errors: strin
     rows.push(obj as NodeSpecCsvRow);
   }
   if (rows.length > LARGE_ROW_WARN_THRESHOLD) {
-    errors.push(`${rows.length}행 — 대용량 업로드는 미리보기 계산이 느릴 수 있습니다. 필요하면 파일을 나눠 올리세요.`);
+    errors.push(`${formatNumber(rows.length)}행 — 대용량 업로드는 미리보기 계산이 느릴 수 있습니다. 필요하면 파일을 나눠 올리세요.`);
   }
   return { rows, errors };
 }
@@ -179,8 +179,8 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
         ignoreEmptyOnUpdate,
       });
       const data = r.data;
-      setResultMsg(`적용됨 — 추가 ${data.inserted} / 갱신 ${data.updated} / 건너뜀 ${data.skipped}` +
-        (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''));
+      setResultMsg(`적용됨 — 추가 ${formatNumber(data.inserted)} / 갱신 ${formatNumber(data.updated)} / 건너뜀 ${formatNumber(data.skipped)}` +
+        (data.errors.length ? ` · 오류 ${formatNumber(data.errors.length)}건` : ''));
       setApplyErrors(data.errors);
       onApplied();
     } catch (e: unknown) {
@@ -230,7 +230,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
             </label>
             {fileName && (
               <span className="text-sm text-muted-foreground">
-                {fileName} · {parsedRows.length} 행 {parseErrors.length ? `· 경고 ${parseErrors.length}` : ''}
+                {fileName} · {formatNumber(parsedRows.length)} 행 {parseErrors.length ? `· 경고 ${formatNumber(parseErrors.length)}` : ''}
               </span>
             )}
             {fileName && (
@@ -245,7 +245,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
           {parseErrors.length > 0 && (
             <div className="px-3 py-2 rounded-lg bg-status-warning/10 border border-status-warning/30 text-xs text-status-warning">
               <p className="font-medium mb-0.5 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> 파싱 경고 {parseErrors.length}건
+                <AlertTriangle className="w-3 h-3" /> 파싱 경고 {formatNumber(parseErrors.length)}건
               </p>
               <ul className="list-disc pl-4 space-y-0.5">
                 {parseErrors.slice(0, 6).map((e, i) => <li key={i}>{e}</li>)}
@@ -365,7 +365,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
               disabled={!preview || preview.insertCount + preview.updateCount === 0 || applying}
               className={cn(buttonVariants(), 'flex')}>
               {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-              {preview ? `적용 (${preview.insertCount + preview.updateCount}건)` : '적용'}
+              {preview ? `적용 (${formatNumber(preview.insertCount + preview.updateCount)}건)` : '적용'}
             </button>
           </div>
         </div>

@@ -5,7 +5,7 @@ import { ArrowRight, Minus, Pencil, Play, Plus, Search } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAdvanceInspector, useDeleteInspectorGroup, useInspectorRuns, useResetInspectorDef, useSaveInspectorGroup } from '@/hooks/useInspector';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { ConfirmDialog, LoadingState, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -107,10 +107,10 @@ function GroupItems({ clusterId, group, items, detail, canOperate, withHint, onA
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-1.5 text-xs text-muted-foreground">
         <span className="tabular-nums">
-          {fail > 0 && <span className="font-semibold text-status-critical">실패 {fail} · </span>}
-          {warn > 0 && <span className="text-status-warning">경고 {warn} · </span>}
-          {error > 0 && <>수집 실패 {error} · </>}
-          통과 {count('pass', 'na')}{pending > 0 && ` · 미실행 ${pending}`}
+          {fail > 0 && <span className="font-semibold text-status-critical">실패 {formatNumber(fail)} · </span>}
+          {warn > 0 && <span className="text-status-warning">경고 {formatNumber(warn)} · </span>}
+          {error > 0 && <>수집 실패 {formatNumber(error)} · </>}
+          통과 {formatNumber(count('pass', 'na'))}{pending > 0 && ` · 미실행 ${pending}`}
           {last && <span className="ml-2">{fmtTime(last)}</span>}
         </span>
         <label className="ml-auto flex items-center gap-1"><Search className="h-3.5 w-3.5" aria-hidden />
@@ -185,12 +185,12 @@ function StageGate({ clusterId, group, detail }: { clusterId: string; group: Ins
   });
   return (
     <div className="flex items-center justify-end gap-3 border-t border-border px-4 py-2 text-sm">
-      {fails > 0 && <span className="text-status-critical" title={gate.blockers.map((b) => b.title).join('\n')}>전환 전 해결 {fails}건</span>}
+      {fails > 0 && <span className="text-status-critical" title={gate.blockers.map((b) => b.title).join('\n')}>전환 전 해결 {formatNumber(fails)}건</span>}
       {fails === 0 && warns > 0 && (
-        <label className="flex items-center gap-2" title={gate.warns.map((w) => w.title).join('\n')}><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="h-4 w-4 accent-primary" />경고 {warns}건 확인</label>
+        <label className="flex items-center gap-2" title={gate.warns.map((w) => w.title).join('\n')}><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="h-4 w-4 accent-primary" />경고 {formatNumber(warns)}건 확인</label>
       )}
       <button type="button" className={BTN} onClick={advance} disabled={!canOperate || !gate.total || fails > 0 || (warns > 0 && !ack) || advanceM.isPending}
-        title={!canOperate ? withHint(`${next} 전환`) : !gate.total ? `${group.name} 그룹에 항목 없음` : fails ? `실패 ${fails}건` : warns && !ack ? `경고 ${warns}건 확인 필요` : `${group.name} → ${next}`}>
+        title={!canOperate ? withHint(`${next} 전환`) : !gate.total ? `${group.name} 그룹에 항목 없음` : fails ? `실패 ${formatNumber(fails)}건` : warns && !ack ? `경고 ${formatNumber(warns)}건 확인 필요` : `${group.name} → ${next}`}>
         <ArrowRight className="h-4 w-4" aria-hidden />{next} 전환
       </button>
     </div>

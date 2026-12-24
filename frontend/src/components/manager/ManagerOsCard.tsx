@@ -15,7 +15,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useManagerOs, useSaveManagerOs } from '@/hooks/useManager';
-import { cn, formatApiError, parseUTC } from '@/lib/utils';
+import { cn, formatApiError, parseUTC, formatNumber } from '@/lib/utils';
 import type { ManagerOsDetail, ManagerOsSettings } from '@/types';
 import { ConfigBadge, LevelSr } from './badges';
 import { BTN, BTN_PRIMARY, SERVICE_NAME, serviceHref, shortKernel, shortOs, shortRuntime, LEVEL_TEXT } from './shared';
@@ -114,8 +114,8 @@ function NodeTable({ d, nodes }: { d: ManagerOsDetail; nodes: ManagerOsDetail['n
                 <td className={cn(TD, 'whitespace-nowrap tabular-nums', off('runtime') && 'text-status-warning')} title={n.runtime ?? undefined}>{shortRuntime(n.runtime) ?? '—'}</td>
                 <td className={`${TD} tabular-nums`}>{n.agent ? (n.agent.violations ? <ConfigBadge n={n.agent.violations} /> : '0') : '—'}</td>
                 <td className={`${TD} whitespace-nowrap`}>
-                  {!n.inspector ? (d.inspector ? '통과' : '—') : n.inspector.fail ? <span className="text-status-critical">실패 {n.inspector.fail}</span>
-                    : <span className="text-status-warning">경고 {n.inspector.warn}</span>}
+                  {!n.inspector ? (d.inspector ? '통과' : '—') : n.inspector.fail ? <span className="text-status-critical">실패 {formatNumber(n.inspector.fail)}</span>
+                    : <span className="text-status-warning">경고 {formatNumber(n.inspector.warn)}</span>}
                 </td>
                 <td className={cn(TD, 'whitespace-nowrap tabular-nums', n.agent?.state === 'offline' && 'text-status-warning')}
                   title={n.agent?.error ?? undefined}>
@@ -180,7 +180,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
           <button type="button" onClick={() => setAllNodes((v) => !v)} aria-expanded={allNodes}
             className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {allNodes ? <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
-            전체 노드 <span className="tabular-nums">{d.nodes.length}</span>
+            전체 노드 <span className="tabular-nums">{formatNumber(d.nodes.length)}</span>
             {d.inspector && <span className="ml-auto">인스펙터 #{d.inspector.seq} · {fmtTs(d.inspector.finishedAt)}</span>}
           </button>
         </>

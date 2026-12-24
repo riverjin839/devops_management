@@ -1,6 +1,6 @@
 export {
   ipToNum, numToIp, maskFromPrefix, parseCidr, planDivision, divideSubnets, computeOverlap, cidrsOverlap,
-  ipScope, maskBinary, formatHosts, DIVIDE_MIN, DIVIDE_MAX,
+  ipScope, maskBinary, DIVIDE_MIN, DIVIDE_MAX,
 } from './cidrMath';
 export type { CidrInfo, DivisionPlan, OverlapRange, IpScope } from './cidrMath';
 export { SCOPE_BADGE, HUE_TOKENS } from './cidrStyles';

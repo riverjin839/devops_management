@@ -10,7 +10,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { ConfirmDialog, TenantScopeSelect, useToast } from '@/components/common';
 import { useMyTenants } from '@/hooks/useTenants';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { JiraImportResult, JiraExcelImportResult, JiraVerifyLinksResult } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
@@ -158,14 +158,14 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
     });
     setCleaning(false);
     if (ok) {
-      toast.success(deleteWorkItem ? '업무 삭제 완료' : '연결 해제 완료', `${ok}건 처리했습니다.`);
+      toast.success(deleteWorkItem ? '업무 삭제 완료' : '연결 해제 완료', `${formatNumber(ok)}건 처리했습니다.`);
       setVerifyResult((prev) => prev && {
         ...prev,
         missing: prev.missing.filter((m) => !pickedMissing.has(m.workItemId)),
       });
       setPickedMissing(new Set());
     }
-    if (failed) toast.error('일부 실패', `${failed}건 실패`);
+    if (failed) toast.error('일부 실패', `${formatNumber(failed)}건 실패`);
   };
 
   const run = async (dryRun: boolean) => {
@@ -204,11 +204,11 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
     if (dryRun) {
       setPreview(data);
       setExcluded(new Set());
-      toast.info('미리보기 생성됨', `추가 ${data.imported} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}`);
+      toast.info('미리보기 생성됨', `추가 ${formatNumber(data.imported)} · 갱신 ${formatNumber(data.updated)} · 변경 없음 ${formatNumber(data.skipped)}`);
     } else {
       setDone(data);
       setPreview(null);
-      toast.success('Jira 가져옴', `추가 ${data.imported} · 갱신 ${data.updated}`);
+      toast.success('Jira 가져옴', `추가 ${formatNumber(data.imported)} · 갱신 ${formatNumber(data.updated)}`);
     }
   };
 
@@ -261,7 +261,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
     }
     setDone(data);
     setExcelRows(null);
-    toast.success('업무 관리에 저장됨', `추가 ${data.imported} · 갱신 ${data.updated}`);
+    toast.success('업무 관리에 저장됨', `추가 ${formatNumber(data.imported)} · 갱신 ${formatNumber(data.updated)}`);
   };
 
   return (
@@ -292,9 +292,9 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
                 <div className="mt-2 text-sm tabular-nums">
-                  <span className="text-muted-foreground">추가</span> <span className="font-medium">{done.imported}</span>
-                  <span className="text-muted-foreground"> · 갱신</span> <span className="font-medium">{done.updated}</span>
-                  <span className="text-muted-foreground"> · 건너뜀</span> <span className="font-medium">{done.skipped}</span>
+                  <span className="text-muted-foreground">추가</span> <span className="font-medium">{formatNumber(done.imported)}</span>
+                  <span className="text-muted-foreground"> · 갱신</span> <span className="font-medium">{formatNumber(done.updated)}</span>
+                  <span className="text-muted-foreground"> · 건너뜀</span> <span className="font-medium">{formatNumber(done.skipped)}</span>
                 </div>
                 {done.appliedJql && (
                   <p className="mt-2 text-xs font-mono text-muted-foreground break-all">JQL: {done.appliedJql}</p>
@@ -427,10 +427,10 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   {preview && preview.status === 'ok' && (
                     <div className="rounded-xl border border-border bg-secondary/30 p-3 text-sm">
                       <div className="flex items-center gap-3 font-medium">
-                        <span className="text-status-healthy">신규 {preview.imported}</span>
-                        <span className="text-status-info">갱신 {preview.updated}</span>
-                        <span className="text-muted-foreground">변경 없음 {preview.skipped}</span>
-                        <span className="text-muted-foreground ml-auto">검색 {preview.total}건{preview.truncated ? '+' : ''}</span>
+                        <span className="text-status-healthy">신규 {formatNumber(preview.imported)}</span>
+                        <span className="text-status-info">갱신 {formatNumber(preview.updated)}</span>
+                        <span className="text-muted-foreground">변경 없음 {formatNumber(preview.skipped)}</span>
+                        <span className="text-muted-foreground ml-auto">검색 {formatNumber(preview.total)}건{preview.truncated ? '+' : ''}</span>
                       </div>
                       {preview.appliedJql && (
                         <p className="mt-1 text-xs font-mono text-muted-foreground break-all">JQL: {preview.appliedJql}</p>
@@ -552,9 +552,9 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   {excelRows && (
                     <div className="rounded-xl border border-border bg-secondary/30 p-3 text-sm">
                       <div className="flex items-center gap-3 font-medium">
-                        <span>총 {excelRows.total}건</span>
-                        <span>담당자 매칭 {excelRows.matched}</span>
-                        <span className="text-muted-foreground">미매칭 {excelRows.total - excelRows.matched}</span>
+                        <span>총 {formatNumber(excelRows.total)}건</span>
+                        <span>담당자 매칭 {formatNumber(excelRows.matched)}</span>
+                        <span className="text-muted-foreground">미매칭 {formatNumber(excelRows.total - excelRows.matched)}</span>
                       </div>
                       <ul className="mt-2 max-h-40 overflow-y-auto divide-y divide-border/40">
                         {excelRows.rows.slice(0, 100).map((r, i) => (
@@ -615,9 +615,9 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   {verifyResult && (
                     <div className="rounded-xl border border-border bg-secondary/30 p-3 text-sm">
                       <div className="flex items-center gap-3 font-medium">
-                        <span>확인 {verifyResult.checked}건</span>
+                        <span>확인 {formatNumber(verifyResult.checked)}건</span>
                         <span className={verifyResult.missing.length ? 'text-status-warning' : 'text-status-healthy'}>
-                          미확인 {verifyResult.missing.length}건
+                          미확인 {formatNumber(verifyResult.missing.length)}건
                         </span>
                         {verifyResult.truncated && (
                           <span className="text-xs text-muted-foreground">(상한 초과 — 일부만 검사)</span>
@@ -651,12 +651,12 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                               disabled={busy || pickedMissing.size === 0}
                               className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                               {cleaning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2Off className="w-4 h-4" />}
-                              연결만 해제 ({pickedMissing.size})
+                              연결만 해제 ({formatNumber(pickedMissing.size)})
                             </button>
                             <button type="button" onClick={() => setConfirmDeleteCount(pickedMissing.size)}
                               disabled={busy || pickedMissing.size === 0}
                               className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg border border-status-critical/30 text-status-critical text-sm hover:bg-status-critical/10 disabled:opacity-50">
-                              <Trash2 className="w-4 h-4" /> 업무까지 삭제 ({pickedMissing.size})
+                              <Trash2 className="w-4 h-4" /> 업무까지 삭제 ({formatNumber(pickedMissing.size)})
                             </button>
                           </div>
                         </>
@@ -680,7 +680,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
         <ConfirmDialog
           open={confirmDeleteCount !== null}
           title="업무 일괄 삭제"
-          description={`선택한 업무 ${confirmDeleteCount}건을 Jira 연결 해제와 함께 완전히 삭제합니다. 되돌릴 수 없습니다.`}
+          description={`선택한 업무 ${formatNumber(confirmDeleteCount)}건을 Jira 연결 해제와 함께 완전히 삭제합니다. 되돌릴 수 없습니다.`}
           danger
           confirmLabel="삭제"
           onConfirm={() => { setConfirmDeleteCount(null); void cleanMissing(true); }}

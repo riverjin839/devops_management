@@ -9,7 +9,7 @@ import { LlmOpsSettingsSection } from './LlmOpsSettingsSection';
 import { useToast, ConfirmDialog, InfoHint } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { llmApi } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useRunLog, streamLogged } from '@/hooks/useRunLog';
 import {
   useLlmSettings, useUpdateLlmSettings, useLlmHealth, useLlmUsage,
@@ -181,7 +181,7 @@ export function LlmSettingsTab() {
       const res = await llmApi.testProfile(name);
       setTestResult({ profile: name, result: res.data });
       if (res.data.status === 'ok') {
-        toast.success('연결 확인됨', `${name}: ${res.data.latencyMs}ms`);
+        toast.success('연결 확인됨', `${name}: ${formatNumber(res.data.latencyMs)}ms`);
       } else {
         toast.error('연결 실패', `${name}: ${res.data.error ?? res.data.status}`);
       }
@@ -270,7 +270,7 @@ export function LlmSettingsTab() {
       );
     }
     if (h.status === 'online') {
-      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">온라인 · {h.latencyMs}ms</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">온라인 · {formatNumber(h.latencyMs)}ms</span>;
     }
     return <span className="px-2 py-0.5 text-xs rounded bg-status-critical/15 text-status-critical" title={h.detail}>오프라인</span>;
   };
@@ -305,7 +305,7 @@ export function LlmSettingsTab() {
                   {statusPill(p.name, p.enabled)}
                 </div>
                 <p className="text-xs text-muted-foreground truncate">
-                  {p.baseUrl} · 기본 모델 {p.model || '(없음 — 라우팅에서 용도별 지정)'} · 동시 {p.maxConcurrency} · {p.timeoutSeconds}s
+                  {p.baseUrl} · 기본 모델 {p.model || '(없음 — 라우팅에서 용도별 지정)'} · 동시 {p.maxConcurrency} · {formatNumber(p.timeoutSeconds)}s
                   {p.apiKeyRef ? ` · 키 ${p.apiKeyRef}` : ''}
                 </p>
               </div>
@@ -357,7 +357,7 @@ export function LlmSettingsTab() {
             <span className="font-medium">{testResult.profile}</span>{' '}
             {testResult.result.status === 'ok' ? (
               <span className="text-status-healthy">
-                응답 {testResult.result.latencyMs}ms — “{testResult.result.answerPreview}”
+                응답 {formatNumber(testResult.result.latencyMs)}ms — “{testResult.result.answerPreview}”
               </span>
             ) : (
               <span className="text-status-critical">

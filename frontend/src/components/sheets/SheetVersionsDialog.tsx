@@ -7,7 +7,7 @@ import type { SheetCellValue, SheetDiff, SheetDoc, SheetVersionItem } from '@/ty
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState, useToast } from '@/components/common';
 import { sheetsApi } from '@/services/api';
-import { formatApiError, formatDateTime } from '@/lib/utils';
+import { formatApiError, formatDateTime, formatNumber } from '@/lib/utils';
 
 interface Props {
   open: boolean;
@@ -68,7 +68,7 @@ export function SheetVersionsDialog({ open, docId, currentVersion, onClose, befo
           <DialogTitle>{diff ? `v${diff.from} → v${diff.to}` : '버전'}</DialogTitle>
           <DialogDescription>
             {diff
-              ? `추가 ${diff.counts.added} · 삭제 ${diff.counts.removed} · 변경 ${diff.counts.changed} · 서식 ${diff.counts.style}${diff.truncated ? ` · 앞 ${diff.changes.length.toLocaleString()}건만` : ''}`
+              ? `추가 ${formatNumber(diff.counts.added)} · 삭제 ${formatNumber(diff.counts.removed)} · 변경 ${formatNumber(diff.counts.changed)} · 서식 ${formatNumber(diff.counts.style)}${diff.truncated ? ` · 앞 ${diff.changes.length.toLocaleString()}건만` : ''}`
               : `현재 v${currentVersion}`}
           </DialogDescription>
         </DialogHeader>

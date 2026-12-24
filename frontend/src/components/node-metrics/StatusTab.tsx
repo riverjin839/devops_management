@@ -3,7 +3,7 @@ import { Fragment, useMemo } from 'react';
 import { Pencil } from 'lucide-react';
 import type { NodeMetricDefinitions, NodeMetricNode, NodeMetricValue } from '@/types';
 import { useNodeMetricDetail, useNodeMetricOverview, useNodeMetricProcess } from '@/hooks/useNodeMetrics';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { InfoHint, LoadingState } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -29,7 +29,7 @@ export function StatusTab({ clusterId, defs, node, metric, onNode, onMetric, onE
   return (
     <div className={cn(LAYOUT, 'lg:grid-cols-[minmax(0,1fr)_480px]')}>
       <MacCard title="노드" titleExtra={(
-        <span className="text-xs text-muted-foreground"><span className="tabular-nums">{nodes.length}</span>{!enabled && ' · 수집 꺼짐'}</span>
+        <span className="text-xs text-muted-foreground"><span className="tabular-nums">{formatNumber(nodes.length)}</span>{!enabled && ' · 수집 꺼짐'}</span>
       )} rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto">
         <table className={TABLE}>
           <thead><tr>
@@ -119,7 +119,7 @@ function NodePanel({ clusterId, node, defs, metric, onMetric, onEdit }: {
                             <span className={levelText(v.level)}>{fmtMetric(v.value, i.unit)}{v.level && <LevelSr level={v.level} />}</span>
                           </div>
                         ))}
-                        {shown.length < i.values.length && <div className="text-xs text-muted-foreground">+{i.values.length - shown.length}</div>}
+                        {shown.length < i.values.length && <div className="text-xs text-muted-foreground">+{formatNumber(i.values.length - shown.length)}</div>}
                       </td>
                     </tr>
                     {open && def && (

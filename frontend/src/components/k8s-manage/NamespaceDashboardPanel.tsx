@@ -23,7 +23,7 @@ import { NS_BINDING_QUERY } from './nsBindingQueries';
 import type {
   HelmRelease, K8sCrdInfo, K8sResourceCapability, K8sResourceRow, K8sPodRichRow, KindAvailabilityInfo,
 } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_HEAD } from '@/components/ui/sheet';
 
 type CatId = 'workload' | 'config' | 'network' | 'storage' | 'access' | 'custom' | 'helm' | 'events';
@@ -131,7 +131,7 @@ function healthFromPods(rows: K8sPodRichRow[]): Health {
 
 const HealthCell = ({ n, tone }: { n: number; tone: 'ok' | 'warn' | 'crit' }) => (
   <span className={`tabular-nums ${n === 0 ? 'text-muted-foreground' : tone === 'ok' ? 'text-foreground font-medium' : tone === 'warn' ? 'text-status-warning font-semibold' : 'text-status-critical font-semibold'}`}>
-    {n}
+    {formatNumber(n)}
   </span>
 );
 
@@ -252,8 +252,8 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
   const rowsOf = (catId: CatId) => inventory.filter((r) => r.cat.id === catId && r.key !== 'cr:__pending');
 
   const crNote = crQ.data && (crQ.data.errors > 0 || crQ.data.unknown > 0)
-    ? `namespaced CRD ${crQ.data.checked}종 확인 — 권한 없음 등 ${crQ.data.errors}종 · 시간 초과 ${crQ.data.unknown}종은 확인하지 못했습니다.`
-    : crQ.data ? `namespaced CRD ${crQ.data.checked}종 중 이 네임스페이스에 오브젝트가 있는 ${crQ.data.count}종` : '';
+    ? `namespaced CRD ${formatNumber(crQ.data.checked)}종 확인 — 권한 없음 등 ${formatNumber(crQ.data.errors)}종 · 시간 초과 ${formatNumber(crQ.data.unknown)}종은 확인하지 못했습니다.`
+    : crQ.data ? `namespaced CRD ${formatNumber(crQ.data.checked)}종 중 이 네임스페이스에 오브젝트가 있는 ${formatNumber(crQ.data.count)}종` : '';
 
   const gotoKind = (catId: CatId, key: string) => {
     setActiveCat(catId); setActiveKind(key);
@@ -315,7 +315,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
             <FileText className="w-3.5 h-3.5" /> 네임스페이스 상세·YAML
           </button>
         )}
-        {ns && <span className="text-xs text-muted-foreground">종류 {inventory.length}개 · 리소스 {totalCount}개</span>}
+        {ns && <span className="text-xs text-muted-foreground">종류 {inventory.length}개 · 리소스 {formatNumber(totalCount)}개</span>}
         <div className="ml-auto inline-flex rounded-xl border border-border p-0.5 bg-secondary/30">
           <button type="button" onClick={() => setMode('tab')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${mode === 'tab' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
@@ -353,7 +353,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                   <span className="col-span-4 text-xs text-status-critical">조회 실패</span>
                 ) : (
                   <>
-                    <span className={`text-right tabular-nums ${count === 0 ? 'text-muted-foreground' : ''}`}>{count == null ? '?' : `${count}${more ? '+' : ''}`}</span>
+                    <span className={`text-right tabular-nums ${count === 0 ? 'text-muted-foreground' : ''}`}>{count == null ? '?' : `${formatNumber(count)}${more ? '+' : ''}`}</span>
                     {health ? (
                       <>
                         <span className="text-right"><HealthCell n={health.ok} tone="ok" /></span>
@@ -364,7 +364,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                       <span className="col-span-3 text-right text-muted-foreground">—</span>
                     )}
                     <span className="text-xs text-muted-foreground truncate">
-                      {health && count ? (health.crit > 0 ? `위험 ${health.crit}건 확인 필요` : health.warn > 0 ? `경고 ${health.warn}건` : '정상') : count === 0 ? '없음' : (note ?? '')}
+                      {health && count ? (health.crit > 0 ? `위험 ${formatNumber(health.crit)}건 확인 필요` : health.warn > 0 ? `경고 ${formatNumber(health.warn)}건` : '정상') : count === 0 ? '없음' : (note ?? '')}
                     </span>
                   </>
                 )}
@@ -400,7 +400,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                             {rows.map((r) => (
                               <button key={r.key} type="button" onClick={() => setActiveKind(r.key)}
                                 className={`inline-flex items-center h-7 px-2.5 rounded text-xs font-medium border ${r.key === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}>
-                                {r.label} <span className="tabular-nums opacity-70">{r.count ?? '?'}</span>
+                                {r.label} <span className="tabular-nums opacity-70">{r.count == null ? '?' : formatNumber(r.count)}</span>
                               </button>
                             ))}
                           </div>

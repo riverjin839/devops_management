@@ -13,7 +13,7 @@ import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { COLLECT_POPUP_CLASS } from '@/lib/popupRect';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -100,7 +100,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
     onSuccess: (d) => {
       setResult(d);
       void qc.invalidateQueries({ queryKey: ['nic-watch'] });
-      toastCollected(toast, 'NIC', d, `${d.changed}대 저장`);
+      toastCollected(toast, 'NIC', d, `${formatNumber(d.changed)}대 저장`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));
@@ -188,7 +188,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
           {/* 노드 선택 */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>
@@ -244,7 +244,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
                   ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
                   : <CIRCLE_ICON.warning className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
-                  저장 {result.changed}대{result.changed < result.hosts.length ? ` · 실패 ${result.hosts.length - result.changed}대` : ''}
+                  저장 {formatNumber(result.changed)}대{result.changed < result.hosts.length ? ` · 실패 ${formatNumber(result.hosts.length - result.changed)}대` : ''}
                 </span>
               </div>
               <DoubleScrollX>
@@ -267,7 +267,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
                           {h.status}
                         </td>
                         <td className="px-2 py-1 font-mono">{h.node ?? '—'}</td>
-                        <td className="px-2 py-1 font-mono">{h.interfaceCount ?? '—'}
+                        <td className="px-2 py-1 font-mono">{formatNumber(h.interfaceCount)}
                           {(h.warnings ?? []).length > 0 && <span className="block text-xs text-status-warning">{h.warnings?.join(' · ')}</span>}
                         </td>
                         <td className="px-2 py-1">

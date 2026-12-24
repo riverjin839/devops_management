@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useGitlabChanges, useGitlabExport, useGitlabImport, useGitlabKeep } from '@/hooks/useGitlabSync';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { ConfirmDialog, LoadingState, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -81,17 +81,17 @@ export function ChangesTab({ clusterId, clusterName }: { clusterId: string; clus
           <>
             <SegTabs label="방향" value={dir} onChange={(v) => setParams({ dir: v === 'all' ? null : v, path: null })}
               options={[['all', `전체 ${all.length}`], ...(['out', 'in', 'both'] as const).map((d) => [d, `${DIR_LABEL[d]} ${count(d)}`, DIR_HINT[d]] as const)]} />
-            {!!q.data?.ignored?.length && <span className="text-xs text-status-warning" title={q.data.ignored.join('\n')}>모르는 파일 {q.data.ignored.length}</span>}
+            {!!q.data?.ignored?.length && <span className="text-xs text-status-warning" title={q.data.ignored.join('\n')}>모르는 파일 {formatNumber(q.data.ignored.length)}</span>}
             <span className="ml-auto flex items-center gap-1.5">
               <button type="button" className={BTN_ICON} onClick={() => void q.refetch()} disabled={q.isFetching} title={`다시 비교 · ${fmtTime(q.data?.checkedAt)}`} aria-label="다시 비교">
                 <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden /></button>
               {(dir === 'all' || dir === 'in') && (
                 <button type="button" className={BTN} onClick={() => setAsk({ kind: 'import', rows: ins })} disabled={!ins.length || busy || !canOperate} title={withHint('고른 변경을 PEP 로 가져오기')}>
-                  <Download className="h-4 w-4" aria-hidden />가져오기 {ins.length}</button>
+                  <Download className="h-4 w-4" aria-hidden />가져오기 {formatNumber(ins.length)}</button>
               )}
               {(dir === 'all' || dir === 'out') && (
                 <button type="button" className={BTN_PRIMARY} onClick={() => setAsk({ kind: 'export', rows: outs })} disabled={!outs.length || busy || !canOperate} title={withHint('고른 변경으로 MR')}>
-                  <GitPullRequest className="h-4 w-4" aria-hidden />MR 만들기 {outs.length}</button>
+                  <GitPullRequest className="h-4 w-4" aria-hidden />MR 만들기 {formatNumber(outs.length)}</button>
               )}
             </span>
           </>

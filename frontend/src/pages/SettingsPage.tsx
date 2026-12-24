@@ -40,7 +40,7 @@ import { managementServersApi } from '@/services/api';
 import { useClusterStore } from '@/stores/clusterStore';
 import { AddClusterModal, KubeconfigEditModal } from '@/components/dashboard';
 import { Cluster, ManagementServer, ManagementServerCreate, ServiceDomain } from '@/types';
-import { formatDateTime, formatApiError, cn } from '@/lib/utils';
+import { formatDateTime, formatApiError, cn, formatNumber } from '@/lib/utils';
 import { StatusDot, statusToVariant } from '@/components/common/StatusBadge';
 import {
   useToast,
@@ -612,7 +612,7 @@ export function SettingsPage() {
         const d = r.data;
         const latency = latencyOf(d);
         const rawDetail = detailOf(d.detail);
-        const detail = latency != null ? `${latency}ms — ${rawDetail}` : rawDetail;
+        const detail = latency != null ? `${formatNumber(latency)}ms — ${rawDetail}` : rawDetail;
         setPingResults((prev) => ({ ...prev, [server.id]: { ok: d.ok, detail } }));
         await refetchServers();
       } else {
@@ -1125,7 +1125,7 @@ export function SettingsPage() {
             icon={Bug}
             bodyPadding="p-5"
             className="space-y-5"
-            description={<span className="tabular-nums">버퍼 {debugEventsCount}개 이벤트</span>}
+            description={<span className="tabular-nums">버퍼 {formatNumber(debugEventsCount)}개 이벤트</span>}
             titleExtra={
               <InfoHint
                 label="디버그 모드"

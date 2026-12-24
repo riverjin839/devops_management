@@ -17,7 +17,7 @@ import { useThemeStore } from '@/stores/themeStore';
 import type { ClusterIconConfig } from '@/types';
 import { useModalHistory } from './useModalHistory';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 
 /** 빌더 탭에 프리필할 클러스터 속성 — 전달되면 "빌더" 탭이 노출된다. */
@@ -362,7 +362,7 @@ export function ClusterIconPicker({
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium">현재 업로드된 이미지</p>
                     <p className="text-xs text-muted-foreground truncate">
-                      {Math.round(currentImage.length * 0.75 / 1024)} KB (base64)
+                      {formatNumber(Math.round(currentImage.length * 0.75 / 1024))} KB (base64)
                     </p>
                   </div>
                 </div>

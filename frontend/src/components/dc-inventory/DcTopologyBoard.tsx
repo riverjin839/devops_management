@@ -14,7 +14,7 @@ import { ConfirmDialog, ErrorState, LoadingState, useToast } from '@/components/
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusters } from '@/hooks/useCluster';
 import { dcKeys, useDcTopology } from '@/hooks/useDcInventory';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { dcApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import type { DcDeviceRole, DcTopoFabricNode, DcTopoRack } from '@/types';
@@ -482,7 +482,7 @@ export function DcTopologyBoard() {
 
         {topo.unracked.filter((d) => !fabricById.has(d.id)).length > 0 && (
           <p className="px-3 py-2 border-t border-border text-xs text-muted-foreground">
-            랙 미배정 장비 {topo.unracked.length}대 — {topo.unracked.slice(0, 8).map((d) => d.hostname).join(', ')}
+            랙 미배정 장비 {formatNumber(topo.unracked.length)}대 — {topo.unracked.slice(0, 8).map((d) => d.hostname).join(', ')}
             {topo.unracked.length > 8 ? ' …' : ''} (장비 탭 또는 속성 패널에서 랙 지정)
           </p>
         )}

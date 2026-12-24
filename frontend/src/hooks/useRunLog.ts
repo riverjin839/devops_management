@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToastSafe } from '@/components/common/Toast';
 import { postSse, type SseEvent } from '@/lib/sse';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { camelizeKeys, snakeizeKeys } from '@/services/api';
 
 export type RunLogLevel = 'info' | 'warn' | 'error' | 'cmd';
@@ -139,7 +139,7 @@ export type RunLogEntry = [RunLogLevel, string];
 /** 시작 시각(`performance.now()`)부터의 경과 — "1234ms" / "12.3s". */
 export function elapsed(t0: number): string {
   const ms = Math.round(performance.now() - t0);
-  return ms < 10_000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
+  return ms < 10_000 ? `${formatNumber(ms)}ms` : `${(ms / 1000).toFixed(1)}s`;
 }
 
 function isAbortError(e: unknown): boolean {
@@ -286,7 +286,7 @@ export function consoleRunLines(res: ConsoleRunLike | ConsoleRunLike[], label?: 
     const parts = [r.host || label || '결과'];
     if (r.status) parts.push(r.status);
     parts.push(`exit ${r.exitCode ?? '—'}`);
-    if (r.durationMs != null) parts.push(`${r.durationMs}ms`);
+    if (r.durationMs != null) parts.push(`${formatNumber(r.durationMs)}ms`);
     if (bad && firstErr) parts.push(`오류 — ${firstErr.slice(0, 200)}`);
     out.push([bad ? 'error' : 'info', parts.join(' · ')]);
   }

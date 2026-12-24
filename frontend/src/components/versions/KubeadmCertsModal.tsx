@@ -13,7 +13,7 @@ import { useRunLog } from '@/hooks/useRunLog';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
@@ -85,7 +85,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
       }),
     onSuccess: (d) => {
       setResult(d);
-      toastCollected(toast, 'kubeadm 인증서', d, `${d.hosts.length}대 · 변경 ${d.changed}`);
+      toastCollected(toast, 'kubeadm 인증서', d, `${formatNumber(d.hosts.length)}대 · 변경 ${formatNumber(d.changed)}`);
     },
   });
 
@@ -167,7 +167,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
           {/* 노드 선택 */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length}) — 컨트롤 플레인만 선택하세요</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)}) — 컨트롤 플레인만 선택하세요</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>
@@ -233,7 +233,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
                   ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
                   : <CIRCLE_ICON.warning className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
-                  {result.changed > 0 ? `${result.changed}개 호스트 스냅샷 저장됨` : '변경 없음 (저장 안 함)'}
+                  {result.changed > 0 ? `${formatNumber(result.changed)}개 호스트 스냅샷 저장됨` : '변경 없음 (저장 안 함)'}
                 </span>
               </div>
               <table className="w-full text-sm">

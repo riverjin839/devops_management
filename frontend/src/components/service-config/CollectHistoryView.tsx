@@ -6,7 +6,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, SegTabs, useToast } from '@/components/common';
 import { useRestoreServiceConfigDay, useServiceConfigHistory, useServiceConfigHistoryDiff } from '@/hooks/useServiceConfig';
-import { formatApiError, formatDateTime } from '@/lib/utils';
+import { formatApiError, formatDateTime, formatNumber } from '@/lib/utils';
 import type { ServiceConfigHistoryRow } from '@/types';
 import { nameOf } from './versionName';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
@@ -19,7 +19,7 @@ const CHANGE_ROW: Record<ServiceConfigHistoryRow['change'], string> = {
 const CHANGE_LABEL: Record<ServiceConfigHistoryRow['change'], string> = { changed: '바뀜', added: '그 뒤 생김', removed: '그 뒤 사라짐' };
 
 function nodesText(nodes: string[], total: number): string {
-  if (total > 0 && nodes.length === total && total > 1) return `전체 ${total}`;
+  if (total > 0 && nodes.length === total && total > 1) return `전체 ${formatNumber(total)}`;
   return nodes.length > 3 ? `${nodes.slice(0, 3).join(', ')} 외 ${nodes.length - 3}` : nodes.join(', ');
 }
 
@@ -90,7 +90,7 @@ export function CollectHistoryView({ clusterId, service, serviceLabel, groupId, 
                 className={`w-full text-left rounded-xl px-2.5 py-2 border ${d.day === day ? 'border-primary bg-primary/5' : 'border-transparent hover:bg-secondary'}`}>
                 <span className="block text-sm font-semibold text-foreground tabular-nums">{d.day}{i === 0 ? ' · 최근' : ''}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {d.sources.join(' · ')} · 노드 {d.nodes} · {d.changedKeys ? `지금과 다른 키 ${d.changedKeys}` : '지금과 같음'}
+                  {d.sources.join(' · ')} · 노드 {formatNumber(d.nodes)} · {d.changedKeys ? `지금과 다른 키 ${formatNumber(d.changedKeys)}` : '지금과 같음'}
                 </span>
               </button>
             </li>
@@ -101,11 +101,11 @@ export function CollectHistoryView({ clusterId, service, serviceLabel, groupId, 
 
       <MacCard
         title={selected ? `${selected.day} ↔ 지금` : '비교'}
-        titleExtra={<span className="text-xs text-muted-foreground">{groupName} · {diff ? `노드 ${diff.nodes.length}` : ''}{diff?.thenCollectedAt ? ` · 그날 마지막 수집 ${formatDateTime(diff.thenCollectedAt)}` : ''}</span>}
+        titleExtra={<span className="text-xs text-muted-foreground">{groupName} · {diff ? `노드 ${formatNumber(diff.nodes.length)}` : ''}{diff?.thenCollectedAt ? ` · 그날 마지막 수집 ${formatDateTime(diff.thenCollectedAt)}` : ''}</span>}
         actions={(
           <>
             <SegTabs label="표시" value={onlyChanged} onChange={setOnlyChanged}
-              options={[['changed', `바뀐 것 ${diff?.rows.length ?? 0}`], ['all', '전체']] as const} />
+              options={[['changed', `바뀐 것 ${formatNumber(diff?.rows.length ?? 0)}`], ['all', '전체']] as const} />
             <Button size="sm" variant="outline" disabled={!canOperate || !diff || diff.rows.length === 0 || isToday}
               onClick={() => setConfirm(true)}
               title={!canOperate ? operateHint : isToday ? '가장 최근 날짜는 지금 값과 같습니다' : diff?.rows.length === 0 ? '지금과 같아 되돌릴 것이 없습니다' : `${day} 값으로 새 버전 만들기`}
@@ -139,7 +139,7 @@ export function CollectHistoryView({ clusterId, service, serviceLabel, groupId, 
                     {onlyChanged === 'all' && diff.unchanged.map((u) => (
                       <tr key={`same|${u.key}`}>
                         <td className={`${TD} font-mono text-xs break-all`}>{u.key}{u.label && <span className="block font-sans text-xs text-muted-foreground">{u.label}</span>}</td>
-                        <td className={`${TD} text-xs`}>{u.nodeCount > 1 ? `전체 ${u.nodeCount}` : u.nodeCount}</td>
+                        <td className={`${TD} text-xs`}>{u.nodeCount > 1 ? `전체 ${formatNumber(u.nodeCount)}` : formatNumber(u.nodeCount)}</td>
                         <td className={`${TD} font-mono text-xs text-muted-foreground break-all`}>{u.uniform ? u.value : '노드마다 다름'}</td>
                         <td className={`${TD} font-mono text-xs break-all`}>{u.uniform ? u.value : '노드마다 다름'}</td>
                         <td className={`${TD} text-xs text-muted-foreground`}>같음</td>

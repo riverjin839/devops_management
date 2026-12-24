@@ -4,7 +4,7 @@ import { clusterHref } from '@/lib/clusterHref';
 import { useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, FileBarChart, Play, Sparkles, Square } from 'lucide-react';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useInvalidateLlmOps, useLlmOpsOverview, useLlmOpsReport, useLlmOpsReports } from '@/hooks/useLlmOps';
@@ -83,9 +83,9 @@ export function ManagerAiTab() {
                     </span>
                   </span>
                   <span className="text-xs tabular-nums">
-                    {c.critical > 0 && <span className="text-status-critical">심각 {c.critical}</span>}
+                    {c.critical > 0 && <span className="text-status-critical">심각 {formatNumber(c.critical)}</span>}
                     {c.critical > 0 && c.warning > 0 && <span className="text-muted-foreground"> · </span>}
-                    {c.warning > 0 && <span className="text-status-warning">경고 {c.warning}</span>}
+                    {c.warning > 0 && <span className="text-status-warning">경고 {formatNumber(c.warning)}</span>}
                   </span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
                 </Link>

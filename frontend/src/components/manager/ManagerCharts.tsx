@@ -3,6 +3,7 @@
 // `ChartPanel` 은 앱 서비스·노드 OS 상세에서도 쓴다(범위 scope 별로 차트 정의가 따로 있다).
 // 홈(`ManagerCharts`)은 「추이」 — 접을 수 있고, 고른 시간 범위 안에서 범위별 주기로 실시간 갱신(일시정지·탭 숨김 때 멈춤),
 // 관리자는 「+ 차트 추가」로 PromQL 이나 Grafana 공유 패널을 더한다. Grafana 차트는 live(PEP 가 그림) 또는 embed(iframe).
+import { formatNumber } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { ChevronRight, ExternalLink, LineChart as LineChartIcon, Pause, Play, Plus, Settings2 } from 'lucide-react';
@@ -26,7 +27,7 @@ const fmtTime = (t: number, range: string) => {
   const d = new Date(t * 1000);
   return range === '7d' ? `${d.getMonth() + 1}/${d.getDate()}` : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-const fmtVal = (v: number | null, unit: string) => (v == null ? '—' : `${Math.round(v * 10) / 10}${unit === '%' ? '%' : ''}`);
+const fmtVal = (v: number | null, unit: string) => (v == null ? '—' : `${formatNumber(Math.round(v * 10) / 10)}${unit === '%' ? '%' : ''}`);
 
 /** Grafana 대시보드에서 이 패널 열기 */
 const grafanaPanelUrl = (g: ManagerGrafanaPanelRef) =>
@@ -118,7 +119,7 @@ function SeriesCard({ chart, range, levels }: { chart: ManagerChart; range: stri
               <XAxis dataKey="t" tick={chartAxisTick(10)} stroke="hsl(var(--border))"
                 tickFormatter={(t: number) => fmtTime(t, range)} minTickGap={28} />
               <YAxis tick={chartAxisTick(10)} stroke="hsl(var(--border))" width={34}
-                domain={chart.max != null ? [0, chart.max] : [0, 'auto']} />
+                tickFormatter={(v: number) => formatNumber(v)} domain={chart.max != null ? [0, chart.max] : [0, 'auto']} />
               <RechartsTooltip
                 labelFormatter={(t) => fmtTime(Number(t), range)}
                 formatter={(v: number, id) => [fmtVal(v, chart.unit), ranked.find((s) => s.clusterId === id)?.name ?? String(id)]}

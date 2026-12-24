@@ -5,7 +5,7 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { MODE_DEFAULT_VIEW, MODE_HOME, MODE_LABEL, clusterHref, parseClusterPath, pathMode } from '@/lib/clusterHref';
 import { ALL_ZONES, zoneHref, zoneOf } from '@/lib/zones';
 import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
@@ -55,7 +55,7 @@ export function ManagerClusterSelect() {
               <DropdownMenu.Label className={GROUP}>{lv}</DropdownMenu.Label>
               {list.map((c) => (
                 <DropdownMenu.Item key={c.id} className={cn(ITEM, c.id === currentId && 'bg-primary/10')} onSelect={() => goCluster(c.id)}
-                  title={[c.name, LEVEL_LABEL[c.level], c.k8sVersion, c.nodeCount != null && `노드 ${c.nodeCount}`].filter(Boolean).join(' · ')}>
+                  title={[c.name, LEVEL_LABEL[c.level], c.k8sVersion, c.nodeCount != null && `노드 ${formatNumber(c.nodeCount)}`].filter(Boolean).join(' · ')}>
                   <span className="truncate">{c.name}</span>
                 </DropdownMenu.Item>
               ))}

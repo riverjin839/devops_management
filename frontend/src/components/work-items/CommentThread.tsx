@@ -3,7 +3,7 @@ import { MessageSquare, Send, Trash2, Loader2 } from 'lucide-react';
 import { useWorkItemComments, useAddWorkItemComment, useDeleteWorkItemComment } from '@/hooks/useWorkItems';
 import { useAuthStore } from '@/stores/authStore';
 import { useToast, ReactionBar } from '@/components/common';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
 
@@ -42,7 +42,7 @@ export function CommentThread({ workItemId }: { workItemId: string }) {
     <div className="border-t border-border pt-4">
       <p className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
         <MessageSquare className="w-3.5 h-3.5" />
-        댓글 {comments.length > 0 && <span className="text-primary">{comments.length}</span>}
+        댓글 {comments.length > 0 && <span className="text-primary">{formatNumber(comments.length)}</span>}
       </p>
 
       {isLoading ? (

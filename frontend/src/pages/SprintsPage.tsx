@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog, useToast, useModalA11y, PageHeader, PageShell, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import {
   useSprints, useCreateSprint, useUpdateSprint, useDeleteSprint, useCarryOverSprint,
 } from '@/hooks/useSprints';
@@ -237,7 +237,7 @@ function CarryOverModal({
         <div className="p-5 space-y-3">
           <p className="text-sm text-muted-foreground">
             <span className="font-medium text-foreground">{source.name}</span> 의 미완료 항목
-            <span className="mx-1 px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning text-sm font-semibold">{remaining}건</span>
+            <span className="mx-1 px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning text-sm font-semibold">{formatNumber(remaining)}건</span>
             을 다른 스프린트로 옮깁니다.
           </p>
           {targets.length === 0 ? (
@@ -331,10 +331,10 @@ function SprintCard({
       </div>
 
       <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
-        <span>완료 {sprint.doneItems}</span>
-        <span>전체 {sprint.totalItems}</span>
-        {remaining > 0 && <span className="text-status-warning">미완료 {remaining}</span>}
-        {sprint.totalEffortHours > 0 && <span className="inline-flex items-center gap-0.5"><Clock className="w-3 h-3" />{sprint.totalEffortHours}h</span>}
+        <span>완료 {formatNumber(sprint.doneItems)}</span>
+        <span>전체 {formatNumber(sprint.totalItems)}</span>
+        {remaining > 0 && <span className="text-status-warning">미완료 {formatNumber(remaining)}</span>}
+        {sprint.totalEffortHours > 0 && <span className="inline-flex items-center gap-0.5"><Clock className="w-3 h-3" />{formatNumber(sprint.totalEffortHours)}h</span>}
         {sprint.assignees.length > 0 && <span className="inline-flex items-center gap-0.5"><Users className="w-3 h-3" />{sprint.assignees.length}명</span>}
       </div>
 

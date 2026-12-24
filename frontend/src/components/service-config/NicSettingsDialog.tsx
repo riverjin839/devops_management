@@ -11,7 +11,7 @@ import {
   useClearNicClusterSettings, useNicClusterSettings, useNicObserved, useNicOverrides, useNicWatchSettings,
   useUpdateNicClusterSettings, useUpdateNicWatchSettings,
 } from '@/hooks/useNicWatch';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { NicWatchSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -203,13 +203,13 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
                     ) : (
                       <div className="flex flex-wrap items-center gap-3">
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <p className="font-medium text-foreground">이 클러스터에서 자동 확인된 구성 · 노드 {ob.nodeCount}대 보고</p>
+                          <p className="font-medium text-foreground">이 클러스터에서 자동 확인된 구성 · 노드 {formatNumber(ob.nodeCount)}대 보고</p>
                           <p className="text-muted-foreground">
                             {obsKinds.map(([k, names]) => `${KIND_LABEL[k] ?? k} ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` 외 ${names.length - 4}` : ''}`).join(' · ') || '인터페이스 없음'}
                           </p>
                           <p className="text-muted-foreground">
                             제안: {ob.bondCount === 0 ? '본딩 없음 — 본딩 기준 검사 안 함' : `본딩 ${ob.suggest.expectedBondMode ?? '?'} / ${ob.suggest.expectedHashPolicy ?? '?'} / ${ob.suggest.expectedLacpRate ?? '?'}`}
-                            {ob.suggest.minSpeedMbps ? ` · 최소 속도 ${ob.suggest.minSpeedMbps} Mb/s` : ''}
+                            {ob.suggest.minSpeedMbps ? ` · 최소 속도 ${formatNumber(ob.suggest.minSpeedMbps)} Mb/s` : ''}
                           </p>
                         </div>
                         <Button size="sm" variant="outline" disabled={dis} onClick={applyObserved}

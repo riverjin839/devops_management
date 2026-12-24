@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { SHEET_TD as TD, SHEET_TH as TH } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { DocType, WorkGuideTreeNode } from '@/types';
 import { DOC_TYPE_LABEL, DOC_TYPES, serviceLabel } from './docAxes';
 
@@ -41,14 +41,14 @@ export function DocMatrix({ nodes, service, docType, onPick }: DocMatrixProps) {
           disabled={n === 0}
           aria-pressed={active}
           onClick={() => (active ? onPick('', '') : onPick(s, t))}
-          title={`${s === NONE ? '서비스 없음' : serviceLabel(s)} · ${DOC_TYPE_LABEL[t]} ${n}건`}
+          title={`${s === NONE ? '서비스 없음' : serviceLabel(s)} · ${DOC_TYPE_LABEL[t]} ${formatNumber(n)}건`}
           className={cn(
             'h-8 w-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
             n === 0 ? 'text-faint' : 'hover:bg-secondary/60',
             active && 'bg-primary/10 font-semibold text-primary',
           )}
         >
-          {n || '–'}
+          {n ? formatNumber(n) : '–'}
         </button>
       </td>
     );
@@ -79,14 +79,14 @@ export function DocMatrix({ nodes, service, docType, onPick }: DocMatrixProps) {
                 </button>
               </td>
               {DOC_TYPES.map((t) => cell(s, t))}
-              <td className={cn(TD, 'text-right tabular-nums')}>{total}</td>
+              <td className={cn(TD, 'text-right tabular-nums')}>{formatNumber(total)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       {untyped > 0 && (
         <p className="px-3 py-1.5 text-xs text-muted-foreground" title="문서 편집에서 유형을 고르면 매트릭스 칸에 들어갑니다">
-          유형 없음 <span className="tabular-nums">{untyped}</span>
+          유형 없음 <span className="tabular-nums">{formatNumber(untyped)}</span>
         </p>
       )}
     </div>

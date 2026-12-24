@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useInspectorCluster, useInspectorDefs, useResetInspectorDef } from '@/hooks/useInspector';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { DefScopeTabs, OffBar, ScopeMark } from '@/components/cluster-defs/DefScope';
 import { LoadingState, useToast } from '@/components/common';
 import { ErrorState } from '@/components/common/EmptyState';
@@ -72,7 +72,7 @@ export function GroupsTab({ clusterId, opts, onRun, onItem }: {
                     </td>
                     <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{items.filter((it) => it.groups.includes(g.key)).length}</td>
                     <td className={cn(SHEET_TD, 'text-right tabular-nums')}>
-                      {s ? <>{fail > 0 && <span className="mr-1.5 font-semibold text-status-critical">{fail}</span>}{s.passed}/{s.total}</> : '—'}
+                      {s ? <>{fail > 0 && <span className="mr-1.5 font-semibold text-status-critical">{formatNumber(fail)}</span>}{s.passed}/{formatNumber(s.total)}</> : '—'}
                     </td>
                   </tr>
                 );

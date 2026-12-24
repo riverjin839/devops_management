@@ -14,7 +14,7 @@ import { auditLogsApi } from '@/services/api';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useTenants } from '@/hooks/useTenants';
 import type { AuditLog } from '@/types';
-import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 // `*.  ` 로 끝나는 항목은 prefix(패밀리) 필터 — 백엔드 action_prefix 로 전달된다.
@@ -251,7 +251,7 @@ export function AuditLogManager() {
           새로고침
         </button>
         <div className="ml-auto text-sm text-muted-foreground">
-          {data ? `총 ${data.total}건 · ${data.page}/${totalPages}` : '—'}
+          {data ? `총 ${formatNumber(data.total)}건 · ${formatNumber(data.page)}/${formatNumber(totalPages)}` : '—'}
         </div>
       </div>
 
@@ -313,7 +313,7 @@ export function AuditLogManager() {
         >
           이전
         </button>
-        <span className="px-3 py-1 text-sm">{page} / {totalPages}</span>
+        <span className="px-3 py-1 text-sm">{formatNumber(page)} / {formatNumber(totalPages)}</span>
         <button
           type="button"
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}

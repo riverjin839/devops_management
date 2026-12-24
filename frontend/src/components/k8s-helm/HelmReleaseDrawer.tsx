@@ -10,7 +10,7 @@ import { BTN, LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared
 import { fieldClass } from '@/components/ui/input';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useHelmDiff, useHelmHistory, useHelmRollback, useHelmValues } from '@/hooks/useHelmRelease';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import type { HelmRelease } from '@/types';
 import { DiffText } from './DiffText';
 
@@ -180,7 +180,7 @@ function RevisionDiff({ data }: { data: import('@/types').HelmReleaseDiff }) {
       )}
       {data.manifests.length > 0 && (
         <div>
-          <div className="mb-1 text-xs text-muted-foreground">리소스 {data.manifests.length}</div>
+          <div className="mb-1 text-xs text-muted-foreground">리소스 {formatNumber(data.manifests.length)}</div>
           <table className="w-full border-collapse text-sm">
             <tbody>
               {data.manifests.map((m) => (
