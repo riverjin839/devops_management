@@ -5,7 +5,7 @@ import { EmptyState, InfoHint, LoadingState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useAssistantSkillFeedback } from '@/hooks/useAssistant';
 import type { AssistantSkill } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { AnswerMarkdown, GapNotice } from './AnswerQuality';
 import { InvestigationSteps } from './InvestigationSteps';
 import { ASSISTANT_BASE, FEEDBACK_REASON_LABEL, SHEET_TD, SHEET_TH, errorText } from './shared';
@@ -28,7 +28,7 @@ export function SkillFeedbackList({ skill, days, onClose }: { skill: AssistantSk
   return (
     <MacCard
       bodyPadding="p-0"
-      title={`${skill.label} — 아쉬워요 ${skill.feedback?.down ?? rows.length}`}
+      title={`${skill.label} — 아쉬워요 ${formatNumber(skill.feedback?.down ?? rows.length)}`}
       titleExtra={<InfoHint text={LIST_HINT} label="아쉬워요 목록" />}
       actions={(
         <button type="button" onClick={onClose} title="닫기" aria-label="아쉬워요 목록 닫기"

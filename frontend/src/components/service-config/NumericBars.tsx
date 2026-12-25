@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { ServiceConfigRow } from '@/types';
 import { formatNum, GIB, MIB, parseNum } from './numericFormat';
+import { formatNumber } from '@/lib/utils';
 
 /** 0 이상 값을 1·2·5 × 10ⁿ(size 는 2의 거듭제곱 MiB) 로 올림. */
 function niceCeil(x: number, size: boolean): number {
@@ -138,7 +139,7 @@ export function NumericBars({ row, value, editable, onChange }: Props) {
         <BarRow label="노드" value={lo} lo={lo} hi={hi} text="값 없음" tone="node" />
       ) : shownNodes.map((g) => (
         <BarRow key={g.n} label="노드" value={g.n} lo={lo} hi={hi} tone="node" warn={cur != null && g.n !== cur}
-          text={`${formatNum(g.n, size)} · ${nodeGroups.length > 1 ? g.nodes.slice(0, 2).join(',') + (g.nodes.length > 2 ? '…' : '') : `${g.nodes.length}개`}`} />
+          text={`${formatNum(g.n, size)} · ${nodeGroups.length > 1 ? g.nodes.slice(0, 2).join(',') + (g.nodes.length > 2 ? '…' : '') : `${formatNumber(g.nodes.length)}개`}`} />
       ))}
       {nodeGroups.length > shownNodes.length && (
         <p className="pl-[2.75rem] text-xs text-muted-foreground">외 {nodeGroups.length - shownNodes.length}가지 값</p>

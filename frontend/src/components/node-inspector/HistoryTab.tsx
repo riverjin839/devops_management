@@ -1,7 +1,7 @@
 // 이력 — 이 클러스터의 실행 목록(최근 순). 행을 고르면 그 실행의 결과를 연다(`?run=<id>`).
 import { SHEET_TH } from '@/components/ui/sheet';
 import { EmptyState } from '@/components/common';
-import { formatRelativeTime, cn } from '@/lib/utils';
+import { formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import type { NodeInspectRun } from '@/types';
 
 const MODE: Record<string, string> = { regular: '정기 점검', preupgrade: '업그레이드 전' };
@@ -48,10 +48,10 @@ export function HistoryTab({ runs, selectedId, onOpen }: {
                     <span className={r.status === 'failed' ? 'text-status-critical' : 'text-muted-foreground'} title={r.error ?? undefined}>{STATUS[r.status]}</span>
                   ) : (
                     <span className="tabular-nums">
-                      <span className={s.fail ? 'text-status-critical' : 'text-muted-foreground'}>실패 {s.fail ?? 0}</span>
+                      <span className={s.fail ? 'text-status-critical' : 'text-muted-foreground'}>실패 {formatNumber(s.fail ?? 0)}</span>
                       <span className="text-muted-foreground"> · </span>
-                      <span className={s.warn ? 'text-status-warning' : 'text-muted-foreground'}>경고 {s.warn ?? 0}</span>
-                      {s.error ? <span className="text-status-info"> · 수집 실패 {s.error}</span> : null}
+                      <span className={s.warn ? 'text-status-warning' : 'text-muted-foreground'}>경고 {formatNumber(s.warn ?? 0)}</span>
+                      {s.error ? <span className="text-status-info"> · 수집 실패 {formatNumber(s.error)}</span> : null}
                       {r.ack ? <span className="text-muted-foreground" title={`${r.ack.by} 확인`}> · 확인됨</span> : null}
                     </span>
                   )}

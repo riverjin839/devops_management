@@ -11,7 +11,7 @@ import { BTN, BTN_PRIMARY, DOC_SERVICES, DocsNav, serviceLabel } from '@/compone
 import { KANBAN_STATUS_LABEL } from '@/components/work-items';
 import { useWorkRecords, useWorkToGuide } from '@/hooks/useDocHub';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import type { KanbanStatus, WorkRecordType } from '@/types';
 
 const TYPES = [
@@ -66,7 +66,7 @@ export function DocWorkPage() {
       </div>
 
       <MacCard title={type === 'issue' ? '장애 대응' : '작업 이력'} bodyPadding="p-0"
-        actions={<span className="text-xs tabular-nums text-muted-foreground">{rows.length}건</span>}>
+        actions={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(rows.length)}건</span>}>
         {list.isLoading ? <LoadingState /> : list.isError ? (
           <ErrorState error={list.error} title="기록을 불러오지 못했습니다" onRetry={() => { void list.refetch(); }} />
         ) : rows.length === 0 ? (
@@ -99,7 +99,7 @@ export function DocWorkPage() {
                       {KANBAN_STATUS_LABEL[r.status as KanbanStatus] ?? r.status}
                     </td>
                     <td className={cn(SHEET_TD_TOP, 'whitespace-nowrap tabular-nums text-muted-foreground')}>{day(r.closedAt)}</td>
-                    <td className={cn(SHEET_TD_TOP, 'text-right tabular-nums text-muted-foreground')}>{r.commentCount}</td>
+                    <td className={cn(SHEET_TD_TOP, 'text-right tabular-nums text-muted-foreground')}>{formatNumber(r.commentCount)}</td>
                     <td className={cn(SHEET_TD_TOP, 'whitespace-nowrap')}>
                       {r.guideId ? (
                         <Link to={`/documents/guide/${r.guideId}`} className="inline-flex items-center gap-1 text-primary hover:underline">

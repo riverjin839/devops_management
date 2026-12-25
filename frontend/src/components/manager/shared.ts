@@ -1,5 +1,6 @@
 import { clusterHref } from '@/lib/clusterHref';
 import type { ManagerCluster, ManagerDevopsKind, ManagerLevel, OperationLevelItem } from '@/types';
+import { formatNumber } from '@/lib/utils';
 export { SHEET_TH, SHEET_TD, SHEET_TD_TOP } from '@/components/ui/sheet';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
@@ -63,7 +64,7 @@ export function collectIssues(clusters: ManagerCluster[]): IssueRow[] {
     }
     const insp = c.os.inspector;
     if (insp && insp.level !== 'ok') {
-      out.push({ level: insp.level, cluster: c.name, target: '노드 검사', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: clusterHref(c.id, 'inspector', '?scope=node') });
+      out.push({ level: insp.level, cluster: c.name, target: '노드 검사', text: `#${insp.seq} 실패 ${formatNumber(insp.fail)} · 경고 ${formatNumber(insp.warn)}`, to: clusterHref(c.id, 'inspector', '?scope=node') });
     }
     for (const p of c.checks.problems) {
       out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: clusterHref(c.id, 'inspector') });

@@ -12,7 +12,7 @@ import type { NodeSpecColumn } from './columns';
 import type { NodeServerSpec } from '@/types';
 import { ActionCountPills, DiffRow } from './DiffRow';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 
 // 대용량 붙여넣기가 UI 를 그대로 얼릴 수 있어 임계치 이상이면 경고만 하고 계속 진행.
@@ -114,7 +114,7 @@ function interpret(text: string, displayColumns: NodeSpecColumn[]): PasteInterpr
     }
   });
   if (result.length > LARGE_ROW_WARN_THRESHOLD) {
-    warnings.push(`${result.length}행 — 대용량 붙여넣기는 미리보기 계산이 느릴 수 있습니다. 필요하면 나눠서 붙여넣으세요.`);
+    warnings.push(`${formatNumber(result.length)}행 — 대용량 붙여넣기는 미리보기 계산이 느릴 수 있습니다. 필요하면 나눠서 붙여넣으세요.`);
   }
 
   return {
@@ -190,7 +190,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
         ignoreEmptyOnUpdate: true,
       });
       const d = r.data;
-      setMsg(`적용됨 — 추가 ${d.inserted} / 갱신 ${d.updated} / 건너뜀 ${d.skipped}` +
+      setMsg(`적용됨 — 추가 ${formatNumber(d.inserted)} / 갱신 ${formatNumber(d.updated)} / 건너뜀 ${formatNumber(d.skipped)}` +
         (d.errors.length ? ` · 오류 ${d.errors.length}건` : ''));
       setApplyErrors(d.errors);
       onApplied();
@@ -247,7 +247,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
                 {interpretation.headerDetected ? '헤더 감지됨' : `헤더 없음 — 테이블 컬럼 순서`}
               </span>
               <span className="px-2 py-0.5 rounded bg-secondary text-foreground/80 border border-border">
-                {interpretation.rows.length} 행
+                {formatNumber(interpretation.rows.length)} 행
               </span>
               <button onClick={reset} className="ml-auto text-muted-foreground hover:text-foreground">
                 초기화
@@ -326,7 +326,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
             disabled={!preview || preview.insertCount + preview.updateCount === 0 || applying}
             className={cn(buttonVariants(), 'flex')}>
             {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-            {preview ? `적용 (${preview.insertCount + preview.updateCount}건)` : '적용'}
+            {preview ? `적용 (${formatNumber(preview.insertCount + preview.updateCount)}건)` : '적용'}
           </button>
         </div>
       </div>

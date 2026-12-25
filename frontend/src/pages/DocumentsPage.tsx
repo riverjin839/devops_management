@@ -32,7 +32,7 @@ import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { useRunLog } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import type { DocIndexRow, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -160,7 +160,7 @@ export function DocumentsPage() {
     const targets = republishTargets;
     if (targets.length === 0) return;
     setBulkRunning(true);
-    const h = runLog.begin('Confluence 일괄 재게시', `재게시 필요 ${targets.length}건 — 한 건씩 게시`);
+    const h = runLog.begin('Confluence 일괄 재게시', `재게시 필요 ${formatNumber(targets.length)}건 — 한 건씩 게시`);
     let ok = 0; let skipped = 0; let failed = 0;
     for (const g of targets) {
       try {
@@ -181,11 +181,11 @@ export function DocumentsPage() {
         h.log('error', `「${g.title}」 실패 — ${e instanceof Error ? e.message : String(e)}`);
       }
     }
-    h.log(failed ? 'error' : skipped ? 'warn' : 'info', `합계 — 게시 ${ok} · 건너뜀 ${skipped} · 실패 ${failed}`);
+    h.log(failed ? 'error' : skipped ? 'warn' : 'info', `합계 — 게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`);
     h.end();
     setBulkRunning(false);
-    if (failed || skipped) toast.error('일괄 재게시 일부 미완료', `게시 ${ok} · 건너뜀 ${skipped} · 실패 ${failed}`);
-    else toast.success('일괄 재게시 완료', `${ok}건 게시`);
+    if (failed || skipped) toast.error('일괄 재게시 일부 미완료', `게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`);
+    else toast.success('일괄 재게시 완료', `${formatNumber(ok)}건 게시`);
   };
 
   const kindStats = new Map(summary.data?.kinds.map((k) => [k.kind, k]));
@@ -253,7 +253,7 @@ export function DocumentsPage() {
       {problemCount > 0 && !aiActive && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
           <AlertTriangle className="h-4 w-4 flex-none text-status-warning" aria-hidden />
-          <span className="text-status-warning">확인 필요 <span className="font-semibold tabular-nums">{problemCount}</span>건</span>
+          <span className="text-status-warning">확인 필요 <span className="font-semibold tabular-nums">{formatNumber(problemCount)}</span>건</span>
           <InfoHint text={'재게시 필요: PEP 에서 고친 뒤 Confluence 에 아직 게시하지 않음.\n동기화 오류·현행화 실패: 마지막 동기화 실패 — 행에 사유.\n승인 대기: 위키 초안 제안이 열려 있음.'} />
           <div className="ml-auto flex items-center gap-1.5">
             {state !== 'problem' && (
@@ -267,12 +267,12 @@ export function DocumentsPage() {
             {republishTargets.length > 0 && (
               <button
                 type="button" onClick={() => setBulkOpen(true)} disabled={!canOperate || bulkRunning}
-                title={withHint(`재게시 필요 ${republishTargets.length}건을 차례로 게시`)}
-                aria-label={ariaWithHint(`재게시 ${republishTargets.length}건`)}
+                title={withHint(`재게시 필요 ${formatNumber(republishTargets.length)}건을 차례로 게시`)}
+                aria-label={ariaWithHint(`재게시 ${formatNumber(republishTargets.length)}건`)}
                 className="inline-flex h-7 items-center gap-1.5 px-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {bulkRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UploadCloud className="h-3.5 w-3.5" />}
-                재게시 {republishTargets.length}건
+                재게시 {formatNumber(republishTargets.length)}건
               </button>
             )}
           </div>
@@ -329,9 +329,9 @@ export function DocumentsPage() {
             const problems = kindStats.get(k)?.problems ?? 0;
             return (
               <button key={k} type="button" aria-pressed={kind === k} onClick={() => setUrlParams({ kind: k })}
-                className={chip(kind === k)} title={problems ? `확인 필요 ${problems}건` : undefined}>
+                className={chip(kind === k)} title={problems ? `확인 필요 ${formatNumber(problems)}건` : undefined}>
                 {KIND_LABEL[k]}
-                {n != null && <span className={cn('tabular-nums', problems ? 'text-status-warning' : 'opacity-70')}>{n}</span>}
+                {n != null && <span className={cn('tabular-nums', problems ? 'text-status-warning' : 'opacity-70')}>{formatNumber(n)}</span>}
               </button>
             );
           })}
@@ -346,7 +346,7 @@ export function DocumentsPage() {
       )}
 
       <MacCard title="문서" bodyPadding="p-0"
-        actions={truncated && indexData ? <span className="text-xs text-muted-foreground tabular-nums">{indexData.total}건 중 {indexData.items.length}건</span> : undefined}>
+        actions={truncated && indexData ? <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(indexData.total)}건 중 {formatNumber(indexData.items.length)}건</span> : undefined}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">
             <thead>
@@ -452,7 +452,7 @@ export function DocumentsPage() {
                   <td colSpan={10} className="p-0">
                     <button type="button" onClick={() => setShowOk(true)}
                       className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary">
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden /> 정상 {okRows.length}개
+                      <ChevronRight className="h-3.5 w-3.5" aria-hidden /> 정상 {formatNumber(okRows.length)}개
                     </button>
                   </td>
                 </tr>
@@ -483,7 +483,7 @@ export function DocumentsPage() {
       <ConfluenceImportModal open={importOpen} onClose={() => setImportOpen(false)} />
       <ConfirmDialog
         open={bulkOpen}
-        title={`재게시 ${republishTargets.length}건`}
+        title={`재게시 ${formatNumber(republishTargets.length)}건`}
         description="PEP 수정본을 Confluence 새 버전으로 차례로 게시합니다. Confluence 에서 먼저 고친 문서는 건너뜁니다."
         confirmLabel="재게시"
         onConfirm={() => { void republishAll(); }}

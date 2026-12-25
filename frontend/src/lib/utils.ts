@@ -109,6 +109,15 @@ export function parseUTC(dateString: string): Date {
   return new Date(dateString + 'Z');
 }
 
+/**
+ * 화면에 보이는 수량의 표준 표기 — 세 자리마다 쉼표(D-328). 값이 없으면 「—」.
+ * `digits` 를 주면 소수 자릿수를 고정한다. 포트·버전·PID·행 번호 같은 식별자에는 쓰지 않는다.
+ */
+export function formatNumber(n: number | null | undefined, digits?: number): string {
+  if (n == null) return '—';
+  return n.toLocaleString('ko-KR', { minimumFractionDigits: digits, maximumFractionDigits: digits ?? 3 });
+}
+
 export function formatDateTime(dateString: string): string {
   const date = parseUTC(dateString);
   return date.toLocaleString('ko-KR', {

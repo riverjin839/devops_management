@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { OwnerLine } from '@/components/public-pages/OwnerLine';
 import { SHEET_HEAD } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { DailyReportItem, DailyReportRankBy, DailyReportResource, DailyReportSearchItem } from '@/types';
 import { DASH, cores, gi, pct, rateCls } from './format';
 
@@ -51,7 +51,7 @@ function MatchLine({ match }: { match: DailyReportSearchItem['match'] }) {
           <span className="text-foreground">{w.kind}/{w.name}</span>
           {w.pods.length > 0 && (
             <span className="block font-mono break-all">
-              {w.pods.join(', ')}{w.podMatches > w.pods.length ? ` 외 ${w.podMatches - w.pods.length}` : ''}
+              {w.pods.join(', ')}{w.podMatches > w.pods.length ? ` 외 ${formatNumber(w.podMatches - w.pods.length)}` : ''}
             </span>
           )}
         </li>
@@ -103,11 +103,11 @@ export function DailyReportTable({ items, rankBy }: { items: Row[]; rankBy: Dail
                 <OwnerLine owner={it.owner} />
                 {hasMatch(it) && <MatchLine match={it.match} />}
               </td>
-              <td className={TD}>{it.pods == null ? DASH : it.pods}</td>
+              <td className={TD}>{it.pods == null ? DASH : formatNumber(it.pods)}</td>
               <ResourceCells r={it.cpu} fmt={cores} rankBy={rankBy} res="cpu" />
               <ResourceCells r={it.mem} fmt={gi} rankBy={rankBy} res="mem" />
-              <td className={cn(TD, GROUP_BORDER, 'text-muted-foreground')}>{it.gpu.req ?? DASH}</td>
-              <td className={cn(TD, 'text-muted-foreground')}>{it.gpu.lim ?? DASH}</td>
+              <td className={cn(TD, GROUP_BORDER, 'text-muted-foreground')}>{formatNumber(it.gpu.req)}</td>
+              <td className={cn(TD, 'text-muted-foreground')}>{formatNumber(it.gpu.lim)}</td>
             </tr>
           ))}
         </tbody>

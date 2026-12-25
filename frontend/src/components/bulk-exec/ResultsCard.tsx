@@ -6,7 +6,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import type { useColumnWidths } from '@/hooks/useColumnWidths';
 import type { BulkExecResponse } from '@/services/api';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { ResultRow } from './ResultRow';
 import { SummaryResultsTable } from './SummaryResultsTable';
 import { copyToClipboard, downloadBlob, exportTs, resultsToCsv, resultsToTxt } from './resultExport';
@@ -37,7 +37,7 @@ export function ResultsCard({
       titleExtra={
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
-            성공 {runResponse.okCount}
+            성공 {formatNumber(runResponse.okCount)}
           </span>
           {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
           <span className={`text-xs px-2 py-0.5 rounded border ${
@@ -45,10 +45,10 @@ export function ResultsCard({
               ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
               : 'bg-secondary text-muted-foreground border-border'
           }`}>
-            실패 {runResponse.errorCount}
+            실패 {formatNumber(runResponse.errorCount)}
           </span>
           <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">
-            {runResponse.totalDurationMs}ms · {runResponse.mode}
+            {formatNumber(runResponse.totalDurationMs)}ms · {runResponse.mode}
           </span>
         </span>
       }

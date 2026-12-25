@@ -2,7 +2,7 @@
 import { SHEET_TH } from '@/components/ui/sheet';
 import { Download } from 'lucide-react';
 import { downloadBlob } from '@/lib/download';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { InfoHint, useToast } from '@/components/common';
 import { llmOpsApi } from '@/services/api';
 import type { LlmOpsReport } from '@/types';
@@ -33,7 +33,7 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
         <span>종합 <StatusText status={report.overallStatus} /></span>
         {st && (
           <span className="text-muted-foreground tabular-nums">
-            열린 이슈 {st.issues.open} (심각 {st.issues.critical} · 경고 {st.issues.warning}) · 신규 {st.issues.new} · 해결 {st.issues.resolved} · 이월 {st.issues.carryover}
+            열린 이슈 {formatNumber(st.issues.open)} (심각 {formatNumber(st.issues.critical)} · 경고 {formatNumber(st.issues.warning)}) · 신규 {formatNumber(st.issues.new)} · 해결 {formatNumber(st.issues.resolved)} · 이월 {formatNumber(st.issues.carryover)}
           </span>
         )}
         {report.degraded && <span className="rounded-xl bg-secondary px-1.5 text-xs text-muted-foreground" title="LLM 을 쓸 수 없어 집계만 실었다">집계만</span>}
@@ -74,11 +74,11 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
                   <tr key={p.clusterId} className="border-b border-border last:border-b-0">
                     <td className="py-1 pr-2 text-foreground">{p.clusterName}</td>
                     <td className="py-1 pr-2"><StatusText status={p.status} /></td>
-                    <td className="py-1 pr-2 text-right">{p.issues.critical}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.warning}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.new}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.resolved}</td>
-                    <td className="py-1 text-right">{p.issues.carryover}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.critical)}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.warning)}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.new)}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.resolved)}</td>
+                    <td className="py-1 text-right">{formatNumber(p.issues.carryover)}</td>
                   </tr>
                 ))}
               </tbody>

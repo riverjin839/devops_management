@@ -3,7 +3,7 @@ import { SegTabs } from '@/components/common/SegTabs';
 import type React from 'react';
 import { ChevronDown, ChevronRight, Key } from 'lucide-react';
 import { ErrorState, SelectClusterEmptyState } from '@/components/common';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import { ClusterNodeGroup } from './ClusterNodeGroup';
 import { INPUT, LABEL } from './bulkExecStyles';
@@ -61,7 +61,7 @@ export function TargetAuthSection({
         <div id={f('target')} className="px-4 pb-4 space-y-3">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <p className="text-sm text-muted-foreground">대상 노드 <span className="font-mono">{selected.size}/{totalNodesShown}</span></p>
+              <p className="text-sm text-muted-foreground">대상 노드 <span className="font-mono">{formatNumber(selected.size)}/{formatNumber(totalNodesShown)}</span></p>
               <button
                 type="button"
                 onClick={toggleAllAcrossClusters}

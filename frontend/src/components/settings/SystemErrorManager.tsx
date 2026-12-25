@@ -15,7 +15,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LogViewer } from '@/components/common/LogViewer';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { systemErrorsApi } from '@/services/api';
-import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import type { SystemErrorLog } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
@@ -155,7 +155,7 @@ export function SystemErrorManager() {
         <div className="flex items-center justify-end gap-2 mt-3 text-sm">
           <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}
             className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">이전</button>
-          <span className="text-muted-foreground tabular-nums">{page} / {totalPages}</span>
+          <span className="text-muted-foreground tabular-nums">{formatNumber(page)} / {formatNumber(totalPages)}</span>
           <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
             className="inline-flex items-center h-7 px-2 rounded-xl border border-border disabled:opacity-50">다음</button>
         </div>
@@ -188,7 +188,7 @@ function ErrorRow({ row, open, onToggle }: { row: SystemErrorLog; open: boolean;
         <td className="py-1.5 pr-2">{row.username ?? '—'}</td>
         <td className="py-1.5 pr-2 font-mono text-xs">
           {row.pod ?? '—'}
-          <div className="text-muted-foreground">v{row.appVersion ?? '?'}{row.durationMs != null ? ` · ${row.durationMs}ms` : ''}</div>
+          <div className="text-muted-foreground">v{row.appVersion ?? '?'}{row.durationMs != null ? ` · ${formatNumber(row.durationMs)}ms` : ''}</div>
         </td>
       </tr>
       {open && (

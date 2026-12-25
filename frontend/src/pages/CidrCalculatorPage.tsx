@@ -16,7 +16,7 @@ import {
 } from '@/components/common';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import {
   parseCidr,
@@ -25,7 +25,6 @@ import {
   cidrsOverlap,
   ipScope,
   maskBinary,
-  formatHosts,
   DIVIDE_MIN,
   DIVIDE_MAX,
   SCOPE_BADGE,
@@ -351,7 +350,7 @@ export function CidrCalculatorPage() {
                       사용 가능 호스트
                     </div>
                     <div className="text-xl font-semibold tabular-nums text-foreground leading-none">
-                      {formatHosts(info.usableHosts)}
+                      {formatNumber(info.usableHosts)}
                     </div>
                     <div className="text-xs text-muted-foreground mt-1.5 font-mono tabular-nums">
                       {info.usableHosts.toLocaleString()}개 주소
@@ -362,7 +361,7 @@ export function CidrCalculatorPage() {
                       전체 주소
                     </div>
                     <div className="text-xl font-semibold tabular-nums text-foreground leading-none">
-                      {formatHosts(info.totalHosts)}
+                      {formatNumber(info.totalHosts)}
                     </div>
                     <div className="text-xs text-muted-foreground mt-1.5 font-mono tabular-nums">
                       2<sup>{32 - info.prefix}</sup>개 주소

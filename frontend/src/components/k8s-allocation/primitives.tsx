@@ -12,7 +12,7 @@ import type { MetricUnit } from './metricMode';
 import type { SortState } from './tableSort';
 import { fieldClass } from '@/components/ui/input';
 import { SHEET_HEAD } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // SegTabs 는 `components/common/SegTabs` 로 승격됐다 — 기존 import 경로 호환용 re-export.
@@ -65,7 +65,7 @@ export function PageSizeSelect({ value, onChange, options }: {
         className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
         title="페이지당 표시 개수"
       >
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        {options.map((o) => <option key={o} value={o}>{formatNumber(o)}</option>)}
       </select>
       개
     </label>
@@ -79,7 +79,7 @@ export function Pager({ page, totalPages, onPage }: { page: number; totalPages: 
     <div className="flex items-center gap-1">
       <button type="button" onClick={() => onPage(Math.max(1, page - 1))} disabled={page <= 1}
         className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">이전</button>
-      <span className="px-2 text-sm tabular-nums">{page} / {totalPages}</span>
+      <span className="px-2 text-sm tabular-nums">{formatNumber(page)} / {formatNumber(totalPages)}</span>
       <button type="button" onClick={() => onPage(Math.min(totalPages, page + 1))} disabled={page >= totalPages}
         className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">다음</button>
     </div>

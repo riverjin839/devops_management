@@ -1,8 +1,9 @@
 import { AlertTriangle, Scissors } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { DIVIDE_MAX, DIVIDE_MIN, formatHosts, parseCidr, type DivisionPlan } from './cidrMath';
+import { DIVIDE_MAX, DIVIDE_MIN, parseCidr, type DivisionPlan } from './cidrMath';
 import { CopyButton } from './CopyButton';
 import { buttonVariants } from '@/components/ui/button';
+import { formatNumber } from '@/lib/utils';
 
 /** 서브넷 분할 — N개 요청 → 2의 거듭제곱 개로 나눈 결과 목록. */
 export function SubnetDividerCard({
@@ -54,8 +55,8 @@ export function SubnetDividerCard({
         <div id="cidr-divide-plan" className="flex-1 min-w-0 text-xs text-muted-foreground">
           {plan.ok ? (
             <>
-              {curCidr} · {plan.requested}개 요청 → {plan.actual}개(/{plan.newPrefix})로 분할 · 각{' '}
-              {formatHosts(Math.pow(2, 32 - plan.newPrefix))} 주소
+              {curCidr} · {formatNumber(plan.requested)}개 요청 → {formatNumber(plan.actual)}개(/{plan.newPrefix})로 분할 · 각{' '}
+              {formatNumber(Math.pow(2, 32 - plan.newPrefix))} 주소
             </>
           ) : (
             <span className="text-status-critical inline-flex items-center gap-1.5">

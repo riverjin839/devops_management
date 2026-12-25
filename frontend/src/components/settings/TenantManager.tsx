@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Plus, Save, Trash2, Users as UsersIcon, Server, Bot, Gauge } from 'lucide-react';
@@ -112,7 +113,7 @@ export function TenantManager() {
                   </span>
                   <span className="block text-xs text-muted-foreground mt-0.5 pl-6">
                     멤버 {t.members.length} · 클러스터 {t.bindings.length}
-                    {usageBy.get(t.id) ? ` · LLM 24h ${usageBy.get(t.id)?.count}회` : ''}
+                    {usageBy.get(t.id) ? ` · LLM 24h ${formatNumber(usageBy.get(t.id)?.count)}회` : ''}
                     {t.maxConcurrentRuns
                       ? ` · 실행 ${slotsBy.get(t.id)?.running.length ?? 0}/${t.maxConcurrentRuns}`
                         + (slotsBy.get(t.id)?.waiting.length ? ` (대기 ${slotsBy.get(t.id)?.waiting.length})` : '')

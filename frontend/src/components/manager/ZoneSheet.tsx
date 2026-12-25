@@ -1,5 +1,5 @@
 import { useNavigate, Link } from 'react-router-dom';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { ALL_ZONES, zoneHref } from '@/lib/zones';
 import { MacCard } from '@/components/ui/MacCard';
 import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
@@ -51,7 +51,7 @@ export function ZoneSheet<T>({ groups, stat }: { groups: [string, T[]][]; stat: 
                   <td className={cn(NUM, r.bad ? 'text-status-critical' : 'text-muted-foreground')}>{r.bad}</td>
                   <td className={cn(NUM, r.warn ? 'text-status-warning' : 'text-muted-foreground')}>{r.warn}</td>
                   <td className={cn(SHEET_TD, 'truncate text-muted-foreground')} title={problems || undefined}>{r === total ? '' : problems || '정상'}</td>
-                  <td className={NUM}>{r.nodes}</td>
+                  <td className={NUM}>{formatNumber(r.nodes)}</td>
                 </tr>
               );
             })}

@@ -5,7 +5,7 @@ import { LogThemeButton } from './LogThemeButton';
 import { PopoutWindow } from './PopoutWindow';
 import { classifyLine, stripAnsi, tokenize } from './logLine';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 type LogFormat = 'json' | 'journal' | 'table' | 'plain';
 
@@ -242,7 +242,7 @@ export function LogViewer({
         <span className="px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
           {formatLabel}
         </span>
-        <span className="text-muted-foreground">{lineCount} lines · {text.length}B</span>
+        <span className="text-muted-foreground">{formatNumber(lineCount)} lines · {formatNumber(text.length)}B</span>
         {filterOverride !== undefined && filterOverride.trim() && (
           <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/30">
             global filter: "{filterOverride}"

@@ -4,6 +4,7 @@
  * 예전엔 두 모달에 각각 복제돼 있었다 — 하나만 고치면 다른 쪽이 드리프트했다.
  */
 import type { NodeSpecCsvDiff } from '@/types';
+import { formatNumber } from '@/lib/utils';
 
 export const ACTION_LABEL: Record<string, string> = {
   insert: '추가', update: '갱신', skip: '변경 없음', error: '오류',
@@ -25,17 +26,17 @@ export function ActionCountPills({ preview }: {
   return (
     <>
       <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.insert}`}>
-        추가 {preview.insertCount}
+        추가 {formatNumber(preview.insertCount)}
       </span>
       <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.update}`}>
-        갱신 {preview.updateCount}
+        갱신 {formatNumber(preview.updateCount)}
       </span>
       <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.skip}`}>
-        변경 없음 {preview.skipCount}
+        변경 없음 {formatNumber(preview.skipCount)}
       </span>
       {preview.errorCount > 0 && (
         <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.error}`}>
-          오류 {preview.errorCount}
+          오류 {formatNumber(preview.errorCount)}
         </span>
       )}
     </>

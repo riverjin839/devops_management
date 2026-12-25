@@ -1,4 +1,5 @@
-import { computeOverlap, formatHosts } from './cidrMath';
+import { formatNumber } from '@/lib/utils';
+import { computeOverlap } from './cidrMath';
 import { HUE_TOKENS } from './cidrStyles';
 
 /**
@@ -40,7 +41,7 @@ export function OverlapPair({ leftLabel, leftCidr, rightLabel, rightCidr, hue = 
             {overlap.start} – {overlap.end}
           </span>
           <span className="font-mono tabular-nums text-muted-foreground ml-auto flex-shrink-0">
-            {formatHosts(overlap.size)} 주소
+            {formatNumber(overlap.size)} 주소
           </span>
         </div>
       )}

@@ -4,7 +4,7 @@ import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/com
 import { LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { useK8sUpgradeImpact, usePartialErrorsToast } from '@/hooks/useK8sAudit';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { INPUT, ROW, TABLE } from './inspectorMeta';
 
 const MONO = 'font-mono text-xs';
@@ -63,7 +63,7 @@ export function UpgradeTab({ clusterId }: { clusterId: string }) {
       <MacCard title="단계" bodyPadding="p-0"
         titleExtra={(
           <span className={cn('inline-flex items-center gap-1.5 text-xs', bad.length > 0 ? LEVEL_TEXT.warning : 'text-muted-foreground')}>
-            kubelet {data.nodes.total - bad.length} / {data.nodes.total} 호환
+            kubelet {data.nodes.total - bad.length} / {formatNumber(data.nodes.total)} 호환
             <InfoHint text={`kubelet 은 API 서버보다 최대 ${data.nodes.allowedSkew} minor 낮을 수 있습니다.${bad.length ? ` 먼저 올릴 노드: ${bad.map((n) => `${n.name}(${n.version})`).join(', ')}` : ''}`} />
           </span>
         )}>

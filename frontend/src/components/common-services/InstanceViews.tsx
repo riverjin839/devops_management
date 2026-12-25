@@ -4,7 +4,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState, LoadingState, LogViewer, StatusBadge } from '@/components/common';
 import { useCommonServiceChanges, useCommonServiceConfig, useCommonServiceRun, useCommonServiceRuns } from '@/hooks/useCommonServices';
 import { formatRunLog, toRunLogLevel } from '@/hooks/useRunLog';
-import { formatDateTime, formatRelativeTime, cn } from '@/lib/utils';
+import { formatDateTime, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import { RUN_STATUS, componentLabel } from './labels';
 import { fieldClass } from '@/components/ui/input';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
@@ -31,7 +31,7 @@ export function ConfigView({ instanceId }: { instanceId: string }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <input className={`${INPUT} w-64`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="키·값 검색" aria-label="설정 검색" />
-        <span className="text-xs text-muted-foreground">컴포넌트 {data.components.length} · 설정 {total}개{changed ? ` · 24시간 안 변경 ${changed}개` : ''}</span>
+        <span className="text-xs text-muted-foreground">컴포넌트 {data.components.length} · 설정 {formatNumber(total)}개{changed ? ` · 24시간 안 변경 ${formatNumber(changed)}개` : ''}</span>
       </div>
       {comps.map((c) => (
         <MacCard
@@ -72,7 +72,7 @@ export function ChangesView({ instanceId }: { instanceId: string }) {
   if (isLoading) return <LoadingState />;
   if (!data?.length) return <EmptyState compact title="변경 이력이 없습니다" description="직전 수집과 값이 달라지면 여기에 쌓입니다(첫 수집은 기준값)." />;
   return (
-    <MacCard title={`변경 ${data.length}건`} bodyPadding="p-0">
+    <MacCard title={`변경 ${formatNumber(data.length)}건`} bodyPadding="p-0">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px]">
           <thead><tr><th className={TH}>감지 시각</th><th className={TH}>컴포넌트</th><th className={TH}>키</th><th className={TH}>전 → 후</th><th className={TH}>경로</th></tr></thead>
@@ -120,8 +120,8 @@ export function RunsView({ instanceId }: { instanceId: string }) {
                   </span>
                   <span className="block mt-0.5 text-muted-foreground">
                     {r.startedAt ? formatDateTime(r.startedAt) : ''}
-                    {r.summary.keys !== undefined ? ` · 설정 ${r.summary.keys}개` : ''}
-                    {r.summary.changed ? ` · 변경 ${r.summary.changed}건` : ''}
+                    {r.summary.keys !== undefined ? ` · 설정 ${formatNumber(r.summary.keys)}개` : ''}
+                    {r.summary.changed ? ` · 변경 ${formatNumber(r.summary.changed)}건` : ''}
                   </span>
                 </button>
               </li>

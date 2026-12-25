@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ViewModeBar, DoubleScrollX, ConfirmDialog, useToast, EmptyState, PageHeader, Skeleton } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { Plus, Download, ListTodo, CalendarDays, List, ChevronUp, ChevronDown, ArrowUpDown, Kanban, ListTree, AlertCircle, AlertTriangle, GripVertical, DownloadCloud, Settings } from 'lucide-react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -699,7 +699,7 @@ export function WorkItemBoardPage() {
                 <div className="flex items-center gap-2 ml-2">
                   {boardSettings?.badgeVisibility.total && (
                     <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
-                      전체 {items.length}
+                      전체 {formatNumber(items.length)}
                     </span>
                   )}
                   {boardSettings?.badgeVisibility.wip && inProgressCount > 0 && (
@@ -708,7 +708,7 @@ export function WorkItemBoardPage() {
                         ? 'bg-status-critical/15 text-status-critical border-status-critical/30'
                         : 'bg-status-warning/15 text-status-warning border-status-warning/30'
                     }`}>
-                      WIP {inProgressCount}/{wipLimit}
+                      WIP {formatNumber(inProgressCount)}/{wipLimit}
                       {inProgressCount > wipLimit && (
                         <AlertTriangle className="w-3.5 h-3.5" aria-label="WIP 권장 한도 초과" />
                       )}
@@ -716,7 +716,7 @@ export function WorkItemBoardPage() {
                   )}
                   {boardSettings?.badgeVisibility.done && doneCount > 0 && (
                     <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
-                      Done {doneCount}
+                      Done {formatNumber(doneCount)}
                     </span>
                   )}
                   {boardSettings?.badgeVisibility.overdue && overdueCount > 0 && (
@@ -727,7 +727,7 @@ export function WorkItemBoardPage() {
                       className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
                     >
                       <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                      지연 {overdueCount}
+                      지연 {formatNumber(overdueCount)}
                     </button>
                   )}
                 </div>

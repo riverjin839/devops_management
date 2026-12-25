@@ -7,7 +7,7 @@ import {
   Tooltip as RechartsTooltip, XAxis, YAxis,
 } from 'recharts';
 import type { SheetChart } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { Computed } from './engine';
 import type { FindOpts } from './features';
 import type { Peer } from './collab';
@@ -44,7 +44,7 @@ export function FindPanel({ replace, count, index, onClose, onFind, onStep, onRe
         <input ref={input} aria-label="찾을 내용" placeholder="찾을 내용" className={FIELD} value={o.text}
           onChange={(e) => setO({ ...o, text: e.target.value })}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onStep(e.shiftKey ? -1 : 1); } }} />
-        <span className="w-14 shrink-0 text-center text-xs tabular-nums text-muted-foreground">{o.text ? (count ? `${index + 1}/${count}` : '0') : ''}</span>
+        <span className="w-14 shrink-0 text-center text-xs tabular-nums text-muted-foreground">{o.text ? (count ? `${formatNumber(index + 1)}/${formatNumber(count)}` : '0') : ''}</span>
         <button type="button" className={ICON} title="이전 (Shift+Enter)" aria-label="이전" disabled={!count} onClick={() => onStep(-1)}><ChevronUp className="h-4 w-4" /></button>
         <button type="button" className={ICON} title="다음 (Enter)" aria-label="다음" disabled={!count} onClick={() => onStep(1)}><ChevronDown className="h-4 w-4" /></button>
         <button type="button" className={ICON} title="닫기 (Esc)" aria-label="닫기" onClick={onClose}><X className="h-4 w-4" /></button>

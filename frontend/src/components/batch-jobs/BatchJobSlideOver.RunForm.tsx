@@ -8,7 +8,7 @@ import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { BatchJobLogDetail } from './BatchJobLogDetail';
 import { PREFLIGHT_CHECK_LABEL } from './runLogLines';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 
@@ -289,7 +289,7 @@ export function TestConnectionResult({ result }: { result: BatchJobTestConnectio
         <span className="font-mono text-xs opacity-70">
           {isK8s ? `클러스터 ${result.host}` : `${result.username}@${result.host}:${result.port}`}
         </span>
-        <span className="font-mono text-xs opacity-70">{result.latencyMs}ms</span>
+        <span className="font-mono text-xs opacity-70">{formatNumber(result.latencyMs)}ms</span>
         {(result.usedSavedPassword || result.usedSavedPrivateKey) && (
           <span className="text-xs opacity-70">
             (저장된 {result.usedSavedPassword ? '비밀번호' : '개인키'} 사용)

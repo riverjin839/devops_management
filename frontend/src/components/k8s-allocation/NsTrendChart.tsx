@@ -9,7 +9,7 @@ import { RANGE_OPTIONS } from './effUtils';
 import type { EffRange } from './effUtils';
 import { SegTabs } from './primitives';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { CHART_TOOLTIP_PROPS, chartAxisTick, CHART_LEGEND_PROPS } from '@/lib/chartTokens';
 
 const fmtT = (t: number, range: EffRange) => {
@@ -84,9 +84,9 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
               <LineChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="label" tick={chartAxisTick()} minTickGap={24} />
-                <YAxis tick={chartAxisTick()} unit={` ${unit}`} width={64} />
+                <YAxis tick={chartAxisTick()} tickFormatter={(v: number) => formatNumber(v)} unit={` ${unit}`} width={80} />
                 <RechartsTooltip
-                  formatter={(v: number, name) => [`${v} ${unit}`, name === 'req' ? 'request' : name === 'use' ? '실사용' : name === 'quota' ? 'Quota 한도' : 'Quota 사용']}
+                  formatter={(v: number, name) => [`${formatNumber(v)} ${unit}`, name === 'req' ? 'request' : name === 'use' ? '실사용' : name === 'quota' ? 'Quota 한도' : 'Quota 사용']}
                   {...CHART_TOOLTIP_PROPS}
                 />
                 <Legend {...CHART_LEGEND_PROPS} formatter={(v) => (v === 'req' ? 'request' : v === 'use' ? '실사용' : v === 'quota' ? 'Quota 한도' : 'Quota 사용')} />

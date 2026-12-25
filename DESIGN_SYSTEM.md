@@ -202,6 +202,7 @@ status: {
 
 - 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 npm 패키지(`@fontsource`·`pretendard`)로 번들한다.
 - 숫자는 `font-mono` 가 아니라 `tabular-nums` 로 자리를 맞춘다(코드·로그·PromQL 만 mono).
+- 수량은 세 자리마다 쉼표 — `lib/utils` `formatNumber(n, 소수자릿수?)` 로 그린다(D-328, `StatTile` 숫자 값은 자동). 포트·버전·PID·연도·행 번호, 실행 명령·CSV·셀 복사 값, 그대로 입력받는 확인 숫자에는 쓰지 않는다.
 
 #### 3.1 타입 스케일 (§12.12-10)
 

@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Plus } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { clusterHref } from '@/lib/clusterHref';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -72,7 +72,7 @@ function ClusterRow({ row: { c, check } }: { row: Row }) {
       <td className={SHEET_TD}><StateCell v={c.hasKubeconfig ? appCell(c) : null} /></td>
       <td className={SHEET_TD}><StateCell v={check} /></td>
       <td className={cn(SHEET_TD, 'text-xs tabular-nums text-muted-foreground')}>{c.k8sVersion ?? '—'}</td>
-      <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{c.nodeCount ?? '—'}</td>
+      <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(c.nodeCount)}</td>
     </tr>
   );
 }

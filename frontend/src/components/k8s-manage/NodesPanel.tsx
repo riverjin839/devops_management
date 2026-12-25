@@ -12,7 +12,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── Nodes 패널 (Lens 식 컬럼) ─────────────────────────────────────────────────
@@ -57,7 +57,7 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
     <MacCard
       title="노드"
       bodyPadding="p-0"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{rows.length}개</span>}
+      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(rows.length)}개</span>}
       description={data && !data.metricsAvailable ? 'metrics-server 없음(usage 생략)' : undefined}
       actions={<>
         <ColumnToggle columns={NODES_TOGGLE_COLS} hidden={hidden} onToggle={toggle} />
@@ -99,7 +99,7 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
               {!isHidden('memory') && <span className="truncate text-muted-foreground">{n.memUsage ? `${n.memUsage} / ` : ''}{n.memCapacity ?? '—'}</span>}
               {!isHidden('age') && <span className="text-right text-muted-foreground tabular-nums">{age(n.ageSeconds)}</span>}
               <div className="flex items-center justify-end gap-1">
-                {warn.length > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-status-warning mr-1" title={warn.join(',')}>{warn.length}<CIRCLE_ICON.warning className="w-3 h-3" /></span>}
+                {warn.length > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-status-warning mr-1" title={warn.join(',')}>{formatNumber(warn.length)}<CIRCLE_ICON.warning className="w-3 h-3" /></span>}
                 <RoleGate allow={['admin', 'operator']}>
                   <IconBtn title={n.unschedulable ? 'uncordon' : 'cordon'} onClick={() => onCordon(n.name, !n.unschedulable)}>
                     {n.unschedulable ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}

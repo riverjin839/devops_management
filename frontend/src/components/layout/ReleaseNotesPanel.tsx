@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
@@ -97,7 +97,7 @@ export function ReleaseNotesPanel({ open }: Props) {
                       {hiddenCount > 0 && (
                         <li className="flex gap-1.5 text-xs text-muted-foreground">
                           <span className="flex-shrink-0 invisible">·</span>
-                          <span>+{hiddenCount}개 더 (클릭해서 전체 보기)</span>
+                          <span>+{formatNumber(hiddenCount)}개 더 (클릭해서 전체 보기)</span>
                         </li>
                       )}
                     </ul>

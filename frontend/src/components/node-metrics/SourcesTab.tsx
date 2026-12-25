@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import type { NodeMetricDefinitions, NodeMetricSource, NodeMetricSourceInput } from '@/types';
 import { useNodeMetricRaw, useSaveNodeMetric } from '@/hooks/useNodeMetrics';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
@@ -44,7 +44,7 @@ export function SourcesTab({ clusterId, scope, defs, node, nodes, isAdmin, sourc
                     : s.changed && <span className="ml-1.5 text-xs text-muted-foreground" title={s.updatedBy ?? undefined}>고침</span>}
                 </td>
                 <td className={SHEET_TD}><code className="block max-w-[560px] truncate font-mono text-xs" title={s.command}>{s.command}</code></td>
-                <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{s.used}</td>
+                <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(s.used)}</td>
               </tr>
             ))}
           </tbody>

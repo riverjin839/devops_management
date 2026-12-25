@@ -28,7 +28,7 @@ import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { MacCard } from '@/components/ui/MacCard';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useGridSelection } from '@/hooks/useGridSelection';
 import { nodeSpecsApi } from '@/services/api';
@@ -392,7 +392,7 @@ export function NodeSpecPage() {
     return { cpu, memGb };
   }, [rows]);
   const memLabel = totals.memGb >= 1024
-    ? `${(totals.memGb / 1024).toFixed(1)} TB`
+    ? `${formatNumber(totals.memGb / 1024, 1)} TB`
     : `${totals.memGb.toLocaleString()} GB`;
 
   const importMut = useAbortableMutation({
@@ -404,8 +404,8 @@ export function NodeSpecPage() {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
       toast.success(
         '클러스터 임포트됨',
-        `추가 ${data.inserted} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}` +
-        (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''),
+        `추가 ${formatNumber(data.inserted)} · 갱신 ${formatNumber(data.updated)} · 변경 없음 ${formatNumber(data.skipped)}` +
+        (data.errors.length ? ` · 오류 ${formatNumber(data.errors.length)}건` : ''),
       );
     },
     onError: (e: unknown) => {
@@ -469,9 +469,9 @@ export function NodeSpecPage() {
     setCollectingFacts(false);
     if (r.ok) {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
-      toast.success('Host Facts 수집됨', `추가 ${r.data.inserted} · 갱신 ${r.data.updated} · 건너뜀 ${r.data.skipped}`);
+      toast.success('Host Facts 수집됨', `추가 ${formatNumber(r.data.inserted)} · 갱신 ${formatNumber(r.data.updated)} · 건너뜀 ${formatNumber(r.data.skipped)}`);
       if (r.data.errors.length > 0) {
-        toast.warning(`일부 오류 ${r.data.errors.length}건`, summarizeLines(r.data.errors));
+        toast.warning(`일부 오류 ${formatNumber(r.data.errors.length)}건`, summarizeLines(r.data.errors));
       }
     } else if (!r.aborted) {
       toast.error('Host Facts 수집 실패', formatApiError(r.error));
@@ -512,7 +512,7 @@ export function NodeSpecPage() {
             title="노드 서버스펙 관리 대장"
             titleExtra={
               <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
-                {stats.total} 건
+                {formatNumber(stats.total)} 건
               </span>
             }
             actions={<>
@@ -573,7 +573,7 @@ export function NodeSpecPage() {
                     <span className={`w-1.5 h-1.5 rounded-full inline-block ${dotCls}`} aria-hidden="true" />
                   )}
                   <span>{k === 'total' ? '전체' : STATUS_LABEL[k]}</span>
-                  <span className="font-semibold tabular-nums text-foreground">{stats[k] ?? 0}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{formatNumber(stats[k] ?? 0)}</span>
                 </button>
               );
             })}
@@ -627,7 +627,7 @@ export function NodeSpecPage() {
           {selection.rangeSize > 0 && (
             <div className="flex items-center gap-2 px-3 py-1.5 mb-2 bg-primary/5 border border-primary/30 rounded-lg text-xs">
               <Copy className="w-3 h-3 text-primary" />
-              <span className="text-primary font-medium">{selection.rangeSize}개 셀 선택됨</span>
+              <span className="text-primary font-medium">{formatNumber(selection.rangeSize)}개 셀 선택됨</span>
               <span className="text-muted-foreground">
                 · Ctrl+C (Cmd+C) 로 TSV 복사 · Esc 로 해제
               </span>
@@ -752,7 +752,7 @@ export function NodeSpecPage() {
                       <GridCell row={r.id} col="ram" selection={selection}
                         className="px-2 py-2 align-top text-sm">
                         <p className="font-mono">
-                          {r.memoryGb ? `${r.memoryGb}GB` : '—'}
+                          {r.memoryGb ? `${formatNumber(r.memoryGb)}GB` : '—'}
                         </p>
                         {r.memoryModules && (
                           <p className="text-xs text-muted-foreground truncate max-w-[160px]" title={r.memoryModules}>
@@ -764,11 +764,11 @@ export function NodeSpecPage() {
                         className="px-2 py-2 align-top text-sm">
                         <p className="font-mono">
                           <HardDrive className="w-3 h-3 inline mr-0.5 text-muted-foreground" />
-                          {r.diskTotalGb ? `총 ${r.diskTotalGb}GB` : '—'}
+                          {r.diskTotalGb ? `총 ${formatNumber(r.diskTotalGb)}GB` : '—'}
                           {r.diskCount ? ` ×${r.diskCount}` : ''}
                         </p>
                         <p className="text-xs text-muted-foreground" title="OS 디스크 제외한 사용 가능 디스크 합계 (lsblk 자동수집 또는 수기)">
-                          OS 제외 {r.nonOsDiskGb != null ? `${r.nonOsDiskGb}GB` : '—'}
+                          OS 제외 {r.nonOsDiskGb != null ? `${formatNumber(r.nonOsDiskGb)}GB` : '—'}
                         </p>
                         {r.diskType && (
                           <p className="text-xs font-mono text-status-info/80 truncate max-w-[180px]" title={r.diskType}>
@@ -997,7 +997,7 @@ export function NodeSpecPage() {
       <ConfirmDialog
         open={confirmHostFacts}
         title="Host Facts 수집 실행"
-        description={`${hostFactsHosts.length}개 호스트에 SSH(${sshUser || 'root'})로 접속해 bond/disk/vm 정보를 읽고 기존 서버스펙을 덮어씁니다. 실제 운영 호스트에 접속이 나갑니다.`}
+        description={`${formatNumber(hostFactsHosts.length)}개 호스트에 SSH(${sshUser || 'root'})로 접속해 bond/disk/vm 정보를 읽고 기존 서버스펙을 덮어씁니다. 실제 운영 호스트에 접속이 나갑니다.`}
         danger
         confirmLabel="실행"
         onConfirm={() => { setConfirmHostFacts(false); handleCollectHostFacts(); }}

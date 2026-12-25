@@ -26,7 +26,7 @@ import { McPresetManager } from '@/components/mc/McPresetManager';
 import { mcApi, bulkExecApi, type EtcdCtlRunResponse, type NodeSummary } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
 import { fieldClass } from '@/components/ui/input';
@@ -79,7 +79,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
           {result.exitCode !== null && result.exitCode !== undefined && (
             <span className="text-sm font-mono text-muted-foreground">exit {result.exitCode}</span>
           )}
-          <span className="text-sm text-muted-foreground tabular-nums">{result.durationMs}ms</span>
+          <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(result.durationMs)}ms</span>
         </span>
       }
       actions={result.error ? (

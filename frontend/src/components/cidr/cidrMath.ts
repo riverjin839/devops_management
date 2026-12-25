@@ -1,4 +1,5 @@
 // ── Pure CIDR logic ───────────────────────────────────────────────────────────
+import { formatNumber } from '@/lib/utils';
 
 export function ipToNum(ip: string): number {
   return ip.split('.').reduce((acc, octet) => (acc << 8) | parseInt(octet, 10), 0) >>> 0;
@@ -86,17 +87,17 @@ export type DivisionPlan =
  */
 export function planDivision(info: CidrInfo, count: number): DivisionPlan {
   if (!Number.isFinite(count)) {
-    return { ok: false, reason: `분할 개수를 입력하세요 (${DIVIDE_MIN}~${DIVIDE_MAX})` };
+    return { ok: false, reason: `분할 개수를 입력하세요 (${formatNumber(DIVIDE_MIN)}~${formatNumber(DIVIDE_MAX)})` };
   }
   if (count < DIVIDE_MIN || count > DIVIDE_MAX) {
-    return { ok: false, reason: `분할 개수는 ${DIVIDE_MIN}~${DIVIDE_MAX} 사이여야 합니다 (입력: ${count})` };
+    return { ok: false, reason: `분할 개수는 ${formatNumber(DIVIDE_MIN)}~${formatNumber(DIVIDE_MAX)} 사이여야 합니다 (입력: ${formatNumber(count)})` };
   }
   const bits = Math.ceil(Math.log2(count));
   const newPrefix = info.prefix + bits;
   if (newPrefix > 32) {
     return {
       ok: false,
-      reason: `${info.network}/${info.prefix} 블록을 ${count}개로 나누면 /${newPrefix}가 되어 /32를 넘습니다`,
+      reason: `${info.network}/${info.prefix} 블록을 ${formatNumber(count)}개로 나누면 /${newPrefix}가 되어 /32를 넘습니다`,
     };
   }
   return { ok: true, requested: count, actual: Math.pow(2, bits), newPrefix };
@@ -155,10 +156,4 @@ export function ipScope(ip: string): IpScope {
 
 export function maskBinary(mask: string): string[] {
   return mask.split('.').map((o) => parseInt(o, 10).toString(2).padStart(8, '0'));
-}
-
-export function formatHosts(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
 }

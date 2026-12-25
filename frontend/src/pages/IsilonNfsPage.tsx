@@ -23,7 +23,7 @@ import { useIsilonServers, useIsilonCommands } from '@/hooks/useIsilonNfs';
 import { useClusters } from '@/hooks/useCluster';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { isilonNfsApi } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type {
   IsilonServer, IsilonCommand, IsilonCommandResult, IsilonRunResponse, IsilonK8sNfsPv,
 } from '@/types';
@@ -469,7 +469,7 @@ function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse |
   return (
     <MacCard
       title="실행 결과"
-      titleExtra={results.length > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{results.length}건</span> : undefined}
+      titleExtra={results.length > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(results.length)}건</span> : undefined}
       rootClassName="min-w-0 flex flex-col flex-1 min-h-0"
       bodyPadding="p-0"
       className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
@@ -506,7 +506,7 @@ function ResultBlock({ result }: { result: IsilonCommandResult }) {
         />
         <span className="font-medium text-foreground">{ISILON_SECTION_LABEL[result.section] ?? result.section} · {result.label}</span>
         <code className="text-muted-foreground truncate">{result.command}</code>
-        <span className="ml-auto text-muted-foreground shrink-0">{result.durationMs}ms</span>
+        <span className="ml-auto text-muted-foreground shrink-0">{formatNumber(result.durationMs)}ms</span>
       </div>
       {content
         ? <LogViewer text={content} maxHeight="max-h-none" asError={!result.ok} />

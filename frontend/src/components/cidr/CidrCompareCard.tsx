@@ -4,9 +4,9 @@ import { DoubleScrollX, ResizeGrip } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import type { useColumnWidths } from '@/hooks/useColumnWidths';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { Cluster } from '@/types';
-import { cidrsOverlap, computeOverlap, formatHosts, parseCidr } from './cidrMath';
+import { cidrsOverlap, computeOverlap, parseCidr } from './cidrMath';
 import { HUE_TOKENS } from './cidrStyles';
 import type { UnparsedValue } from './clusterCidr';
 import { ClusterOverlapSection, type ClusterPair } from './ClusterOverlapSection';
@@ -165,7 +165,7 @@ export function CidrCompareCard({
                     {ei ? ei.mask : '—'}
                   </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums text-foreground font-medium">
-                    {ei ? formatHosts(ei.usableHosts) : '—'}
+                    {ei ? formatNumber(ei.usableHosts) : '—'}
                   </td>
                   <td className="py-2 px-3">
                     {overlappingEntries.length > 0 ? (
@@ -177,13 +177,13 @@ export function CidrCompareCard({
                             <span
                               key={e.id}
                               className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-xl border ${tone.bg} ${tone.border} ${tone.text}`}
-                              title={ov ? `겹침 구간: ${ov.start} – ${ov.end} (${formatHosts(ov.size)} 주소)` : undefined}
+                              title={ov ? `겹침 구간: ${ov.start} – ${ov.end} (${formatNumber(ov.size)} 주소)` : undefined}
                             >
                               <AlertTriangle className="w-2.5 h-2.5" />
                               <span className="font-medium">{e.label || e.cidr}</span>
                               {ov && (
                                 <span className="font-mono tabular-nums text-muted-foreground">
-                                  ({formatHosts(ov.size)})
+                                  ({formatNumber(ov.size)})
                                 </span>
                               )}
                             </span>

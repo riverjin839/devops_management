@@ -20,7 +20,7 @@ import type { SortState } from './tableSort';
 import type { AllocDetailTarget } from './AllocDetailDialog';
 import { allocPhaseText, readAllocPref, writeAllocPref } from './effUtils';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 // 이 수를 넘으면 가상 스크롤(고정 높이 뷰포트)로 전환한다. 작은 클러스터는 종전처럼 전량 렌더.
 const VIRTUALIZE_AT = 48;
@@ -128,7 +128,7 @@ const NodeCard = memo(function NodeCard({ n, onRefresh, refreshing, onOpenDetail
       <div className="flex justify-between text-xs mt-1.5 tabular-nums">
         <span className={slackCls(n.cpuSlackM)}>{slackLabel(n.cpuSlackM)} {fmtCores(n.cpuSlackM)}</span>
         <span className={slackCls(n.memSlackB)}>{slackLabel(n.memSlackB)} {fmtGi(n.memSlackB)}</span>
-        <span className="text-muted-foreground">파드 {n.podCount}</span>
+        <span className="text-muted-foreground">파드 {formatNumber(n.podCount)}</span>
       </div>
     </div>
   );
@@ -181,7 +181,7 @@ const NodeRowCells = memo(function NodeRowCells({ n, onRefresh, refreshing, onOp
         <div className={`font-medium ${slackCls(n.memSlackB)}`}>{fmtGi(n.memSlackB)}</div>
         <div className="text-xs text-muted-foreground">/ {fmtGi(n.memAllocB)}</div>
       </td>
-      <td className={`${CELL} text-right tabular-nums`}>{n.podCount}</td>
+      <td className={`${CELL} text-right tabular-nums`}>{formatNumber(n.podCount)}</td>
     </>
   );
 });
@@ -376,7 +376,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
         <label className={`flex items-center gap-1 text-xs ${problemCount > 0 ? 'text-foreground' : 'text-muted-foreground'}`}
           title="과할당(여유 음수) · 실사용이 request 105% 초과 · limit 90% 이상 · 스케줄 중지(cordon)">
           <input type="checkbox" checked={problemsOnly} onChange={(e) => onProblemsOnly(e.target.checked)} className="accent-primary" />
-          문제 노드만 <span className="tabular-nums">({problemCount})</span>
+          문제 노드만 <span className="tabular-nums">({formatNumber(problemCount)})</span>
         </label>
         {viewStyle === 'table' && (
           <span className="text-xs text-muted-foreground inline-flex items-center">
@@ -400,11 +400,11 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
                 {COL_OPTIONS.map((o) => <option key={o.label} value={String(o.value)}>{o.label}</option>)}
               </select>
             </label>
-            <span className="text-xs text-muted-foreground">노드 {rows.length}개 · {gridCols}열{virtual ? ' · 가상 스크롤' : ''}</span>
+            <span className="text-xs text-muted-foreground">노드 {formatNumber(rows.length)}개 · {gridCols}열{virtual ? ' · 가상 스크롤' : ''}</span>
           </>
         )}
         {viewStyle === 'table' && virtual && (
-          <span className="text-xs text-muted-foreground">노드 {rows.length}개 · 가상 스크롤</span>
+          <span className="text-xs text-muted-foreground">노드 {formatNumber(rows.length)}개 · 가상 스크롤</span>
         )}
       </div>
       <div className="min-h-40">{body}</div>

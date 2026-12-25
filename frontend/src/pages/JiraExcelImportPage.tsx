@@ -9,7 +9,7 @@ import { jiraApi } from '@/services/api';
 import type {
   JiraExcelFieldChange, JiraExcelImportResult, JiraExcelRow, JiraExcelSaveItem, JiraExcelSaveResult,
 } from '@/types';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import {
   ConfirmDialog,
   ViewModeBar,
@@ -296,9 +296,9 @@ export function JiraExcelImportPage() {
           <div role="alert" className="px-4 py-3 rounded-xl border border-status-warning/30 bg-status-warning/10 text-sm text-status-warning flex items-center gap-3 flex-wrap">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>
-              일부 실패 {saveFailed}건 — 생성 {saveResult.imported}건 · 갱신 {saveResult.updated}건
-              {saveResult.skipped > 0 && ` · 건너뜀 ${saveResult.skipped}건`}
-              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ` 외 ${saveResult.errors.length - 3}건` : ''})`}
+              일부 실패 {formatNumber(saveFailed)}건 — 생성 {formatNumber(saveResult.imported)}건 · 갱신 {formatNumber(saveResult.updated)}건
+              {saveResult.skipped > 0 && ` · 건너뜀 ${formatNumber(saveResult.skipped)}건`}
+              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ` 외 ${formatNumber(saveResult.errors.length - 3)}건` : ''})`}
             </span>
             <Link
               to="/tasks-mgmt"
@@ -312,8 +312,8 @@ export function JiraExcelImportPage() {
           <div role="status" className="px-4 py-3 rounded-xl border border-status-healthy/30 bg-status-healthy/10 text-sm text-status-healthy flex items-center gap-3 flex-wrap">
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
             <span>
-              업무 관리 게시판에 저장했습니다 — 생성 {saveResult.imported}건 · 갱신 {saveResult.updated}건
-              {saveResult.skipped > 0 && ` · 건너뜀 ${saveResult.skipped}건`}
+              업무 관리 게시판에 저장했습니다 — 생성 {formatNumber(saveResult.imported)}건 · 갱신 {formatNumber(saveResult.updated)}건
+              {saveResult.skipped > 0 && ` · 건너뜀 ${formatNumber(saveResult.skipped)}건`}
             </span>
             <Link
               to="/tasks-mgmt"
@@ -337,8 +337,8 @@ export function JiraExcelImportPage() {
             icon={ListChecks}
             titleExtra={
               <span className="text-xs text-muted-foreground tabular-nums">
-                생성 {plan.imported} · 갱신 {plan.updated} · 건너뜀 {plan.skipped}
-                {failedCount(plan) > 0 && <span className="text-status-critical"> · 오류 {failedCount(plan)}</span>}
+                생성 {formatNumber(plan.imported)} · 갱신 {formatNumber(plan.updated)} · 건너뜀 {formatNumber(plan.skipped)}
+                {failedCount(plan) > 0 && <span className="text-status-critical"> · 오류 {formatNumber(failedCount(plan))}</span>}
               </span>
             }
             description="아직 저장하지 않았습니다. 적용할 행만 체크한 뒤 선택 적용을 누르세요."
@@ -356,18 +356,18 @@ export function JiraExcelImportPage() {
                 type="button"
                 onClick={() => setConfirmOpen(true)}
                 disabled={!canOperate || saving || applyCount === 0}
-                title={withHint(applyCount === 0 ? '적용할 행을 체크하세요' : `선택한 ${applyCount}행 적용`)}
-                aria-label={ariaWithHint(`선택 적용 (${applyCount}건)`)}
+                title={withHint(applyCount === 0 ? '적용할 행을 체크하세요' : `선택한 ${formatNumber(applyCount)}행 적용`)}
+                aria-label={ariaWithHint(`선택 적용 (${formatNumber(applyCount)}건)`)}
                 className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                선택 적용 ({applyCount})
+                선택 적용 ({formatNumber(applyCount)})
               </button>
             </>}
           >
             {hiddenPlanRows > 0 && (
               <p role="status" className="px-4 py-2 text-xs text-status-warning border-b border-border">
-                표에는 앞 {planItems.length}행만 표시합니다 — 나머지 {hiddenPlanRows}행은 체크된 상태로 적용됩니다.
+                표에는 앞 {formatNumber(planItems.length)}행만 표시합니다 — 나머지 {formatNumber(hiddenPlanRows)}행은 체크된 상태로 적용됩니다.
               </p>
             )}
             {planItems.length === 0 ? (
@@ -511,7 +511,7 @@ export function JiraExcelImportPage() {
         {result && result.rows.length > 0 && (
           <MacCard
             title="미리보기"
-            titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{result.rows.length}건{result.truncated ? ` (총 ${result.total}건 중)` : ''}</span>}
+            titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(result.rows.length)}건{result.truncated ? ` (총 ${formatNumber(result.total)}건 중)` : ''}</span>}
             bodyPadding="p-0"
           >
             {myTenants.length > 0 && (
@@ -531,7 +531,7 @@ export function JiraExcelImportPage() {
             {(dup.count > 0 || result.truncated) && (
               <div role="status" className="px-4 py-2 border-b border-border text-xs text-status-warning space-y-0.5">
                 {result.truncated && (
-                  <p>행 상한을 넘어 앞 {result.rows.length}행만 가져왔습니다 — 나머지는 파일을 나눠 다시 가져오세요.</p>
+                  <p>행 상한을 넘어 앞 {formatNumber(result.rows.length)}행만 가져왔습니다 — 나머지는 파일을 나눠 다시 가져오세요.</p>
                 )}
                 {dup.count > 0 && (
                   <p>
@@ -584,8 +584,8 @@ export function JiraExcelImportPage() {
 
       <ConfirmDialog
         open={confirmOpen}
-        title={applyUpdates > 0 ? `기존 업무 ${applyUpdates}건의 필드를 바꿉니다` : `새 업무 ${applyCreates}건을 만듭니다`}
-        description={`생성 ${applyCreates}건 · 갱신 ${applyUpdates}건을 업무 관리 게시판에 적용합니다.${excluded.size ? ` 체크를 해제한 ${excluded.size}건은 건너뜁니다.` : ''}`}
+        title={applyUpdates > 0 ? `기존 업무 ${formatNumber(applyUpdates)}건의 필드를 바꿉니다` : `새 업무 ${formatNumber(applyCreates)}건을 만듭니다`}
+        description={`생성 ${formatNumber(applyCreates)}건 · 갱신 ${formatNumber(applyUpdates)}건을 업무 관리 게시판에 적용합니다.${excluded.size ? ` 체크를 해제한 ${formatNumber(excluded.size)}건은 건너뜁니다.` : ''}`}
         confirmLabel="적용"
         danger={applyUpdates > 0}
         busy={saving}
@@ -595,7 +595,7 @@ export function JiraExcelImportPage() {
         {updateKeys.length > 0 && (
           <p className="text-xs text-muted-foreground break-words">
             갱신 대상: {updateKeys.slice(0, 10).join(', ')}
-            {(applyUpdates > Math.min(updateKeys.length, 10)) && ` 외 ${applyUpdates - Math.min(updateKeys.length, 10)}건`}
+            {(applyUpdates > Math.min(updateKeys.length, 10)) && ` 외 ${formatNumber(applyUpdates - Math.min(updateKeys.length, 10))}건`}
           </p>
         )}
       </ConfirmDialog>
@@ -609,14 +609,14 @@ function ImportSummaryBadges({ result }: { result: JiraExcelImportResult | null 
   return (
     <>
       <span className="px-2 py-0.5 rounded bg-secondary text-foreground border border-border text-sm">
-        총 {result.total}건
+        총 {formatNumber(result.total)}건
       </span>
       <span className="px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border text-sm">
-        담당자 매칭 {result.matched}건
+        담당자 매칭 {formatNumber(result.matched)}건
       </span>
       {result.total - result.matched > 0 && (
         <span className="px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-sm">
-          미매칭 {result.total - result.matched}건
+          미매칭 {formatNumber(result.total - result.matched)}건
         </span>
       )}
     </>

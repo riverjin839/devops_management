@@ -7,7 +7,7 @@ import { assistantApi } from '@/services/api';
 import {
   useAssistantSkills, useAssistantTools, useCopyAssistantSkill, useToggleAssistantSkill,
 } from '@/hooks/useAssistant';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { ASSISTANT_BASE, BTN, BTN_PRIMARY, EFFORT_HINT, FEEDBACK_REASON_LABEL, SCOPE_HINT, SCOPE_LABEL, SHEET_TD, SHEET_TH, errorText } from './shared';
 import { SkillFeedbackList } from './SkillFeedbackList';
 
@@ -136,18 +136,18 @@ export function SkillsView() {
                       <td className={cn(SHEET_TD, 'text-muted-foreground')}>{s.effort}</td>
                       <td className={cn(SHEET_TD, 'text-muted-foreground')} title={SCOPE_HINT[s.scope]}>{SCOPE_LABEL[s.scope]}</td>
                       <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>v{s.version}</td>
-                      <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{s.useCount}</td>
+                      <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{formatNumber(s.useCount)}</td>
                       <td className={cn(SHEET_TD, 'whitespace-nowrap tabular-nums')}>
                         <span className="inline-flex items-center gap-1 text-muted-foreground" title="좋아요">
-                          <ThumbsUp className="h-3 w-3" aria-hidden />{s.feedback?.up ?? 0}
+                          <ThumbsUp className="h-3 w-3" aria-hidden />{formatNumber(s.feedback?.up ?? 0)}
                         </span>
                         <span className="ml-3 inline-flex items-center gap-1 text-muted-foreground" title="아쉬워요">
                           <ThumbsDown className="h-3 w-3" aria-hidden />
                           {(s.feedback?.down ?? 0) > 0 ? (
                             <button type="button" onClick={() => setFbSkillId(fbSkillId === s.id ? null : s.id)}
                               aria-expanded={fbSkillId === s.id}
-                              title={s.feedback?.topReason ? `주된 사유: ${FEEDBACK_REASON_LABEL[s.feedback.topReason] ?? s.feedback.topReason} ${s.feedback.topReasonCount}` : '아쉬워요 목록'}
-                              aria-label={`${s.label} 아쉬워요 ${s.feedback?.down}건 목록`}
+                              title={s.feedback?.topReason ? `주된 사유: ${FEEDBACK_REASON_LABEL[s.feedback.topReason] ?? s.feedback.topReason} ${formatNumber(s.feedback.topReasonCount)}` : '아쉬워요 목록'}
+                              aria-label={`${s.label} 아쉬워요 ${formatNumber(s.feedback?.down)}건 목록`}
                               className="rounded-xl px-0.5 text-status-critical hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                               {s.feedback?.down}
                             </button>

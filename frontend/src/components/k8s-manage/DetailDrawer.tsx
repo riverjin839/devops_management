@@ -11,7 +11,7 @@ import { useK8sCompare, useK8sRelations, useK8sResourceChanges } from '@/hooks/u
 import { useK8sServicePath } from '@/hooks/useK8sAudit';
 import type { ResourceDetailSection, ResourceDetailKVItem, K8sRelatedEvent, K8sRelationItem, K8sInvestigateSource } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { age, errMsg } from './k8sManageHelpers';
 import type { DetailTarget } from './types';
@@ -233,7 +233,7 @@ function RelatedEventsView({ loading, error, items }: { loading: boolean; error:
               ? <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
               : <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />}
             <span className="font-medium truncate">{ev.reason ?? '—'}</span>
-            {(ev.count ?? 0) > 1 && <span className="text-xs text-muted-foreground">×{ev.count}</span>}
+            {(ev.count ?? 0) > 1 && <span className="text-xs text-muted-foreground">×{formatNumber(ev.count)}</span>}
             <span className="ml-auto text-xs text-muted-foreground tabular-nums shrink-0" title={ev.lastTimestamp ?? ''}>
               {rel(ev.lastTimestamp)}
             </span>

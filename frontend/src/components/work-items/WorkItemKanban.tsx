@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pencil, Trash2, CalendarDays, User, Server, ChevronRight, ChevronLeft, Clock, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import type { WorkItem, KanbanStatus } from '@/types';
-import { stripHtml, formatApiError } from '@/lib/utils';
+import { stripHtml, formatApiError, formatNumber } from '@/lib/utils';
 import { useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import {
@@ -297,7 +297,7 @@ export function WorkItemKanban({ items, onItemClick, onEdit, onDelete }: WorkIte
                 )}
                 {!isWipCol && (
                   <span className="ml-auto text-sm text-muted-foreground bg-background/60 px-1.5 py-0.5 rounded">
-                    {colTasks.length}
+                    {formatNumber(colTasks.length)}
                   </span>
                 )}
               </div>

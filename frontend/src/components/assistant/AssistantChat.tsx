@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -360,7 +361,7 @@ export function AssistantChat() {
               </span>
             )}
             {files.map((f) => (
-              <span key={f.name} className={CHIP} title={`${(f.size / 1024).toFixed(1)}KB`}>
+              <span key={f.name} className={CHIP} title={`${formatNumber(f.size / 1024, 1)}KB`}>
                 <FileText className="h-3 w-3 text-muted-foreground" />
                 <span className="max-w-[180px] truncate">{f.name}</span>
                 <button type="button" onClick={() => setFiles((prev) => prev.filter((x) => x.name !== f.name))}

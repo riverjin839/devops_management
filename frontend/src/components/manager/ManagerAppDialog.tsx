@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/common';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { useManagerAppCandidates, useManagerNamespaces, useSaveManagerApp } from '@/hooks/useManager';
 import type { ManagerApp, ManagerAppInput, ManagerCluster, ManagerHealthPolicy, ManagerResourceRef } from '@/types';
 import { BTN, BTN_PRIMARY } from './shared';
@@ -199,7 +199,7 @@ export function ManagerAppDialog({ open, onClose, clusters, clusterId, app, onSa
         </div>
         <DialogFooter className="items-center sm:justify-between">
           <span className="text-xs text-muted-foreground" aria-live="polite">
-            {ns ? `일치 리소스 ${matchN}개 · 알람은 이 리소스 이름으로 연결` : ''}
+            {ns ? `일치 리소스 ${formatNumber(matchN)}개 · 알람은 이 리소스 이름으로 연결` : ''}
           </span>
           <div className="flex gap-2">
             <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>

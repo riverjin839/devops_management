@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
 import { ExecOutputTabs } from '@/components/common';
 import type { BulkExecResultItem } from '@/services/api';
 import { STATUS_META } from './bulkExecStyles';
+import { formatNumber } from '@/lib/utils';
 
 export function ResultRow({ result, globalFilter }: { result: BulkExecResultItem; globalFilter: string }) {
   const [expanded, setExpanded] = useState(result.status !== 'ok');
@@ -45,7 +46,7 @@ export function ResultRow({ result, globalFilter }: { result: BulkExecResultItem
         <td className="px-3 py-2 text-sm font-mono text-muted-foreground">
           {result.exitCode === null || result.exitCode === undefined ? '—' : result.exitCode}
         </td>
-        <td className="px-3 py-2 text-sm font-mono text-muted-foreground">{result.durationMs}ms</td>
+        <td className="px-3 py-2 text-sm font-mono text-muted-foreground">{formatNumber(result.durationMs)}ms</td>
         <td className="px-3 py-2 text-sm text-muted-foreground max-w-[320px] truncate" title={result.error ?? ''}>
           {result.error ?? (result.stdout.split('\n')[0].slice(0, 80) || '—')}
         </td>

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { useServiceConfigSettings } from '@/hooks/useServiceConfig';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
@@ -91,8 +91,8 @@ export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, 
         <div className="max-h-[62vh] overflow-y-auto px-5">
           <Row label="대상">
             {isCilium ? <p>DaemonSet {settingsQ.data ? `${settingsQ.data.ciliumNamespace}/${settingsQ.data.ciliumDaemonset}` : 'cilium'} — 노드마다 cilium 에이전트를 한 대씩 다시 띄운다(쿠버네티스 롤아웃).</p>
-              : rolling ? <p>노드 전체 {totalNodes}대</p>
-                : <p>{nodes.length}대 — <span className="font-mono text-xs">{nodes.slice(0, 8).join(', ')}{nodes.length > 8 ? ' …' : ''}</span></p>}
+              : rolling ? <p>노드 전체 {formatNumber(totalNodes)}대</p>
+                : <p>{formatNumber(nodes.length)}대 — <span className="font-mono text-xs">{nodes.slice(0, 8).join(', ')}{nodes.length > 8 ? ' …' : ''}</span></p>}
           </Row>
           <Row label="방식">
             {isCilium ? (

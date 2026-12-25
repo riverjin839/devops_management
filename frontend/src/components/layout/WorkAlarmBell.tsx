@@ -15,7 +15,7 @@ import {
   useNotificationStream,
   useRestoreWorkAlarms,
 } from '@/hooks/useNotifications';
-import { cn, stripHtml } from '@/lib/utils';
+import { cn, stripHtml, formatNumber } from '@/lib/utils';
 import type { NotificationCategory, UserNotification, WorkAlarm } from '@/types';
 
 /**
@@ -55,7 +55,7 @@ function AlarmRow({ a, onOpen, onDismiss }: { a: WorkAlarm; onOpen: () => void; 
           <span className="text-sm text-foreground line-clamp-1 flex-1 min-w-0">{label}</span>
           {a.kind === 'overdue' && (
             <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-status-critical/15 text-status-critical whitespace-nowrap flex-shrink-0">
-              {a.overdueDays}일 지연
+              {formatNumber(a.overdueDays)}일 지연
             </span>
           )}
         </div>
@@ -112,7 +112,7 @@ function NotifRow({ n, onOpen, onRead }: { n: UserNotification; onOpen: () => vo
 function SectionHead({ icon: Icon, label, count, tone }: { icon: typeof Bell; label: string; count: number; tone: string }) {
   return (
     <div className={cn('flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold sticky top-0 bg-popover', tone)}>
-      <Icon className="w-3.5 h-3.5" aria-hidden /> {label} {count}
+      <Icon className="w-3.5 h-3.5" aria-hidden /> {label} {formatNumber(count)}
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function WorkAlarmBell() {
   const readAll = () => notificationsApi.markAllRead(tab).then(invalidate).catch(() => {});
 
   const tooltip = badge > 0
-    ? `알림 — 처리할 항목 ${badge}건 (지연 ${overdue.length} · 오늘 마감 ${dueToday.length} · 안 읽은 알림 ${unreadWork + unreadOps})`
+    ? `알림 — 처리할 항목 ${formatNumber(badge)}건 (지연 ${overdue.length} · 오늘 마감 ${dueToday.length} · 안 읽은 알림 ${unreadWork + unreadOps})`
     : '알림 (처리할 항목 없음)';
   const list = tab === 'work' ? workNotifs : opsNotifs;
   const unreadInTab = tab === 'work' ? unreadWork : unreadOps;
@@ -195,7 +195,7 @@ export function WorkAlarmBell() {
                 : 'bg-primary text-primary-foreground border-primary',
             )}
           >
-            {badge > 99 ? '99+' : badge}
+            {badge > 99 ? '99+' : formatNumber(badge)}
           </span>
         )}
       </PopoverTrigger>

@@ -10,7 +10,7 @@ import { AlertTriangle, Check, Play, ShieldCheck, X } from 'lucide-react';
 import { EmptyState, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useAccessReview } from '@/hooks/useK8sRbac';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import type { RbacAccessReviewEntry, RbacServiceAccount } from '@/types';
@@ -59,8 +59,8 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
     if (r.ok) {
       setEntries(r.data);
       const denied = r.data.filter((d) => !d.allowed).length;
-      if (denied === 0) toast.success('권한 점검됨', `${r.data.length}건 모두 허용`);
-      else toast.warning('권한 점검 완료', `${r.data.length}건 중 ${denied}건 거부`);
+      if (denied === 0) toast.success('권한 점검됨', `${formatNumber(r.data.length)}건 모두 허용`);
+      else toast.warning('권한 점검 완료', `${formatNumber(r.data.length)}건 중 ${formatNumber(denied)}건 거부`);
     } else if (!r.aborted) {
       toast.error('점검 실패', formatApiError(r.error));
     }
@@ -111,9 +111,9 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
         {entries && (
           <span className="text-xs text-muted-foreground">
             <b className="text-foreground">
-              {entries.length - denied.length}
+              {formatNumber(entries.length - denied.length)}
             </b>
-            /{entries.length} 통과
+            /{formatNumber(entries.length)} 통과
           </span>
         )}
       </>}
@@ -186,7 +186,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
             <p className="flex items-start gap-2 text-xs leading-relaxed rounded-xl border border-status-critical/30 bg-status-critical/10 text-foreground px-3 py-2">
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-status-critical" aria-hidden="true" />
               <span>
-                {denied.length}건이 거부됐습니다. 의도한 것이 아니라면 바인딩 탭에서 그 네임스페이스에 다른
+                {formatNumber(denied.length)}건이 거부됐습니다. 의도한 것이 아니라면 바인딩 탭에서 그 네임스페이스에 다른
                 바인딩이 걸려 있지 않은지 확인하세요.
               </span>
             </p>
