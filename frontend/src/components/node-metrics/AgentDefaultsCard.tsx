@@ -47,7 +47,7 @@ function DefaultsForm({ saved, isAdmin }: { saved: NodeAgentDefaults; isAdmin: b
   );
   return (
     <fieldset disabled={!isAdmin} className="space-y-3">
-      {field('이미지', '폐쇄망이면 사내 레지스트리 경로로 바꿉니다. 비우면 처음 값으로 돌아갑니다.', 'agentImage', errors.image, 500, '처음 값')}
+      {field('이미지', '처음 값은 매니페스트에 PEP 와 같은 버전 태그가 붙습니다.\n폐쇄망이면 사내 레지스트리 경로와 태그로 바꿉니다. 비우면 처음 값으로 돌아갑니다.', 'agentImage', errors.image, 500, '처음 값')}
       {field('네임스페이스', '에이전트를 설치할 네임스페이스. 비우면 처음 값으로 돌아갑니다.\n이미 설치했다면 이전 네임스페이스의 에이전트는 직접 지워야 합니다.', 'agentNamespace', errors.namespace, 63, '처음 값')}
       {field('PEP 주소', '노드에서 닿는 PEP 주소 + /api/v1. 비우면 화면을 연 주소가 들어갑니다.', 'ingestBaseUrl', errors.url, 500, '화면을 연 주소')}
       <div className="flex items-center justify-between">

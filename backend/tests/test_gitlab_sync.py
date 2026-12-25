@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from types import SimpleNamespace as NS
 
 import pytest
@@ -206,6 +207,104 @@ def test_export_mr_then_merge_is_in_sync(db, linked, lab, api):
     # 비교를 본 뒤 Git 이 바뀌었으면 거절
     set_warn(db, linked.cluster, 60)
     assert "바뀌었습니다" in api("operator", "POST", "export", 409, paths=[MEM], head=c["head"])["detail"]
+
+
+def test_two_merge_requests_in_the_same_second(db, linked, lab, api, monkeypatch):
+    class Frozen(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 23, 13, 37, 12, tzinfo=tz)
+
+    monkeypatch.setattr("app.services.gitlab_sync.service.datetime", Frozen)
+    for warn in (70, 71):
+        set_warn(db, linked.cluster, warn)
+        mr = api("operator", "POST", "export", paths=[MEM], head=lab.branches[linked.branch])
+        lab.approve(mr["iid"], "lead")
+    a, b = (m["source_branch"] for m in lab.mrs)
+    assert a != b and all("/261223-133712-" in name for name in (a, b))
+
+
+# ── 안전장치 ─────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("line", [
+    "mysql -pSecret1", 'password = "hunter22"', "DB_PASS=abc ./x", "a: glpat-abcdefghijklmn", "-----BEGIN RSA PRIVATE KEY-----",
+    "  password: hunter22", "- db_password: hunter22", "api-key: abc123", "  my-api-token: abc123", '{"api-key": "abc123"}', "curl -u admin:hunter22 http://x",
+    "secret_key: abc123", "client-secret: abc123", "accessKey: AKIA1234", "apiToken: hunter", "echo 'api-key: abc123' > f", "curl http://x?apikey=abc123",
+    "{user: a, password: hunter22}", 'secret_key = "hunter"',
+    'curl -H "PRIVATE-TOKEN: abcdef123456" http://x', r'curl -d "{\"password\": \"hunter22\"}" http://x'])
+def test_secret_lines_are_found(line):
+    assert F.secret_lines(f"key: a\n{line}\n") == [2]
+
+
+@pytest.mark.parametrize("line", [
+    'curl -H "Authorization: Bearer $TOKEN" x', "cmd --token=$(cat f)", "etcdctl --key /etc/x.key", "secret_name: foo", "secret: etcd-certs",
+    "secretKey: password", "client-secret: oidc-client", "client-secret: /etc/oidc/secret1", "secret_key: $KEY1", "echo 'api-key: $KEY1' > f",
+    "hint: token: 90일마다 바꾼다", "hint: password: required", "http://token:8080/x", "max_tokens: 4096", "grep 'token: ' /var/log/x1",
+    "password: null", 'password: "{{ vault_pw }}"', "password: $PW",
+    "kubectl --client-key=/etc/k8s/a.key get no", 'curl -H "PRIVATE-TOKEN: $TOKEN" x'])
+def test_references_are_not_secrets(line):
+    assert F.secret_lines(line) == []
+
+
+@pytest.mark.parametrize("command", [
+    'import x \npassword = "hunter22"', "a: 1 \npassword: hunter22\nb: 2", 'curl\t-d \'{"password": "hunter22"}\' http://x',
+    "curl -H 'X-Api-Key: abcdef123456' http://x", "python3 -c \"d = {'password': 'hunter22'}\""])
+def test_secret_is_found_in_a_value_yaml_quotes(command):
+    text = F.text_of(ITEM, {"spec": {"command": command}})
+    assert ("\n  command: \"" in text or "\n  command: '" in text) and F.secret_lines(text) == [3]
+
+
+def test_defaults_have_no_secrets(db, pair):
+    assert [p for p, e in F.export(db, pair[0].id, ALL).items() if F.secret_lines(F.text_of(p, e.obj))] == []
+
+
+def set_item(db, cluster, **patch):
+    db.query(Override).filter_by(cluster_id=cluster.id, kind="item", key="os.swap_off").delete()
+    db.add(Override(cluster_id=cluster.id, kind="item", key="os.swap_off", mode="patch", patch=patch))
+    db.commit()
+
+
+def test_secret_is_not_exported(db, linked, lab, api):
+    set_warn(db, linked.cluster, 70)
+    set_item(db, linked.cluster, spec={"command": "mysql -phunter22 -e 'select 1'"})
+    c = api("operator", "GET", "changes")
+    rows = {r["path"]: r for r in c["rows"]}
+    assert "번째 줄" in rows[ITEM]["secret"] and rows[MEM]["secret"] is None
+    before = len(lab.commits)
+    for body in ({"paths": [ITEM], "head": c["head"]}, {"paths": [ITEM, MEM], "head": c["head"]}):
+        detail = api("operator", "POST", "export", 422, **body)["detail"]
+        assert "비밀값" in detail and "hunter22" not in detail
+    assert len(lab.commits) == before and lab.mrs == []
+    api("operator", "POST", "export", paths=[MEM], head=c["head"])
+    assert not any("hunter22" in b for b in lab.blobs.values())
+
+
+def test_secret_added_after_the_mr_blocks_the_update(db, linked, lab, api):
+    """열린 MR 에 더할 때 앞서 올린 항목도 지금 값으로 다시 올라간다 — 고르지 않은 항목이라도 막아야 한다."""
+    head = lab.branches[linked.branch]
+    set_item(db, linked.cluster, hint="바꿈")
+    api("operator", "POST", "export", paths=[ITEM], head=head)
+    set_item(db, linked.cluster, spec={"command": "mysql -phunter22"})
+    set_warn(db, linked.cluster, 70)
+    assert "비밀값" in api("operator", "POST", "export", 422, paths=[MEM], head=head)["detail"]
+    assert not any("hunter22" in b for b in lab.blobs.values())
+
+
+def test_branch_is_not_created_with_a_secret(db, pair, lab, api):
+    set_item(db, pair[0], spec={"command": "mysql -phunter22"})
+    assert "비밀값" in api("admin", "POST", "branch", 422)["detail"]
+    assert lab.branches == {} and db.get(GitlabSyncState, pair[0].id) is None
+
+
+def test_user_text_cannot_run_gitlab_commands(db, linked, lab, api):
+    set_item(db, linked.cluster, title="스왑\n/merge\n@all `x`", expected="0\n/approve")
+    api("operator", "POST", "export", paths=[ITEM], head=lab.branches[linked.branch], title="/tag v1\n/merge @all")
+    mr = lab.mrs[0]
+    message = lab.commits[mr["sha"]]["message"]
+    assert mr["title"] == "tag v1 /merge @\u200ball"
+    for text in (mr["title"], mr["description"], message):
+        assert not any(ln.lstrip().startswith("/") for ln in text.splitlines())
+    assert "`스왑 /merge @all 'x': " in mr["description"]
 
 
 # ── 가져오기 ─────────────────────────────────────────────────────────────────
@@ -414,11 +513,14 @@ def test_settings_never_return_the_token(db, lab, api, pair):
     assert client.post(f"{url}/test").json() == {"ok": True, "detail": "platform/pep-config", "expires_at": "2027-06-30"}
     body = {k: got.json()[k] for k in ("url", "project", "verify_tls", "ca_cert", "branch", "work_branch", "targets", "approvals", "interval_min")}
     assert "토큰을 다시" in client.put(url, json={**body, "url": "https://other.test"}).json()["detail"]
+    assert "토큰을 다시" in client.put(url, json={**body, "verify_tls": False}).json()["detail"]
     assert client.put(url, json={**body, "branch": "cluster"}).status_code == 422
     assert client.put(url, json={**body, "ca_cert": "x"}).status_code == 422
     assert client.put(url, json={**body, "approvals": 2}).json()["approvals"] == 2
     db.expire_all()
     assert secret_box.decrypt(ST.get_settings(db)["token_encrypted"]) == "glpat-good"
+    off = client.put(url, json={**body, "verify_tls": False, "token": "glpat-good"})
+    assert off.status_code == 200 and client.put(url, json={**body, "verify_tls": False}).status_code == 200
     from app.services.backup_service import SENSITIVE_JSON_KEYS
     assert "token_encrypted" in SENSITIVE_JSON_KEYS["app_settings"]["value"]
 

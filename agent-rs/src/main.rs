@@ -1,5 +1,4 @@
 //! PEP 노드 에이전트 — DaemonSet 으로 노드마다 떠서 sysctl·서비스 설정 파일 상태를 PEP 로 보고한다.
-//! Python `app.node_param_agent` 와 같은 환경 변수·보고 프로토콜·로그 포맷을 쓴다(서버 무변경).
 //!
 //! 한 주기: ① 감시 파라미터 런타임 값(`/proc/sys`) ② 영구 설정 값(sysctl.d 우선순위) ③ 서비스 구성 파일 해시(+변경분 내용)
 //! ④ 노드 메트릭 원문(`metrics.rs`) ⑤ `POST {PEP_API_URL}/node-params/agent/report` — 응답의 `params`·`files`·`metric_sources`·`interval_sec` 로 다음 주기를 정한다.
@@ -33,6 +32,8 @@ use util::{jitter, log};
 const SETTLE_SECS: f64 = 1.0;
 /// 변경 감지로 앞당긴 보고 사이의 최소 간격(초).
 const MIN_CHANGE_GAP_SECS: f64 = 5.0;
+/// 이만큼 떠 있은 뒤에만 스스로 다시 시작한다 — 쿠버네티스가 재시작 대기(CrashLoopBackOff)를 늘리지 않는 간격.
+const MIN_UPTIME: Duration = Duration::from_secs(600);
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
@@ -155,8 +156,16 @@ fn run(once: bool) -> i32 {
     let mut last_report: Instant;
     let mut interval: u64 = 60;
     let mut failures: u32 = 0;
+    let started_at = Instant::now();
 
     while !STOP.load(Ordering::SeqCst) {
+        if started_at.elapsed() >= MIN_UPTIME && sysctl::conf_replaced(&host_root) {
+            log(
+                "INFO",
+                "/etc/sysctl.conf 가 새 파일로 바뀌었습니다 — 다시 연결하려고 재시작합니다",
+            );
+            return 0;
+        }
         last_report = Instant::now();
         let (runtime, errors) = sysctl::read_runtime(&params, &proc_sys);
         let persistent = if params.is_empty() {
@@ -259,10 +268,13 @@ fn run(once: bool) -> i32 {
                     first_list = true; // NIC 설정을 막 받았다 — 바로 NIC 상태까지 보고
                 }
                 nic_cfg = new_nic;
-                let new_sources = metrics::parse_sources(resp.get("metric_sources"));
-                if new_sources != metric_sources {
-                    first_list = first_list || !new_sources.is_empty(); // 읽을 것이 바뀌었다 — 바로 읽어 보고
-                    metric_sources = new_sources;
+                // 서버가 메트릭 처리에 실패하면 목록이 빠진다 — 하던 대로 읽는다
+                if let Some(list) = resp.get("metric_sources") {
+                    let new_sources = metrics::parse_sources(Some(list));
+                    if new_sources != metric_sources {
+                        first_list = first_list || !new_sources.is_empty(); // 읽을 것이 바뀌었다 — 바로 읽어 보고
+                        metric_sources = new_sources;
+                    }
                 }
                 interval = resp
                     .get("interval_sec")

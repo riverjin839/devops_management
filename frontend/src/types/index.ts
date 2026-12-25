@@ -186,26 +186,6 @@ export interface Addon {
   lastCheck: string;
 }
 
-// K8s 실시간 이벤트 (kubewatch 웹훅 수신)
-export type K8sEventSeverity = 'info' | 'warning' | 'critical';
-
-export interface K8sEvent {
-  id: string;
-  clusterId?: string | null;
-  eventType: string;
-  resourceKind: string;
-  resourceName: string;
-  namespace?: string | null;
-  reason?: string | null;
-  message?: string | null;
-  severity: K8sEventSeverity;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  raw?: Record<string, any> | null;
-  receivedAt: string;
-  analysisId?: string | null;
-  analysisStatus?: 'queued' | 'running' | 'done' | 'failed' | 'skipped' | null;
-}
-
 // Check Log
 export interface CheckLog {
   id: string;
@@ -2912,6 +2892,77 @@ export interface TcpdumpPreset {
   spec: TcpdumpMultiSpec;
 }
 
+// 드롭 추적 — 실패한 호출을 다시 보내 버린 노드·계층을 찾는다(/tcpdump/trace/*)
+export interface DropTraceSettings {
+  kernelSource: 'auto' | 'pod' | 'ssh' | 'off';
+  kernelNodes: 'arrived' | 'all';
+  maxSec: number;
+  pwruImage: string;
+  podNamespace: string;
+  ciliumNamespace: string;
+  ciliumDaemonset: string;
+  tcpdumpCmd: string;
+  ciliumCmd: string;
+  pwruCmd: string;
+  nstatCmd: string;
+}
+
+export interface DropTraceRequest extends TcpdumpSshAuth {
+  clusterId: string;
+  test: TcpdumpTestSpec;
+  senderHost: string;
+  /** 유실로 판정된 호출의 출발 포트(최대 3) */
+  sports: number[];
+  nodes: { name: string; host: string; iface: string }[];
+}
+
+export type DropTraceColumn = 'syn' | 'synack' | 'cilium' | 'func' | 'reason' | 'counter' | 'rpFilter' | 'ct';
+/** 칸의 원본 출력 — `raw`·`errors` 의 키 */
+export type DropTraceSource = 'tcpdump' | 'cilium' | 'pwru' | 'nstat' | 'rpFilter' | 'ct';
+
+export interface DropTraceNode {
+  name: string;
+  host: string;
+  arrived: boolean;
+  iface: string;
+  /** null = 아직 수집 전 */
+  cells: Record<DropTraceColumn, { text: string; tone: '' | 'muted' | 'warn' | 'bad' } | null>;
+  raw: Partial<Record<DropTraceSource, string>>;
+  errors: Partial<Record<DropTraceSource, string>>;
+}
+
+export interface DropTraceResult {
+  nodes?: DropTraceNode[];
+  commands?: TcpdumpPlanCommand[];
+}
+
+export interface DropTraceVerdict {
+  level: 'ok' | 'warn' | 'error';
+  layer: string;
+  node: string;
+  text: string;
+  short: string;
+  detail: string;
+  dropped: number;
+  total: number;
+}
+
+export interface DropTraceRunSummary {
+  id: string;
+  status: 'running' | 'done' | 'failed' | 'cancelled';
+  target: string;
+  clientIp: string;
+  verdict: DropTraceVerdict | null;
+  error: string | null;
+  actor: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface DropTraceRun extends DropTraceRunSummary {
+  result: DropTraceResult;
+}
+
 // Ontology Graph
 export type OntologyEntityType =
   | 'node' | 'hardware' | 'os' | 'kernel_param' | 'network'
@@ -4467,54 +4518,6 @@ export interface LlmUsageBucket {
   avgLatencyMs: number;
   promptTokens: number;
   completionTokens: number;
-}
-
-// ── K8S 이벤트 AI 자동 분석 (Phase 2) ───────────────────────────────────────
-
-export interface LlmAnalysisScopeRule {
-  id: string;
-  priority: number;
-  enabled: boolean;
-  sources: Array<'k8s_event'>;
-  clusterId: string | null;
-  namespacePattern: string;
-  alertnamePattern: string;
-  severityMin: 'info' | 'warning' | 'critical';
-  maxPerHour: number;
-  notifyAnalysis: boolean;
-  includeLogs: boolean;
-}
-
-export interface LlmAnalysisScope {
-  enabled: boolean;
-  debounceSeconds: number;
-  globalMaxPerHour: number;
-  rules: LlmAnalysisScopeRule[];
-}
-
-export interface AlertIncidentAnalysis {
-  id: string;
-  alertEventId: string | null;
-  k8sEventId: string | null;
-  clusterId: string | null;
-  namespace: string | null;
-  resource: string | null;
-  trigger: 'alert' | 'k8s_event' | 'manual';
-  status: 'queued' | 'running' | 'done' | 'failed' | 'skipped';
-  severity: string | null;
-  rootCause: string | null;
-  suggestedActions: string[];
-  relatedRunbooks: string[];
-  confidence: number | null;
-  /** 대체 결과 여부(서버 판정). null·없음 = 컬럼 도입 전 레코드 — 화면이 confidence 0 으로 보조 판정한다. */
-  degraded?: boolean | null;
-  citations: RagCitation[];
-  analyzedBy: string | null;
-  matchedRuleId: string | null;
-  durationMs: number | null;
-  error: string | null;
-  createdAt: string;
-  finishedAt: string | null;
 }
 
 // ── 홈/네비게이션 개인화 (user_settings 의 home_prefs 키) ─────────────────────
@@ -6593,7 +6596,7 @@ export interface NodeHubOverview {
   metricsAvailable?: boolean;
 }
 
-// ── 노드 메트릭 (K8S 허브 ▸ 노드 ▸ 메트릭) ──────────────────────────────────────
+// ── 노드 메트릭 (K8S 허브 ▸ 메트릭) ──────────────────────────────────────
 export type NodeMetricLevel = 'ok' | 'warning' | 'critical';
 export interface NodeMetricColumn { key: string; name: string; unit: string; description: string }
 /** 대상(마운트 경로·NIC …) 하나의 값. 대상이 하나뿐이면 `instance` 는 빈 문자열. */
@@ -7884,7 +7887,7 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
-// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · 읽기 전용 MCP ──
+// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
 export type K8sAuditLevel = 'crit' | 'warn';
 export interface K8sAuditRule { key: string; label: string; category: string; help: string }
 export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }
@@ -7943,14 +7946,14 @@ export interface K8sInvestigateResponse {
   errors: string[];
   investigatedAt: string;
 }
-export interface McpTool { name: string; description: string; allowed: boolean }
+export interface McpTool { name: string; description: string; area: string; write: boolean; allowed: boolean }
 export interface McpSettings {
   enabled: boolean;
   maxTokenDays: number;
   toolList: McpTool[];
 }
 export interface McpToken {
-  id: string; name: string; owner: string; prefix: string;
+  id: string; name: string; owner: string; prefix: string; canWrite: boolean;
   createdAt: string; expiresAt: string | null; lastUsedAt: string | null;
   token?: string;
 }
@@ -7998,6 +8001,8 @@ export interface GitlabChange {
   dir: GitlabDirection;
   summary: string;
   error: string | null;
+  /** 비밀값으로 보이는 글자가 있어 GitLab 에 올릴 수 없는 이유. */
+  secret: string | null;
   /** 같은 내용으로 이미 열려 있는 MR. */
   mr: number | null;
   diffs: { label: string; lines: GitlabDiffLine[] }[];

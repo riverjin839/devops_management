@@ -13,6 +13,8 @@
 >
 > **[2026-12-23] 클러스터별 정의(D-321)** — 메트릭·명령 탭 머리의 「이 클러스터 | 공통」(`?defs=common`)으로 고칠 곳을 고른다. 이 클러스터에서 고치면 다른 값만 저장되고 이름 옆에 「다름」, 이 클러스터에만 있으면 「전용」. 「공통값」으로 되돌린다. 추가는 공통에서만 한다. GitLab 버튼은 [`manager-clusters-gitlab.md`](manager-clusters-gitlab.md) 로 간다.
 
+> **[2026-12-23] 「노드」 탭의 하위 메뉴에서 클러스터 화면의 독립 탭 「메트릭」으로 옮겼다.** 주소와 접근 권한(노드와 같은 키)은 그대로다.
+
 - **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,AgentDefaultsCard,ManifestCard,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
 - **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 공통 한 벌이고 클러스터마다 다른 값만 따로 저장한다(D-321).
 - **UI 구성** (`SegTabs` 6개, `?scope=`):
@@ -21,7 +23,7 @@
   - **메트릭**: 좌 정의 시트(명령 · 계산 · 단위 · 기준, 검색·영역) / 우 편집기. 원문의 숫자를 누르면 꺼낼 값에 들어가고, 「줄마다」를 켜면 원문의 줄마다 값이 하나씩 나온다(NIC마다 한 줄). 고치는 동안 고른 노드의 마지막 원문으로 계산한 결과가 버튼 위에 보인다. 추가 · 복제 · 기본값 · 삭제(추가한 것만) · 수집 끄기 · 노드 표 열 · 알림(기준을 넘으면 노드 상태에 넣을지).
   - **명령**: 에이전트가 읽는 명령 시트 / 편집기(쓸 수 있는 명령 예시, 마지막 원문, 쓰는 메트릭). 새 명령은 메트릭을 만들기 전에도 다음 보고부터 읽는다.
   - **알림**: 보내기(처음에는 꺼짐 — 기록만) · 받는 역할 · 연속(회) · 묶기(대) · 규칙 시트(켜기·경고·위험). 「내 채널」은 알림 화면의 메일·메신저 선택으로 간다.
-  - **설정**: 좌 수집 켜기 · 보고 주기(노드 에이전트 공통) · 이력 보관 시간, 에이전트 기본값(이미지 · 네임스페이스 · PEP 주소 · 인증서 검증 — 모든 클러스터 공통, `GET|PUT /node-params/settings`) / 우 에이전트 설치 매니페스트 — 화면에서 보고 고쳐 복사하거나 파일로 받는다(되돌리기 = 처음 내용). 토큰을 붙여 넣을 수 있어 고친 내용은 PEP·브라우저에 저장하지 않으며, 클러스터·탭을 바꾸면 사라진다.
+  - **설정**: 좌 수집 켜기 · 보고 주기(노드 에이전트 공통) · 이력 보관 시간, 에이전트 기본값(이미지(처음 값은 매니페스트에 PEP 와 같은 버전 태그가 붙는다) · 네임스페이스 · PEP 주소 · 인증서 검증 — 모든 클러스터 공통, `GET|PUT /node-params/settings`) / 우 에이전트 설치 매니페스트 — 화면에서 보고 고쳐 복사하거나 파일로 받는다(되돌리기 = 처음 내용). 토큰을 붙여 넣을 수 있어 고친 내용은 PEP·브라우저에 저장하지 않으며, 클러스터·탭을 바꾸면 사라진다.
   - 권한: 조회는 누구나, 고치기·시험은 관리자(그 밖에는 비활성 + 사유).
 - **URL 상태**: `?scope=`(status|health|metrics|sources|alerts|settings) · `hours`(24|168|720) · `node` · `defs`(common = 공통) · `metric` · `source`(`__new__` = 새로 만들기).
 - **Backend**: 클러스터별 정의는 `GET /node-metrics/clusters/{id}/definitions` · `PUT|DELETE …/{metrics|sources}/{key}`. `routers/node_metrics.py` → `services/node_metrics/`. `GET /node-metrics/definitions` · `POST|PUT|DELETE /node-metrics/{metrics|sources}/{key}` · `POST …/{key}/reset` · `PUT /node-metrics/settings`(감사 `node_metrics.*`) ·

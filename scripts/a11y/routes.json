@@ -5,7 +5,6 @@
     { "id": "home", "path": "/", "auth": true, "page": "frontend/src/pages/HomePage.tsx", "label": "홈" },
     { "id": "clusters", "path": "/clusters", "auth": true, "page": "frontend/src/pages/NodesPage.tsx", "label": "클러스터 상세(노드 탭 redirect)" },
     { "id": "alerts", "path": "/alerts", "auth": true, "page": "frontend/src/pages/AlertInboxPage.tsx", "label": "알람 수신함" },
-    { "id": "k8s-events", "path": "/k8s-events", "auth": true, "page": "frontend/src/pages/K8sEventsPage.tsx", "label": "K8s 이벤트" },
     { "id": "tasks-mgmt", "path": "/tasks-mgmt", "auth": true, "page": "frontend/src/pages/WorkItemBoardPage.tsx", "label": "업무 보드" },
     { "id": "settings", "path": "/settings", "auth": true, "page": "frontend/src/pages/SettingsPage.tsx", "label": "설정" },
     { "id": "cluster-manage", "path": "/cluster-manage", "auth": true, "page": "frontend/src/pages/ClusterManagePage.tsx", "label": "클러스터 관리" },

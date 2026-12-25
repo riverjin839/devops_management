@@ -18,7 +18,7 @@ K8S 인스펙터 정기 점검, 원격 tcpdump, AI 장애 분석,
 
 | 영역 | 내용 |
 |---|---|
-| **모니터링** | **K8S 인스펙터**(OS·K8S·HW·코어 서비스 점검 — DAY 단계별 그룹 실행, 그룹마다 cron 정기 실행과 JOB 이력), 클러스터/노드/시스템 파드/애드온 헬스, kubewatch 실시간 이벤트 수집(심각 이벤트 인앱 알림) |
+| **모니터링** | **K8S 인스펙터**(OS·K8S·HW·코어 서비스 점검 — DAY 단계별 그룹 실행, 그룹마다 cron 정기 실행과 JOB 이력), 클러스터/노드/시스템 파드/애드온 헬스 |
 | **DevOps Manager** | `/` — 등록한 클러스터 전부를 한 화면에: 운영 레벨별·문제 먼저 클러스터 시트(K8S 서비스·노드 OS·앱 서비스·점검, 정상은 접기), 네임스페이스 단위 앱 서비스 등록·상세(재시작·스케일 실시간 로그), 노드 OS 서비스(기준 OS·커널 판정), DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus 상태·등록·지금 수집), 상단 메뉴(클러스터·노드·진단·감사·차트·관리), 실시간 추이 차트(상위 3개 강조, PromQL·Grafana 공유 패널을 화면에서 추가) |
 | **노드 · 유지보수 모드** | K8s 허브 ▸ 노드 — K8S 상태·노드 에이전트 보고·DC 위치를 노드 한 행(표)/한 칸(랙 지도)으로 모아 보기, 노드 glob·클러스터 단위 **유지보수**(종료 시각·사유 필수, 일괄 작업 기본 제외 — 상태 판정은 계속) |
 | **정기 점검** | 클러스터 × 점검 그룹마다 cron 하나로 K8S 인스펙터를 돌리고 JOB 성공·일부 수집 실패·실패와 이력을 남긴다. 인증서 만료·etcd·CoreDNS·OOM·PVC 같은 내장 점검 17종 + HTTP·kubectl·PromQL 직접 만들기 |
@@ -27,7 +27,8 @@ K8S 인스펙터 정기 점검, 원격 tcpdump, AI 장애 분석,
 | **자원/용량** | K8s 자원 관리(노드·NS·랭킹, req/lim/use + 사용률 R·L, 카드 열수/페이징/검색, 대형 클러스터 가상 스크롤·Redis 공유 스냅샷), **자원 효율화**(request 축소 추천·드라이런/적용/롤백·NS 자동 적용 opt-in·NS 자원 추이/저효율 랭킹·ResourceQuota 탄력·오퍼레이터 CR 어댑터·실행 로그), **일일 자원 리포트**(로그인 없는 공개 화면 · NS 일 단위 request·limit·사용량 · 비효율 랭킹 TOP 10 · 날짜 이동 · NS/파드 검색), **외부 서비스**(로그인 없는 공개 화면 · 외부 노출 도메인·IP:Port · 노드 nslookup 역조회 · 도메인 정방향 검증 · 응답 확인 · TLS 인증서 만료일 · 노출 변경 이력) · 공개 화면 공통(NS 담당자 · 만료 기한 있는 공유 링크 · 일일 리포트 주간·월간 추이), 클러스터 추이(per-node 메트릭 시계열, Prometheus) |
 | **딥 트러블슈팅** | 원격 tcpdump, Pod 병목 진단, AI 장애 분석(분석 전용 — 조치 실행 없음), **K8S LLM OPS**(점검 결과 AI 진단·조치 가이드 추천 + 일일 운영 점검 리포트, 사내 MD 문서 RAG 「LLM 위키」), **DEVOPS AI ASSISTANT**(상단바 아이콘 · Ctrl/⌘+J — 읽기 전용 운영 어시스턴트, 기능 센터에서 스킬 생성·편집·SKILL.md 가져오기/내보내기, 프로젝트별 지침·지식) |
 | **리소스 탐색(읽기전용)** | K8s 리소스 40여 종 조회 + YAML 보기(Secret 마스킹), 파드 로그 스트리밍, 실시간 이벤트 |
-| **리소스 변경 이력** | 감시 종류의 변경을 필드별 diff·변경 주체로 기록해 경고 이벤트와 한 시간축에, 리소스 서랍의 관계(소유·파드·노출·설정 참조)·변경·클러스터 간 비교·로그·서비스 경로 진단 탭, Helm 리비전 비교·롤백, 워크로드 모범 사례 감사·업그레이드 영향(K8S 인스펙터), 읽기 전용 MCP 서버 |
+| **리소스 변경 이력** | 감시 종류의 변경을 필드별 diff·변경 주체로 기록해 경고 이벤트와 한 시간축에, 리소스 서랍의 관계(소유·파드·노출·설정 참조)·변경·클러스터 간 비교·로그·서비스 경로 진단 탭, Helm 리비전 비교·롤백, 워크로드 모범 사례 감사·업그레이드 영향(K8S 인스펙터) |
+| **MCP 서버** | 로컬 LLM·AI 클라이언트로 점검 실행·결과, 지표·노드·서비스 상태, 장애 이력·위키 제안, ArgoCD 상태·작업 기록을 다룬다. 실행 도구는 기본 꺼짐 — [가이드](docs/MCP_GUIDE.md) |
 | **NS 마이그레이션** | 개발 → 운영 클러스터로 네임스페이스 리소스 이전(기본: SA·RBAC·ConfigMap·쿼터, 선택: 워크로드·Secret) — 치환 규칙(레지스트리·문자열·replicas·라벨), diff·서버 dry-run 미리보기, server-side apply(실시간 로그) 또는 YAML 번들 다운로드 |
 | **자동화** | Ansible 플레이북(실행 취소·클러스터 콘솔에서 대상·태그·점검 모드 실행·모듈(ad-hoc)·프리셋)·배치(SSH), Batch Jobs(cron), etcdctl/mc 콘솔, 노드 일괄 실행 |
 | **설정 변경 이력** | 스냅샷(해시 dedup) + diff + 감사 로그, OS/커널 파라미터 드리프트, **OS 파라미터 감시**(노드 에이전트 DaemonSet — 변경·기준값 위반·영구 설정 불일치·무응답 표시), **서비스 구성**(etcd·containerd(certs.d 레지스트리 hosts.toml·인증서 만료 포함)·cilium·OS·kube-apiserver·controller-manager·scheduler·kubelet 설정 목록·노드별 현재 값·설정 버전), **NIC**(본딩/LACP·링크·MTU·ring buffer·드롭·offload 경고 + ring·채널·offload·본딩 설정 버전·드리프트·적용(하위 하나씩·원복 타이머·NM 기록), SSH 수집 또는 노드 에이전트) |
@@ -48,7 +49,7 @@ K8S 인스펙터 정기 점검, 원격 tcpdump, AI 장애 분석,
 
 ```bash
 cp .env.example backend/.env   # 환경 변수
-docker-compose up -d           # postgres + redis + backend + frontend + celery(+beat) + kubewatch + grafana-renderer
+docker-compose up -d           # postgres + redis + backend + frontend + celery(+beat) + grafana-renderer
 # Frontend  http://localhost:5173
 # Backend   http://localhost:8000/docs
 ```

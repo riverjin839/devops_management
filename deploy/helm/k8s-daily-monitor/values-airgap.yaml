@@ -40,7 +40,7 @@ frontend:
 
 postgresql:
   image:
-    repository: library/postgres
+    repository: k8s-monitor/postgres-pgvector
 
 redis:
   image:

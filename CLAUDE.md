@@ -71,7 +71,7 @@ Recipes). 디렉터리 골격은 `ls` 로 보고, 파일을 찾는 중이라면 
 | K8s 핫리로드 | `make skaffold-dev` | |
 
 그 외 타깃은 `make help`. Compose 는 postgres+redis+backend+frontend+celery(worker/worker-llm/beat)
-+kubewatch+grafana-renderer 를 띄운다.
++grafana-renderer 를 띄운다.
 
 **머지 전 게이트 (CI 와 동일 — 전부 통과해야 함):**
 
@@ -175,7 +175,7 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 
 새 엔드포인트/페이지/컬럼/체커 추가 절차는 **`CODE_MAP.md` §Recipes** 가 원천이고, 더 긴
 플레이북은 `.claude/skills/` 에 있다(`backend-feature`, `frontend-page`, `add-deep-checker`,
-`editor-docs`, `release`, `docs-sync`). 여기서 절차를 재서술하지 않는다.
+`editor-docs`, `release`, `docs-sync`). 큰 기능은 설계 전에 `capture-intent` 로 intent 를 먼저 남긴다. 여기서 절차를 재서술하지 않는다.
 
 ## 상세 문서 색인 (루트에서 옮긴 내용)
 

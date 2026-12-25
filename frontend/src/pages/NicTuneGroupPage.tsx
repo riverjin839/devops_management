@@ -1,27 +1,36 @@
 // NIC 묶음 튜닝 창(`/nic-tune/group?cluster=&key=`) — K8S ▸ NIC ▸ DIFF 의 묶음 줄 튜닝 아이콘이 여는 별도 창.
 // NIC 마다 개별 창과 같은 순서(원복 타이머 → 변경 → 재합류 확인 → 해제 → 저장)를 서버 API 로 하나씩 돌린다(lib/nicTune.ts `tuneNic`).
 // 같은 노드의 NIC 은 동시에 건드리지 않고, 첫 노드가 끝나야 나머지를 시작하며, 하나라도 실패하면 새 NIC 을 시작하지 않는다.
+// 끝나면 값을 바꾼 노드만 다시 수집해 표에 전 → 후로 보인다. 실패해 되돌아갈 노드는 원복이 끝난 뒤 수집한다.
 // 이 창이 순서를 쥐고 있다 — 닫으면 진행 중이던 NIC 은 원복 타이머가 되돌린다.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
 import {
-  capped, channelCommand, ringArgs, ringCommand, takeGroup, tuneNic, type GroupGoal, type GroupTarget,
+  capped, channelCommand, nicValues, recollect, ringArgs, ringCommand, sameValues, takeGroup, tuneNic, waitRollback,
+  type GroupGoal, type GroupTarget, type NicValues, type TuneFailure,
 } from '@/lib/nicTune';
 import { cn, formatApiError } from '@/lib/utils';
+import { summarizeLines } from '@/hooks/useRunLog';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useToast } from '@/components/common/Toast';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { NicSshFields } from '@/components/manager/NicSshFields';
 import { useNicSsh } from '@/hooks/useNicSsh';
-import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { BTN, BTN_ICON, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import type { NicTuneState } from '@/types';
 
 type RunStatus = 'running' | 'done' | 'skipped' | 'failed';
-interface RowState { status: RunStatus; note: string; ringRx?: number | null; ringTx?: number | null; channels?: number | null }
+interface RowState {
+  status: RunStatus; note: string; now?: NicValues;
+  /** 값을 바꾼 NIC 만 — 접속 주소와 바꾸기 전 값, 다시 수집한 값. */
+  host?: string; before?: NicValues; after?: NicValues;
+}
 const STATUS: Record<RunStatus, [string, string]> = {
   running: ['', 'text-primary'], done: ['완료', 'text-status-healthy'], skipped: ['건너뜀', 'text-status-warning'], failed: ['실패', 'text-status-critical'],
 };
+const ring = (v: NicValues) => `${v.ringRx ?? '—'} / ${v.ringTx ?? '—'}`;
 const idOf = (t: GroupTarget) => `${t.node}/${t.iface}`;
 
 export function NicTuneGroupPage() {
@@ -40,6 +49,9 @@ export function NicTuneGroupPage() {
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const [running, setRunning] = useState(false);
   const [stopping, setStopping] = useState(false);
+  const [collecting, setCollecting] = useState(false);
+  /** 원복을 기다리는 노드 — 끝날 때까지 수집도 튜닝도 하지 않는다. */
+  const [reverting, setReverting] = useState<ReadonlySet<string>>(new Set());
   const [confirm, setConfirm] = useState(false);
   const [typed, setTyped] = useState('');
   const stop = useRef(false);
@@ -61,10 +73,24 @@ export function NicTuneGroupPage() {
     setRx || setTx ? ringCommand('ethtool', '<iface>', ringArgs(setRx, setTx)) : null,
     setCh ? channelCommand('ethtool', '<iface>', `combined ${setCh}`) : null,
   ].filter((c): c is string => !!c);
-  const queue = targets.filter((t) => picked.has(idOf(t)) && rows[idOf(t)]?.status !== 'done');
+  const queue = targets.filter((t) => picked.has(idOf(t)) && rows[idOf(t)]?.status !== 'done' && !reverting.has(t.node));
   const nodeCount = new Set(queue.map((t) => t.node)).size;
   const tally = (s: RunStatus) => Object.values(rows).filter((r) => r.status === s).length;
   const nothing = !rx && !tx && !ch;
+
+  const collect = async (hosts: Map<string, string>) => {
+    setCollecting(true);
+    try {
+      const { values, errors } = await recollect(clusterId, hosts, ssh.body);
+      setRows((r) => Object.fromEntries(Object.entries(r).map(([id, s]) => [id, s.before && values.has(id) ? { ...s, after: values.get(id) } : s])));
+      if (errors.length) toast.error(`다시 수집하지 못한 노드 ${errors.length}대`, summarizeLines(errors));
+    } catch (e) {
+      toast.error('튜닝한 노드를 다시 수집하지 못함', formatApiError(e));
+    } finally {
+      setCollecting(false);
+    }
+  };
+  const tunedHosts = new Map(targets.flatMap((t) => { const host = rows[idOf(t)]?.host; return host && !reverting.has(t.node) ? [[t.node, host] as const] : []; }));
 
   const start = async () => {
     setConfirm(false);
@@ -76,22 +102,30 @@ export function NicTuneGroupPage() {
     const [canary, ...rest] = [...byNode.values()];
     let failed = 0;
     let done = 0;
+    const tuned = new Map<string, string>();
+    const reverts = new Map<string, { iface: string; at: number }>();
     const put = (t: GroupTarget, s: RowState) => setRows((r) => ({ ...r, [idOf(t)]: { ...r[idOf(t)], ...s } }));
+    const changed = (t: GroupTarget, before?: NicTuneState) => {
+      if (!before) return {};
+      tuned.set(t.node, before.host);
+      return { host: before.host, before: nicValues(before), after: undefined };
+    };
     const runNode = async (list: GroupTarget[]) => {
       for (const t of list) {
         if (stop.current) return;
         try {
           const out = await tuneNic(clusterId, { node: t.node, iface: t.iface, ...ssh.body }, goal,
             (label) => put(t, { status: 'running', note: label }));
-          put(t, { status: out.status, note: out.note, ringRx: out.state.ringRx, ringTx: out.state.ringTx, channels: out.state.channels });
+          put(t, { status: out.status, note: out.note, now: nicValues(out.state), ...changed(t, out.before) });
           if (out.status === 'done') done += 1;
         } catch (e) {
           failed += 1;
           stop.current = true;
           const why = formatApiError(e);
-          const { rollback } = e as { rollback?: 'auto' | 'unknown' };
-          const back = rollback === 'auto' ? ` · ${goal.rollbackSec}초 안에 자동 원복` : rollback ? ' · 원복 여부 불명, 노드에서 확인' : '';
-          put(t, { status: 'failed', note: why + back });
+          const { rollback, revertAt, before } = e as TuneFailure;
+          if (revertAt) reverts.set(t.node, { iface: t.iface, at: revertAt });
+          const back = rollback === 'auto' ? ` · ${goal.rollbackSec}초 안에 자동 원복, 그 뒤 다시 수집` : rollback ? ' · 원복 여부 불명, 노드에서 확인' : '';
+          put(t, { status: 'failed', note: why + back, ...changed(t, before) });
           toast.error(`${t.node} ${t.iface} 튜닝 실패 — 멈춤`, why + back);
         }
       }
@@ -104,6 +138,15 @@ export function NicTuneGroupPage() {
     setRunning(false);
     setStopping(false);
     if (!failed) toast.success(`묶음 튜닝 ${stop.current ? '중지' : '끝'} — 완료 ${done}`);
+    setReverting((s) => new Set([...s, ...reverts.keys()]));
+    reverts.forEach(async ({ iface, at }, node) => {
+      const reverted = await waitRollback(clusterId, { node, iface, ...ssh.body }, at);
+      setReverting((s) => new Set([...s].filter((n) => n !== node)));
+      if (reverted) await collect(new Map([[node, tuned.get(node)!]]));
+      else toast.error(`${node} ${iface} 다시 수집하지 않음`, '원복이 끝났는지 확인하지 못함 — 노드 값을 확인한 뒤 새로고침으로 수집');
+    });
+    const settled = new Map([...tuned].filter(([node]) => !reverts.has(node)));
+    if (settled.size) await collect(settled);
   };
 
   const submit = (e: FormEvent) => { e.preventDefault(); setTyped(''); setConfirm(true); };
@@ -140,6 +183,12 @@ export function NicTuneGroupPage() {
           완료 <b className="text-foreground">{tally('done')}</b> · 건너뜀 <b className="text-foreground">{tally('skipped')}</b> · 실패{' '}
           <b className={tally('failed') ? 'text-status-critical' : 'text-foreground'}>{tally('failed')}</b>
         </span>
+        {tunedHosts.size > 0 && (
+          <button type="button" className={BTN_ICON} disabled={running || collecting} onClick={() => void collect(tunedHosts)}
+            title={`튜닝한 노드 ${tunedHosts.size}대 다시 수집`} aria-label="튜닝한 노드 다시 수집">
+            <RefreshCw className={cn('h-4 w-4', collecting && 'animate-spin')} aria-hidden="true" />
+          </button>
+        )}
       </header>
       <div className="flex min-h-0 flex-1">
         <form onSubmit={submit} className="flex w-[22rem] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-card p-4">
@@ -176,7 +225,7 @@ export function NicTuneGroupPage() {
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{stopping ? '멈추는 중' : '중지'}
             </button>
           ) : (
-            <button type="submit" className={cn(BTN_PRIMARY, 'justify-center')} disabled={!queue.length || nothing}>NIC {queue.length}개 튜닝</button>
+            <button type="submit" className={cn(BTN_PRIMARY, 'justify-center')} disabled={!queue.length || nothing || collecting}>NIC {queue.length}개 튜닝</button>
           )}
         </form>
         <main className="min-w-0 flex-1 overflow-auto p-4">
@@ -194,7 +243,9 @@ export function NicTuneGroupPage() {
               {targets.map((t, i) => {
                 const id = idOf(t);
                 const st = rows[id];
-                const now = { ...t, ...(st?.ringRx !== undefined && { ringRx: st.ringRx, ringTx: st.ringTx, channels: st.channels }) };
+                const now = st?.after ?? st?.now ?? t;
+                const from = st?.after && st.before;
+                const valueTone = from && (sameValues(from, now) ? 'text-status-warning' : 'text-status-healthy');
                 const [word, tone] = st ? STATUS[st.status] : ['', ''];
                 const td = cn(SHEET_TD, 'whitespace-nowrap py-1');
                 return (
@@ -204,8 +255,8 @@ export function NicTuneGroupPage() {
                     <td className={cn(td, 'font-mono text-xs')}>{targets[i - 1]?.node === t.node ? '' : t.ip ?? '—'}</td>
                     <td className={td}>{t.bond ?? '—'}</td>
                     <td className={td}>{t.iface}</td>
-                    <td className={cn(td, 'text-right tabular-nums')}>{now.ringRx ?? '—'} / {now.ringTx ?? '—'}</td>
-                    <td className={cn(td, 'text-right tabular-nums')}>{now.channels ?? '—'}</td>
+                    <td className={cn(td, 'text-right tabular-nums')}>{from && <span className="text-muted-foreground">{ring(from)} → </span>}<span className={cn(valueTone)}>{ring(now)}</span></td>
+                    <td className={cn(td, 'text-right tabular-nums')}>{from && <span className="text-muted-foreground">{from.channels ?? '—'} → </span>}<span className={cn(valueTone)}>{now.channels ?? '—'}</span></td>
                     <td className={cn(td, 'w-full max-w-0 truncate')} title={st?.note || undefined}>
                       {st && <><span className={cn('font-semibold', tone)}>{word}</span>{word && st.note && ' · '}<span className={cn(st.status === 'running' ? 'text-primary' : 'text-muted-foreground')}>{st.note}</span></>}
                     </td>

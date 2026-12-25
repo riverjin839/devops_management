@@ -18,7 +18,6 @@ images:
   - {name: grafana/grafana,            newName: registry.corp.example/grafana/grafana}
   - {name: grafana/grafana-image-renderer, newName: registry.corp.example/grafana/grafana-image-renderer}
   - {name: registry.k8s.io/kube-state-metrics/kube-state-metrics, newName: registry.corp.example/kube-state-metrics/kube-state-metrics}
-  - {name: bitnami/kubewatch,          newName: registry.corp.example/bitnami/kubewatch}
   - {name: ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder, newName: registry.corp.example/pep/ollama-qwen2.5-coder}
   # base 의 postgres:15-alpine 에는 pgvector 가 없어 새 DB 에서 테이블 생성이 통째로 실패한다.
   - {name: postgres, newName: registry.corp.example/pep/postgres-pgvector, newTag: pg15}
@@ -64,7 +63,7 @@ patches:
       - {op: test, path: /spec/template/spec/containers/0/command/2, value: app.celery_app}
       - {op: replace, path: /spec/template/spec/containers/0/command/2, value: internal.celery_app}
   # 이미지를 구하지 못한 선택 구성은 0 으로 둔다(internal/images.txt 끝 참고).
-  - target: {kind: Deployment, name: "kubewatch|ollama"}
+  - target: {kind: Deployment, name: ollama}
     patch: |-
       - {op: add, path: /spec/replicas, value: 0}
   # metrics-server 가 없는 클러스터 기준. 있으면 이 패치를 지워 자동 확장을 켠다.

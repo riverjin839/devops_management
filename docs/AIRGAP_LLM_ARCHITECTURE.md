@@ -77,8 +77,8 @@ Settings → AI/LLM (AppSetting llm_settings — UI-First, env 는 행이 없을
 호출부: agent_service(/agent/chat·stream, AI 요약 카드) · analyzers/local_llm_analyzer(장애 분석,
         JSON 스키마 강제, 실패 시 rule_based 대체) · rag_service(근거 인용) · trends · arch_doc
 
-자동 분석: 알람(AlertEvent) / K8s 이벤트(kubewatch) → analysis_hook(llm_analysis_scope 규칙·디바운스·
-        레이트) → Celery `llm` 큐(celery-worker-llm, 읽기 전용 SA) → IncidentAnalysis 저장 → 알림
+자동 분석: 인스펙터 정기 실행 결과 → llm_ops/auto(수준·디바운스) → Celery `llm` 큐
+        (celery-worker-llm, 읽기 전용 SA) → LLM OPS 진단 저장
 
 서빙: 인클러스터 Ollama(CPU, qwen2.5-coder:7b + pep-k8s-ops pre-baked) — opt-out 은 components/no-ollama
       GPU 서빙은 opt-in components/vllm-gpu, 사내 LLM 은 openai_compat 프로필로 연결
@@ -102,13 +102,13 @@ Ollama (deploy/k8s/base/ollama.yaml — CPU 전용, 모델 pre-baked 이미지)
 | # | 갭 | 위치 | 상태 |
 |---|---|---|---|
 | G1 | GLM 계열/OpenAI-호환 서빙 미지원 — 코드가 Ollama API 에만 결합 | `agent_service.py`, `local_llm_analyzer.py` | ✅ **해소** — `services/llm/` 게이트웨이(프로필×용도 라우팅), `openai_provider.py` |
-| G2 | 에러 발생 시 **자동** 분석이 없음 — IncidentAnalysisPage 에서 사람이 수동 실행 | `k8s_events.py` ↔ `analyze.py` 미연결 | ✅ **해소** — `services/observability/analysis_hook.py` + `AlertNotifyRule`/`llm_analysis_scope` 매칭 → 전용 `llm` 큐. 규칙마다 `sources`(알람/K8s 이벤트) 로 적용 파이프라인 선택 — kubewatch 로 수신된 K8s 이벤트도 알람을 거치지 않고 직접 트리거(`maybe_enqueue_analysis_for_k8s_event`, `run_auto_incident_analysis_k8s_event`), 같은 대상은 공유 디바운스 키로 중복 방지 |
+| G2 | 에러 발생 시 **자동** 분석이 없음 — IncidentAnalysisPage 에서 사람이 수동 실행 | `k8s_events.py` ↔ `analyze.py` 미연결 | ✅ **해소** — `services/observability/analysis_hook.py` + `AlertNotifyRule`/`llm_analysis_scope` 매칭 → 전용 `llm` 큐. 규칙마다 `sources`(알람/K8s 이벤트) 로 적용 파이프라인 선택 — kubewatch 로 수신된 K8s 이벤트도 알람을 거치지 않고 직접 트리거(`maybe_enqueue_analysis_for_k8s_event`, `run_auto_incident_analysis_k8s_event`), 같은 대상은 공유 디바운스 키로 중복 방지. **2026-12-23 이 경로는 제거**(D-325) — 지금은 인스펙터 결과로 도는 AI 진단이 대신한다 |
 | G3 | RAG 부재 — 검색(`/work-items/{id}/similar`)과 생성(analyzer)이 분리돼 있고, 검색 결과가 프롬프트에 주입되지 않음 | `embedding_service.py` | ✅ **해소** — `services/rag_service.py`, `AnalysisResult.citations`, 챗봇 응답 `citations`, 프롬프트에 참고자료 블록 주입 |
 | G4 | 임베딩 대상이 WorkItem/WorkGuide 뿐 — OpsNote·Ontology 미색인, WorkGuide 는 검색 엔드포인트도 없음 | `models/ops_note.py` 등 | ✅ **해소** — OpsNote 임베딩 추가(`compute_ops_note_embedding`) + `GET /llm/rag-search` 검색 엔드포인트 신설 + Ontology(`OntologyEvent`, 구성변경 영향분석 이력) 임베딩 추가(`compute_ontology_event_embedding`, `POST /ontology/impact` 커밋 직후 큐잉) — RAG 소스 4종(work_guide/work_item/ops_note/ontology_event) 전부 색인 |
 | G5 | GPU 서빙 매니페스트 없음 — `ollama.yaml` 은 CPU 전용 | `deploy/k8s/base/`, `deploy/k8s/overlays/airgap/` | 🟡 **부분 해소** — opt-in kustomize component `deploy/k8s/components/vllm-gpu/`(nvidia.com/gpu + PVC) 추가, base 는 여전히 CPU 전용(의도적 — GPU 는 오버레이 opt-in) |
 
 추가로 이번 구현에서 해소된 갭(당초 목록에 없었으나 진단에서 발견):
-- **부하 제어 부재** → `llm_analysis_scope`(전역 기본 꺼짐, 디바운스+레이트) + 전용 `llm` Celery 큐 + 사용량 대시보드(`GET /llm/usage`)
+- **부하 제어 부재** → 자동 AI 진단 디바운스(`llm_ops.settings`) + 전용 `llm` Celery 큐 + 사용량 대시보드(`GET /llm/usage`)
 - **UI-First 위반**(LLM 설정이 env 전용) → Settings → AI/LLM 탭 + AppSetting `llm_settings`
 - **무실행 보증이 관례뿐** → `tests/test_no_execution_guard.py`(AST import 그래프) + `services/llm/masking.py`(프롬프트 진입점 일괄 시크릿 마스킹)
 - **한국어 불일치** → `services/llm/prompts.py` 한국어 기본 시스템 프롬프트, `AgentChat.tsx` 전면 한국어화
@@ -211,7 +211,7 @@ v1 의 `LLM_PROVIDER` / `AUTO_ANALYZE_ENABLED` / `AUTO_ANALYZE_MIN_INTERVAL_SECO
 |---|---|---|
 | 프로필(provider·base_url·model·키 참조·타임아웃·동시성) | Settings → AI/LLM (AppSetting `llm_settings`) | 저장 후에는 env 를 덮는다 |
 | 용도별 라우팅(primary/fallback), 분석기 백엔드, 응답 언어, 임베딩 모델 | 같은 곳 | `ANALYZER_BACKEND` env 는 초기값 |
-| 자동 분석 on/off·규칙·디바운스·시간당 상한 | Settings → AI/LLM → 알람 자동 분석 범위 (AppSetting `llm_analysis_scope`) | 전역 기본 꺼짐 |
+| 자동 AI 진단 수준·디바운스 | Settings → AI/LLM → LLM OPS (AppSetting `llm_ops.settings`) | |
 | API 키 | `llm_credentials`(암호화) → 프로필은 `credential:<name>` 참조 | 원문 재표시 없음 |
 
 환경변수는 AppSetting 행이 없을 때의 **초기값**뿐이다(전체 목록 `docs/ENVIRONMENT.md`):
@@ -225,7 +225,10 @@ v1 의 `LLM_PROVIDER` / `AUTO_ANALYZE_ENABLED` / `AUTO_ANALYZE_MIN_INTERVAL_SECO
 
 ## 3. K8s 로그 모니터링 + 에러 자동 분석 (분석 전용)
 
-### 3.1 트리거 — 이미 있는 kubewatch 파이프라인에 연결
+### 3.1 트리거 — 이미 있는 kubewatch 파이프라인에 연결 (제거됨)
+
+> 2026-12-23 kubewatch 수신과 이벤트·알람 자동 분석을 지웠다(D-325). 아래는 당시 설계 기록이고, 지금의 자동 분석은
+> 인스펙터 정기 실행 결과로 도는 AI 진단(`services/llm_ops/auto.py`)이다.
 
 현재 `POST /events/kubewatch` 는 critical 이벤트에 인앱 알림만 만든다. 여기에
 **자동 분석 훅**을 추가한다 (G2 해소):
@@ -347,4 +350,4 @@ analyzer 프롬프트에 주입:
 - [ ] `kubectl auth can-i create pods --subresource=exec --as=system:serviceaccount:<ns>:k8s-monitor-llm-sa` 가 `no` 인지 확인
 - [ ] LLM 을 내린 상태에서 자동 분석 1건 → `analyzed_by=rule_based:fallback:…` 결과가 남는지 확인
 - [ ] Secret 마스킹: 분석 리포트 원문에 토큰/패스워드 패턴이 없는지 샘플 점검
-- [ ] 알람 자동 분석 범위의 디바운스·시간당 상한으로 CrashLoopBackOff 폭주 시 `llm` 큐 안정 확인
+- [ ] 자동 AI 진단의 디바운스로 여러 클러스터가 한꺼번에 나빠질 때 `llm` 큐 안정 확인

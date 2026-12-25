@@ -19,10 +19,8 @@ LLM_MODULES = [
     "services/analyzers",                # 장애 분석기
     "services/rag_service.py",
     "services/agent_service.py",
-    "services/incident_context_builder.py",
     "services/embedding_service.py",
     "services/review_service.py",
-    "services/observability/analysis_hook.py",
 ]
 
 # 실행 계열 — 클러스터/노드에 변경을 가할 수 있는 경로.
@@ -50,7 +48,6 @@ LLM_MODULE_NAMES = {
     "app.services.analyzers",
     "app.services.rag_service",
     "app.services.agent_service",
-    "app.services.incident_context_builder",
 }
 
 

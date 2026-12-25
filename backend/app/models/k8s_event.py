@@ -8,7 +8,7 @@ from app.database import Base
 
 
 class K8sEvent(Base):
-    """kubewatch 웹훅으로 수신된 실시간 K8s 이벤트."""
+    """kubewatch 웹훅으로 받던 K8s 이벤트 — 수신은 없앴고(D-325) 이미 쌓인 행만 남는다."""
 
     __tablename__ = "k8s_events"
 

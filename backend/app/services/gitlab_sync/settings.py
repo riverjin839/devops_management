@@ -29,14 +29,17 @@ def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
     """``token`` 은 새 값일 때만 온다. 잘못된 값은 화면에 보일 ``ValueError``."""
     cfg = get_settings(db)
     token = (patch.pop("token", None) or "").strip()
-    before = cfg["url"]
+    before = dict(cfg)
     cfg.update({k: v.strip() if isinstance(v, str) else v for k, v in patch.items() if k in DEFAULTS})
     cfg["url"] = cfg["url"].rstrip("/")
     cfg["project"] = cfg["project"].strip("/")
     if cfg["url"] and not re.fullmatch(r"https?://[^\s/?#@]+(/[^\s?#@]*)?", cfg["url"]):
         raise ValueError("주소는 https://gitlab.example.com 모양이어야 합니다")
-    if cfg["url"] != before and not token and cfg["token_encrypted"]:
-        raise ValueError("주소를 바꾸려면 토큰을 다시 입력하세요 — 저장된 토큰을 다른 서버로 보내지 않습니다")
+    if cfg["token_encrypted"] and not token:
+        if cfg["url"] != before["url"]:
+            raise ValueError("주소를 바꾸려면 토큰을 다시 입력하세요 — 저장된 토큰을 다른 서버로 보내지 않습니다")
+        if before["verify_tls"] and not cfg["verify_tls"]:
+            raise ValueError("인증서 검증을 끄려면 토큰을 다시 입력하세요 — 저장된 토큰을 확인하지 않은 서버로 보내지 않습니다")
     for key, label, needed in (("branch", "클러스터 브랜치", {"cluster"}), ("work_branch", "작업 브랜치", {"cluster", "time"})):
         if not _BRANCH_RE.fullmatch(cfg[key]) or set(re.findall(r"{(\w*)}", cfg[key])) != needed:
             raise ValueError(f"{label} 이름에는 {' 와 '.join('{%s}' % n for n in sorted(needed))} 가 있어야 하고 영문·숫자·. _ - / 만 쓸 수 있습니다")

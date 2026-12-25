@@ -45,7 +45,7 @@ cluster/prod-seoul              ← 보호 브랜치. MR 로만 바뀐다
 ├─ inspector/items/<key>.yaml
 ├─ inspector/groups/<key>.yaml  소속 항목 목록 포함
 └─ inspector/schedules/<group>.yaml  cron·켜짐·상태 반영
-pep/prod-seoul/1223-1050        ← MR 용 작업 브랜치. 병합되면 지운다
+pep/prod-seoul/261223-105012-3f9a1c  ← MR 용 작업 브랜치(시각 + 임의 문자). 병합되면 지운다
 ```
 
 - 넣지 않는 것: SSH·토큰, 점검 결과, 수정자·수정 시각(누를 때마다 차이가 생긴다), 클러스터 UUID 가 든 `cluster_ids`·`cluster_params`(합친 값으로 푼다).
@@ -83,7 +83,9 @@ GitLab 의 revert 는 커밋 하나만 되돌리므로 여러 버전을 건너�
 | GitLab 병합 권한만으로 PEP 워커에서 Python 코드 실행 | Python 코드가 바뀐 항목은 관리자가 PEP 에서 직접 적용해야 한다(지금의 `_python_source_guard` 와 같은 기준). 자동 가져오기에서 뺀다 |
 | 쓰기 명령이 Git 으로 들어옴 | `validate_item`·`commands.parse` 를 그대로 통과해야 한다 |
 | 승인 없이 병합 | GitLab Free 는 승인을 강제하지 못한다. PEP 가 승인자 목록(작성자 제외)을 읽어 모자라면 가져오지 않는다 |
-| 토큰 유출 | 프로젝트 액세스 토큰(`api`), `secret_box` 암호화, 백업 마스킹, 응답에는 저장 여부·만료일만 |
+| 토큰 유출 | 프로젝트 액세스 토큰(`api`), `secret_box` 암호화, 백업 마스킹, 응답에는 저장 여부·만료일만. 주소를 바꾸거나 인증서 검증을 끄면 토큰을 다시 받는다 |
+| 명령에 적은 비밀번호가 GitLab 이력에 남음 | 비밀값으로 보이는 줄(`files.secret_lines`)이 있으면 MR·첫 브랜치 만들기를 거절한다. `$TOKEN`·`{{ 변수 }}` 는 통과. 글자 모양으로 찾으므로 모든 비밀값을 잡지는 못한다 |
+| 항목 이름·제목에 넣은 `/merge`·`@all` 이 토큰 권한으로 실행 | MR 설명·커밋 메시지에는 코드로 감싸 넣고, 제목은 한 줄로 만들고 맨 앞 `/` 를 빼고 `@` 뒤를 끊는다 |
 | 권한 | 내보내기 = operator, 메트릭 가져오기·설정 = admin(지금 편집 권한과 같음). 모든 동작 감사 기록 |
 
 ## 7. 시험한 것과 못 한 것

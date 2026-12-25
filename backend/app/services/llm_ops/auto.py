@@ -25,7 +25,7 @@ def maybe_enqueue_analysis(db: Session, cluster_id, status: str) -> str:
             return "disabled"
         if RANK.get(str(status), 0) < RANK[mode]:
             return "below"
-        from app.services.observability.analysis_hook import _get_redis
+        from app.services.llm.service import _get_redis
 
         client = _get_redis()
         if not client:

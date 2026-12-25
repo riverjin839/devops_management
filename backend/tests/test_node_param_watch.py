@@ -1,4 +1,4 @@
-"""노드 OS 파라미터 감시 — 판정 로직·에이전트 파일 해석·매니페스트·보고 처리(실제 DB) 테스트."""
+"""노드 OS 파라미터 감시 — 판정 로직·매니페스트·보고 처리(실제 DB) 테스트."""
 import os
 import uuid
 from pathlib import Path
@@ -11,7 +11,6 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 
-from app.node_param_agent import agent as A  # noqa: E402
 from app.services.node_param_watch import rules as R  # noqa: E402
 from app.services.node_param_watch.manifest import TOKEN_PLACEHOLDER, render_manifest  # noqa: E402
 
@@ -96,57 +95,13 @@ def test_valid_param_name(name, ok):
     assert R.valid_param_name(name) is ok
 
 
-# ── 에이전트 ─────────────────────────────────────────────────────────────────
-
-def _host(tmp_path: Path) -> Path:
-    host = tmp_path / "host"
-    (host / "etc/sysctl.d").mkdir(parents=True)
-    (host / "usr/lib/sysctl.d").mkdir(parents=True)
-    (host / "usr/lib/sysctl.d/50-default.conf").write_text("vm.swappiness = 60\nkernel.pid_max = 4194304\n")
-    # 같은 이름이면 /etc 가 /usr/lib 를 가린다
-    (host / "usr/lib/sysctl.d/90-k8s.conf").write_text("net.core.somaxconn = 1\n")
-    (host / "etc/sysctl.d/90-k8s.conf").write_text("net.core.somaxconn=4096\n; c\n-vm/swappiness = 1\nnet.ipv4.conf.*.rp_filter = 2\n")
-    (host / "etc/sysctl.conf").write_text("# last\nkernel.pid_max = 65536\n")
-    (host / "etc/sysctl.d/99-sysctl.conf").symlink_to("/etc/sysctl.conf")  # 호스트 절대 경로 링크
-    return host
-
-
-def test_agent_read_persistent_precedence(tmp_path):
-    host = _host(tmp_path)
-    params = ["net.core.somaxconn", "vm.swappiness", "kernel.pid_max", "net.ipv4.conf.eth0.rp_filter", "fs.file-max"]
-    got = A.read_persistent(params, host)
-    assert got["net.core.somaxconn"] == {"value": "4096", "source": "/etc/sysctl.d/90-k8s.conf:1"}
-    assert got["vm.swappiness"]["value"] == "1"
-    assert got["kernel.pid_max"] == {"value": "65536", "source": "/etc/sysctl.conf:2"}
-    assert got["net.ipv4.conf.eth0.rp_filter"]["value"] == "2"
-    assert "fs.file-max" not in got
-
-
-def test_agent_read_runtime(tmp_path):
-    proc = tmp_path / "proc"
-    (proc / "net/core").mkdir(parents=True)
-    (proc / "net/core/somaxconn").write_text("4096\n")
-    (proc / "net/ipv4").mkdir(parents=True)
-    (proc / "net/ipv4/tcp_rmem").write_text("4096\t131072\t6291456\n")
-    values, errors = A.read_runtime(["net.core.somaxconn", "net.ipv4.tcp_rmem", "net.nf_conntrack_max"], proc)
-    assert values == {"net.core.somaxconn": "4096", "net.ipv4.tcp_rmem": "4096 131072 6291456",
-                      "net.nf_conntrack_max": None}
-    assert errors == []
-
-
-def test_agent_requires_env(monkeypatch):
-    for k in ("PEP_API_URL", "NODE_PARAM_INGEST_TOKEN", "PEP_CLUSTER"):
-        monkeypatch.delenv(k, raising=False)
-    assert A.run(once=True) == 2
-
-
 # ── 매니페스트 ───────────────────────────────────────────────────────────────
 
 def test_manifest_is_least_privilege():
     import yaml
 
     text = render_manifest(cluster_id=str(CID), cluster_name="prod-a", api_base_url="https://pep/api/v1",
-                           image="reg.local/pep-backend:1.2.3", namespace="k8s-monitor-agent", tls_verify=False)
+                           image="reg.local/node-agent:1.2.3", namespace="k8s-monitor-agent", tls_verify=False)
     docs = [d for d in yaml.safe_load_all(text) if d]
     kinds = [d["kind"] for d in docs]
     assert kinds == ["Namespace", "Secret", "DaemonSet"]
@@ -158,43 +113,16 @@ def test_manifest_is_least_privilege():
     assert spec["hostNetwork"] is True and spec["hostIPC"] is True and "hostPID" not in spec
     assert spec["automountServiceAccountToken"] is False
     c = spec["containers"][0]
-    assert c["image"] == "reg.local/pep-backend:1.2.3"
-    assert c["command"] == ["python", "-m", "app.node_param_agent"]
+    assert c["image"] == "reg.local/node-agent:1.2.3"
+    assert "command" not in c  # ENTRYPOINT 가 바이너리
+    assert {e["name"] for e in c["env"]} == {"NODE_NAME", "HOST_IP", "HOST_ROOT"}
+    assert c["securityContext"]["readOnlyRootFilesystem"] is True
     assert c["securityContext"]["capabilities"]["drop"] == ["ALL"]
     assert "privileged" not in c["securityContext"]
     assert all(m["readOnly"] for m in c["volumeMounts"])
     assert {v["hostPath"]["path"] for v in spec["volumes"]} == {
         "/etc/sysctl.conf", "/etc/sysctl.d", "/run/sysctl.d", "/usr/lib/sysctl.d",
         "/etc/containerd", "/var/lib/kubelet"}  # 서비스 구성 변경 감지용 설정 파일 디렉터리
-
-
-def test_manifest_rust_agent_image_has_no_command_and_small_footprint():
-    import yaml
-
-    text = render_manifest(cluster_id=str(CID), cluster_name="prod-a", api_base_url="https://pep/api/v1",
-                           image="ghcr.io/x/devops_management/node-agent:2.0.0", namespace="k8s-monitor-agent", tls_verify=True)
-    c = [d for d in yaml.safe_load_all(text) if d][2]["spec"]["template"]["spec"]["containers"][0]
-    assert "command" not in c  # ENTRYPOINT 가 바이너리
-    assert {e["name"] for e in c["env"]} == {"NODE_NAME", "HOST_IP", "HOST_ROOT"}
-    assert c["resources"]["requests"]["memory"] == "8Mi"
-    assert c["securityContext"]["readOnlyRootFilesystem"] is True
-    # 이미지가 레지스트리에 없을 때의 대안을 매니페스트에 직접 적는다(Python 이미지 렌더에는 불필요)
-    assert "1.107.1" in text and "backend 이미지" in text
-    py = render_manifest(cluster_id=str(CID), cluster_name="prod-a", api_base_url="https://pep/api/v1",
-                         image="reg.local/pep-backend:1.2.3", namespace="k8s-monitor-agent", tls_verify=True)
-    assert "이미지 안내" not in py
-
-
-@pytest.mark.parametrize("image,python", [
-    ("ghcr.io/riverjin839/devops_management-backend:latest", True),   # 예전 기본값 — Python 방식 유지
-    ("reg.local/pep/backend@sha256:abc", True),
-    ("ghcr.io/riverjin839/devops_management/node-agent:latest", False),
-    ("reg.local:5000/pep-node-agent:1.0", False),
-])
-def test_agent_image_runtime_detection(image, python):
-    from app.services.node_param_watch.manifest import is_python_agent_image
-
-    assert is_python_agent_image(image) is python
 
 
 # ── 보고 처리(실제 DB) ───────────────────────────────────────────────────────
@@ -303,6 +231,35 @@ def test_ingest_endpoint_token_fail_closed(db, world, monkeypatch):
     assert r.status_code == 404
 
 
+def test_manifest_image_follows_pep_version():
+    from app.services.node_param_watch.settings import AGENT_IMAGE, _normalize, manifest_image
+
+    for stored in (None, {"agent_image": ""}, {"agent_image": f"{AGENT_IMAGE}:latest"}):  # latest 는 예전 기본값
+        assert manifest_image(_normalize(stored)["agent_image"], "9.8.7") == f"{AGENT_IMAGE}:9.8.7"
+    for chosen in (f"{AGENT_IMAGE}:2.1.0", "reg.local/k8s-monitor/node-agent:latest", "reg.local/backend/node-agent:1"):
+        assert manifest_image(_normalize({"agent_image": chosen})["agent_image"], "9.8.7") == chosen
+
+
+def test_backend_image_is_not_an_agent_image():
+    """backend 이미지로 렌더하면 노드마다 PEP 서버가 뜬다 — 저장해 둔 값은 기본값으로 읽고, 새로 저장하지는 못한다."""
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.main import app
+    from app.models.user import User
+    from app.services.node_param_watch.settings import AGENT_IMAGE, _normalize
+
+    admin = User(username="npw-admin", role="admin", hashed_password="x")
+    app.dependency_overrides[get_current_user] = lambda: admin
+    try:
+        for image in ("ghcr.io/riverjin839/devops_management-backend:latest", "reg.local/pep/backend@sha256:abc"):
+            assert _normalize({"agent_image": image})["agent_image"] == AGENT_IMAGE
+            r = TestClient(app).put("/api/v1/node-params/settings", json={"agent_image": image})
+            assert r.status_code == 400 and "node-agent" in r.json()["detail"]
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+
 def test_repo_deploy_bundle_matches_renderer():
     """deploy/k8s/node-param-agent/ 는 화면 매니페스트 렌더러와 같은 권한·DaemonSet 이어야 한다."""
     import yaml
@@ -328,7 +285,6 @@ def test_manifest_pod_access_is_read_only_and_optional():
                                             {"apiGroups": [""], "resources": ["nodes/stats"], "verbs": ["get"]}]
     assert docs["ClusterRoleBinding"]["subjects"][0]["namespace"] == docs["ServiceAccount"]["metadata"]["namespace"] == "ns-a"
     assert docs["DaemonSet"]["spec"]["template"]["spec"]["serviceAccountName"] == docs["ServiceAccount"]["metadata"]["name"]
-    # 파드 메트릭을 끄거나 Python 에이전트면 권한을 넣지 않는다
-    for image, access in (("r/node-agent:2.3.0", False), ("r/backend:1", True)):
-        docs = {d["kind"]: d for d in render(image, access)}
-        assert "ClusterRole" not in docs and docs["DaemonSet"]["spec"]["template"]["spec"]["automountServiceAccountToken"] is False
+    # 파드 메트릭을 끄면 권한을 넣지 않는다
+    docs = {d["kind"]: d for d in render("r/node-agent:2.3.0", False)}
+    assert "ClusterRole" not in docs and docs["DaemonSet"]["spec"]["template"]["spec"]["automountServiceAccountToken"] is False

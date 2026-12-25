@@ -91,7 +91,7 @@ export function useMcpTokens() {
 export function useCreateMcpToken() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { name: string; days: number }) => (await mcpApi.createToken(body)).data,
+    mutationFn: async (body: Parameters<typeof mcpApi.createToken>[0]) => (await mcpApi.createToken(body)).data,
     onSuccess: () => { void qc.invalidateQueries({ queryKey: keys.mcpTokens }); },
   });
 }

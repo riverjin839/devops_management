@@ -901,10 +901,6 @@ export const llmApi = {
     api.delete<{ ok: boolean }>(`/llm/credentials/${encodeURIComponent(name)}`),
   ragSearch: (q: string, k = 5) =>
     api.get<{ data: import('@/types').RagCitation[] }>('/llm/rag-search', { params: { q, k }, timeout: 30000 }),
-  getAnalysisScope: () =>
-    api.get<{ data: import('@/types').LlmAnalysisScope }>('/llm/analysis-scope'),
-  updateAnalysisScope: (data: import('@/types').LlmAnalysisScope) =>
-    api.put<{ data: import('@/types').LlmAnalysisScope; warnings: string[] }>('/llm/analysis-scope', data),
 };
 
 // PromQL Metric Cards API
@@ -1777,6 +1773,19 @@ export const tcpdumpApi = {
     api.put<{ presets: import('@/types').TcpdumpPreset[] }>('/tcpdump/presets', { presets }, { params: { cluster_id: clusterId } }),
 };
 
+// 드롭 추적 — 실행은 SSE(`streamUrl`, streamLogged)
+export const dropTraceApi = {
+  streamUrl: '/api/v1/tcpdump/trace/stream',
+  runs: (clusterId: string) =>
+    api.get<import('@/types').DropTraceRunSummary[]>('/tcpdump/trace/runs', { params: { cluster_id: clusterId } }),
+  run: (id: string) => api.get<import('@/types').DropTraceRun>(`/tcpdump/trace/runs/${id}`),
+  cancel: (id: string) => api.post<import('@/types').DropTraceRunSummary>(`/tcpdump/trace/runs/${id}/cancel`),
+  settings: (clusterId: string) =>
+    api.get<import('@/types').DropTraceSettings>('/tcpdump/trace/settings', { params: { cluster_id: clusterId } }),
+  saveSettings: (clusterId: string, settings: import('@/types').DropTraceSettings) =>
+    api.put<import('@/types').DropTraceSettings>('/tcpdump/trace/settings', settings, { params: { cluster_id: clusterId } }),
+};
+
 // Assignees API (담당자 관리)
 export const assigneesApi = {
   getAll: () => api.get<{ data: import('@/types').Assignee[] }>('/ui-settings/assignees'),
@@ -1910,6 +1919,10 @@ export const serviceCategoriesApi = {
     api.put<_ServiceCategory>(`/service-categories/${id}`, data),
   remove: (id: string) => api.delete(`/service-categories/${id}`),
 };
+
+/** 튜닝한 노드만 다시 수집 — 수집 모달은 아래 스트림을 쓴다. */
+export const collectNicNodes = (clusterId: string, payload: import('@/types').NicCollectRequest) =>
+  api.post<import('@/types').NicCollectResponse>(`/clusters/${clusterId}/collect-nic`, payload, { timeout: SYNC_RUN_TIMEOUT });
 
 /** versions SSH 수집의 SSE 버전(D-135) — 호스트가 끝날 때마다 log·step, 마지막에 동기 응답과 같은 result. */
 export type VersionsCollectKind = 'etcd-systemd' | 'kernel-params' | 'kubelet-config' | 'kubeadm-certs' | 'node-nics' | 'containerd-config' | 'nic';
@@ -2542,7 +2555,7 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
-// ── 노드 메트릭 — K8S 허브 ▸ 노드 ▸ 메트릭 ─────────────────────────────────────────────────
+// ── 노드 메트릭 — K8S 허브 ▸ 메트릭 ─────────────────────────────────────────────────
 const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
 export const nodeMetricsApi = {
   definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),
@@ -3110,6 +3123,6 @@ export const mcpApi = {
   saveSettings: (body: { enabled?: boolean; maxTokenDays?: number; tools?: Record<string, boolean> }) =>
     api.put<import('@/types').McpSettings>('/mcp/settings', body),
   tokens: () => api.get<import('@/types').McpToken[]>('/mcp/tokens'),
-  createToken: (body: { name: string; days: number }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
+  createToken: (body: { name: string; days: number; canWrite: boolean }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
   revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
 };

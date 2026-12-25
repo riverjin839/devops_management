@@ -358,7 +358,7 @@ def reset_cluster_definition(cluster_id: UUID, kind: Literal["items", "groups"],
         raise HTTPException(status_code=404, detail="이 클러스터에서 바꾼 값이 없습니다.")
     if "source" in (row.patch.get("spec") or {}) and user.role != "admin":
         raise HTTPException(status_code=403, detail="Python 코드 항목은 관리자만 고칠 수 있습니다.")
-    CD.drop(db, cluster_id, kind[:-1], key)
+    OV.reset(db, cluster_id, kind[:-1], key)
     return _saved(db, request, user, cluster_id, kind[:-1], "reset", key)
 
 

@@ -4,12 +4,12 @@
 설치 순서와 문제 해결은 [`docs/NODE_AGENT_GUIDE.md`](../../../docs/NODE_AGENT_GUIDE.md) 에 있습니다.
 
 - 이미지는 전용 에이전트 이미지 `ghcr.io/riverjin839/devops_management/node-agent`(정적 Rust 바이너리, distroless,
-  amd64/arm64, 소스 `agent-rs/`)입니다. backend 이미지를 쓰던 기존 설치는 PEP 화면이 Python 에이전트
-  (`python -m app.node_param_agent`) 방식으로 렌더하므로 그대로 동작하고, 이미지만 `…/node-agent` 로 바꾸면 전환됩니다.
+  amd64/arm64, 소스 `agent-rs/`)입니다. backend 이미지에는 에이전트가 없습니다 —
+  backend 이미지로 띄운 에이전트(1.x)가 남아 있으면 [바꾸는 법](../../../docs/NODE_AGENT_GUIDE.md#1x-python-에이전트에서-바꾸기)을 봅니다.
   폐쇄망이면 사내 레지스트리 경로로 바꿉니다.
 - **무엇을 읽을지는 PEP 화면의 감시 규칙이 정합니다.** 에이전트는 보고 응답으로 감시 목록과 보고 주기를 받으므로
   규칙을 바꿀 때 에이전트를 다시 배포할 필요가 없습니다.
-- PEP K8S 허브 ▸ 노드 ▸ 메트릭 ▸ 설정이 이 디렉터리와 같은 매니페스트를 클러스터 UUID·주소를 채워 보여줍니다.
+- PEP K8S 허브 ▸ 메트릭 ▸ 설정이 이 디렉터리와 같은 매니페스트를 클러스터 UUID·주소를 채워 보여줍니다.
   바로 붙여 넣어 쓰려면 그쪽이 편하고, GitOps 로 관리하려면 이 디렉터리를 씁니다.
 
 ## 설치
@@ -29,6 +29,8 @@ $EDITOR secret.yaml
 
 # 2) kustomization 에 secret 포함
 sed -i 's|# - secret.yaml|- secret.yaml|' kustomization.yaml
+#    이미지는 릴리스 버전으로 고정한다 — latest 는 이미 받아 둔 노드가 새로 받지 않는다
+sed -i 's|node-agent:latest|node-agent:<PEP 버전>|' daemonset.yaml
 
 # 3) 배포
 kubectl apply -k .
@@ -44,7 +46,6 @@ kubectl -n k8s-monitor-agent logs ds/node-param-agent --tail=20
 # Rust 이미지(distroless)는 셸이 없어 exec 대신 debug 로 같은 이미지를 한 번 더 띄운다
 kubectl -n k8s-monitor-agent debug -it ds/node-param-agent --image=<node-agent 이미지> --target=agent -- \
   /pep-node-agent --dry-run --nic --param net.core.somaxconn --param vm.swappiness
-# (backend 이미지를 쓰는 설치) kubectl exec ds/node-param-agent -- python -m app.node_param_agent --dry-run ...
 ```
 
 ## 권한 (최소화)
@@ -69,7 +70,6 @@ K8S 허브 ▸ 노드 ▸ **메트릭**에 CPU·메모리·파일시스템·디�
 - `/` 와 `/var/lib/kubelet` 은 기본 마운트로 잽니다. `stat -f` 에 다른 경로를 더하면 메트릭 ▸ 설정에서 매니페스트를 다시 받아 적용해야 합니다
   (그 경로가 읽기 전용으로 연결됩니다). 노드에 없는 경로를 적으면 빈 디렉터리가 생기고 상위 파일시스템 용량이 보입니다.
 - TCP 연결 수는 netlink `sock_diag` 로 셉니다. 추가 권한이 필요 없고, 커널에 `tcp_diag` 가 없으면 `/proc/net/tcp` 를 읽습니다.
-- backend 이미지를 쓰는 Python 에이전트는 메트릭을 보내지 않습니다.
 
 ## 서비스 구성 설정 파일 보고 (에이전트 1.1.0+)
 
@@ -90,40 +90,6 @@ PEP 서비스 구성 ▸ **NIC** 화면용으로 노드 인터페이스 상태�
   권한 없이 허용합니다(`ethtool` 바이너리·`CAP_NET_ADMIN` 불필요). 드라이버가 지원하지 않는 항목은 비워 보냅니다.
 - 수집 대상(인터페이스 종류·포함/제외 이름)과 켜기/끄기는 보고 응답(`nic`)으로 받습니다 — PEP 화면 ▸ NIC 설정에서 바꿉니다.
 - 1.1.x 이하 에이전트는 NIC 를 보고하지 않습니다 — 이미지 태그를 올려 **재배포**하면 됩니다(매니페스트 변경 없음).
-- 점검: `python -m app.node_param_agent --dry-run --nic` — 보내지 않고 읽은 NIC 상태를 출력합니다.
-
-## Python → Rust 전환 (canary)
-
-노드가 많으면(수백 대) 한 번에 바꾸지 말고 일부 노드에서 **같은 값을 보고하는지** 확인한 뒤 넓힙니다. 보고 프로토콜이 같아 PEP 서버는 바꾸지 않으며,
-되돌리려면 라벨만 지우면 됩니다. 같은 노드에서 두 에이전트가 동시에 보고하지 않도록 DaemonSet 을 노드 라벨로 나눕니다.
-
-1. **이미지 확인** — Rust 이미지(`…/node-agent`, 릴리스 **1.107.1 이상** — 1.107.0 이전 릴리스에는 이 이미지를 빌드하는 단계가 없었다)가 레지스트리에 있는지 확인합니다. 폐쇄망이면 `docs/DEPLOY_GUIDE.md` 방법 C 로 먼저 반입합니다.
-2. **canary 노드 라벨** — 노드 2~3대(가능하면 본딩·단일 NIC·구형 커널이 섞이게)에 라벨을 붙입니다.
-   ```bash
-   kubectl label node <노드1> <노드2> pep.io/node-agent=rust
-   ```
-3. **DaemonSet 분리** — 기존(Python) DaemonSet 은 라벨이 없는 노드에만, Rust DaemonSet 은 라벨이 있는 노드에만 뜨게 합니다.
-   ```bash
-   # Python(기존): 라벨 노드 제외
-   kubectl -n k8s-monitor-agent patch ds node-param-agent --type merge -p \
-     '{"spec":{"template":{"spec":{"affinity":{"nodeAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":{"nodeSelectorTerms":[{"matchExpressions":[{"key":"pep.io/node-agent","operator":"DoesNotExist"}]}]}}}}}}}'
-   # Rust(신규): PEP 설치 화면에서 받은 매니페스트의 DaemonSet 이름을 node-param-agent-rs 로, spec.template.spec 에 같은 형식으로
-   #   nodeSelector: { pep.io/node-agent: rust } 를 넣어 적용 (Secret·Namespace 는 기존 것을 그대로 쓴다)
-   ```
-4. **출력 비교** — canary 노드에서 같은 입력에 대한 두 에이전트의 읽기 결과를 비교합니다(보내지 않는 점검).
-   ```bash
-   P='--param net.core.somaxconn --param vm.swappiness --param net.ipv4.tcp_rmem'
-   kubectl -n k8s-monitor-agent debug -it <rust 파드> --image=<node-agent 이미지> --target=agent -- /pep-node-agent --dry-run --nic $P > rust.json
-   # Python 이미지로 같은 노드에서(임시 파드): python -m app.node_param_agent --dry-run --nic $P > py.json
-   diff <(jq -S . py.json) <(jq -S . rust.json)    # 카운터 값만 조금 다르면 정상(실시간 값)
-   ```
-   물리 NIC 의 `ring`·`driver`·`features`, 본딩 `slave_state`, `lacp` 항목이 같은지 봅니다(가상 NIC 만 있는 환경에서는 ethtool 항목이 비는 것이 정상).
-5. **PEP 화면 확인** — OS 파라미터 감시에서 canary 노드의 에이전트 버전이 `2.x` 이고 '보고 중' 인지, 서비스 구성 ▸ NIC 에서 인터페이스·본딩이 Python 때와 같은지,
-   containerd·kubelet 설정 파일을 바꿨을 때 **보고 주기를 기다리지 않고 바로**(수 초 안) 변경 이력이 생기는지 확인합니다.
-6. **TLS 확인** — 사설 CA 를 쓰면 `PEP_CA_FILE` 로 CA 를 마운트하고, 검증을 끄는 설정(`PEP_TLS_VERIFY=false`)을 쓰는 클러스터는 canary 에서 먼저 동작하는지 봅니다.
-7. **확대** — 이상이 없으면 라벨 노드를 늘립니다(예: 10% → 50% → 100%, 단계마다 PEP 화면 확인). 전부 옮겼으면 Python DaemonSet 을 지우고
-   PEP 설치 화면의 에이전트 이미지를 node-agent 로 고정합니다.
-8. **되돌리기** — `kubectl label node <노드> pep.io/node-agent-` 로 라벨을 지우면 해당 노드는 Python DaemonSet 이 다시 맡습니다.
 
 ## 영구 설정 값 계산 규칙
 

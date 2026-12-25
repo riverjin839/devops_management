@@ -25,7 +25,7 @@ SKIP_OLLAMA="${SKIP_OLLAMA:-}"
 # 폐쇄망에는 crates.io 가 없어 agent-rs/Dockerfile 로 직접 빌드할 수 없다 → 인터넷이 되는 PC 에서
 #   NODE_AGENT_SOURCE_IMAGE=ghcr.io/riverjin839/devops_management/node-agent:<릴리스 버전>
 # 처럼 공개 이미지를 지정해 pull+retag 하는 것이 기본 경로다(릴리스 1.106.0 이상에서 제공).
-# 지정하지 않으면 agent-rs/ 를 직접 빌드한다(인터넷 필요). SKIP_NODE_AGENT=1 이면 건너뛴다(예전 Python 에이전트만 쓰는 경우).
+# 지정하지 않으면 agent-rs/ 를 직접 빌드한다(인터넷 필요). SKIP_NODE_AGENT=1 이면 건너뛴다(에이전트를 쓰지 않는 경우).
 # 반입 후 PEP 화면(노드 ▸ 메트릭 ▸ 설정)의 매니페스트에서 image 를 ${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG} 로 바꾼다.
 NODE_AGENT_SOURCE_IMAGE="${NODE_AGENT_SOURCE_IMAGE:-}"
 SKIP_NODE_AGENT="${SKIP_NODE_AGENT:-}"
@@ -33,7 +33,7 @@ SKIP_NODE_AGENT="${SKIP_NODE_AGENT:-}"
 # 앱 이미지 외에 배포에 필요한 공개 이미지 — "원본 사내레지스트리에서의경로". deploy/k8s/overlays/airgap 의 images 와 짝이다
 # (backend/tests/test_airgap_images.py 가 어긋남을 검사). podman 은 짧은 이름을 거부할 수 있어 원본은 전체 이름으로 적는다.
 BASE_IMAGES=(
-    "docker.io/library/postgres:15-alpine library/postgres:15-alpine"
+    "ghcr.io/riverjin839/devops_management/postgres-pgvector:pg15 k8s-monitor/postgres-pgvector:pg15"
     "docker.io/library/redis:7-alpine library/redis:7-alpine"
     "docker.io/prom/prometheus:v2.51.0 prom/prometheus:v2.51.0"
     "docker.io/prom/node-exporter:v1.7.0 prom/node-exporter:v1.7.0"
@@ -41,7 +41,6 @@ BASE_IMAGES=(
     "docker.io/grafana/grafana:10.4.0 grafana/grafana:10.4.0"
     "docker.io/grafana/grafana-image-renderer:latest grafana/grafana-image-renderer:latest"
     "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics/kube-state-metrics:v2.12.0"
-    "docker.io/robustadev/kubewatch:v2.17.0 robustadev/kubewatch:v2.17.0"
 )
 
 # 폐쇄망 Nexus 프록시 설정 (선택, backend+frontend 모두 Alpine 기반)
@@ -235,7 +234,7 @@ print_config() {
 
 # ============================================
 # 노드 에이전트 이미지 — 공개 이미지를 pull+retag(권장) 하거나 agent-rs/ 를 빌드한다.
-# 실패해도 전체 흐름을 막지 않는다: 노드 에이전트는 선택 구성(Python 에이전트로도 동작)이라 경고만 남긴다.
+# 실패해도 전체 흐름을 막지 않는다: 노드 에이전트는 선택 구성이라 경고만 남긴다.
 # ============================================
 prepare_node_agent_image() {
     local target="${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG}"
@@ -247,7 +246,7 @@ prepare_node_agent_image() {
         if ${CTR_CLI} pull "${NODE_AGENT_SOURCE_IMAGE}" && ${CTR_CLI} tag "${NODE_AGENT_SOURCE_IMAGE}" "${target}"; then
             echo -e "  ${GREEN}✓ 노드 에이전트 이미지 준비 완료${NC}"
         else
-            echo -e "  ${YELLOW}⚠ 노드 에이전트 이미지 pull 실패 — 건너뜁니다(PEP 설치 화면에서 backend 이미지를 지정하면 Python 에이전트로 설치 가능)${NC}"
+            echo -e "  ${YELLOW}⚠ 노드 에이전트 이미지 pull 실패 — 건너뜁니다. NODE_AGENT_SOURCE_IMAGE 의 주소와 태그를 확인하세요.${NC}"
         fi
         return 0
     fi

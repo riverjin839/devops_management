@@ -96,8 +96,7 @@ class Settings(BaseSettings):
     slack_webhook_url: str = ""
 
     # push 모드 관측 스냅샷 수신(/observability/snapshot/ingest) Bearer 토큰. 이름은 옛 알람 수신구에서 이어받았다.
-    # **fail-closed** — 미설정 시 수신 자체를 503 으로 거부한다
-    # (kubewatch_token 과 동일 정책).
+    # **fail-closed** — 미설정 시 수신 자체를 503 으로 거부한다.
     alert_ingest_token: str = ""
 
     # 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰(/node-params/agent/report).
@@ -117,9 +116,6 @@ class Settings(BaseSettings):
     alertmanager_url: str = "http://alertmanager-operated.monitoring.svc:9093"
     grafana_url: str = "http://grafana.monitoring.svc:3000"
     grafana_renderer_url: str = "http://grafana-renderer:8081"
-
-    # kubewatch 웹훅 인증 토큰 (미설정 시 토큰 검증 없이 수락)
-    kubewatch_token: str = ""
 
     # Cluster Trends: node-exporter 메트릭에서 노드를 식별하는 라벨명의 배포 전역 fallback (D-185).
     # 클러스터별 값은 clusters.trend_node_label(클러스터 정보 수정 화면 "추이 노드 라벨")이 우선한다.
@@ -152,6 +148,8 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = False
+        # 없앤 환경변수(예: KUBEWATCH_TOKEN)가 .env 에 남아 있어도 기동이 막히지 않게.
+        extra = "ignore"
 
 
 @lru_cache()
