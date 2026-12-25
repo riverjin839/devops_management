@@ -437,11 +437,11 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ### 12.0 기본 화면 패턴 — 회색 바탕 위 흰 면 (D-311, 전 화면 공통)
 
-모든 화면과 새 화면의 기본 모양이다. 색은 화면에서 정하지 않고 아래 공용 부품·클래스에서만 나온다(라이트 값은 D-309, 다크는 같은 클래스가 다크 값을 쓴다).
+모든 화면과 새 화면의 기본 모양이다. 색은 화면에서 정하지 않고 아래 공용 부품·클래스에서만 나온다(라이트 값은 D-309·D-328, 다크는 같은 클래스가 다크 값을 쓴다).
 
 | 자리 | 모양(라이트) | 쓰는 것 |
 |---|---|---|
-| 바탕 | 연회색 | `bg-background` + `PageShell` |
+| 바탕 | 고스트 그레이(D-328) | `bg-background` + `PageShell` |
 | 카드 | 흰 면 + 1~2px 그림자 | `MacCard`. 직접 그린 `border bg-card rounded-*` 상자는 `index.css` 「박스 입체감」이 자동으로 입힌다(§12.17, D-312) |
 | 바탕 없는 테두리 상자 | 흰 면 | 자동(`index.css`) — `bg-*` 를 주면 그 값이 이긴다 |
 | 카드·대화상자·패널의 머리 줄 | 바탕보다 진한 회색 | `MacCard` 헤더, 직접 그리면 `bg-surface-container-high` |
@@ -457,7 +457,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 | `<html>` 클래스 | 성격 |
 |---|---|
-| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 97%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 고스트 그레이 바탕(`#F1F1F6`, D-328) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
@@ -1306,7 +1306,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 편집기 도구 막대 / 본문 | `#333` / `#000` | `.editor-toolbar` / 자동 |
 | 링크 | `hsl(240 100% 47%)` 파랑 | `text-primary` |
 | 액션·hover | `#5c51d6` 보라 | 면·테두리는 `bg-primary`·`border-primary`, **글자에는 hover 때만**(자동) |
-| 기본 버튼 | 테두리 `#8f9094` · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
+| 기본 버튼 | 테두리 입력칸과 같은 `--input`(라이트 `#82828C`, D-329) · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
 | 주 버튼 | 바탕 `#5c51d6` · hover `#342e73` | `Button`·`BTN_PRIMARY` — `bg-primary` 버튼이면 자동 |
 | 모달 안 버튼 모서리 | 4px | 자동 |
 | 상세 섹션(키 = 값) | 테두리 `#d0d1d6` · 8px · 바탕 `#f7f8fd` · 안쪽 여백 16px 24px · 구분선 `#e8e8e8` · 라벨 13px 65% · 값 14px 굵게 | `<dl className="detail-section">` + `dt`·`dd` (묶을 때는 `<div className="contents">`) |
