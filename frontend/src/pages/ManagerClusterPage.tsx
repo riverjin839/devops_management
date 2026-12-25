@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Lock, ServerOff } from 'lucide-react';
-import { PageHeader, PageShell, SegTabs, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
+import { PageShell, SegTabs, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
 import { HubTabs, HubClusterProblems, useHubBadges, HUB_VIEWS, retiredHubTarget, findHubView, hubViewAllowed, isTabCategory } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useClusterCheckSummaries } from '@/hooks/useInspector';
 import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
-import { MODE_DEFAULT_VIEW, MODE_LABEL, MODE_LIST, clusterHref, pathMode, viewMode, type ClusterMode } from '@/lib/clusterHref';
-import { zoneHref, zoneOf } from '@/lib/zones';
+import { MODE_DEFAULT_VIEW, MODE_LABEL, clusterHref, pathMode, viewMode, type ClusterMode } from '@/lib/clusterHref';
+import { TOPBAR_CLUSTER_SLOT_ID } from '@/components/layout/AppTopBar';
 import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
 
 /**
  * 클러스터 화면 — 운영 `/manager/clusters/:clusterId/:view?` · 점검 `/inspect/clusters/:clusterId/:view?` (옛 K8s 클러스터 허브 `/k8s/...`, D-240·D-305).
  *
  * 두 주소가 같은 화면을 쓰고 탭만 다르다. 어느 쪽 뷰인지는 `viewMode` 가 정하며, 어긋난 주소(`/manager/clusters/:id/inspector` 등
- * 이미 나간 링크)는 맞는 쪽으로 넘긴다. 머리의 「운영 | 점검」으로 같은 클러스터의 반대쪽 화면으로 간다.
- * 클러스터 선택은 전역 상단바 셀렉트(`ManagerClusterSelect`)와 레일 하위 목록이 맡는다.
+ * 이미 나간 링크)는 맞는 쪽으로 넘긴다. 화면 안에는 머리 줄이 없다(D-328) — 클러스터 선택은 전역 상단바 셀렉트(`ManagerClusterSelect`)와
+ * 레일 하위 목록이 맡고, 상태·문제 배지·「운영 | 점검」 전환은 이 화면이 상단바 셀렉트 옆 자리에 포털로 넣는다.
  *
  * 흩어져 있던 per-cluster K8s 화면(클러스터 상세·K8s 상세 관리·자원 관리·추이·관측 지표·이벤트·
  * 파드 로그·AI 장애 분석)을 **클러스터 레일 하나 + 카테고리 탭**으로 모은다.
@@ -60,6 +61,9 @@ export function ManagerClusterPage() {
     navigate(clusterHref(id, viewId, location.search));
   }, [clusterId, viewId, location.search, navigate]);
 
+  const [topbarSlot, setTopbarSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setTopbarSlot(document.getElementById(TOPBAR_CLUSTER_SLOT_ID)); }, []);
+
   // 탭 행 오른쪽 자리 — 화면이 포털로 동작 버튼·컨트롤을 꽂는다(PageHeader actions·SSH 대상 노드 선택).
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
   const embed = useMemo<K8sHubEmbed>(() => ({ clusterId, selectCluster, toolbarSlot }), [clusterId, selectCluster, toolbarSlot]);
@@ -82,8 +86,6 @@ export function ManagerClusterPage() {
   const viewsOf = (m: ClusterMode) => allowedViews.filter((v) => viewMode(v.id) === m);
   const other: ClusterMode = mode === 'ops' ? 'check' : 'ops';
   const otherView = viewsOf(other).find((v) => v.id === MODE_DEFAULT_VIEW[other]) ?? viewsOf(other).find((v) => isTabCategory(v.category));
-  // 돌아가는 곳 = 보던 지역의 클러스터 목록. 지역이 하나뿐이면 전체 목록.
-  const multiZone = new Set(clusters.map(zoneOf)).size > 1;
   const ViewComponent = activeView.component;
   // 목록 조회 실패 / 목록은 왔는데 URL 의 클러스터가 없음(삭제·권한 없음). 로딩 중에는 막지 않는다.
   const listFailed = !!clusterId && isError;
@@ -93,21 +95,19 @@ export function ManagerClusterPage() {
   return (
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" sidebar={false}>
+        <h1 className="sr-only">{MODE_LABEL[mode]}{cluster && ` — ${cluster.name}`}</h1>
         <div className="flex-1 min-w-0 space-y-3">
-          <PageHeader
-            back={{ to: cluster && multiZone ? zoneHref(mode, zoneOf(cluster)) : MODE_LIST[mode], label: MODE_LABEL[mode] }}
-            title={cluster ? cluster.name : '클러스터'}
-            titleExtra={
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {cluster && <ClusterCheckIcon clusterId={cluster.id} summary={checkSummary.get(cluster.id)} size="md" />}
-                {cluster && <HubClusterProblems clusterId={cluster.id} />}
-                {cluster && otherView && (
-                  <SegTabs<ClusterMode> label="운영·점검 전환" size="md" value={mode} options={[['ops', '운영'], ['check', '점검']]}
-                    onChange={(m) => { if (m === other) go(clusterHref(clusterId, otherView.id)); }} />
-                )}
-              </span>
-            }
-          />
+          {topbarSlot && cluster && createPortal(
+            <>
+              <ClusterCheckIcon clusterId={cluster.id} summary={checkSummary.get(cluster.id)} size="md" />
+              <HubClusterProblems clusterId={cluster.id} />
+              {otherView && (
+                <SegTabs<ClusterMode> label="운영·점검 전환" size="md" value={mode} options={[['ops', '운영'], ['check', '점검']]}
+                  onChange={(m) => { if (m === other) go(clusterHref(clusterId, otherView.id)); }} />
+              )}
+            </>,
+            topbarSlot,
+          )}
 
           {showTabs && <HubTabs clusterId={clusterId} views={viewsOf(mode)} active={activeView} slotRef={setToolbarSlot} badges={badges} />}
 
