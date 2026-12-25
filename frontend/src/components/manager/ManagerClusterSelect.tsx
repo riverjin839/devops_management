@@ -1,4 +1,5 @@
-// K8S 클러스터 셀렉트 — 전역 상단바(AppTopBar) 왼쪽, K8S 운영·점검 화면에서만 「K8S 운영 | <지역> / <클러스터> ▾」. 목록은 지역별 묶음(D-305).
+// K8S 클러스터 셀렉트 — 전역 상단바(AppTopBar) 왼쪽, K8S 운영·점검 화면에서만. 목록 화면은 「K8S 운영 | 전체 ▾」, 클러스터 화면은 옆에
+// 「운영 | 점검」 전환이 있어 「K8S | <지역> / <클러스터> ▾」(D-328). 목록은 지역별 묶음(D-305).
 // 2026-12-17 목업(K8sMain): 메인 레일의 등록 클러스터 배지와 상단 메뉴(클러스터·노드·진단·감사·차트·관리)를 이 셀렉트 하나로 합쳤다.
 // 클러스터 화면의 뷰는 그 화면의 탭(HubTabs)으로 가고, 감사·설정은 사용자 메뉴, 서버 사양·공통 서비스는 ⌘K 화면 검색으로 간다.
 // 목록은 이름만(상태·버전·노드 수는 hover) — 글자 폭에 맞춘 반투명 상자, 모서리는 모서리 설정과 무관하게 둥글게(rounded-home).
@@ -42,10 +43,10 @@ export function ManagerClusterSelect() {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger aria-label={`${MODE_LABEL[mode]} 클러스터 선택 — ${place}`}
-        className="inline-flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-xl border border-transparent px-2 text-base text-foreground hover:border-border hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border data-[state=open]:bg-secondary">
-        {MODE_LABEL[mode]}
+        className="inline-flex h-8 min-w-0 items-center whitespace-nowrap gap-2 rounded-xl border border-transparent px-2 text-base text-foreground hover:border-border hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border data-[state=open]:bg-secondary">
+        {currentId ? 'K8S' : MODE_LABEL[mode]}
         <span className="truncate border-l border-border pl-2 text-sm text-muted-foreground">{place}</span>
-        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="start" sideOffset={4}
@@ -63,6 +64,7 @@ export function ManagerClusterSelect() {
           ))}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           {multi && mode === 'ops' && <DropdownMenu.Item className={ITEM} onSelect={() => go(MODE_HOME[mode])}>지역 목록</DropdownMenu.Item>}
+          {multi && current && <DropdownMenu.Item className={ITEM} onSelect={() => go(zoneHref(mode, zoneOf(current)))}>{zoneOf(current)} 클러스터</DropdownMenu.Item>}
           <DropdownMenu.Item className={cn(ITEM, !currentId && (all || !multi) && 'bg-primary/10')} onSelect={() => go(zoneHref(mode, ALL_ZONES))}>전체 클러스터</DropdownMenu.Item>
           <DropdownMenu.Item className={ITEM} onSelect={() => go('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
         </DropdownMenu.Content>
