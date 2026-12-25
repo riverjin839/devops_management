@@ -84,7 +84,7 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
               <LineChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="label" tick={chartAxisTick()} minTickGap={24} />
-                <YAxis tick={chartAxisTick()} tickFormatter={(v: number) => formatNumber(v)} unit={` ${unit}`} width={64} />
+                <YAxis tick={chartAxisTick()} tickFormatter={(v: number) => formatNumber(v)} unit={` ${unit}`} width={80} />
                 <RechartsTooltip
                   formatter={(v: number, name) => [`${formatNumber(v)} ${unit}`, name === 'req' ? 'request' : name === 'use' ? '실사용' : name === 'quota' ? 'Quota 한도' : 'Quota 사용']}
                   {...CHART_TOOLTIP_PROPS}

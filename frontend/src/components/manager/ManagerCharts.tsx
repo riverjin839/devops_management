@@ -29,6 +29,10 @@ const fmtTime = (t: number, range: string) => {
 };
 const fmtVal = (v: number | null, unit: string) => (v == null ? '—' : `${formatNumber(Math.round(v * 10) / 10)}${unit === '%' ? '%' : ''}`);
 
+/** 축 폭이 좁아 다섯 자리부터 12.5K 로 줄인다 — 전체 숫자는 툴팁·범례에 있다. */
+const compactFmt = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+const fmtAxis = (v: number) => (Math.abs(v) >= 10_000 ? compactFmt.format(v) : formatNumber(v));
+
 /** Grafana 대시보드에서 이 패널 열기 */
 const grafanaPanelUrl = (g: ManagerGrafanaPanelRef) =>
   `${g.base}/d/${g.uid}/${g.slug}?orgId=${g.orgId}&viewPanel=${g.panelId}${g.vars.map((v) => `&var-${encodeURIComponent(v.name)}=${encodeURIComponent(v.value)}`).join('')}`;
@@ -118,8 +122,8 @@ function SeriesCard({ chart, range, levels }: { chart: ManagerChart; range: stri
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
               <XAxis dataKey="t" tick={chartAxisTick(10)} stroke="hsl(var(--border))"
                 tickFormatter={(t: number) => fmtTime(t, range)} minTickGap={28} />
-              <YAxis tick={chartAxisTick(10)} stroke="hsl(var(--border))" width={34}
-                tickFormatter={(v: number) => formatNumber(v)} domain={chart.max != null ? [0, chart.max] : [0, 'auto']} />
+              <YAxis tick={chartAxisTick(10)} stroke="hsl(var(--border))" width={42}
+                tickFormatter={fmtAxis} domain={chart.max != null ? [0, chart.max] : [0, 'auto']} />
               <RechartsTooltip
                 labelFormatter={(t) => fmtTime(Number(t), range)}
                 formatter={(v: number, id) => [fmtVal(v, chart.unit), ranked.find((s) => s.clusterId === id)?.name ?? String(id)]}
