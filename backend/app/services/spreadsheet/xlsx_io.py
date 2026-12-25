@@ -26,7 +26,7 @@ from openpyxl.workbook.properties import CalcProperties
 from openpyxl.worksheet.formula import ArrayFormula
 
 from app.services.spreadsheet.model import (
-    MAX_CELLS_PER_TAB, MAX_TABS, SheetFormatError, addr, empty_tab, normalize_names, normalize_tabs,
+    MAX_CELLS_PER_TAB, MAX_FREEZE, MAX_TABS, SheetFormatError, addr, empty_tab, normalize_names, normalize_tabs,
 )
 from app.services.spreadsheet.xlsx_extras import read_extras as _read_extras, read_names as _read_names, write_extras
 from app.services.spreadsheet.xlsx_package import has_vba, postprocess
@@ -239,6 +239,11 @@ def import_xlsx(data: bytes) -> dict:
         if ws.freeze_panes:
             fc = ws[ws.freeze_panes] if isinstance(ws.freeze_panes, str) else ws.freeze_panes
             freeze = {"rows": max(fc.row - 1, 0), "cols": max(fc.column - 1, 0)}
+            # 한도 밖 축은 normalize_tab 이 0 으로 바꾼다 — 조용히 사라지지 않게 호환 보고서에 남긴다
+            over = [f"{k_name} {freeze[k]:,}" for k, k_name in (("rows", "행"), ("cols", "열")) if freeze[k] >= MAX_FREEZE]
+            if over:
+                _warn(warnings, name, "freeze", 1,
+                      f"틀 고정({ws.freeze_panes}, {' · '.join(over)}) — {MAX_FREEZE:,}번째 행·열 밖이라 그 방향 고정은 풀림")
 
         extras, ex_warn = _read_extras(ws, name)
         warnings.extend(ex_warn)
