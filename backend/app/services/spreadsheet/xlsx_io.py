@@ -244,7 +244,6 @@ def import_xlsx(data: bytes) -> dict:
             if over:
                 _warn(warnings, name, "freeze", 1,
                       f"틀 고정({ws.freeze_panes}, {' · '.join(over)}) — {MAX_FREEZE:,}번째 행·열 밖이라 그 방향 고정은 풀림")
-                freeze = {k: (v if v < MAX_FREEZE else 0) for k, v in freeze.items()}
 
         extras, ex_warn = _read_extras(ws, name)
         warnings.extend(ex_warn)
