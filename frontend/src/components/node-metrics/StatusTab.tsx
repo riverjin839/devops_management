@@ -4,7 +4,7 @@ import { Pencil } from 'lucide-react';
 import type { NodeMetricDefinitions, NodeMetricNode, NodeMetricValue } from '@/types';
 import { useNodeMetricDetail, useNodeMetricOverview, useNodeMetricProcess } from '@/hooks/useNodeMetrics';
 import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
-import { InfoHint, LoadingState } from '@/components/common';
+import { InfoHint, LoadingState, MorphText } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
@@ -58,7 +58,7 @@ function NodeRow({ n, columns, selected, onSelect }: { n: NodeMetricNode; column
         const c = n.cells.find((x) => x.key === key);
         return (
           <td key={key} className={cn(SHEET_TD, 'text-right tabular-nums', c && !n.stale && levelText(c.level))} title={c ? valueTitle(c) : undefined}>
-            {fmtMetric(c?.value, unit)}{c?.level && <LevelSr level={c.level} />}
+            <MorphText text={fmtMetric(c?.value, unit)} />{c?.level && <LevelSr level={c.level} />}
           </td>
         );
       })}
@@ -116,7 +116,7 @@ function NodePanel({ clusterId, node, defs, metric, onMetric, onEdit }: {
                         {i.values.length === 0 ? <span className="text-muted-foreground">—</span> : shown.map((v) => (
                           <div key={v.instance} className="truncate" title={valueTitle(v)}>
                             {v.instance && <span className="mr-2 text-xs text-muted-foreground">{v.instance}</span>}
-                            <span className={levelText(v.level)}>{fmtMetric(v.value, i.unit)}{v.level && <LevelSr level={v.level} />}</span>
+                            <span className={levelText(v.level)}><MorphText text={fmtMetric(v.value, i.unit)} />{v.level && <LevelSr level={v.level} />}</span>
                           </div>
                         ))}
                         {shown.length < i.values.length && <div className="text-xs text-muted-foreground">+{i.values.length - shown.length}</div>}
