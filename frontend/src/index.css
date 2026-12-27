@@ -350,7 +350,7 @@
    이제 Card 기본 컴포넌트·다이얼로그가 shadow-card / hover:shadow-card-hover 를 명시한다. */
 
 /* Manager 클래식 — 글꼴·자간·제목 굵기와 이 테마만의 표시(색 토큰은 @layer base 의 html.manager).
-   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 페이지·카드 제목 보통 굵기.
+   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, h2·홈 제목만 보통 굵기(페이지 제목 h1 은 600 — D-332).
    - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 3px 밑줄, 행 동작 버튼은 테두리 상자. */
 /* 흰 면(카드·팝업·레일·입력·코드·`.paper`) 안에서는 바탕 토큰을 흰색 기준으로 되돌린다 — 안 그러면 카드 안 입력·칩이 페이지 회색을 따라간다. */
 html.manager :is(.bg-card, .bg-popover, .shadow-rail, .paper, input, select, textarea, pre) {
@@ -362,7 +362,8 @@ html.manager body {
   font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   letter-spacing: 0;
 }
-html.manager :is(h1, h2) { font-weight: 400; letter-spacing: 0; }
+html.manager :is(h1, h2) { letter-spacing: 0; }
+html.manager :is(h2, #home-title) { font-weight: 400; }
 html.manager .status-ok { color: hsl(var(--status-healthy-text)); }
 html.manager .status-ok:where(.border) { border-color: hsl(var(--status-healthy) / 0.4); background-color: hsl(var(--status-healthy-bg)); }
 html.manager .hub-tab::after { height: 3px; border-radius: 0; }
@@ -515,8 +516,8 @@ html :disabled::placeholder { opacity: 1; }
 table:has(> * > tr > .sheet-cell) { border-collapse: separate; border-spacing: 0 3px; background-color: hsl(var(--sheet-gap)); }
 :where(table:has(> * > tr > .sheet-cell) > tbody > tr) { background-color: hsl(var(--sheet-row)); }
 table:has(> * > tr > .sheet-cell) > tbody > tr:hover { background-color: hsl(var(--sheet-row-hover)); }
-/* 항목명은 가운데 — 열마다 준 text-right 보다 이긴다. 격자 머리글은 칸이 span·div 다. */
-.sheet-head, .sheet-head > :is(span, div) { text-align: center; }
+/* 항목명은 값과 같은 쪽(D-331) — 기본 왼쪽. 특이도 0 이라 열의 text-right·text-center 가 이긴다. */
+:where(.sheet-head) { text-align: left; }
 html.manager table:has(> * > tr > .sheet-cell) > thead { background-color: hsl(var(--sheet-gap)); }
 
 /* ── Focus ring — 키보드 접근성 (마우스 클릭 시는 안 보이게) ────────────── */

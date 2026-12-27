@@ -348,7 +348,7 @@ export function K9sPage() {
   return (
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" as="div" className="flex gap-3">
-        <div className="sticky top-3 self-start">
+        <div className="sticky top-3 self-start empty:hidden">
           <ClusterSidebar
             clusters={clusters}
             selectedId={clusterId || null}
