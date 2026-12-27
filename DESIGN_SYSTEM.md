@@ -209,7 +209,7 @@ Tailwind 기본 스케일을 그대로 쓰고, 역할마다 한 단계만 쓴다
 
 | 역할 | 클래스 | 비고 |
 |---|---|---|
-| 페이지 제목(h1) | `text-xl font-semibold` | `PageHeader` 만 그린다 — 화면당 1개 |
+| 페이지 제목(h1) | `text-xl font-semibold` | `PageHeader` 만 그린다 — 화면당 1개. 두 테마 모두 600 이라 카드 제목보다 먼저 읽힌다(D-332) |
 | 카드 제목 | `text-sm font-semibold text-foreground` (MacCard 헤더 내장) | 카드 안에 `<h2>` 를 중복하지 않는다 |
 | 본문 | `text-sm` | 표·목록·폼 |
 | 보조·라벨 | `text-xs text-muted-foreground` | 최소 12px — `text-xs` 는 화면 밀도 설정(기본 13px)을 따른다. `text-[11px]` 금지 |
@@ -447,7 +447,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 | 카드 | 흰 면 + 1~2px 그림자 | `MacCard`. 직접 그린 `border bg-card rounded-*` 상자는 `index.css` 「박스 입체감」이 자동으로 입힌다(§12.17, D-312) |
 | 바탕 없는 테두리 상자 | 흰 면 | 자동(`index.css`) — `bg-*` 를 주면 그 값이 이긴다 |
 | 카드·대화상자·패널의 머리 줄 | 바탕보다 진한 회색 | `MacCard` 헤더, 직접 그리면 `bg-surface-container-high` |
-| 표 머리글(항목명) | 진한 회색, `text-sm` 굵게, 가운데 | `SHEET_TH`. 격자(div) 목록·촘촘한 표는 여백 + `SHEET_HEAD` |
+| 표 머리글(항목명) | 진한 회색, `text-sm` 굵게, 값과 같은 쪽 정렬(D-331) | `SHEET_TH`. 격자(div) 목록·촘촘한 표는 여백 + `SHEET_HEAD` |
 | 행 hover | 연한 바이올렛 | 시트 표는 자동. 격자 목록·누르는 줄은 `hover:bg-row-hover` |
 
 - 메뉴·드롭다운 항목과 버튼은 행이 아니다 — `hover:bg-secondary` 를 쓴다.
@@ -1066,7 +1066,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
   ② **diff·변경량의 "추가(+)"** ③ **범례가 있는 차트 시리즈**(정상 비율 막대·불릿 차트 구간). 공용 `StatusBadge`·`StatusDot`·`ClusterSidebar` 가 이 기준을 이미 따른다.
   업무 칸반 단계(backlog·todo·진행중·검토)는 상태가 아니라 종류라 `chart-*`, 완료는 무채색(`work-items/WorkItemTableRow.tsx`). 목록은 비정상 우선 정렬.
 - **4 라운딩**: 카드는 `rounded-lg` 하나(입력·버튼은 `rounded-xl`, §12.2). 상자 그림자는 `index.css` 가 입힌다(§12.17). 그림자·blur·hover-lift·그라디언트·`transition-all` 제한은 D-277(2026-12-20)로 걷었다.
-- **8 아이브로우**: `uppercase tracking-wide*` 는 쓰지 않는다(MacCard·Card 헤더 내장도 Phase 3 에서 제거 — 제목 슬롯에 데이터가 들어온다). 표 머리글은 `SHEET_TH`(`text-sm` 굵게·가운데, D-309·D-311), 대소문자는 그대로.
+- **8 아이브로우**: `uppercase tracking-wide*` 는 쓰지 않는다(MacCard·Card 헤더 내장도 Phase 3 에서 제거 — 제목 슬롯에 데이터가 들어온다). 표 머리글은 `SHEET_TH`(`text-sm` 굵게, D-309·D-311), 대소문자는 그대로.
 - **9 이모지 예외**: 사용자가 고르고 DB 에 저장하는 값은 데이터다 — `lib/clusterIcons.ts` 피커, `hooks/useOperationLevels.ts` 운영레벨 아이콘, 문서 템플릿·사용자 콘텐츠.
   UI 크롬·상태·카테고리 표시에 쓰인 이모지와 ⚠/✓/✗ 문자 접두는 lucide 아이콘 + 상태 토큰.
 - **동적 폭 막대**: 값에 따라 폭이 바뀌는 막대는 인라인 `style` 대신 SVG `<rect width>`(viewBox 고정 + `preserveAspectRatio="none"`, `fill-*` 토큰)로 그린다 — 레퍼런스 `components/service-config/NumericBars.tsx`.
@@ -1174,7 +1174,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 상수 | 클래스 | 쓰임 |
 |---|---|---|
 | `SHEET_TH` | `sheet-cell whitespace-nowrap px-3 py-1.5` + `SHEET_HEAD` | 모든 표 머리글 |
-| `SHEET_HEAD` | `sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자·가운데 정렬(D-309, `.sheet-head` 가 열의 `text-right` 를 이긴다) — 격자(div) 목록의 머리글 줄 |
+| `SHEET_HEAD` | `sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자. 정렬은 기본 왼쪽이고 값이 오른쪽·가운데인 열은 머리글에도 같은 `text-right`·`text-center` 를 준다(D-331) — 격자(div) 목록의 머리글 줄 |
 | `SHEET_TD` | `sheet-cell px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
 | `SHEET_TD_TOP` | `sheet-cell px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
 

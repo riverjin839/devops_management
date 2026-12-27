@@ -66,7 +66,7 @@ export function AnsiblePresetDialog({ open, onClose, settings }: {
                 <th className={cn(SHEET_TH, 'w-40')}>이름</th>
                 <th className={cn(SHEET_TH, 'w-48')}>모듈</th>
                 <th className={SHEET_TH}>인자</th>
-                <th className={cn(SHEET_TH, 'w-16')}>sudo</th>
+                <th className={cn(SHEET_TH, 'w-16 text-center')}>sudo</th>
                 <th className={cn(SHEET_TH, 'w-10')} aria-label="삭제" />
               </tr>
             </thead>
