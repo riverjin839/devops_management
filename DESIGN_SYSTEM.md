@@ -359,6 +359,8 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
   - `.mi-pop` 팝업(팝오버·툴팁·다이얼로그·Select): Base UI `--transform-origin`(트리거 쪽)에서 `scale .96 → 1` + 페이드. `.mi-fade` 는 배경막
   - `SegTabs` 선택 배경은 표시자 하나가 선택된 탭으로 미끄러진다(`.mi-seg-ind`)
   - 숫자 요약(`StatTile` 숫자 값)은 값이 바뀌면 이전 값에서 굴러간다(`common/CountUp`, 600ms, 처음 그릴 땐 굴리지 않음)
+  - 표·범례의 실시간 수치는 `common/MorphText` 로 바뀐 자리만 밀려 바뀐다(300ms, D-328) — 노드 메트릭 현황·추이 범례. 중간값이 보이는 `CountUp` 은 표에 쓰지 않는다.
+    문장 속 숫자, 경과 시간(「N초 전」), 전환보다 빨리 갱신되는 값(TCPDUMP 패킷 수)에는 쓰지 않는다
   - `.mi-neon` 네온 테두리: 타일에 hover·포커스하면 테두리가 `--primary` 로 은은하게 빛나며 숨 쉰다(홈 런처 타일, 고대비 테마는 테두리만)
   - 아이콘 변신(`common/MorphChevron`, `.mi-dpath`·`.mi-d-*`): 아이콘을 바꿔 끼우거나 돌리지 않고 선 모양(SVG `d`)이 바뀐다 — 레일 접기 ≫ ↔ ≪, 하위 메뉴 › ↔ ⌄(2026-12-20). CSS `d` 를 모르는 브라우저는 바로 바뀐다
   - `common/ExpandButton` 펼쳐지는 버튼: 「+」가 hover·포커스 때 라벨을 옆으로 펼친다(라벨은 aria-label·title 로도 붙는다)
