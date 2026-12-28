@@ -29,6 +29,7 @@ export const en: TranslationResource = {
       sprints: 'Sprints',
       members: 'Work by Member',
       clusterManage: 'Cluster Management',
+      k8sInjector: 'K8S Injector',
       bulkExec: 'Bulk Node Exec',
       nodeSsh: 'SSH',
       etcdctl: 'etcdctl Console',

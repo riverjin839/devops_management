@@ -48,6 +48,7 @@ import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { InspectPage } from '@/pages/InspectPage';
+import { K8sInjectorPage } from '@/pages/K8sInjectorPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
@@ -247,6 +248,7 @@ function AppShell() {
               <Route path="/versions" element={<RedirectToHub view="services" />} />
               <Route path="/versions/:clusterId/graph" element={<RedirectToHub view="services" />} />
               <Route path="/bulk-exec" element={<BulkExecPage />} />
+              <Route path="/injector" element={<K8sInjectorPage />} />
               <Route path="/etcdctl" element={<RedirectToHub view="etcdctl" />} />
               {/* 홈 화면 "플랫폼 현황" 탭의 배치잡 서브탭으로 병합됨 — 기존 링크/북마크가 홈 첫 탭이 아니라
                   배치잡 서브탭에 바로 떨어지도록 쿼리로 탭/서브뷰를 넘긴다(HomePage 가 읽고 지움, D-129). */}

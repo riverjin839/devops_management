@@ -111,6 +111,10 @@ DEFAULT_ITEMS: list[dict[str, Any]] = [
           "else echo 'dmesg 를 읽지 못함 — root 권한 필요'; fi", "first_number", "eq", "0",
           ["day2", "regular"], "커널 로그의 디스크 I/O 오류 줄 수. 커널 로그를 읽을 권한이 없으면 수집 실패로 남는다.",
           severity="warn"),
+    # ── 백업 확인 — 백업하는 노드에서만 뜻이 있어 그룹에 넣지 않는다(K8S 인젝터 사후 확인이 대상 노드에 돌린다) ──
+    _bash("backup.etcd_fresh", "etcd 백업 신선도", "core",
+          "find /var/backups/etcd -name 'etcd-*.db' -mmin -1440 -size +10k 2>/dev/null | wc -l", "first_number",
+          "ge", "1", [], "24시간 안에 만든 10KiB 초과 스냅샷이 있으면 통과. 경로는 백업 작업의 backup_dir 과 맞춘다."),
     # ── Ansible · 노드 ──
     _ansible("os.kernel_same", "커널 버전 일치", "linux",
              "- name: kernel\n  ansible.builtin.command: uname -r\n  changed_when: false\n",

@@ -550,7 +550,7 @@ def test_ansible_stops_with_its_children(tmp_path):
     ctx = EX.RunCtx(None, NS(name="c"), {}, lambda *_: None, creds, WhenStarted(None, None))
     t0 = time.monotonic()
     with pytest.raises(RunCancelled):
-        EX._ansible_once(ctx, {"forks": 1, "timeout": 50}, str(fake), NS(key="x"), [{"command": "true"}], {"n1": {}}, "T")
+        EX.ansible_once(ctx, {"forks": 1, "timeout": 50}, str(fake), NS(key="x"), [{"command": "true"}], {"n1": {}}, "T")
     assert time.monotonic() - t0 < 20
     stat = f"/proc/{int(pid.read_text())}/stat"
     assert not os.path.exists(stat) or open(stat).read().split(")")[1].split()[0] == "Z"

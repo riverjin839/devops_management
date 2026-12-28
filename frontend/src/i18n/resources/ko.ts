@@ -34,6 +34,7 @@ export const ko = {
       sprints: '스프린트',
       members: '멤버별 업무',
       clusterManage: '클러스터 관리',
+      k8sInjector: 'K8S 인젝터',
       bulkExec: '노드 일괄 실행',
       nodeSsh: 'SSH',
       etcdctl: 'etcdctl 콘솔',
