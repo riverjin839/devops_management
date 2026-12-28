@@ -385,7 +385,8 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 
 @layer base {
   * {
-    @apply border-border;
+    /* @apply border-border 를 쓰면 `.border-border` 가 든 아래 규칙까지 모든 요소용으로 복사돼 입력칸의 오류 테두리를 덮는다. */
+    border-color: hsl(var(--border));
   }
   body {
     @apply bg-background text-foreground;
