@@ -16,5 +16,5 @@ export function DocsNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const value = (DOCS_TABS.find(([p]) => p !== '/documents' && pathname.startsWith(p))?.[0] ?? '/documents') as DocsPath;
-  return <SegTabs<DocsPath> mode="tabs" size="md" label="문서 화면" value={value} options={DOCS_TABS} onChange={(p) => navigate(p)} />;
+  return <SegTabs<DocsPath> mode="tabs" label="문서 화면" value={value} options={DOCS_TABS} onChange={(p) => navigate(p)} />;
 }

@@ -3,6 +3,8 @@
 > `docs/SCREENS.md` 머리말에서 옮겼다(2026-12-18). 화면별 명세는 [`docs/SCREENS.md`](../SCREENS.md) 색인에서 찾는다.
 
 
+> **[2026-12-28] 화면 머리는 상단바(D-342)** — 1280px 이상이면 `PageHeader` 의 제목·하위 탭(`tabs`)·동작 버튼이 상단바 자리(`lib/topbar.ts` `TOPBAR_PAGE_SLOT_ID`, `hooks/useTopbarPageSlot.ts`)로 들어간다. 머리만 감싼 sticky 줄은 `[&:not(:has(header))]:hidden` 으로 숨긴다.
+
 > **[2026-12-28] 상단 진행 줄(D-340)** — 조회가 0.3초를 넘으면 상단바 아래 2px 줄이 흐른다(`FetchLine`). 자동 갱신은 뺀다.
 
 > **[2026-12-22] 레일 = K8S 운영 · K8S 점검 · CICD · NEXUS · KEYCLOAK · DOCUMENT(D-305)** — 펼친 레일은 K8S 두 줄 아래에 **지역** 이름(지역이 하나면 클러스터 이름)을 둔다.

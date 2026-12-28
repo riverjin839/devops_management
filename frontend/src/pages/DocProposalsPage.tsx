@@ -193,8 +193,8 @@ export function DocProposalsPage() {
             <Sparkles className="h-4 w-4" aria-hidden /> 새 정리
           </button>
         }
+        tabs={<DocsNav />}
       />
-      <DocsNav />
 
       <div className="flex items-start gap-4">
         <MacCard title="제안" rootClassName="w-[460px] flex-none" bodyPadding="p-0"
