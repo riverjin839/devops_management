@@ -11,6 +11,9 @@
 
 2.42.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **클라이언트 IP 위조로 횟수 제한·계정 잠금 예외를 피하던 문제**: 요청 IP 를 `X-Forwarded-For` 의 첫 값으로 판정해, 요청자가 헤더를 직접 넣으면 IP 단위 로그인·SSO·가입 신청 횟수 제한을 피하고, 계정 잠금의 「등록 IP 예외」를 남의 IP 로 통과하고, 감사 로그 IP 를 꾸밀 수 있었다. 이제 신뢰하는 프록시 단계 수만큼 헤더를 오른쪽 끝에서 읽는다(기본 1 — Ingress 또는 frontend nginx 하나). 앞에 로드밸런서가 더 있는 현장은 Settings ▸ 접근 제어 「클라이언트 IP」에서 단계 수를 바꾸고, 화면에 보이는 이 요청의 접속 IP·헤더·단계별 판정 IP 로 맞는 값을 고른다. Backend: `services/client_ip.py`, `GET/PUT /auth/client-ip/settings`(AppSetting `auth.client_ip`, 감사 `settings.client_ip.update`). Frontend: `ClientIpSettings`.
+
 ## [2.42.2] - 2026-12-28
 
 ### Fixed

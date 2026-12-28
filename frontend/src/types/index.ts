@@ -6480,6 +6480,20 @@ export interface LockoutSettings {
   mailReady: boolean;
 }
 
+/** 클라이언트 IP 판정 설정 + 이 요청의 진단 (`/auth/client-ip/settings`, AppSetting `auth.client_ip`). */
+export interface ClientIpSettings {
+  trustedProxyHops: number;
+  minHops: number;
+  maxHops: number;
+  /** 지금 설정으로 판정한 이 요청의 IP. */
+  resolvedIp: string;
+  /** TCP 접속 IP — 백엔드 바로 앞 프록시(또는 클라이언트). */
+  peerIp: string;
+  /** X-Forwarded-For 를 왼쪽부터 나눈 값. */
+  forwardedFor: string[];
+  candidates: { hops: number; ip: string }[];
+}
+
 export interface UnlockCodeResponse {
   emailMasked: string | null;
   expiresInSeconds: number;
