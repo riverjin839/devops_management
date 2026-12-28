@@ -16,7 +16,7 @@ import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
  * 클러스터 화면 — 운영 `/manager/clusters/:clusterId/:view?` · 점검 `/inspect/clusters/:clusterId/:view?` (옛 K8s 클러스터 허브 `/k8s/...`, D-240·D-305).
  *
  * 두 주소가 같은 화면을 쓰고 탭만 다르다. 어느 쪽 뷰인지는 `viewMode` 가 정하며, 어긋난 주소(`/manager/clusters/:id/inspector` 등
- * 이미 나간 링크)는 맞는 쪽으로 넘긴다. 화면 안에는 머리 줄이 없다(D-328) — 클러스터 선택은 전역 상단바 셀렉트(`ManagerClusterSelect`)와
+ * 이미 나간 링크)는 맞는 쪽으로 넘긴다. 화면 안에는 머리 줄이 없다(D-333) — 클러스터 선택은 전역 상단바 셀렉트(`ManagerClusterSelect`)와
  * 레일 하위 목록이 맡고, 상태·문제 배지·「운영 | 점검」 전환은 이 화면이 상단바 셀렉트 옆 자리에 포털로 넣는다.
  *
  * 흩어져 있던 per-cluster K8s 화면(클러스터 상세·K8s 상세 관리·자원 관리·추이·관측 지표·이벤트·

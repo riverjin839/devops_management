@@ -17,7 +17,7 @@ import { ManagerClusterSelect } from '@/components/manager/ManagerClusterSelect'
  * - `home_prefs.installedApps` 의 업무 도메인 항목은 데이터만 남고 그려지지 않는다.
  *
  * 왼쪽 — K8S 운영·점검 화면(`/manager`·`/inspect` 아래)에서만 클러스터 셀렉트(`ManagerClusterSelect`, 2026-12-17). 클러스터 화면이면
- * 그 옆에 상태 아이콘·문제 배지·「운영 | 점검」 전환이 붙는다(`ManagerClusterPage` 가 포털로 넣는다, D-328).
+ * 그 옆에 상태 아이콘·문제 배지·「운영 | 점검」 전환이 붙는다(`ManagerClusterPage` 가 포털로 넣는다, D-333).
  * 다른 화면에서는 비워 둔다. 홈(`/`)에서는 밑줄을 뺀다(2026-12-20).
  */
 /** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */

@@ -135,7 +135,7 @@ export function K8sAllocationPage() {
     <MetricModeContext.Provider value={metricMode}>
       <div className="app-min-h-screen bg-background">
         <PageShell density="console" className="flex gap-3">
-          <div className="sticky top-2 self-start">
+          <div className="sticky top-2 self-start empty:hidden">
             <ClusterSidebar
               clusters={clusters}
               selectedId={clusterId || null}
