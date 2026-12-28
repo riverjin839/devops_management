@@ -72,8 +72,7 @@ export function DcImportPanel() {
         `검증 끝 (${elapsed(t0)}) — 오류 ${fmt(data.summary.error)}건. DB 는 바뀌지 않았다.`);
     } catch (e) {
       const msg = formatApiError(e, '파일을 검증하지 못했습니다');
-      run.log('error', msg);
-      toast.error('미리보기 실패', msg);
+      run.fail(msg);
       setFile(null);
     } finally {
       setPreviewing(false);
@@ -100,8 +99,7 @@ export function DcImportPanel() {
     }
     const final = result as DcImportResult | null;
     if (error) {
-      run.log('error', error);
-      toast.error('일괄 등록 실패', error);
+      run.fail(error);
     } else if (final && final.applied) {
       setApplied(true);
       setPreview(final);
@@ -110,7 +108,7 @@ export function DcImportPanel() {
     } else if (final) {
       // 미리보기 뒤에 다른 사람이 데이터를 바꿔 지금은 오류가 생긴 경우 — 새 판정을 보여준다.
       setPreview(final);
-      toast.error('반영하지 않았습니다', `오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
+      run.fail(`오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
     }
     run.end();
   };

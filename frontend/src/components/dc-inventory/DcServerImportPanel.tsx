@@ -100,8 +100,7 @@ export function DcServerImportPanel() {
       run.log(data.ok ? 'info' : 'error', `검증 끝 (${elapsed(t0)}) — 오류 ${fmt(data.summary.error)}건. DB 는 바뀌지 않았다.`);
     } catch (e) {
       const msg = formatApiError(e, '검증하지 못했습니다');
-      run.log('error', msg);
-      toast.error('미리보기 실패', msg);
+      run.fail(msg);
       setPreview(null);
     } finally {
       setBusy(false);
@@ -132,8 +131,7 @@ export function DcServerImportPanel() {
     }
     const final = result as DcServerImportResult | null;
     if (error) {
-      run.log('error', error);
-      toast.error('서버 일괄 등록 실패', error);
+      run.fail(error);
     } else if (final?.applied) {
       setApplied(true);
       setPreview(final);
@@ -142,7 +140,7 @@ export function DcServerImportPanel() {
       void qc.invalidateQueries({ queryKey: ['node-specs'] });
     } else if (final) {
       setPreview(final);
-      toast.error('반영하지 않았습니다', `오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
+      run.fail(`오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
     }
     setBusy(false);
     run.end();

@@ -9,7 +9,7 @@ import { jiraApi } from '@/services/api';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { ConfirmDialog, TenantScopeSelect, useToast } from '@/components/common';
 import { useMyTenants } from '@/hooks/useTenants';
-import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { JiraImportResult, JiraExcelImportResult, JiraVerifyLinksResult } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
@@ -133,7 +133,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
     const verb = deleteWorkItem ? '업무 삭제' : '연결 해제';
     const byId = new Map((verifyResult?.missing ?? []).map((m) => [m.workItemId, m]));
     let ok = 0;
-    let failed = 0;
+    const failed: string[] = [];
     // 브라우저 루프 — 항목마다 단계·결과 줄, 한 건 실패가 나머지를 막지 않는다(D-136).
     await runLogged(runLog, {
       title: deleteWorkItem ? 'Jira 연결 정리 · 업무 삭제' : 'Jira 연결 정리 · 연결 해제',
@@ -146,12 +146,10 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
             if (data.status === 'ok') {
               ok += 1;
             } else {
-              failed += 1;
-              runLog.log('error', `${label} · ${verb} 실패 — ${data.detail}`);
+              failed.push(`${label} — ${data.detail}`);
             }
           } catch (err) {
-            failed += 1;
-            runLog.log('error', `${label} · ${verb} 실패 — ${formatApiError(err)}`);
+            failed.push(`${label} — ${formatApiError(err)}`);
           }
         }
       }
@@ -165,7 +163,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
       });
       setPickedMissing(new Set());
     }
-    if (failed) toast.error('일부 실패', `${formatNumber(failed)}건 실패`);
+    if (failed.length) toast.error(`${verb} ${formatNumber(failed.length)}건 실패`, summarizeLines(failed));
   };
 
   const run = async (dryRun: boolean) => {
