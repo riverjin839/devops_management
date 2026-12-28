@@ -43,3 +43,17 @@ for (const theme of THEMES) {
     });
   }
 }
+
+// 전역 CSS 가 입력칸 테두리를 덮으면 오류색이 사라진다 — 위 화면들은 정상 입력만 찍어 잡지 못한다.
+test('잘못된 입력은 테두리 색이 바뀐다', async ({ page }) => {
+  await setupPage(page, 'manager');
+  await page.goto('/cidr');
+  await page.addStyleTag({ content: '* { transition: none !important; }' });
+  const input = page.locator('#cidr-input-main');
+  const borderColor = () => input.evaluate((el) => getComputedStyle(el).borderTopColor);
+  const normal = await borderColor();
+  await input.fill('10.0.0.0/99');
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await input.blur(); // 포커스 테두리와 구분한다
+  expect(await borderColor()).not.toBe(normal);
+});
