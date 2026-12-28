@@ -46,6 +46,8 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-329 고스트 그레이 바탕 (2026-12-25, 사용자 결정) | D-309 의 라이트 바탕 색(무채색 `0 0% 97%`) | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.1 |
 | D-330 버튼 테두리 = 입력칸 테두리 (2026-12-25, 사용자 결정) | D-322 의 기본 버튼 테두리 `#8f9094` | `frontend/src/index.css` `--button-border` · `DESIGN_SYSTEM.md` §12.18 |
 | D-331 표 머리글은 값과 같은 정렬 (2026-12-27, 사용자 결정) | D-309·D-311 의 항목명 가운데 정렬 | `frontend/src/index.css` `.sheet-head` · `DESIGN_SYSTEM.md` §12.12.4 |
+| D-338 허브 왼쪽 끝선 84px (2026-12-28, 사용자 결정) | D-123 의 허브 좌우 여백 `px-6` | `frontend/src/components/common/PageShell.tsx` |
+| D-339 굵기 400·600 두 단계 (2026-12-28, 사용자 결정) | D-309 의 시트 항목명 굵기 700 · D-254 의 `font-medium`(500) | `frontend/tailwind.config.js` · `frontend/src/index.css` |
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
@@ -175,12 +177,12 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-115 | AI 장애 분석 결과·입력 파싱이 실제와 어긋난다 | 유효 | 2026-10-16 | `docs/design/audits/R4-09.md` (R-4 9차) |
 | D-116 | 세 화면의 토큰·카드·라운딩·로그 표시가 표준과 다르다 | 유효 | 2026-10-16 | `docs/design/audits/R4-09.md` (R-4 9차) |
 | D-117 | 페이지 헤더 공용 컴포넌트가 없다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
-| D-118 | KPI 타일 행이 14페이지에 로컬 구현 10종 이상으로 복붙 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-118 | KPI 타일 행이 14페이지에 로컬 구현 10종 이상으로 복붙 | 유효 (일부 →D-336: 목록·간트 위 요약은 한 줄) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-119 | "정상"이 "위험"만큼 채색된다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-120 | 장식 고정 팔레트 329건(7계열)이 lint 사각지대 | 대체됨→D-277 | 2026-10-15 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-121 | 카드 라운딩이 규칙과 역전 | 유효 (일부 →D-277: 그림자·blur·hover-lift·그라디언트·transition-all 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-122 | 카드가 단일 요소와 카드를 감싼다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
-| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 (일부 →D-338: 허브 좌우 여백) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-124 | 공용 `EmptyState` 를 10/72 페이지만 쓴다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-125 | uppercase 아이브로우 177회/74파일 + 전부 대문자 제목 + StatusBadge 2종 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-126 | 이모지 162줄이 상태·아이콘을 대체(DESIGN_SYSTEM §9 금지) | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
@@ -311,7 +313,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-251 | 지표 카드 큰 숫자 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-252 | 애드온 추가 템플릿 이모지 + 영어 설명 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-253 | 장식용 AI 반짝이 `Sparkles` 7곳 + `Bot` `text-primary` | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
-| D-254 | `font-bold` 66줄 / 41파일, 모달 제목 `text-2xl font-bold tracking-tight` | 유효 (일부 →D-309: 시트 항목명만 굵기 700) | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
+| D-254 | `font-bold` 66줄 / 41파일, 모달 제목 `text-2xl font-bold tracking-tight` | 유효 (일부 →D-339: `font-medium` 도 400) | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-255 | hover 때만 보이는 행 버튼 11곳 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-256 | 둥글고 회색으로 채운 입력 상자 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-257 | 버튼 라운딩 `rounded-xl` | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
@@ -366,7 +368,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-306 | NIC 묶음 튜닝은 서버 작업이 아니라 창이 개별 튜닝 API 를 차례로 부른다 — SSH 개인키를 서버에 남기지 않고 개별 창의 안전장치를 그대로 쓰기 위해서다. NIC 마다 원복 타이머를 걸고, 첫 노드 확인 뒤 나머지, 같은 노드는 하나씩, 실패하면 멈춤, 이중화 없는 NIC 은 건너뜀 | 유효 | 2026-12-22 | `frontend/src/lib/nicTune.ts` · `frontend/src/pages/NicTuneGroupPage.tsx` · `docs/screens/manager.md` |
 | D-307 | TCPDUMP 여러 지점 캡처는 팝업 마법사(호출 → 탐색 → 대상 → 추가)로 정하고 대상마다 창으로 본다 — 추천은 추측이 아니라 테스트 호출을 보내며 K8S 노드에서 실제로 캡처한 결과로 하고, 테스트를 보내는 노드는 판정 기준이라 뺄 수 없다. 창·종료·묶음 명령은 WebSocket 세션 하나로 다루고 화면을 떠나면 서버가 캡처를 멈춘다 | 유효 | 2026-12-22 | `backend/app/services/tcpdump_probe.py` · `backend/app/services/tcpdump_session.py` · `docs/screens/manager-clusters-tcpdump.md` |
 | D-308 | containerd·kubelet 설정 변경은 노드 상태를 바꾸지 않고 기록과 알림만 남긴다 — 변경은 고장이 아니고 「복구」도 없다. 에이전트가 읽은 파일끼리만 비교하고(SSH `config dump` 와 섞지 않는다), PEP 가 적용한 변경은 알리지 않는다 | 유효 | 2026-12-22 | `backend/app/services/node_health/config_change.py` · `docs/screens/manager-clusters-node-metrics.md` |
-| D-309 | 라이트 테마는 연회색 바탕 위 흰 행·카드 — 상단바·카드 헤더·시트 머리글은 바탕보다 조금 진한 회색, 카드 그림자 1~2px, 시트 항목명은 `text-sm` 굵기 700·가운데 정렬, 라이트 행 hover 는 연한 바이올렛. 다크는 색·그림자를 그대로 두고 항목명 크기·정렬만 따른다 | 유효 (일부 →D-331: 항목명 가운데 정렬 · →D-312: 다크 그림자 없음 · 일부 →D-329: 라이트 바탕 색) | 2026-12-22 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.1·§12.12.4 · `frontend/src/index.css` |
+| D-309 | 라이트 테마는 연회색 바탕 위 흰 행·카드 — 상단바·카드 헤더·시트 머리글은 바탕보다 조금 진한 회색, 카드 그림자 1~2px, 시트 항목명은 `text-sm` 굵기 700·가운데 정렬, 라이트 행 hover 는 연한 바이올렛. 다크는 색·그림자를 그대로 두고 항목명 크기·정렬만 따른다 | 유효 (일부 →D-339: 항목명 굵기 700 · →D-331: 항목명 가운데 정렬 · →D-312: 다크 그림자 없음 · 일부 →D-329: 라이트 바탕 색) | 2026-12-22 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.1·§12.12.4 · `frontend/src/index.css` |
 | D-310 | DevOps 홈은 다른 화면보다 크게 그리고(폭 736px, 제목 36px), 서비스 바로가기 카드만 모서리를 더 둥글게(`rounded-launcher`) 한다 — D-259 홈 예외에 더함. 모서리 설정 「각진」은 그대로 따른다 | 유효 (일부 →D-323: 제목 크기) | 2026-12-22 | `docs/screens/home.md` · `DESIGN_SYSTEM.md` §12 모서리 · `frontend/tailwind.config.js` |
 | D-311 | D-309 의 모양(회색 바탕·흰 카드와 얕은 그림자·진한 머리 줄·굵은 가운데 항목명·바이올렛 행 hover)을 모든 화면과 새 화면의 기본 패턴으로 정한다 — 색은 공용 부품·`index.css` 자동 규칙·`SHEET_HEAD`·`bg-row-hover` 에서만 나오고, CI 검사가 벗어난 화면을 막는다 | 유효 (일부 →D-331: 항목명 가운데 정렬) | 2026-12-22 | `DESIGN_SYSTEM.md` §12.0 · `docs/design/audits/R4-17.md` §11 · `scripts/ui/check_page_pattern.py` |
 | D-312 | 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고(버튼·입력 6px, 카드·시트 8px) 그림자 1~2단계로 살짝 떠 보이게 한다 — 새 화면의 기본 컨셉. 화면마다 적지 않고 `index.css` 가 공용 규칙으로 입히며, `manager` 테마의 모서리 3px·그림자 없음을 없앤다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.17 · `frontend/src/index.css` 「박스 입체감」 · `frontend/tailwind.config.js` |
@@ -392,3 +394,8 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-332 | 페이지 제목(h1)은 라이트에서도 굵기 600 — 카드 제목(16px·600)보다 먼저 읽히게 한다. 홈 제목은 예외(D-259) | 유효 | 2026-12-27 | `docs/design/audits/R4-17.md` §14 · `DESIGN_SYSTEM.md` §3.1 |
 | D-333 | K8S 클러스터 화면은 **안에 머리 줄을 두지 않는다** — 클러스터 이름·상태 아이콘·문제 배지·「운영 \| 점검」 전환은 전역 상단바 한 줄에만 있고, 화면은 탭부터 시작한다(전에는 상단바와 화면 머리에 「K8S 점검」·클러스터 이름이 두 번 나왔다). 클러스터 목록으로는 상단바 셀렉트의 「<지역> 클러스터」·「전체 클러스터」로 돌아간다 | 유효 | 2026-12-25 | `docs/screens/manager-clusters.md` · `frontend/src/pages/ManagerClusterPage.tsx` |
 | D-334 | 화면에 보이는 수량은 세 자리마다 쉼표 — `lib/utils` `formatNumber` 하나로 그린다. 서버가 만드는 문장(점검 결과·오류 안내·알림)도 같다 — `{n:,}`, 값이 None·글자일 수 있으면 `fmt_num`. 포트·버전·PID·연도·행 번호 같은 식별자, 실행 명령·CSV·셀 복사처럼 다시 읽히는 값, 사용자가 그대로 입력해야 하는 확인 숫자에는 쓰지 않는다 | 유효 | 2026-12-24 | `DESIGN_SYSTEM.md` §3 · `frontend/src/lib/utils.ts` · `backend/app/services/number_format.py` |
+| D-335 | `SegTabs` 의 선택 표시는 보라 채움이 아니라 흰 면(다크는 한 단계 밝은 회색)과 굵은 글자 — 보라로 채우는 것은 화면의 주 동작 버튼이다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `frontend/src/components/common/SegTabs.tsx` |
+| D-336 | 목록·간트 위 요약 수치는 타일이 아니라 한 줄(`StatLine`) — 색은 지금 손봐야 하는 값에만 준다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `frontend/src/components/common/StatTile.tsx` |
+| D-337 | 자원 화면 노드 목록은 처음에 표로 연다 — 「카드」를 고른 사람의 선택은 그대로 기억한다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `docs/screens/k8s-allocation.md` |
+| D-338 | 허브 화면 본문도 콘솔과 같은 왼쪽 끝선(84px)에서 시작한다 — `PageShell` 허브 여백 `px-3` | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §12.12 |
+| D-339 | 화면 글자 굵기는 400·600 두 단계 — `font-medium` 은 400 으로 그린다. 사용자 문서 본문만 700 을 쓴다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §3.1 |

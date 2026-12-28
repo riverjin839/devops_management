@@ -24,7 +24,7 @@ export { EmptyState, SelectClusterEmptyState, LoadingState, ErrorState } from '.
 export { PageHeader } from './PageHeader';
 export { PageShell } from './PageShell';
 export type { PageDensity } from './PageShell';
-export { StatTile, StatTileRow } from './StatTile';
+export { StatLine, StatTile, StatTileRow } from './StatTile';
 export { CountUp } from './CountUp';
 export { MorphText } from './MorphText';
 export { StepSlide } from './StepSlide';

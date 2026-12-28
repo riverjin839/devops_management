@@ -1,6 +1,6 @@
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
-import { StatTile, StatTileRow } from '@/components/common/StatTile';
+import { StatLine } from '@/components/common/StatTile';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   CalendarCheck2, Clock, CheckCircle2, Circle, AlertTriangle,
@@ -363,14 +363,14 @@ export function TodoTodayPage() {
   };
   const onOpen = (t: WorkItem) => navigate(`/tasks-mgmt/${t.id}`);
 
-  const stats: Array<{ label: string; value: number; tone?: 'critical' | 'warning' | 'info' }> = [
+  const stats: Array<{ label: string; value: number; tone?: 'critical' }> = [
     { label: '지연', value: buckets.overdue.length, tone: 'critical' },
-    { label: '오늘', value: buckets.todayList.length, tone: 'info' },
+    { label: '오늘', value: buckets.todayList.length },
     { label: '진행중', value: buckets.inProgress },
     { label: '예정', value: buckets.upcoming.length },
   ];
   const totalOpen = buckets.overdue.length + buckets.todayList.length + buckets.upcoming.length;
-  // D-153: 로딩·실패 중에는 0 타일을 보이지 않는다(장애를 "할일 0"으로 읽게 된다).
+  // D-153: 로딩·실패 중에는 0 요약을 보이지 않는다(장애를 "할일 0"으로 읽게 된다).
   const bodyReady = !!myName && !isLoading && !isError;
 
   return (
@@ -420,13 +420,7 @@ export function TodoTodayPage() {
       />
 
       {/* 요약 통계 — 본문 조회가 끝난 뒤에만 */}
-      {bodyReady && (
-        <StatTileRow>
-          {stats.map((s) => (
-            <StatTile key={s.label} label={s.label} value={s.value} tone={s.tone} />
-          ))}
-        </StatTileRow>
-      )}
+      {bodyReady && <StatLine items={stats} />}
 
       {/* 공통업무(파트 회의 등) 조회 실패 — 무음이면 일정이 빠진 줄 모른다 */}
       {bodyReady && allAttendQuery.isError && (
