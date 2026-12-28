@@ -104,8 +104,8 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
                 <thead>
                   <tr>
                     <th className={TH}><span className="sr-only">구분</span></th>
-                    <th className={TH}>CPU</th>
-                    <th className={TH}>MEM</th>
+                    <th className={`${TH} text-right`}>CPU</th>
+                    <th className={`${TH} text-right`}>MEM</th>
                   </tr>
                 </thead>
                 <tbody>
