@@ -60,7 +60,10 @@ extern "C" fn on_term(_sig: libc::c_int) {
 }
 
 pub fn now() -> String {
-    let t = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64;
+    let t = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs() as i64;
     let (days, s) = (t.div_euclid(86400), t.rem_euclid(86400));
     // 1970-01-01 부터의 날 수 → 연월일(Howard Hinnant, civil_from_days)
     let z = days + 719_468;
@@ -69,9 +72,17 @@ pub fn now() -> String {
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     let mp = (5 * doy + 2) / 153;
-    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
+    let (d, m) = (
+        doy - (153 * mp + 2) / 5 + 1,
+        if mp < 10 { mp + 3 } else { mp - 9 },
+    );
     let y = yoe + era * 400 + i64::from(m <= 2);
-    format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", s / 3600, s / 60 % 60, s % 60)
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        s / 3600,
+        s / 60 % 60,
+        s % 60
+    )
 }
 
 fn pump(from: impl std::io::Read + Send + 'static, to: Sender<String>) {
@@ -79,7 +90,14 @@ fn pump(from: impl std::io::Read + Send + 'static, to: Sender<String>) {
         let mut r = BufReader::new(from);
         let mut buf = Vec::new();
         while matches!(r.read_until(b'\n', &mut buf), Ok(n) if n > 0) {
-            if to.send(String::from_utf8_lossy(&buf).trim_end_matches(['\n', '\r']).to_string()).is_err() {
+            if to
+                .send(
+                    String::from_utf8_lossy(&buf)
+                        .trim_end_matches(['\n', '\r'])
+                        .to_string(),
+                )
+                .is_err()
+            {
                 return;
             }
             buf.clear();
@@ -165,7 +183,10 @@ impl Reporter {
             return true;
         }
         let current = running.then(|| self.state.step_no());
-        match self.logs.send(&self.client, current, self.watch || !running) {
+        match self
+            .logs
+            .send(&self.client, current, self.watch || !running)
+        {
             Ok(()) => true,
             Err(e) => self.failed("로그", e),
         }
@@ -181,8 +202,15 @@ impl Reporter {
 
     fn run(&mut self, argv: &[String], cwd: &str) -> Result<i32, String> {
         let mut cmd = Command::new(&argv[0]);
-        cmd.args(&argv[1..]).current_dir(cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0);
-        let mut child = cmd.spawn().map_err(|e| format!("{} 을(를) 실행할 수 없음 — {e}", argv[0]))?;
+        cmd.args(&argv[1..])
+            .current_dir(cwd)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .process_group(0);
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| format!("{} 을(를) 실행할 수 없음 — {e}", argv[0]))?;
         CHILD.store(child.id() as i32, Ordering::SeqCst);
         let (tx, rx) = channel();
         pump(child.stdout.take().unwrap(), tx.clone());
@@ -211,29 +239,64 @@ impl Reporter {
 
 fn run(plan_path: &str) -> Result<i32, String> {
     let read = |p: &str| std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"));
-    let plan: Plan = serde_json::from_str(&read(plan_path)?).map_err(|e| format!("{plan_path}: {e}"))?;
+    let plan: Plan =
+        serde_json::from_str(&read(plan_path)?).map_err(|e| format!("{plan_path}: {e}"))?;
     let token = read(&plan.token_file)?;
-    let mut secrets: Vec<String> = plan.secret_files.iter().filter_map(|p| std::fs::read_to_string(p).ok()).map(|s| s.trim().to_string()).collect();
+    let mut secrets: Vec<String> = plan
+        .secret_files
+        .iter()
+        .filter_map(|p| std::fs::read_to_string(p).ok())
+        .map(|s| s.trim().to_string())
+        .collect();
     secrets.push(token.trim().to_string());
-    let mut r = Reporter { client: Client::new(&plan.report_url, &token, plan.ca_cert.as_deref())?, state: State::default(), logs: Logs::new((&plan.log_dir).into()).map_err(|e| e.to_string())?,
-                           mask: Mask::new(secrets), seq: 0, watch: false, refused: false, last: Instant::now() };
-    unsafe { libc::signal(libc::SIGTERM, on_term as extern "C" fn(libc::c_int) as libc::sighandler_t) };
+    let mut r = Reporter {
+        client: Client::new(&plan.report_url, &token, plan.ca_cert.as_deref())?,
+        state: State::default(),
+        logs: Logs::new((&plan.log_dir).into()).map_err(|e| e.to_string())?,
+        mask: Mask::new(secrets),
+        seq: 0,
+        watch: false,
+        refused: false,
+        last: Instant::now(),
+    };
+    unsafe {
+        libc::signal(
+            libc::SIGTERM,
+            on_term as extern "C" fn(libc::c_int) as libc::sighandler_t,
+        )
+    };
     r.send("running", None);
 
     let mut error = None;
     let mut code = 0;
     std::fs::create_dir_all(&plan.config_dir).map_err(|e| e.to_string())?;
-    let unpack: Vec<String> = ["tar", "xzf", &plan.archive, "-C", &plan.config_dir].iter().map(|s| s.to_string()).collect();
+    let unpack: Vec<String> = ["tar", "xzf", &plan.archive, "-C", &plan.config_dir]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     for argv in std::iter::once(&unpack).chain(&plan.commands) {
         match r.run(argv, &plan.cwd) {
             Ok(0) => continue,
             Ok(c) => {
                 code = c;
-                let first = r.state.issue.as_ref().map(|i| format!("{} — {}", i.host, i.task));
-                error = Some(first.unwrap_or_else(|| {
-                    let tail = r.logs.tail(r.state.step_no(), 3000);
-                    tail.lines().rev().find(|l| l.contains("ERROR") || l.contains("rror:")).unwrap_or("").trim().chars().take(500).collect()
-                }) + &format!(" ({} 종료 코드 {c})", argv[0]));
+                let first = r
+                    .state
+                    .issue
+                    .as_ref()
+                    .map(|i| format!("{} — {}", i.host, i.task));
+                error = Some(
+                    first.unwrap_or_else(|| {
+                        let tail = r.logs.tail(r.state.step_no(), 3000);
+                        tail.lines()
+                            .rev()
+                            .find(|l| l.contains("ERROR") || l.contains("rror:"))
+                            .unwrap_or("")
+                            .trim()
+                            .chars()
+                            .take(500)
+                            .collect()
+                    }) + &format!(" ({} 종료 코드 {c})", argv[0]),
+                );
             }
             Err(e) => {
                 code = 127;
@@ -251,7 +314,11 @@ fn run(plan_path: &str) -> Result<i32, String> {
             s.status = "failed";
         }
     }
-    let kubeconfig = plan.kubeconfig.as_deref().filter(|_| code == 0).map(std::fs::read);
+    let kubeconfig = plan
+        .kubeconfig
+        .as_deref()
+        .filter(|_| code == 0)
+        .map(std::fs::read);
     let mut pending = match kubeconfig {
         Some(Ok(text)) => Some(text),
         Some(Err(e)) => {
@@ -272,10 +339,14 @@ fn run(plan_path: &str) -> Result<i32, String> {
                     eprintln!("보고기: PEP 가 kubeconfig 를 받지 않음 — {why}");
                     pending = None;
                 }
-                Err(Failure::Retry(why)) => eprintln!("보고기: kubeconfig 전송 실패, 다시 보냄 — {why}"),
+                Err(Failure::Retry(why)) => {
+                    eprintln!("보고기: kubeconfig 전송 실패, 다시 보냄 — {why}")
+                }
             }
         }
-        let sent = logs && pending.is_none() && r.send(if code == 0 { "done" } else { "failed" }, error.as_deref());
+        let sent = logs
+            && pending.is_none()
+            && r.send(if code == 0 { "done" } else { "failed" }, error.as_deref());
         if sent || begin.elapsed() > LAST_TRY {
             return Ok(code);
         }
@@ -287,7 +358,10 @@ fn run(plan_path: &str) -> Result<i32, String> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let got = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["install", to] => std::env::current_exe().and_then(|me| std::fs::copy(me, to)).map(|_| 0).map_err(|e| format!("{to}: {e}")),
+        ["install", to] => std::env::current_exe()
+            .and_then(|me| std::fs::copy(me, to))
+            .map(|_| 0)
+            .map_err(|e| format!("{to}: {e}")),
         ["run", plan] => run(plan),
         _ => Err("쓰는 법: pep-build-reporter install <경로> | run <plan.json>".into()),
     };
@@ -306,6 +380,9 @@ mod tests {
     #[test]
     fn time_has_the_right_shape() {
         let t = super::now();
-        assert!(t.len() == 20 && t.starts_with("20") && t.ends_with('Z'), "{t}");
+        assert!(
+            t.len() == 20 && t.starts_with("20") && t.ends_with('Z'),
+            "{t}"
+        );
     }
 }

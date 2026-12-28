@@ -43,6 +43,7 @@ K8S 인스펙터 정기 점검, 원격 tcpdump, AI 장애 분석,
 - **Frontend**: React 18 · TypeScript 5.3 · Vite · Tailwind + shadcn/ui · Zustand · TanStack Query · TipTap
 - **Backend**: FastAPI · SQLAlchemy 2 · Pydantic v2 · Celery · PostgreSQL · Redis · kubernetes SDK · Ansible
 - **Node agent**: Rust(`agent-rs` — 노드 sysctl·설정 파일·NIC 상태 보고)
+- **Build reporter**: Rust(`build-reporter-rs` — K8S 구축 Job 의 진행·로그 보고)
 - **Infra**: Docker · Kustomize · Helm · Skaffold · kind · ArgoCD · GitHub Actions CI/CD
 
 ## 빠른 시작 (로컬, Docker Compose)

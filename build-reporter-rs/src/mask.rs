@@ -1,9 +1,21 @@
 //! 로그를 내보내기 전에 비밀값을 지운다 — 접속 비밀번호, 개인 키 블록, `password: 값` 모양.
 
 const HIDE: &str = "(가림)";
-const KEYS: [&str; 9] = ["password", "passwd", "secret", "token", "private_key", "api_key", "access_key", "encryption_key", "certificate_key"];
+const KEYS: [&str; 9] = [
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "private_key",
+    "api_key",
+    "access_key",
+    "encryption_key",
+    "certificate_key",
+];
 // 비밀값이 아니라 이름·위치를 가리키는 말
-const NAMES: [&str; 8] = ["_name", "_path", "_file", "_dir", "_ttl", "_enabled", "_mode", "_type"];
+const NAMES: [&str; 8] = [
+    "_name", "_path", "_file", "_dir", "_ttl", "_enabled", "_mode", "_type",
+];
 
 pub struct Mask {
     values: Vec<String>,
@@ -12,12 +24,18 @@ pub struct Mask {
 
 impl Mask {
     pub fn new(values: Vec<String>) -> Self {
-        Mask { values: values.into_iter().filter(|v| v.len() >= 4).collect(), in_key: false }
+        Mask {
+            values: values.into_iter().filter(|v| v.len() >= 4).collect(),
+            in_key: false,
+        }
     }
 
     /// 같은 값을 지우되 키 블록 상태는 나누지 않는다
     pub fn fresh(&self) -> Mask {
-        Mask { values: self.values.clone(), in_key: false }
+        Mask {
+            values: self.values.clone(),
+            in_key: false,
+        }
     }
 
     pub fn line(&mut self, line: &str) -> String {
@@ -77,7 +95,12 @@ fn fields(line: &str) -> String {
         while j < b.len() && !matches!(b[j], b' ' | b'"' | b'\'' | b',' | b'}' | b']' | b'\\') {
             j += 1;
         }
-        if j == value || matches!(&low[value..j], "true" | "false" | "null" | "none" | "{" | "[") {
+        if j == value
+            || matches!(
+                &low[value..j],
+                "true" | "false" | "null" | "none" | "{" | "["
+            )
+        {
             i = j.max(i);
             continue;
         }
@@ -98,10 +121,24 @@ mod tests {
     fn hides_known_and_named_secrets() {
         let mut m = Mask::new(vec!["hunter2!".into(), "ab".into()]);
         assert_eq!(m.line("ssh hunter2! ok"), "ssh (가림) ok");
-        assert_eq!(m.line(r#"{"registry_password": "abc", "user": "x"}"#), r#"{"registry_password": "(가림)", "user": "x"}"#);
-        assert_eq!(m.line("kubeadm join --token abc.def --certificate-key 0011 1.2.3.4"), "kubeadm join --token (가림) --certificate-key (가림) 1.2.3.4");
-        assert_eq!(m.line("bootstrap_token=q1 z=2"), "bootstrap_token=(가림) z=2");
-        for same in ["secret_name: web", "TASK [kubernetes/tokens : Copy the token]", "token: null", "ok: [w1]"] {
+        assert_eq!(
+            m.line(r#"{"registry_password": "abc", "user": "x"}"#),
+            r#"{"registry_password": "(가림)", "user": "x"}"#
+        );
+        assert_eq!(
+            m.line("kubeadm join --token abc.def --certificate-key 0011 1.2.3.4"),
+            "kubeadm join --token (가림) --certificate-key (가림) 1.2.3.4"
+        );
+        assert_eq!(
+            m.line("bootstrap_token=q1 z=2"),
+            "bootstrap_token=(가림) z=2"
+        );
+        for same in [
+            "secret_name: web",
+            "TASK [kubernetes/tokens : Copy the token]",
+            "token: null",
+            "ok: [w1]",
+        ] {
             assert_eq!(m.line(same), same);
         }
     }
@@ -109,7 +146,15 @@ mod tests {
     #[test]
     fn hides_key_blocks() {
         let mut m = Mask::new(vec![]);
-        let got: Vec<String> = ["a: -----BEGIN RSA PRIVATE KEY-----", "MIIE", "-----END RSA PRIVATE KEY-----", "next"].iter().map(|l| m.line(l)).collect();
+        let got: Vec<String> = [
+            "a: -----BEGIN RSA PRIVATE KEY-----",
+            "MIIE",
+            "-----END RSA PRIVATE KEY-----",
+            "next",
+        ]
+        .iter()
+        .map(|l| m.line(l))
+        .collect();
         assert_eq!(got, ["a: (가림)", "(가림)", "(가림)", "next"]);
     }
 }

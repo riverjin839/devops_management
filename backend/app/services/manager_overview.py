@@ -158,10 +158,11 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
 def overview(db: Session, visible) -> dict[str, Any]:
     """볼 수 있는 클러스터 전부 — ``visible(cluster_id) -> bool``."""
     from app.services import manager_apps as A
+    from app.services.cluster_build import live_clusters
 
     now = time.monotonic()
     out: list[dict[str, Any]] = []
-    clusters = [c for c in db.query(Cluster).order_by(Cluster.seq.asc(), Cluster.name.asc()).all() if visible(c.id)]
+    clusters = sorted((c for c in live_clusters(db) if visible(c.id)), key=lambda c: (c.seq, c.name))
     with _cache_lock:
         hits = {str(c.id): _cache[str(c.id)][1] for c in clusters if str(c.id) in _cache and _cache[str(c.id)][0] > now}
     misses = [c for c in clusters if str(c.id) not in hits]

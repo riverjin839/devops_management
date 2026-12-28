@@ -77,8 +77,17 @@ impl State {
 
     pub fn begin(&mut self, title: &str) {
         self.close();
-        self.steps.push(Step { no: self.steps.len() as u32 + 1, title: cut(title, 300), hosts: vec![], status: "running", started_at: now(), seconds: 0.0,
-                               tasks: 0, task: String::new(), clock: Some(Instant::now()) });
+        self.steps.push(Step {
+            no: self.steps.len() as u32 + 1,
+            title: cut(title, 300),
+            hosts: vec![],
+            status: "running",
+            started_at: now(),
+            seconds: 0.0,
+            tasks: 0,
+            task: String::new(),
+            clock: Some(Instant::now()),
+        });
         self.changed = true;
     }
 
@@ -95,10 +104,16 @@ impl State {
 
     /// 표식 줄 하나를 반영한다. 새 플레이가 시작됐으면 참 — 그 앞 단계의 로그를 보낼 때다.
     pub fn event(&mut self, json: &str, mask: impl Fn(&str) -> String) -> bool {
-        let Ok(ev) = serde_json::from_str::<Event>(json) else { return false };
+        let Ok(ev) = serde_json::from_str::<Event>(json) else {
+            return false;
+        };
         match ev.e.as_str() {
             "play" => {
-                self.begin(if ev.n.is_empty() { "(이름 없음)" } else { &ev.n });
+                self.begin(if ev.n.is_empty() {
+                    "(이름 없음)"
+                } else {
+                    &ev.n
+                });
                 return true;
             }
             "task" => {
@@ -110,7 +125,10 @@ impl State {
                 }
             }
             "host" => {
-                let h = self.hosts.entry(ev.h.clone()).or_insert_with(|| Host { host: ev.h.clone(), ..Default::default() });
+                let h = self.hosts.entry(ev.h.clone()).or_insert_with(|| Host {
+                    host: ev.h.clone(),
+                    ..Default::default()
+                });
                 match ev.s.as_str() {
                     "ok" | "ignored" => h.ok += 1,
                     "changed" => {
@@ -130,7 +148,12 @@ impl State {
                         s.hosts.push(ev.h.clone());
                     }
                     if bad && self.issue.is_none() {
-                        self.issue = Some(Issue { host: ev.h, step: no, task: s.task.clone(), message: cut(&mask(&ev.m), 4000) });
+                        self.issue = Some(Issue {
+                            host: ev.h,
+                            step: no,
+                            task: s.task.clone(),
+                            message: cut(&mask(&ev.m), 4000),
+                        });
                     }
                 }
             }
@@ -158,10 +181,24 @@ mod tests {
         s.event(r#"{"e":"host","h":"m1","s":"failed","m":"boom"}"#, id);
         s.event(r#"{"e":"host","h":"m2","s":"unreachable","m":"late"}"#, id);
         s.close();
-        assert_eq!(s.steps.iter().map(|x| (x.no, x.status)).collect::<Vec<_>>(), [(1, "done"), (2, "failed")]);
-        assert_eq!((s.hosts["m1"].ok, s.hosts["m1"].changed, s.hosts["m1"].failed, s.hosts["m2"].unreachable), (1, 1, 1, 1));
+        assert_eq!(
+            s.steps.iter().map(|x| (x.no, x.status)).collect::<Vec<_>>(),
+            [(1, "done"), (2, "failed")]
+        );
+        assert_eq!(
+            (
+                s.hosts["m1"].ok,
+                s.hosts["m1"].changed,
+                s.hosts["m1"].failed,
+                s.hosts["m2"].unreachable
+            ),
+            (1, 1, 1, 1)
+        );
         let i = s.issue.unwrap();
-        assert_eq!((i.host.as_str(), i.step, i.task.as_str(), i.message.as_str()), ("m1", 2, "wait", "boom"));
+        assert_eq!(
+            (i.host.as_str(), i.step, i.task.as_str(), i.message.as_str()),
+            ("m1", 2, "wait", "boom")
+        );
         assert!(!State::default().event("not json", id));
     }
 }

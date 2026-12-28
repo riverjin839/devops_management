@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 import posixpath
 from typing import Any, Callable, Literal, Optional, TypeVar
 from uuid import UUID
@@ -252,9 +253,14 @@ def unregister(cluster_id: UUID, request: Request, db: Session = Depends(get_db)
 MAIN_VARS = ("kube_version", "kube_network_plugin", "container_manager", "kube_pods_subnet", "kube_service_addresses", "kube_proxy_mode", "cluster_name")
 
 
+def _text(v: Any) -> str:
+    """화면의 값 한 칸. 딕셔너리로 보내면 프론트의 키 변환이 변수 이름을 바꾼다."""
+    return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False, default=str)
+
+
 def _conf_out(conf: INV.Config) -> dict[str, Any]:
     secret = {n for _f, n in conf.secrets}
-    rows = [{"name": k, "value": INV.MASKED if k in secret else INV.masked(k, v), "source": conf.sources[k], "main": k in MAIN_VARS} for k, v in conf.vars.items()]
+    rows = [{"name": k, "value": INV.MASKED if k in secret else _text(INV.masked(k, v)), "source": conf.sources[k], "main": k in MAIN_VARS} for k, v in conf.vars.items()]
     order = {k: i for i, k in enumerate(MAIN_VARS)}
     return {"sha": conf.sha, "files": conf.files, "vars": sorted(rows, key=lambda r: (order.get(r["name"], 99), r["name"])),
             "hosts": [{"name": h, "address": n["internal_ip"], "node_ip": n["node_ip"], "roles": n["roles"]} for h, n in conf.nodes().items()],
@@ -277,8 +283,12 @@ def get_config(cluster_id: UUID, ref: Optional[str] = Query(default=None, patter
     b, _c = _build(db, cluster_id)
 
     def read(gl: Gitlab, _cfg: dict[str, Any]) -> dict[str, Any]:
-        conf, _t = source.load(gl, b, ref)
-        return {**_conf_out(conf), "mrs": source.open_mrs(gl, b.branch)}
+        mrs = source.open_mrs(gl, b.branch)
+        try:
+            conf, _t = source.load(gl, b, ref)
+        except source.NoConfig as e:
+            return {"missing": e.message, "sha": None, "files": [], "vars": [], "hosts": [], "issues": [], "mrs": mrs}
+        return {"missing": None, **_conf_out(conf), "mrs": mrs}
     return _git(db, read)
 
 
@@ -293,7 +303,7 @@ def get_commits(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depen
 def _flat(conf: INV.Config) -> dict[str, str]:
     out = {f"[호스트] {h}": f"{n['internal_ip']} · {', '.join(n['roles'])}" for h, n in conf.nodes().items()}
     secret = {n.split(".")[0] for _f, n in conf.secrets}
-    return out | {k: INV.MASKED if k in secret else str(INV.masked(k, v)) for k, v in conf.vars.items()}
+    return out | {k: INV.MASKED if k in secret else _text(INV.masked(k, v)) for k, v in conf.vars.items()}
 
 
 @router.get("/clusters/{cluster_id}/diff")

@@ -8042,3 +8042,157 @@ export interface GitlabVersionDetail extends GitlabView<{ path: string; kind: st
   pepChanges?: number | null;
 }
 export interface GitlabRollbackResult { version: number; applied: number; iid: number | null; url: string | null; mrError: string | null }
+
+// ── K8S 구축 ────────────────────────────────────────────────────────────────
+export type BuildKind = 'install' | 'add_node' | 'upgrade' | 'remove_node';
+export type BuildStatus = 'config' | 'check' | 'blocked' | 'ready' | 'queued' | 'running' | 'failed' | 'cancelled' | 'post' | 'review' | 'done' | 'closed';
+
+export interface BuildVersionRow { kubespray: string; k8sMin: string; k8sMax: string }
+
+export interface BuildSettingsInput {
+  url: string;
+  project: string;
+  verifyTls: boolean;
+  caCert: string;
+  branch: string;
+  workBranch: string;
+  inventoryPath: string;
+  extraVarsPath: string;
+  approvals: number;
+  checkTtlMin: number;
+  versions: BuildVersionRow[];
+  image: string;
+  reporterImage: string;
+  imagePullSecret: string;
+  runnerClusterId: string;
+  namespace: string;
+  reportUrl: string;
+  cpuRequest: string;
+  memoryRequest: string;
+  memoryLimit: string;
+  nodeSelector: string;
+  timeoutMin: number;
+  maxParallel: number;
+  logKeepDays: number;
+}
+export interface BuildSettings extends BuildSettingsInput { tokenSaved: boolean; tokenExpiresAt: string | null; configured: boolean }
+
+export interface BuildMr {
+  iid: number;
+  title: string | null;
+  webUrl: string | null;
+  state: string;
+  sha: string | null;
+  mergedAt: string | null;
+  author: string | null;
+  approvers: string[];
+}
+
+export interface BuildCheckItem {
+  key: string;
+  title: string;
+  severity: string;
+  status: string;
+  value: string;
+  /** 통과 조건(「= yes」)과 조치 방법 — 인스펙터 항목에 적힌 것. */
+  want?: string | null;
+  fix?: string | null;
+  nodes: { name: string; status: string; value?: string }[];
+  waived?: { by: string; reason: string; at: string };
+}
+export interface BuildCheck { runId: string; seq: number; sha: string; at: string; items: BuildCheckItem[]; running: boolean }
+
+export interface BuildStep {
+  no: number;
+  title: string;
+  hosts: string[];
+  status: 'running' | 'done' | 'failed';
+  startedAt: string;
+  seconds: number;
+  tasks: number;
+  task: string;
+}
+
+export interface BuildRunRow {
+  id: string;
+  clusterId: string | null;
+  clusterName: string;
+  seq: number;
+  kind: BuildKind;
+  kindLabel: string;
+  status: BuildStatus;
+  stage: number;
+  params: { nodes?: string[]; kubesprayVersion: string; k8sVersion?: string; fromKubespray?: string; fromK8s?: string; serial?: number; ungraceful?: boolean };
+  branch: string;
+  commitSha: string | null;
+  mr: BuildMr | null;
+  savedSha: string | null;
+  savedAt: string | null;
+  attempt: number;
+  requestedBy: string;
+  startedBy: string | null;
+  error: string | null;
+  issue: { host: string; step: number; task: string; message: string } | null;
+  note: string | null;
+  image: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  lastReportAt: string | null;
+  createdAt: string;
+  seconds: number;
+}
+export interface BuildRun extends BuildRunRow {
+  steps: BuildStep[];
+  hosts: { host: string; ok: number; changed: number; failed: number; unreachable: number }[];
+  precheck: BuildCheck | null;
+  postcheck: BuildCheck | null;
+  expectedSeconds: number | null;
+  now: string;
+  logs: { attempt: number; step: number; lines: number }[];
+  checkExpired: boolean;
+}
+
+export interface BuildClusterRow {
+  clusterId: string;
+  name: string;
+  branch: string;
+  inventoryPath: string;
+  extraVarsPath: string | null;
+  kubesprayVersion: string;
+  preparing: boolean;
+  lastRun: BuildRunRow | null;
+}
+export interface BuildCluster extends BuildClusterRow {
+  currentRunId: string | null;
+  approvals: number;
+  versions: BuildVersionRow[];
+  projectUrl: string | null;
+}
+
+export interface BuildConfig {
+  /** 구성을 만들기 전이면 없는 것(브랜치·인벤토리). */
+  missing: string | null;
+  sha: string | null;
+  vars: { name: string; value: string; source: string; main: boolean }[];
+  hosts: { name: string; address: string; nodeIp: string; roles: string[] }[];
+  issues: { text: string; file: string }[];
+  mrs: BuildMr[];
+}
+export interface BuildConfigState { head: string; mrs: BuildMr[]; merged: BuildMr | null; todo: string | null; nodes: number; k8sVersion: string }
+export interface BuildCommit { sha: string; title: string; author: string | null; at: string | null; runSeq: number | null }
+export interface BuildDiffRow { name: string; before: string | null; after: string | null }
+export interface BuildConformRow { name: string; kind: 'host' | 'var'; git: string; real: string; same: boolean }
+export interface BuildHost { name: string; address: string }
+export interface BuildFilesInput { controlPlane: BuildHost[]; workers: BuildHost[]; k8sVersion: string; networkPlugin: string; podsSubnet: string; serviceSubnet: string }
+export interface BuildEditInput { addNodes?: BuildHost[]; removeNode?: string; variable?: string; value?: string }
+export interface BuildSsh { username: string; port: number; password?: string; privateKey?: string; useSudo: boolean }
+export interface BuildRunInput { kind: BuildKind; nodes?: string[]; kubesprayVersion?: string; k8sVersion?: string; serial?: number; ungraceful?: boolean; note?: string }
+export interface BuildRegisterInput {
+  clusterId?: string;
+  name?: string;
+  apiEndpoint?: string;
+  branch?: string;
+  inventoryPath?: string;
+  extraVarsPath?: string;
+  kubesprayVersion: string;
+}

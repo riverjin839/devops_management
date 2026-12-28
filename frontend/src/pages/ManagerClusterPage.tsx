@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Lock, ServerOff } from 'lucide-react';
-import { PageShell, SegTabs, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
+import { PageShell, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
+import { ModeTabs } from '@/components/cluster-build/ModeTabs';
 import { HubTabs, HubClusterProblems, useHubBadges, HUB_VIEWS, retiredHubTarget, findHubView, hubViewAllowed, isTabCategory } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
@@ -10,14 +11,13 @@ import { useClusterCheckSummaries } from '@/hooks/useInspector';
 import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
 import { MODE_DEFAULT_VIEW, MODE_LABEL, clusterHref, pathMode, viewMode, type ClusterMode } from '@/lib/clusterHref';
 import { TOPBAR_CLUSTER_SLOT_ID } from '@/components/layout/AppTopBar';
-import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
 
 /**
  * 클러스터 화면 — 운영 `/manager/clusters/:clusterId/:view?` · 점검 `/inspect/clusters/:clusterId/:view?` (옛 K8s 클러스터 허브 `/k8s/...`, D-240·D-305).
  *
  * 두 주소가 같은 화면을 쓰고 탭만 다르다. 어느 쪽 뷰인지는 `viewMode` 가 정하며, 어긋난 주소(`/manager/clusters/:id/inspector` 등
  * 이미 나간 링크)는 맞는 쪽으로 넘긴다. 화면 안에는 머리 줄이 없다(D-333) — 클러스터 선택은 전역 상단바 셀렉트(`ManagerClusterSelect`)와
- * 레일 하위 목록이 맡고, 상태·문제 배지·「운영 | 점검」 전환은 이 화면이 상단바 셀렉트 옆 자리에 포털로 넣는다.
+ * 레일 하위 목록이 맡고, 상태·문제 배지·「운영 | 점검 | 구축」 전환은 이 화면이 상단바 셀렉트 옆 자리에 포털로 넣는다.
  *
  * 흩어져 있던 per-cluster K8s 화면(클러스터 상세·K8s 상세 관리·자원 관리·추이·관측 지표·이벤트·
  * 파드 로그·AI 장애 분석)을 **클러스터 레일 하나 + 카테고리 탭**으로 모은다.
@@ -38,8 +38,6 @@ export function ManagerClusterPage() {
   const { featureAllowed, getLabel } = useNavCatalog();
   // 클러스터 상태 아이콘 — 점검 탭 결과가 원천(글자 라벨 없음, 누르면 점검 탭의 문제 항목).
   const { byId: checkSummary } = useClusterCheckSummaries();
-
-  const { go } = useGuardedNavigate();
 
   const mode = pathMode(location.pathname);
   const viewId = viewParam ?? MODE_DEFAULT_VIEW[mode];
@@ -101,10 +99,7 @@ export function ManagerClusterPage() {
             <>
               <ClusterCheckIcon clusterId={cluster.id} summary={checkSummary.get(cluster.id)} size="md" />
               <HubClusterProblems clusterId={cluster.id} />
-              {otherView && (
-                <SegTabs<ClusterMode> label="운영·점검 전환" size="md" value={mode} options={[['ops', '운영'], ['check', '점검']]}
-                  onChange={(m) => { if (m === other) go(clusterHref(clusterId, otherView.id)); }} />
-              )}
+              <ModeTabs clusterId={cluster.id} value={mode} hrefs={otherView ? { [other]: clusterHref(clusterId, otherView.id) } : {}} />
             </>,
             topbarSlot,
           )}

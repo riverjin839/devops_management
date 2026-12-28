@@ -3126,3 +3126,35 @@ export const mcpApi = {
   createToken: (body: { name: string; days: number; canWrite: boolean }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
   revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
 };
+
+const buildPath = (clusterId: string) => `/cluster-build/clusters/${clusterId}`;
+type BuildRunDetail = import('@/types').BuildRun;
+
+/** K8S 구축 — 등록·구성(Git)·작업·설정. */
+export const clusterBuildApi = {
+  settings: () => api.get<import('@/types').BuildSettings>('/cluster-build/settings'),
+  saveSettings: (body: import('@/types').BuildSettingsInput & { token: string | null }) => api.put<import('@/types').BuildSettings>('/cluster-build/settings', body),
+  test: () => api.post<Record<'gitlab' | 'runner', { ok: boolean; message: string }>>('/cluster-build/settings/test'),
+  list: () => api.get<{ items: import('@/types').BuildClusterRow[]; unregistered: { id: string; name: string }[] }>('/cluster-build/clusters'),
+  register: (body: import('@/types').BuildRegisterInput) => api.post<import('@/types').BuildClusterRow>('/cluster-build/clusters', body),
+  update: (id: string, body: { branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string }) => api.put(buildPath(id), body),
+  unregister: (id: string) => api.delete(buildPath(id)),
+  get: (id: string) => api.get<import('@/types').BuildCluster>(buildPath(id)),
+  config: (id: string) => api.get<import('@/types').BuildConfig>(`${buildPath(id)}/config`),
+  commits: (id: string) => api.get<import('@/types').BuildCommit[]>(`${buildPath(id)}/commits`),
+  diff: (id: string, params: { base?: string; other?: string }) =>
+    api.get<{ base: string; head: string; rows: import('@/types').BuildDiffRow[] }>(`${buildPath(id)}/diff`, { params }),
+  conform: (id: string) => api.get<{ sha: string; rows: import('@/types').BuildConformRow[] }>(`${buildPath(id)}/conform`),
+  createFiles: (id: string, body: import('@/types').BuildFilesInput) => api.post<import('@/types').BuildMr>(`${buildPath(id)}/files`, body),
+  edit: (id: string, body: import('@/types').BuildEditInput) => api.post<import('@/types').BuildMr>(`${buildPath(id)}/edits`, body),
+  runs: (id: string) => api.get<{ total: number; items: import('@/types').BuildRunRow[] }>(`${buildPath(id)}/runs`, { params: { limit: 200 } }),
+  upgradePath: (id: string) =>
+    api.get<{ kubespray: string; k8s: string; steps: { kubespray: string; k8s: string }[] }>(`${buildPath(id)}/upgrade-path`),
+  createRun: (id: string, body: import('@/types').BuildRunInput) => api.post<BuildRunDetail>(`${buildPath(id)}/runs`, body),
+  run: (id: string, runId: string) => api.get<BuildRunDetail>(`${buildPath(id)}/runs/${runId}`),
+  configState: (id: string, runId: string) => api.get<import('@/types').BuildConfigState>(`${buildPath(id)}/runs/${runId}/config-state`),
+  /** 작업 상태를 바꾸는 요청 — check·waive·start·stop·close·recheck. */
+  act: (id: string, runId: string, action: string, body?: unknown) => api.post<BuildRunDetail>(`${buildPath(id)}/runs/${runId}/${action}`, body),
+  log: (id: string, runId: string, params: { step: number; attempt: number; after: number }) =>
+    api.get<{ lines: string[]; total: number; start: number }>(`${buildPath(id)}/runs/${runId}/log`, { params }),
+};

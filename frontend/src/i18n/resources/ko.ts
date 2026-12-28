@@ -18,6 +18,7 @@ export const ko = {
       devopsManager: 'DevOps Manager',
       k8sManager: 'K8S 운영',
       k8sInspect: 'K8S 점검',
+      k8sBuild: 'K8S 구축',
       notices: '공지사항',
       k8sManage: 'K8S 상세 관리',
       k8sAllocation: 'K8S 자원 관리',

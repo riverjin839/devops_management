@@ -400,3 +400,8 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-338 | 허브 화면 본문도 콘솔과 같은 왼쪽 끝선(84px)에서 시작한다 — `PageShell` 허브 여백 `px-3` | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §12.12 |
 | D-339 | 화면 글자 굵기는 400·600 두 단계 — `font-medium` 은 400 으로 그린다. 사용자 문서 본문만 700 을 쓴다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §3.1 |
 | D-340 | 기다림 표시 — 조회는 상단 진행 줄(0.3초 뒤)·스피너와 골격(0.2초 뒤), 버튼은 폭을 지키는 스피너, 긴 실행은 경과 시간(3초부터)과 대상별 `n/m`. 화면을 덮는 스피너·가짜 퍼센트·클러스터 전환 때 이전 데이터 유지는 쓰지 않는다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §16 · `DESIGN_SYSTEM.md` §12.19 |
+| D-341 | K8S 구축은 운영·점검과 나란한 **별도 메뉴**(`/build`)이고 AWX 없이 PEP 가 한다 — 구성 원본은 GitLab 브랜치, 점검은 K8S 인스펙터, 실행은 Kubespray 공식 이미지를 쓰는 K8S Job, 이력은 PEP DB. Kubespray 원본은 고치지 않고, 새 클러스터는 최신 버전으로 시작해 그 버전에 고정한다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` · `docs/screens/build.md` |
+| D-342 | 구축 진행 화면은 **단계를 눌렀을 때만** 그 단계의 상세 로그를 연다 — 실행 로그 화면을 두지 않는 D-261 의 예외. 수십 분 걸리는 설치는 어디서 왜 멈췄는지 그 자리에서 봐야 한다 | 유효 | 2026-12-28 | `docs/screens/build.md` · `frontend/src/components/cluster-build/StepsPanel.tsx` |
+| D-343 | 구축 점검이 실패하면 작업을 막고, **관리자만** 사유를 적고 통과시킨다. 점검은 그 커밋에만, 정한 시간 동안만 유효하다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §9 |
+| D-344 | PEP 의 Job 이 도는 클러스터는 PEP 로 작업하지 않고, 컨트롤 플레인·etcd 노드의 추가·삭제는 열지 않는다. 노드 삭제만 MR 승인 → 삭제 → 병합 순서다(노드가 인벤토리에 있어야 지울 수 있다) | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §5.5·§5.6 |
+| D-345 | DevOps 홈 카드는 7장 — 첫 줄에 K8S 운영·점검·구축 3장, 둘째 줄에 나머지 4장. D-305 의 6장(3열 2줄)을 바꾼다 | 유효 | 2026-12-28 | `docs/screens/home.md` · `frontend/src/pages/DevopsHomePage.tsx` |

@@ -31,6 +31,10 @@ kube_node
 """
 
 
+class NoConfig(BuildError):
+    """브랜치나 인벤토리가 아직 없다 — 읽기 실패가 아니라 구성을 만들기 전."""
+
+
 def connect(cfg: dict[str, Any]) -> Gitlab:
     return Gitlab(cfg)
 
@@ -58,8 +62,10 @@ def load(gl: Gitlab, b: ClusterBuild, ref: Optional[str] = None) -> tuple[INV.Co
     """(구성, {경로: 내용}). ``ref`` 를 비우면 브랜치 끝."""
     sha = ref or gl.head(b.branch)
     if not sha:
-        raise BuildError(404, f"브랜치 없음 — {b.branch}")
+        raise NoConfig(404, f"브랜치 없음 — {b.branch}")
     tree = files_at(gl, sha, b)
+    if b.inventory_path not in tree:
+        raise NoConfig(404, f"인벤토리 없음 — {b.branch} 의 {b.inventory_path}")
     keep = INV.wanted(tree, b.inventory_path, b.extra_vars_path)
     blobs = gl.texts(tree[p] for p in keep)
     texts = {p: blobs[tree[p]] for p in keep if tree[p] in blobs}

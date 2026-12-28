@@ -465,6 +465,7 @@ def test_diff_edit_guards_and_settings(world):
     assert "token_encrypted" not in cfg and cfg["token_saved"]
     body = {k: v for k, v in cfg.items() if k not in ("token_saved", "configured", "token_expires_at")}
     world.call("PUT", "/cluster-build/settings", body, 403)
+    world.call("PUT", "/cluster-build/settings", body, role="admin")
     world.call("PUT", "/cluster-build/settings", {**body, "inventory_path": "../x.ini"}, 422, role="admin")
     assert "토큰" in world.call("PUT", "/cluster-build/settings", {**body, "url": "https://evil.test"}, 422, role="admin")["detail"]
 

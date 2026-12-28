@@ -16,7 +16,7 @@ DEFAULTS: dict[str, Any] = {
     "url": "", "project": "", "verify_tls": True, "ca_cert": "", "branch": "cluster/{cluster}", "work_branch": "pep/{cluster}/{time}",
     "targets": list(TARGETS), "approvals": 1, "interval_min": 5, "auto_import": False, "token_encrypted": None, "token_expires_at": None,
 }
-_BRANCH_RE = re.compile(r"(?!.*(?:\.\.|//|\.lock$))[A-Za-z0-9][A-Za-z0-9._/{}-]*[A-Za-z0-9}]")
+_BRANCH_RE = re.compile(r"(?!.*(?:\.\.|//|\.lock$))[A-Za-z0-9{][A-Za-z0-9._/{}-]*[A-Za-z0-9}]")
 
 
 def get_settings(db: Session) -> dict[str, Any]:

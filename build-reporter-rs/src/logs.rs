@@ -27,7 +27,11 @@ pub struct Logs {
 impl Logs {
     pub fn new(dir: PathBuf) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
-        Ok(Logs { dir, open: None, sent: BTreeMap::new() })
+        Ok(Logs {
+            dir,
+            open: None,
+            sent: BTreeMap::new(),
+        })
     }
 
     fn path(&self, step: u32) -> PathBuf {
@@ -36,7 +40,13 @@ impl Logs {
 
     pub fn write(&mut self, step: u32, line: &str) -> std::io::Result<()> {
         if self.open.as_ref().map(|o| o.0) != Some(step) {
-            self.open = Some((step, OpenOptions::new().create(true).append(true).open(self.path(step))?));
+            self.open = Some((
+                step,
+                OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(self.path(step))?,
+            ));
         }
         let mut end = line.len().min(MAX_LINE);
         while !line.is_char_boundary(end) {
@@ -49,8 +59,18 @@ impl Logs {
     }
 
     /// 아직 보내지 않은 줄을 보낸다. `current` 단계는 `live` 일 때만.
-    pub fn send(&mut self, client: &Client, current: Option<u32>, live: bool) -> Result<(), Failure> {
-        let steps: Vec<u32> = self.sent.iter().filter(|(no, s)| s.lines < s.total && (live || Some(**no) != current)).map(|(no, _)| *no).collect();
+    pub fn send(
+        &mut self,
+        client: &Client,
+        current: Option<u32>,
+        live: bool,
+    ) -> Result<(), Failure> {
+        let steps: Vec<u32> = self
+            .sent
+            .iter()
+            .filter(|(no, s)| s.lines < s.total && (live || Some(**no) != current))
+            .map(|(no, _)| *no)
+            .collect();
         for no in steps {
             while self.sent[&no].lines < self.sent[&no].total {
                 self.chunk(client, no)?;

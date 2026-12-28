@@ -28,6 +28,7 @@ from app.services.cluster_build.settings import get_settings
 from app.services.gitlab_sync.client import Gitlab, GitlabError
 from app.services.inspector import catalog as CAT
 from app.services.inspector import service as INS
+from app.services.inspector.evaluate import OPS
 
 _log = logging.getLogger(__name__)
 
@@ -135,6 +136,8 @@ def begin_check(db: Session, gl: Gitlab, b: ClusterBuild, cluster: Cluster, run:
         raise BuildError(409, f"인벤토리에 없음 — {', '.join(miss)}")
     locked(db, run, "config", "blocked", "ready", "failed", "cancelled")
     run.commit_sha, run.mr, run.status, run.issue, run.error = conf.sha, mr, "check", None, None
+    if run.kind == "install":
+        run.params = {**run.params, "k8s_version": V.clean(conf.vars.get("kube_version"))}
     return _inspect(db, cluster, run, GROUPS[run.kind], actor, "precheck", conf.sha)
 
 
@@ -155,8 +158,13 @@ def _inspect(db: Session, cluster: Cluster, run: ClusterBuildRun, groups: list[s
 
 def _copy_items(db: Session, cluster_id: Any, ins: InspectorRun) -> list[dict[str, Any]]:
     defs = {it.key: it for it in CAT.cluster_view(db, cluster_id).items}
-    return [{"key": r["key"], "title": defs[r["key"]].title if r["key"] in defs else r["key"], "severity": defs[r["key"]].severity if r["key"] in defs else "fail",
-             "status": r["status"], "value": r["value"], "nodes": r["nodes"][:50]} for r in ins.results or []]
+    out = []
+    for r in ins.results or []:
+        it = defs.get(r["key"])
+        out.append({"key": r["key"], "title": it.title if it else r["key"], "severity": it.severity if it else "fail",
+                    "want": f"{OPS[it.op]} {it.expected}" if it and it.executor != "python" and it.expected else None, "fix": it.remediation if it else None,
+                    "status": r["status"], "value": r["value"], "nodes": r["nodes"][:50]})
+    return out
 
 
 def blockers(check: Optional[dict[str, Any]]) -> list[dict[str, Any]]:
