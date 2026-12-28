@@ -14,7 +14,7 @@ import {
 } from '@/components/documents';
 import { useDeleteDocTemplate, useDocTemplates, useSaveDocTemplate } from '@/hooks/useDocHub';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import type { DocTemplateInput, DocType } from '@/types';
 
 type Draft = DocTemplateInput & { id?: string };
@@ -102,7 +102,7 @@ export function DocTemplatesPage() {
                       <td className={cn(SHEET_TD, 'text-muted-foreground whitespace-nowrap')}>
                         {t.docType ? DOC_TYPE_LABEL[t.docType as DocType] ?? t.docType : '—'}
                       </td>
-                      <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{t.useCount}</td>
+                      <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{formatNumber(t.useCount)}</td>
                       <td className={cn(SHEET_TD, 'whitespace-nowrap text-muted-foreground')} title={t.updatedBy ?? undefined}>
                         {(t.updatedAt ?? '').slice(0, 10)}
                       </td>

@@ -12,7 +12,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Radar, Search, SlidersHorizontal } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import { handOverGroup, onRecollected } from '@/lib/nicTune';
 import { collectPopupFeatures } from '@/lib/popupRect';
@@ -39,7 +39,7 @@ interface Col {
   numeric?: boolean;
 }
 
-const pair = (a: number | null, b: number | null) => (a == null && b == null ? '—' : `${a ?? '—'} / ${b ?? '—'}`);
+const pair = (a: number | null, b: number | null) => (a == null && b == null ? '—' : `${formatNumber(a)} / ${formatNumber(b)}`);
 const changeText = (c: NicInventoryRow['changes'][number]) =>
   c.field === 'iface' ? '새 NIC' : `${c.label} ${c.from ?? '—'}→${c.to ?? '—'}`;
 const isDown = (r: NicInventoryRow) => !!r.operstate && r.operstate !== 'up';
@@ -239,7 +239,7 @@ interface TuneProps { canOperate: boolean; withHint: (t: string) => string; aria
 /** `group` 이 있으면 묶음 전체 튜닝. */
 function TuneCell({ r, className, tune, group }: { r: NicInventoryRow; className: string; tune: TuneProps; group?: NicGroup }) {
   const room = !!flagLevel(r, 'ring_below_max', 'channel_below_max');
-  const what = group ? `묶음 튜닝(NIC ${group.rows.length})` : '튜닝';
+  const what = group ? `묶음 튜닝(NIC ${formatNumber(group.rows.length)})` : '튜닝';
   return (
     <td className={cn(className, 'text-center')}>
       <button type="button" disabled={!tune.canOperate}
@@ -351,7 +351,7 @@ function DiffTable({ groups, tune, th }: { groups: NicGroup[]; tune: TuneProps; 
           const down = g.rows.filter(isDown).length;
           return (
             <Fragment key={g.key}>
-            <tr onClick={() => show(g.key, expanded ? 0 : GROUP_PAGE)} title={`노드 ${g.nodes.length} · NIC ${g.rows.length}`}
+            <tr onClick={() => show(g.key, expanded ? 0 : GROUP_PAGE)} title={`노드 ${formatNumber(g.nodes.length)} · NIC ${formatNumber(g.rows.length)}`}
               className={cn('cursor-pointer hover:bg-secondary/40', expanded && 'bg-primary/10')}>
               <td className={cn(td, 'max-w-56 font-medium')} title={g.nodes.join(', ')}>
                 <button type="button" aria-expanded={expanded}
@@ -360,7 +360,7 @@ function DiffTable({ groups, tune, th }: { groups: NicGroup[]; tune: TuneProps; 
                   <span className="truncate">{tail(nodeRuns(g.nodes)[0])}{runs > 1 && ` 외 ${runs - 1}`}</span>
                 </button>
               </td>
-              <td className={cn(td, 'tabular-nums text-muted-foreground')}>{g.nodes.length}대</td>
+              <td className={cn(td, 'tabular-nums text-muted-foreground')}>{formatNumber(g.nodes.length)}대</td>
               <td className={cn(td, !r.bond && 'text-muted-foreground')} title={bondTitle(r)}>{COLS.bond.text(r)}</td>
               <td className={cn(td, 'max-w-40 truncate')} title={ifaces.join(', ')}>{brief(ifaces, 2)}</td>
               <td className={cn(td, tone('vendor_diff'))}>{r.vendor ?? '—'}</td>
@@ -374,8 +374,8 @@ function DiffTable({ groups, tune, th }: { groups: NicGroup[]; tune: TuneProps; 
               <td className={cn(td, tone('hash_policy'))}>{r.bond || r.upper ? r.hashPolicy ?? '—' : ''}</td>
               <td className={cn(td, 'text-right tabular-nums', tone('miimon_off'))}>{r.bond || r.upper ? r.miimon ?? '—' : ''}</td>
               <td className={cn(td, 'tabular-nums', aggBad && 'font-semibold text-status-critical')}>{r.bond ? brief(aggs.map(String), 2) : ''}</td>
-              <td className={cn(td, BORDER_L, 'text-status-info')}>{changed ? `${changed}건` : ''}</td>
-              <td className={cn(td, down ? 'font-semibold text-status-critical' : 'text-muted-foreground')}>{down ? `down ${down}` : 'up'}</td>
+              <td className={cn(td, BORDER_L, 'text-status-info')}>{changed ? `${formatNumber(changed)}건` : ''}</td>
+              <td className={cn(td, down ? 'font-semibold text-status-critical' : 'text-muted-foreground')}>{down ? `down ${formatNumber(down)}` : 'up'}</td>
             </tr>
             {g.rows.slice(0, limit).map((x, i) => (
               <NicRow key={`${x.node}/${x.iface}`} r={x} showNode={g.rows[i - 1]?.node !== x.node} groupEnd tune={tune} inGroup />
@@ -385,7 +385,7 @@ function DiffTable({ groups, tune, th }: { groups: NicGroup[]; tune: TuneProps; 
                 <td colSpan={15} className={cn(SHEET_TD, 'pl-9')}>
                   <button type="button" onClick={() => show(g.key, limit + GROUP_PAGE * 5)}
                     className="rounded text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    나머지 {g.rows.length - limit} ▸
+                    나머지 {formatNumber(g.rows.length - limit)} ▸
                   </button>
                 </td>
               </tr>
@@ -560,7 +560,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
                       <td colSpan={15} className={SHEET_TD}>
                         <button type="button" onClick={() => setUnfold(true)}
                           className="rounded text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                          정상 노드 {foldedNodes}개 · NIC {folded} ▸
+                          정상 노드 {formatNumber(foldedNodes)}개 · NIC {formatNumber(folded)} ▸
                         </button>
                       </td>
                     </tr>
@@ -569,10 +569,10 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
               </table>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2 text-xs text-muted-foreground">
-              <span>Ring 여유 <b className="tabular-nums text-foreground">{count('ring_below_max')}</b></span>
-              <span>채널 여유 <b className="tabular-nums text-foreground">{count('channel_below_max')}</b></span>
-              <span>제조사 다름 <b className="tabular-nums text-foreground">{count('vendor_diff')}</b></span>
-              <span>Link down <b className="tabular-nums text-foreground">{all.filter(isDown).length}</b></span>
+              <span>Ring 여유 <b className="tabular-nums text-foreground">{formatNumber(count('ring_below_max'))}</b></span>
+              <span>채널 여유 <b className="tabular-nums text-foreground">{formatNumber(count('channel_below_max'))}</b></span>
+              <span>제조사 다름 <b className="tabular-nums text-foreground">{formatNumber(count('vendor_diff'))}</b></span>
+              <span>Link down <b className="tabular-nums text-foreground">{formatNumber(all.filter(isDown).length)}</b></span>
               <span>제조사 <b className="text-foreground">{data?.summary.vendors.join(' · ') || '—'}</b></span>
             </div>
           </>

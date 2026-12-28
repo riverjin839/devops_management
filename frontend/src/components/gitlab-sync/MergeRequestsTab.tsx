@@ -2,7 +2,7 @@
 import { Download, ExternalLink } from 'lucide-react';
 import { useGitlabMrs } from '@/hooks/useGitlabSync';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { LoadingState, SegTabs } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -36,7 +36,7 @@ export function MergeRequestsTab({ clusterId, onImport }: { clusterId: string; o
               <td className={SHEET_TD}>{m.kind}</td>
               <td className={cn(SHEET_TD, m.state === 'waiting' && 'font-semibold text-status-warning', m.state === 'closed' && 'text-muted-foreground')}>{MR_LABEL[m.state]}</td>
               <td className={cn(SHEET_TD, 'text-right tabular-nums')} title={m.approvers?.join(', ')}>{m.approvers ? `${m.approvers.length}/${need}` : '—'}</td>
-              <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{m.count ?? '—'}</td>
+              <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(m.count)}</td>
               <td className={SHEET_TD}>{m.author ?? '—'}</td>
               <td className={cn(SHEET_TD, 'tabular-nums text-muted-foreground')}>{fmtTime(m.updatedAt)}</td>
               <td className={cn(SHEET_TD, 'text-right')}>{m.state === 'waiting' && <button type="button" className={BTN} onClick={onImport} title="가져올 변경 보기"><Download className="h-4 w-4" aria-hidden />가져오기</button>}</td>

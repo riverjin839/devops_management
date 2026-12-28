@@ -5,7 +5,7 @@ import { Loader2, Plus, X } from 'lucide-react';
 import type { ChartMakerClusterRef, NodeMetricDefinitions } from '@/types';
 import { InfoHint, SegTabs, SwitchToggle } from '@/components/common';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { NodeMetricPicker } from './NodeMetricPicker';
 import { chip, SMALL_BTN } from './styles';
 import { usesCluster, usesNodeMetrics, usesPrometheus } from '@/lib/chartMaker';
@@ -184,7 +184,7 @@ export function ChartSpecForm({ spec, clusters, docSources, nodeMetrics, issues,
       <p className={cn('text-xs', p.error ? 'text-status-critical' : 'text-muted-foreground')} aria-live="polite">
         {p.loading ? <><Loader2 className="mr-1 inline h-3 w-3 animate-spin" aria-hidden />실행 중</>
           : p.error ? p.error
-            : p.result ? `시계열 ${p.result.series.toLocaleString()}개 · 라벨 ${p.result.labels.length}개${stale ? ' · 쿼리 바뀜' : ''}` : null}
+            : p.result ? `시계열 ${p.result.series.toLocaleString()}개 · 라벨 ${formatNumber(p.result.labels.length)}개${stale ? ' · 쿼리 바뀜' : ''}` : null}
       </p>
     );
   };
@@ -282,9 +282,9 @@ export function ChartSpecForm({ spec, clusters, docSources, nodeMetrics, issues,
                 <div className="flex flex-wrap gap-1">
                   {p.result.labels.map((l) => (
                     <button key={l.name} type="button" aria-pressed={l.name === cur} className={chip(l.name === cur, 'sm')}
-                      title={`값 ${l.distinct >= 1000 ? '1000개 이상' : `${l.distinct}개`} · 예: ${l.examples.join(', ')}`}
+                      title={`값 ${l.distinct >= 1000 ? '1,000개 이상' : `${formatNumber(l.distinct)}개`} · 예: ${l.examples.join(', ')}`}
                       onClick={() => set(f.path, l.name)}>
-                      {l.name} <span className="tabular-nums opacity-70">{l.distinct >= 1000 ? '1000+' : l.distinct}</span>
+                      {l.name} <span className="tabular-nums opacity-70">{l.distinct >= 1000 ? '1000+' : formatNumber(l.distinct)}</span>
                     </button>
                   ))}
                 </div>

@@ -7,7 +7,7 @@ import {
 import { MacCard } from '@/components/ui/MacCard';
 import { useToast, ConfirmDialog, InfoHint, Skeleton, LogViewer } from '@/components/common';
 import { schemaHealthApi } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import type { SchemaDriftIssue, SchemaRepairResult } from '@/types';
 
@@ -97,12 +97,12 @@ export function SchemaHealthPanel() {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-sm text-status-critical font-medium">
-                  <AlertTriangle className="w-4 h-4" /> 드리프트 {data.issueCount}건
+                  <AlertTriangle className="w-4 h-4" /> 드리프트 {formatNumber(data.issueCount)}건
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Database className="w-3.5 h-3.5" />
-                테이블 {data.checkedTables} · 컬럼 {data.checkedColumns} 검사
+                테이블 {formatNumber(data.checkedTables)} · 컬럼 {formatNumber(data.checkedColumns)} 검사
               </span>
               <div className="ml-auto flex items-center gap-1.5">
                 <button

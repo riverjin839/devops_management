@@ -3,7 +3,7 @@ import { Pencil, Trash2, CalendarDays, Target, Users } from 'lucide-react';
 import type { Project } from '@/types';
 import { useDeleteProject } from '@/hooks/useProjects';
 import { ConfirmDialog, useToast } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { ProjectFormModal } from './ProjectFormModal';
 
 // 프로젝트 색은 종류 구분(카테고리)이라 chart-N 토큰으로 그린다(D-120). 키는 저장값 호환을 위해 유지.
@@ -51,7 +51,7 @@ export function ProjectHeader({ project, onDeleted }: Props) {
     try {
       await deleteMut.mutateAsync(project.id);
       setConfirmDelete(false);
-      toast.success('프로젝트 삭제됨', `"${project.name}" — 소속 업무 ${project.totalItems}건은 미분류로 전환됐습니다.`);
+      toast.success('프로젝트 삭제됨', `"${project.name}" — 소속 업무 ${formatNumber(project.totalItems)}건은 미분류로 전환됐습니다.`);
       onDeleted?.();
     } catch (err) {
       setConfirmDelete(false);
@@ -123,7 +123,7 @@ export function ProjectHeader({ project, onDeleted }: Props) {
           <div className="flex items-center justify-between text-sm mb-1">
             <span className="text-muted-foreground">달성률</span>
             <span className="font-semibold tabular-nums">
-              {project.achievementRate}% ({project.doneItems}/{project.totalItems})
+              {project.achievementRate}% ({formatNumber(project.doneItems)}/{formatNumber(project.totalItems)})
             </span>
           </div>
           <div className="h-2 rounded-full bg-secondary overflow-hidden" role="progressbar"
@@ -142,7 +142,7 @@ export function ProjectHeader({ project, onDeleted }: Props) {
         danger
         title={`"${project.name}" 프로젝트를 삭제할까요?`}
         description={project.totalItems > 0
-          ? `소속 업무 ${project.totalItems}건은 삭제되지 않고 미분류로 전환됩니다.`
+          ? `소속 업무 ${formatNumber(project.totalItems)}건은 삭제되지 않고 미분류로 전환됩니다.`
           : '소속 업무가 없습니다.'}
         confirmLabel="삭제"
         busy={deleteMut.isPending}

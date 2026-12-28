@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { cn, formatApiError, formatDateTime, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatDateTime, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { clusterHref } from '@/lib/clusterHref';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
@@ -55,11 +55,11 @@ function InspectClusterSheet({ title, clusters, actions }: { title: string; clus
                       <Link to={clusterHref(c.id, 'inspector')} className="block truncate font-semibold text-primary hover:underline">{c.name}</Link>
                     </th>
                     <td className={SHEET_TD}>{c.stage.toUpperCase()}</td>
-                    <td className={NUM}>{counts.pass + counts.na}/{total}</td>
-                    <td className={cn(NUM, counts.fail ? 'text-status-critical' : 'text-muted-foreground')}>{counts.fail}</td>
-                    <td className={cn(NUM, counts.warn ? 'text-status-warning' : 'text-muted-foreground')}>{counts.warn}</td>
+                    <td className={NUM}>{formatNumber(counts.pass + counts.na)}/{formatNumber(total)}</td>
+                    <td className={cn(NUM, counts.fail ? 'text-status-critical' : 'text-muted-foreground')}>{formatNumber(counts.fail)}</td>
+                    <td className={cn(NUM, counts.warn ? 'text-status-warning' : 'text-muted-foreground')}>{formatNumber(counts.warn)}</td>
                     <td className={cn(NUM, !c.openFindings && 'text-muted-foreground')}>
-                      {c.openFindings ? <Link to={clusterHref(c.id, 'ai-diagnose')} className="text-primary hover:underline">{c.openFindings}</Link> : 0}
+                      {c.openFindings ? <Link to={clusterHref(c.id, 'ai-diagnose')} className="text-primary hover:underline">{formatNumber(c.openFindings)}</Link> : 0}
                     </td>
                     <td className={cn(NUM, 'text-muted-foreground')} title={c.lastRunAt ? formatDateTime(c.lastRunAt) : undefined}>
                       {c.lastRunAt ? formatRelativeTime(c.lastRunAt) : '—'}

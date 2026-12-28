@@ -13,7 +13,7 @@ import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
@@ -106,7 +106,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
     onSuccess: (d) => {
       setResult(d);
       onCollected?.();
-      toastCollected(toast, 'containerd 설정', d, `${d.hosts.length}대 · 변경 ${d.changed}`);
+      toastCollected(toast, 'containerd 설정', d, `${formatNumber(d.hosts.length)}대 · 변경 ${formatNumber(d.changed)}`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));
@@ -216,7 +216,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>
@@ -270,7 +270,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
                   : <CIRCLE_ICON.neutral className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
                   {result.changed > 0
-                    ? `${result.changed}개 노드 변경 감지 · 히스토리 누적됨`
+                    ? `${formatNumber(result.changed)}개 노드 변경 감지 · 히스토리 누적됨`
                     : '변경 없음 (이전 스냅샷과 동일)'}
                 </span>
               </div>
@@ -294,7 +294,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
                           <td className="px-2 py-1 font-mono break-all">
                             {h.sourceLabel ?? <span className="text-status-critical">읽지 못함</span>}
                           </td>
-                          <td className="px-2 py-1 text-xs text-muted-foreground">{h.paramCount ?? '—'}{h.configVersion ? ` · v${h.configVersion}` : ''}</td>
+                          <td className="px-2 py-1 text-xs text-muted-foreground">{formatNumber(h.paramCount)}{h.configVersion ? ` · v${h.configVersion}` : ''}</td>
                           <td className="px-2 py-1 text-xs">
                             {h.certsDError ? <span className="text-status-critical break-all">{h.certsDError}</span>
                               : h.registryCount != null ? (

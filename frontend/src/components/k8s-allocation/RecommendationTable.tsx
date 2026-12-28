@@ -9,7 +9,7 @@ import { fmtN } from './format';
 import { SearchInput, StatTooltip } from './primitives';
 import { buttonVariants } from '@/components/ui/button';
 import { SHEET_HEAD } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 const VIRTUALIZE_AT = 60;
 const GRID = 'grid grid-cols-[28px_minmax(140px,1.3fr)_minmax(160px,1.6fr)_70px_120px_120px_90px_minmax(120px,1fr)_70px] gap-2 items-center px-3';
@@ -47,10 +47,10 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
         <span className="font-medium text-foreground">{r.targetReqDisplay}</span>
       </div>
       <div className="tabular-nums text-right text-xs text-muted-foreground">
-        p{r.reason?.percentile ?? 95} {r.p95Use == null ? '—' : r.resource === 'cpu' ? `${r.p95Use}m` : `${Math.round(r.p95Use / 1024 ** 2)}Mi`}
-        <div>{r.usageSource} · 샘플 {r.samples}개</div>
+        p{r.reason?.percentile ?? 95} {r.p95Use == null ? '—' : r.resource === 'cpu' ? `${formatNumber(r.p95Use)}m` : `${formatNumber(Math.round(r.p95Use / 1024 ** 2))}Mi`}
+        <div>{r.usageSource} · 샘플 {formatNumber(r.samples)}개</div>
       </div>
-      <div className="tabular-nums text-right font-medium">{r.savingsDisplay}<div className="text-xs text-muted-foreground font-normal">× 파드 {r.podCount}개</div></div>
+      <div className="tabular-nums text-right font-medium">{r.savingsDisplay}<div className="text-xs text-muted-foreground font-normal">× 파드 {formatNumber(r.podCount)}개</div></div>
       <div className="text-xs text-muted-foreground truncate" title={JSON.stringify(r.reason)}>
         여유율 {r.reason?.headroomPct ?? '—'}% · 임계 ×{r.reason?.thresholdRatio ?? '—'} · {r.windowDays}일
       </div>
@@ -118,14 +118,14 @@ export function RecommendationTable({
         </StatTooltip>
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={onDismissSelected} disabled={selected.size === 0 || !canOperate}
-            title={withHint('선택한 추천을 모두 무시')} aria-label={ariaWithHint(`선택 무시 ${selected.size}건`)}
+            title={withHint('선택한 추천을 모두 무시')} aria-label={ariaWithHint(`선택 무시 ${formatNumber(selected.size)}건`)}
             className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-7 gap-1')}>
             <X className="w-3.5 h-3.5" aria-hidden="true" /> 선택 무시
           </button>
           <button type="button" onClick={onApply} disabled={selected.size === 0 || !canOperate}
-            title={withHint('선택한 추천을 적용(드라이런 기본)')} aria-label={ariaWithHint(`선택 적용 ${selected.size}건`)}
+            title={withHint('선택한 추천을 적용(드라이런 기본)')} aria-label={ariaWithHint(`선택 적용 ${formatNumber(selected.size)}건`)}
             className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}>
-            <Check className="w-3.5 h-3.5" aria-hidden="true" /> 선택 적용 ({selected.size})
+            <Check className="w-3.5 h-3.5" aria-hidden="true" /> 선택 적용 ({formatNumber(selected.size)})
           </button>
         </div>
       </div>

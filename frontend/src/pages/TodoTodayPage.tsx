@@ -17,7 +17,7 @@ import {
   ViewModeBar, useToast, PageHeader, PageShell, EmptyState, LoadingState, ErrorState,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { stripHtml, formatApiError } from '@/lib/utils';
+import { stripHtml, formatApiError, formatNumber } from '@/lib/utils';
 import { isAssignedTo, isMyDueTodo, itemDateKey } from '@/lib/workItems';
 import type { WorkItem, KanbanStatus } from '@/types';
 import { buttonVariants } from '@/components/ui/button';
@@ -210,7 +210,7 @@ function Section({
       titleExtra={
         <span className="inline-flex items-center gap-1.5">
           <span className={`w-2 h-2 rounded-full ${t.dot}`} aria-hidden />
-          <span className={`text-xs tabular-nums ${tone === 'overdue' ? t.text : 'text-muted-foreground'}`}>{items.length}</span>
+          <span className={`text-xs tabular-nums ${tone === 'overdue' ? t.text : 'text-muted-foreground'}`}>{formatNumber(items.length)}</span>
         </span>
       }
       actions={
@@ -496,8 +496,8 @@ export function TodoTodayPage() {
               }
               actions={
                 <div className="flex items-center gap-3 text-sm tabular-nums">
-                  <span className="text-muted-foreground">완료 {sprint.doneCount}</span>
-                  <span className="text-muted-foreground">전체 {sprint.total}</span>
+                  <span className="text-muted-foreground">완료 {formatNumber(sprint.doneCount)}</span>
+                  <span className="text-muted-foreground">전체 {formatNumber(sprint.total)}</span>
                   {sprint.effort > 0 && <span className="text-muted-foreground">{sprint.effort}h</span>}
                   <span className="text-primary font-semibold">{sprint.pct}%</span>
                 </div>
@@ -530,7 +530,7 @@ export function TodoTodayPage() {
                   <MacCard
                     title="스프린트에 추가"
                     icon={Plus}
-                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{sprint.candidates.length}</span>}
+                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(sprint.candidates.length)}</span>}
                     description="미배정 · 미완료 내 할일"
                     bodyPadding="px-2 py-1"
                   >

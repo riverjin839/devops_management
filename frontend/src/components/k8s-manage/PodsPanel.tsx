@@ -13,7 +13,7 @@ import { ColumnToggle } from '@/components/k8s/ColumnToggle';
 import { useColumnPrefs } from '@/hooks/useColumnPrefs';
 import type { K8sResourceCapability, K8sPodRichRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { CELL_BG, STATUS_TEXT, CELL_LABEL, age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
@@ -160,7 +160,7 @@ export function PodsPanel(p: PodsPanelProps) {
                     <span className="ml-1 text-xs text-muted-foreground tabular-nums">{r.ready}</span>
                   </span>
                 )}
-                {!isHidden('restarts') && <span className={`tabular-nums ${r.restarts > 0 ? 'text-status-warning font-medium' : 'text-muted-foreground'}`}>{r.restarts}</span>}
+                {!isHidden('restarts') && <span className={`tabular-nums ${r.restarts > 0 ? 'text-status-warning font-medium' : 'text-muted-foreground'}`}>{formatNumber(r.restarts)}</span>}
                 {!isHidden('cpu') && <span className="truncate text-muted-foreground tabular-nums">{r.cpuUsage ?? '—'}</span>}
                 {!isHidden('mem') && <span className="truncate text-muted-foreground tabular-nums">{r.memUsage ?? '—'}</span>}
                 {!isHidden('controlledBy') && <span className="truncate text-muted-foreground" title={r.controlledBy ?? ''}>{r.controlledBy ?? '—'}</span>}
@@ -172,7 +172,7 @@ export function PodsPanel(p: PodsPanelProps) {
                 </span>
                 <div className="flex items-center justify-end gap-1">
                   {(r.warningCount ?? 0) > 0 && (
-                    <span title={`Warning 이벤트 ${r.warningCount}건${r.warningReason ? ` · 최신: ${r.warningReason}` : ''}`}>
+                    <span title={`Warning 이벤트 ${formatNumber(r.warningCount)}건${r.warningReason ? ` · 최신: ${r.warningReason}` : ''}`}>
                       <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
                     </span>
                   )}
@@ -197,7 +197,7 @@ export function PodsPanel(p: PodsPanelProps) {
       </div>
       </div>
       <div className="px-4 py-1.5 text-xs text-muted-foreground border-t border-border">
-        {filtered.length}개 표시 · 불러온 파드 {allItems.length}개{estimatedTotal != null ? ` / 전체 약 ${estimatedTotal}개` : ''}
+        {formatNumber(filtered.length)}개 표시 · 불러온 파드 {formatNumber(allItems.length)}개{estimatedTotal != null ? ` / 전체 약 ${formatNumber(estimatedTotal)}개` : ''}
         {hasNextPage && (
           <>
             {' · '}

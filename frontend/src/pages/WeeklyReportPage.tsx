@@ -14,7 +14,7 @@ import {
   LoadingState,
   ConfirmDialog,
 } from '@/components/common';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { runLogged, streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { jiraApi } from '@/services/api';
@@ -397,7 +397,7 @@ export function WeeklyReportPage() {
         {filterActive && (
           <button onClick={resetFilters}
             className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-            <X className="w-3 h-3" /> 필터 초기화 ({details.length}건 표시 중)
+            <X className="w-3 h-3" /> 필터 초기화 ({formatNumber(details.length)}건 표시 중)
           </button>
         )}
       </MacCard>
@@ -411,7 +411,7 @@ export function WeeklyReportPage() {
                 : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
             }`}>
             {t.label}
-            {t.id === 'detail' && <span className="ml-1.5 text-xs tabular-nums">{details.length}</span>}
+            {t.id === 'detail' && <span className="ml-1.5 text-xs tabular-nums">{formatNumber(details.length)}</span>}
             {t.id === 'owner' && <span className="ml-1.5 text-xs tabular-nums">{owners.length}</span>}
           </button>
         ))}
@@ -433,10 +433,10 @@ export function WeeklyReportPage() {
               </thead>
               <tbody>
                 <tr>
-                  <td className={num}>{summary.total}</td>
-                  <td className={num}>{summary.inProgress}</td>
-                  <td className={num}>{summary.done}</td>
-                  <td className={`${num} ${summary.delayed > 0 ? 'text-status-critical' : ''}`}>{summary.delayed}</td>
+                  <td className={num}>{formatNumber(summary.total)}</td>
+                  <td className={num}>{formatNumber(summary.inProgress)}</td>
+                  <td className={num}>{formatNumber(summary.done)}</td>
+                  <td className={`${num} ${summary.delayed > 0 ? 'text-status-critical' : ''}`}>{formatNumber(summary.delayed)}</td>
                   <td className={cn(td, 'pl-8')}>{filterActive ? '필터 적용된 집계' : (report?.summary.note ?? '')}</td>
                 </tr>
               </tbody>
@@ -487,9 +487,9 @@ export function WeeklyReportPage() {
                     <td className={`${num} ${r.achievementRate < 80 ? 'text-status-critical' : ''}`}>
                       {r.achievementRate}
                     </td>
-                    <td className={num}>{r.doneCount}</td>
-                    <td className={num}>{r.inProgressCount}</td>
-                    <td className={num}>{r.totalCount}</td>
+                    <td className={num}>{formatNumber(r.doneCount)}</td>
+                    <td className={num}>{formatNumber(r.inProgressCount)}</td>
+                    <td className={num}>{formatNumber(r.totalCount)}</td>
                   </tr>
                 ))}
                 {progressSort.sorted.length === 0 && (

@@ -21,7 +21,7 @@ import {
   useToast,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { ClusterLink, ClusterLinkGroup } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
@@ -687,7 +687,7 @@ export function ClusterLinksPage() {
           hint="운영 클러스터별 대시보드 · 모니터링 · 관리 콘솔 링크 모음"
           description={linksQ.isSuccess && (
             <span className="tabular-nums">
-              클러스터 {orderedGroups.length}개 · 링크 {totalLinks}개 · 공통 {commonLinks.length}개
+              클러스터 {orderedGroups.length}개 · 링크 {formatNumber(totalLinks)}개 · 공통 {commonLinks.length}개
             </span>
           )}
           actions={<ViewModeBar modes={VIEW_MODES} active={layout} onChange={changeLayout} />}

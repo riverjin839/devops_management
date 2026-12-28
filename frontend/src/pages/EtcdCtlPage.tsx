@@ -27,7 +27,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import {
   etcdctlApi, type EtcdPreset, type EtcdMasterCandidate, type EtcdCtlRunResponse,
 } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
 import { fieldClass } from '@/components/ui/input';
@@ -82,7 +82,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
           {result.exitCode !== null && result.exitCode !== undefined && (
             <span className="text-sm font-mono text-muted-foreground">exit {result.exitCode}</span>
           )}
-          <span className="text-sm text-muted-foreground tabular-nums">{result.durationMs}ms</span>
+          <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(result.durationMs)}ms</span>
         </span>
       }
       actions={result.error ? (

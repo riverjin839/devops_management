@@ -13,7 +13,7 @@ import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
@@ -105,7 +105,7 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
     onSuccess: (d) => {
       setResult(d);
       const hosts = d.hosts.map((h) => (h.configFile || h.error ? h : { ...h, error: 'config 파일 경로를 찾지 못함' }));
-      toastCollected(toast, 'kubelet 설정', { ...d, hosts }, `변경 ${d.changed}`);
+      toastCollected(toast, 'kubelet 설정', { ...d, hosts }, `변경 ${formatNumber(d.changed)}`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));
@@ -201,7 +201,7 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>
@@ -255,7 +255,7 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
                   : <CIRCLE_ICON.neutral className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
                   {result.changed > 0
-                    ? `${result.changed}개 노드 변경 감지 · 히스토리 누적됨`
+                    ? `${formatNumber(result.changed)}개 노드 변경 감지 · 히스토리 누적됨`
                     : '변경 없음 (이전 스냅샷과 동일)'}
                 </span>
               </div>

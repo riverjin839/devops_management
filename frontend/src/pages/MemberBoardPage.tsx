@@ -9,7 +9,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { useAuthStore } from '@/stores/authStore';
 import type { WorkItem, Assignee } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 // ── 상태 스타일 ──────────────────────────────────────────────────────────────
 
@@ -59,7 +59,7 @@ function MoreToggle({ total, expanded, onToggle, noun }: {
       >
         {expanded
           ? <><ChevronUp className="w-3 h-3" aria-hidden="true" />접기</>
-          : <><ChevronDown className="w-3 h-3" aria-hidden="true" />{noun} {total - PREVIEW_LIMIT}개 더 보기</>}
+          : <><ChevronDown className="w-3 h-3" aria-hidden="true" />{noun} {formatNumber(total - PREVIEW_LIMIT)}개 더 보기</>}
       </button>
     </li>
   );
@@ -169,10 +169,10 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
       actions={
         <>
           <span className="text-sm px-2 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/30">
-            작업 {bucket.tasks.length} (진행 {bucket.openTasks} / 완료 {bucket.doneTasks})
+            작업 {formatNumber(bucket.tasks.length)} (진행 {formatNumber(bucket.openTasks)} / 완료 {formatNumber(bucket.doneTasks)})
           </span>
           <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
-            이슈 {bucket.issues.length} (미조치 {bucket.unresolvedIssues} / 완료 {bucket.resolvedIssues})
+            이슈 {formatNumber(bucket.issues.length)} (미조치 {formatNumber(bucket.unresolvedIssues)} / 완료 {formatNumber(bucket.resolvedIssues)})
           </span>
           <button
             onClick={() => setExpanded((v) => !v)}
@@ -274,7 +274,7 @@ function buildCopyText(buckets: MemberBucket[], periodLabel: string, rangeLabel:
   lines.push(`[멤버별 업무] ${periodLabel}${rangeLabel ? ` (${rangeLabel})` : ''}`);
   lines.push('');
   for (const b of buckets) {
-    lines.push(`■ ${b.assignee} — 작업 ${b.tasks.length} (진행 ${b.openTasks} / 완료 ${b.doneTasks}) · 이슈 ${b.issues.length} (미조치 ${b.unresolvedIssues} / 완료 ${b.resolvedIssues})`);
+    lines.push(`■ ${b.assignee} — 작업 ${formatNumber(b.tasks.length)} (진행 ${formatNumber(b.openTasks)} / 완료 ${formatNumber(b.doneTasks)}) · 이슈 ${formatNumber(b.issues.length)} (미조치 ${formatNumber(b.unresolvedIssues)} / 완료 ${formatNumber(b.resolvedIssues)})`);
     if (b.tasks.length) {
       lines.push('  [작업]');
       for (const t of b.tasks) {
@@ -422,7 +422,7 @@ export function MemberBoardPage() {
     const itemCount = filtered.reduce((n, b) => n + b.tasks.length + b.issues.length, 0);
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('클립보드에 복사됨', `멤버 ${filtered.length}명 · ${itemCount}건`);
+      toast.success('클립보드에 복사됨', `멤버 ${filtered.length}명 · ${formatNumber(itemCount)}건`);
     } catch {
       toast.error('복사 실패', '브라우저 클립보드 권한을 확인하세요.');
     }
@@ -441,7 +441,7 @@ export function MemberBoardPage() {
             </span>
             {totalOpen > 0 && (
               <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
-                진행중 합계 {totalOpen}
+                진행중 합계 {formatNumber(totalOpen)}
               </span>
             )}
           </>}

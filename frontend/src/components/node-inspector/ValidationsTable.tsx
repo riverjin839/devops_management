@@ -1,7 +1,7 @@
 // 검사 결과 표 — CM Inspect Hosts 처럼 「상태 | 결과」 2열(D3~D6). 통과 행도 결과 문장으로 남고, 검사 ID 는 문장 hover.
 // 경고·실패 행: 배경 강조 + 해당 노드 + 인라인 조치 명령 1줄 + 「자세히 보기」(기준·노드별 근거·전체 조치·명령 복사).
 // 결과 문장은 서버가 만든다(보고서와 같은 문장) — 여기서 문구를 조립하지 않는다.
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react';
@@ -43,7 +43,7 @@ function Detail({ f }: { f: InspectFinding }) {
     <div className="mt-2 space-y-2 text-xs">
       {f.rule && (
         <p><span className="text-muted-foreground">기준</span> <span className="font-mono text-foreground">{f.rule}</span>
-          <span className="text-muted-foreground"> · 판정 {f.evaluated}대</span></p>
+          <span className="text-muted-foreground"> · 판정 {formatNumber(f.evaluated)}대</span></p>
       )}
       {f.evidence.length > 0 && (
         <table className="w-full max-w-2xl text-left">

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/components/common';
-import { formatDateTime, formatRelativeTime } from '@/lib/utils';
+import { formatDateTime, formatRelativeTime, formatNumber } from '@/lib/utils';
 import type { ServiceComponentVersion, ServiceComponentVersions } from '@/types';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
@@ -38,7 +38,7 @@ export function VersionChip({ data }: { data: ServiceComponentVersions | undefin
 function ComponentCard({ c }: { c: ServiceComponentVersion }) {
   const uniform = !c.mixed && c.missing === 0 && c.nodes.length > 1;
   const [open, setOpen] = useState(!uniform);
-  const summary = c.versions.length === 0 ? '버전 없음' : c.versions.map((v) => `${v.version} ×${v.count}`).join(' · ');
+  const summary = c.versions.length === 0 ? '버전 없음' : c.versions.map((v) => `${v.version} ×${formatNumber(v.count)}`).join(' · ');
   return (
     <MacCard title={c.label} bodyPadding="p-0"
       titleExtra={(
@@ -50,8 +50,8 @@ function ComponentCard({ c }: { c: ServiceComponentVersion }) {
       )}
       actions={uniform ? (
         <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-          aria-label={`${c.label} 노드 ${c.nodes.length}개 ${open ? '접기' : '펼치기'}`}>
-          {open ? '접기' : `노드 ${c.nodes.length}개 보기`}
+          aria-label={`${c.label} 노드 ${formatNumber(c.nodes.length)}개 ${open ? '접기' : '펼치기'}`}>
+          {open ? '접기' : `노드 ${formatNumber(c.nodes.length)}개 보기`}
         </Button>
       ) : undefined}>
       {open ? (
@@ -78,7 +78,7 @@ function ComponentCard({ c }: { c: ServiceComponentVersion }) {
           </table>
         </div>
       ) : (
-        <p className="px-4 py-2 text-xs text-muted-foreground">노드 {c.nodes.length}개 모두 <span className="font-mono text-foreground">{c.primary}</span></p>
+        <p className="px-4 py-2 text-xs text-muted-foreground">노드 {formatNumber(c.nodes.length)}개 모두 <span className="font-mono text-foreground">{c.primary}</span></p>
       )}
     </MacCard>
   );

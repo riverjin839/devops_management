@@ -3,7 +3,7 @@ import { X, Loader2, Search, CheckCircle2, AlertTriangle, ExternalLink, RotateCc
 import { useModalA11y, useToast } from '@/components/common';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useConfluenceSearch, useConfluenceLink } from '@/hooks/useJira';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { ConfluenceSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
@@ -115,7 +115,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     });
     setImporting(false);
     setDone({ imported, failed });
-    if (imported) toast.success('업무 추가됨', `${imported}건을 업무 관리 게시판에 추가했습니다.`);
+    if (imported) toast.success('업무 추가됨', `${formatNumber(imported)}건을 업무 관리 게시판에 추가했습니다.`);
     if (failed.length) toast.error('일부 실패', `${failed.length}건 실패`);
   };
 
@@ -145,7 +145,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
                 <div className="flex items-center gap-2 font-medium text-status-healthy">
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
-                <p className="mt-2 text-sm tabular-nums"><span className="text-muted-foreground">추가</span> <span className="font-medium">{done.imported}</span>건</p>
+                <p className="mt-2 text-sm tabular-nums"><span className="text-muted-foreground">추가</span> <span className="font-medium">{formatNumber(done.imported)}</span>건</p>
                 {done.failed.length > 0 && (
                   <div className="mt-2 text-xs text-status-critical">
                     {done.failed.slice(0, 5).map((e, i) => <div key={i}><AlertTriangle className="inline w-3 h-3 mr-1 align-[-2px]" aria-hidden />{e}</div>)}
@@ -218,7 +218,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
                 <button type="button" onClick={runImport} disabled={busy || picked.size === 0}
                   className={cn(buttonVariants(), 'ml-auto')}>
                   {linkMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                  선택한 {picked.size}건 가져오기
+                  선택한 {formatNumber(picked.size)}건 가져오기
                 </button>
               </div>
             </>

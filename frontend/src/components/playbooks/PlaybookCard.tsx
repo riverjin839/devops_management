@@ -3,6 +3,7 @@ import { Play, Trash2, Clock, Loader2, LayoutDashboard, Pencil, FileText } from 
 import { Playbook } from '@/types';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { MacCard } from '@/components/ui/MacCard';
+import { formatNumber } from '@/lib/utils';
 
 interface PlaybookCardProps {
   playbook: Playbook;
@@ -116,7 +117,7 @@ export function PlaybookCard({
           <Clock className="w-3 h-3" />
           {formatTimeAgo(playbook.lastRunAt)}
           {result?.durationMs != null && (
-            <span className="ml-1">({Number(result.durationMs)}ms)</span>
+            <span className="ml-1">({formatNumber(Number(result.durationMs))}ms)</span>
           )}
         </div>
         <div className="flex items-center gap-1">

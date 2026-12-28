@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ChartPanel, ManagerAppDialog } from '@/components/manager';
 import { LevelSr } from '@/components/manager/badges';
-import { cn, parseUTC } from '@/lib/utils';
+import { cn, parseUTC, formatNumber } from '@/lib/utils';
 import { AppLine, OkFold, ServiceLine } from '@/components/manager/ManagerLines';
 import { ManagerOsCard } from '@/components/manager/ManagerOsCard';
 import { collectIssues, LEVEL_TEXT } from '@/components/manager/shared';
@@ -32,7 +32,7 @@ function IssuesCard({ c }: { c: ManagerCluster }) {
     <MacCard title="지금 문제" titleExtra={rows.length ? <span className={COUNT}>{rows.length}</span> : undefined} bodyPadding="p-0">
       {rows.length === 0 ? (
         <div className="px-3 py-2.5 text-sm text-muted-foreground">
-          {['문제 없음', `K8S 서비스 ${c.k8s.services.length}`, `앱 서비스 ${c.apps.items.length}`, c.nodeCount != null && `노드 ${c.nodeCount}`].filter(Boolean).join(' · ')}
+          {['문제 없음', `K8S 서비스 ${c.k8s.services.length}`, `앱 서비스 ${c.apps.items.length}`, c.nodeCount != null && `노드 ${formatNumber(c.nodeCount)}`].filter(Boolean).join(' · ')}
         </div>
       ) : rows.map((r, i) => (
         <div key={i} className={ROW}>
@@ -89,7 +89,7 @@ function AppsCard({ c, clusters }: { c: ManagerCluster; clusters: ManagerCluster
 function ChecksCard({ c }: { c: ManagerCluster }) {
   const probs = c.checks.problems;
   return (
-    <MacCard title="점검" titleExtra={c.checks.total ? <span className={COUNT}>{c.checks.total}</span> : undefined} bodyPadding="p-0">
+    <MacCard title="점검" titleExtra={c.checks.total ? <span className={COUNT}>{formatNumber(c.checks.total)}</span> : undefined} bodyPadding="p-0">
       {probs.length === 0 ? (
         <div className="px-3 py-2.5 text-sm text-muted-foreground">{c.checks.total ? '문제 없음' : '점검 결과 없음'}</div>
       ) : probs.map((p) => (

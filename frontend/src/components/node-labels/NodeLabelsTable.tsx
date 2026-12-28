@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo } from 'react';
 import { Pencil, Server, Tag } from 'lucide-react';
@@ -197,7 +197,7 @@ function LabelView({
                 </td>
                 <td className="px-4 py-3 text-center">
                   <span className="px-2 py-0.5 text-sm rounded bg-secondary text-muted-foreground font-medium">
-                    {entry.nodes.length}
+                    {formatNumber(entry.nodes.length)}
                   </span>
                 </td>
                 <td className="px-4 py-3">

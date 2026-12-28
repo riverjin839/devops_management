@@ -1,6 +1,7 @@
 // K8S 인스펙터 ▸ 항목 상세 — 영역·대상·그룹·실행기별 명령(파일 가져오기)·통과 조건·시험 실행.
 // 처음엔 보기 상태로 전부 잠겨 있고 「수정」을 눌러야 고친다. 이 항목에 해당하지 않는 칸은 숨기지 않고 `NotApplicable` 로 잠근다.
 // 저장 전에 서버 검사(`/inspector/items/validate`)를 그대로 보여 준다 — 쓰기 명령·변경 모듈·허용 안 된 import 는 저장 불가.
+import { formatNumber } from '@/lib/utils';
 import { useState, type DragEvent, type ReactNode } from 'react';
 import { Check, FileText, FlaskConical, Pencil, RotateCcw, Save, Trash2, Upload, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
@@ -293,7 +294,7 @@ export function ItemEditor({ item, groups, clusterId, common, onSaved, onClose }
             <div className="flex items-center gap-1.5 text-xs">
               {file && <><FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="font-mono text-foreground">{file.name}</span>
-                <span className="text-muted-foreground">{(file.size / 1024).toFixed(1)}KB</span></>}
+                <span className="text-muted-foreground">{formatNumber(file.size / 1024, 1)}KB</span></>}
               {errors && (errors.length === 0
                 ? <span className="ml-auto inline-flex items-center gap-1 text-muted-foreground"><Check className="h-3.5 w-3.5" aria-hidden />검사 통과</span>
                 : <span className="ml-auto inline-flex min-w-0 items-center gap-1 text-status-critical" role="alert" title={errors.join('\n')}>

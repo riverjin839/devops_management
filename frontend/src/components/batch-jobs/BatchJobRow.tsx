@@ -6,7 +6,7 @@ import type { BatchJob } from '@/services/api';
 import type { Cluster } from '@/types';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ConfirmDialog, useToast } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { useRunBatchJob, useStopBatchJob } from '@/hooks/useBatchJobs';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -78,7 +78,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
     if (r.ok) {
       const data = r.data.data;
       if (data.status === 'ok') {
-        toast.success(`${job.name} 실행됨`, `${data.durationMs}ms`);
+        toast.success(`${job.name} 실행됨`, `${formatNumber(data.durationMs)}ms`);
       } else {
         toast.error(`${job.name} 실행 실패`, data.error ?? data.status);
       }

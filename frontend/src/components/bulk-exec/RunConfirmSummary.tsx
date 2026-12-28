@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 import type { CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
 import type { Action, SelectedHost } from './types';
+import { formatNumber } from '@/lib/utils';
 
 /** 변경 명령 확인 모달 본문 — 접속 정보·실행할 명령(또는 업로드 대상)·대상 호스트. */
 export function RunConfirmSummary({
@@ -27,7 +28,7 @@ export function RunConfirmSummary({
         <p className="font-mono">
           <span className="text-foreground">{username}</span>
           <span className="text-muted-foreground">@</span>
-          <span className="text-foreground">(선택된 {selectedHosts.length}개 host, {clusterIds.length}개 클러스터)</span>
+          <span className="text-foreground">(선택된 {formatNumber(selectedHosts.length)}개 host, {clusterIds.length}개 클러스터)</span>
           <span className="text-muted-foreground">:{port}</span>
           <span className="ml-2 text-xs px-1.5 py-0.5 rounded border border-border bg-secondary">
             {authLabel}
@@ -55,7 +56,7 @@ export function RunConfirmSummary({
           <p className="text-xs font-medium text-muted-foreground mb-1">업로드 대상(덮어쓰기)</p>
           <p className="font-mono font-semibold text-status-critical break-all">{scpRemotePath}</p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            크기: {new Blob([scpContent]).size} bytes · 기존 파일은 백업 없이 교체됩니다.
+            크기: {formatNumber(new Blob([scpContent]).size)} bytes · 기존 파일은 백업 없이 교체됩니다.
           </p>
         </div>
       )}

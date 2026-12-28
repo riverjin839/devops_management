@@ -1,12 +1,12 @@
 // 노드별 — 노드 × (실패·경고·수집 실패 수, 걸린 검사, 사실 출처). 문제 있는 노드가 먼저(서버 정렬).
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { EmptyState } from '@/components/common';
 import type { InspectNodeRow } from '@/types';
 
 function Count({ n, tone }: { n: number | null; tone: string }) {
   if (n === null) return <span className="text-muted-foreground">—</span>;
-  return <span className={n > 0 ? tone : 'text-muted-foreground'}>{n}</span>;
+  return <span className={n > 0 ? tone : 'text-muted-foreground'}>{formatNumber(n)}</span>;
 }
 
 export function NodesTab({ rows }: { rows: InspectNodeRow[] }) {

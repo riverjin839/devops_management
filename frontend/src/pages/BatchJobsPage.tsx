@@ -22,7 +22,7 @@ import {
   useDeleteBatchJob,
 } from '@/hooks/useBatchJobs';
 import { batchJobsApi, type BatchJob, type BatchJobRun } from '@/services/api';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, formatNumber } from '@/lib/utils';
 import {
   BatchJobClusterGroup,
   BatchJobFilters,
@@ -152,10 +152,10 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
     const data = r.data;
     const reasons = [...new Set(data.results.filter((x) => !x.queued).map((x) => x.reason).filter(Boolean))];
     if (data.queued > 0) {
-      toast.success('일괄 실행 시작', `${data.queued}건 백그라운드 실행${data.skipped ? ` · ${data.skipped}건 건너뜀` : ''}`);
+      toast.success('일괄 실행 시작', `${data.queued}건 백그라운드 실행${data.skipped ? ` · ${formatNumber(data.skipped)}건 건너뜀` : ''}`);
     }
     if (data.skipped > 0) {
-      toast.warning(`${data.skipped}건 건너뜀`, reasons.join(' · ') || '저장된 자격증명 없음 등');
+      toast.warning(`${formatNumber(data.skipped)}건 건너뜀`, reasons.join(' · ') || '저장된 자격증명 없음 등');
     }
     clearSel();
     allJobsQ.refetch();
@@ -193,7 +193,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
           const level: RunLogLevel = ok ? 'info' : cur.status === 'cancelled' ? 'warn' : 'error';
           lines.push([
             level,
-            `${nameOf(id)} · ${BULK_STATUS_KO[cur.status] ?? cur.status}${cur.exitCode != null ? ` · exit ${cur.exitCode}` : ''} · ${cur.durationMs}ms${cur.error ? ` — ${cur.error}` : ''}`,
+            `${nameOf(id)} · ${BULK_STATUS_KO[cur.status] ?? cur.status}${cur.exitCode != null ? ` · exit ${cur.exitCode}` : ''} · ${formatNumber(cur.durationMs)}ms${cur.error ? ` — ${cur.error}` : ''}`,
           ]);
         }
         const finished = queuedIds.filter((id) => snap[id] && !isActive(snap[id]!.status));
@@ -201,7 +201,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
           const okCnt = finished.filter((id) => snap[id]!.status === 'ok').length;
           lines.push([
             okCnt === finished.length ? 'info' : 'warn',
-            `요약 · 성공 ${okCnt} · 실패 ${finished.length - okCnt} · 건너뜀 ${data.skipped}`,
+            `요약 · 성공 ${okCnt} · 실패 ${finished.length - okCnt} · 건너뜀 ${formatNumber(data.skipped)}`,
           ]);
         }
         return lines;

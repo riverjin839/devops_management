@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/common';
@@ -170,7 +170,7 @@ function ImageList({ images, onDistribute }: { images: NodeImagesInfo['images'];
                       {img.names.length > 1 && (
                         <details className="mt-0.5">
                           <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
-                            +{img.names.length - 1} alias
+                            +{formatNumber(img.names.length - 1)} alias
                           </summary>
                           <ul className="mt-1 ml-1 space-y-0.5 text-xs text-muted-foreground">
                             {img.names

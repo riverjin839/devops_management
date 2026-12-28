@@ -6,6 +6,7 @@ import { usePodsSummary } from '@/hooks/useK8sAllocation';
 import { fmtN } from './format';
 import { StatTile } from '@/components/common/StatTile';
 import { RefreshIconButton, StatTooltip } from './primitives';
+import { formatNumber } from '@/lib/utils';
 
 // tone 은 비정상 버킷에만 — Running/Succeeded 같은 정상 수치는 중립(D-118). 0 이면 StatTile 이 자동 중립.
 const POD_STATUS_META: { key: string; label: string; tone?: 'warning' | 'critical' }[] = [
@@ -39,7 +40,7 @@ export function PodCapacityStatusCards({ clusterId }: { clusterId: string }) {
             : (
               <div className="grid grid-cols-3 gap-2">
                 <StatTile label="스케줄 가능 파드" value={fmtN(cap.schedulableFreeSlots)}
-                  hint={<StatTooltip><p>Ready·비cordon 노드({cap.nodesSchedulable}/{cap.nodesTotal})의 할당 가능 {fmtN(cap.schedulableAllocatablePods)}개 중 남은 슬롯(현재 파드 개수 기준, 크기 무관).</p></StatTooltip>} />
+                  hint={<StatTooltip><p>Ready·비cordon 노드({formatNumber(cap.nodesSchedulable)}/{formatNumber(cap.nodesTotal)})의 할당 가능 {fmtN(cap.schedulableAllocatablePods)}개 중 남은 슬롯(현재 파드 개수 기준, 크기 무관).</p></StatTooltip>} />
                 <StatTile label="전체 파드" value={fmtN(data.totalPods)}
                   hint={data.terminalCounted === false ? <StatTooltip><p>종료(완료·실패) 파드는 제외된 수입니다(K8S_ALLOC_COUNT_TERMINAL_PODS=0).</p></StatTooltip> : undefined} />
                 <StatTile label="할당 가능 파드" value={fmtN(cap.allocatablePods)}

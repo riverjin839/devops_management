@@ -3,6 +3,7 @@
 import { Link } from 'react-router-dom';
 import type { NodeHubRow } from '@/types';
 import { STATUS_LABEL } from './nodeHubShared';
+import { formatNumber } from '@/lib/utils';
 
 interface Rack { name: string; nodes: NodeHubRow[]; worst: number }
 interface Hall { key: string; label: string; racks: Rack[] }
@@ -69,7 +70,7 @@ export function NodeRackMap({ rows, selected, onSelect }: {
         <section key={h.key} aria-label={h.label} className="space-y-2">
           <div className="flex items-baseline gap-2">
             <span className="text-sm font-semibold text-foreground">{h.label}</span>
-            <span className="text-xs text-muted-foreground">랙 {h.racks.length}개 · 노드 {h.racks.reduce((s, r) => s + r.nodes.length, 0)}대</span>
+            <span className="text-xs text-muted-foreground">랙 {formatNumber(h.racks.length)}개 · 노드 {formatNumber(h.racks.reduce((s, r) => s + r.nodes.length, 0))}대</span>
           </div>
           <div className="flex flex-wrap gap-4">
             {h.racks.map((r) => (
@@ -95,7 +96,7 @@ export function NodeRackMap({ rows, selected, onSelect }: {
       {unplaced.length > 0 && (
         <section aria-label="위치 미연결 노드" className="space-y-2 border-t border-border pt-4">
           <div className="flex flex-wrap items-baseline gap-2">
-            <span className="text-sm font-semibold text-foreground">위치 미연결 {unplaced.length}대</span>
+            <span className="text-sm font-semibold text-foreground">위치 미연결 {formatNumber(unplaced.length)}대</span>
             <span className="text-xs text-muted-foreground">
               DC 인벤토리 장비에 K8S 노드 이름을 연결하면 랙에 놓인다 — <Link to="/dc-inventory" className="text-primary hover:underline">DC 인벤토리</Link>
             </span>

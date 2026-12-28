@@ -3,7 +3,7 @@ import { X, Terminal, AlertTriangle, XCircle, CheckCircle, History } from 'lucid
 import type { Playbook } from '@/types';
 import { DoubleScrollX, LogViewer, useModalA11y } from '@/components/common';
 import { StatusBadge, statusToVariant } from '@/components/common';
-import { parseUTC, cn } from '@/lib/utils';
+import { parseUTC, cn, formatNumber } from '@/lib/utils';
 import { usePlaybookRuns } from '@/hooks/usePlaybook';
 
 interface PlaybookLogDialogProps {
@@ -129,11 +129,11 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
                     {Object.entries(hosts).map(([host, h]) => (
                       <tr key={host} className="border-t border-border">
                         <td className="px-3 py-1.5 truncate">{host}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.ok ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.changed ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.failures ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.unreachable ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.skipped ?? 0}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.ok ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.changed ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.failures ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.unreachable ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.skipped ?? 0)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -217,7 +217,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
 
           {/* Raw output */}
           <section>
-            <SectionTitle title="원본 출력 (stdout / stderr · 최대 5000자)" />
+            <SectionTitle title="원본 출력 (stdout / stderr · 최대 5,000자)" />
             {rawOutput ? (
               <LogViewer text={rawOutput} maxHeight="max-h-[40vh]" />
             ) : (

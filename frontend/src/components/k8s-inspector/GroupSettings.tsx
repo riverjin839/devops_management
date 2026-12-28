@@ -1,6 +1,6 @@
 // K8S 인스펙터 ▸ 그룹 ▸ 설정 — 고른 그룹의 영역·EXECUTOR 거르기와 SSH 접속(모든 그룹 공통). 저장하지 않는다(`runOptions`).
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { InfoHint, SegTabs } from '@/components/common';
 import { fieldClass } from '@/components/ui/input';
 import type { InspectorArea, InspectorExecutor, InspectorItem } from '@/types';
@@ -27,7 +27,7 @@ export function GroupSettings({ groupKey, items, opts }: { groupKey: string; ite
                   {labels[k]}
                 </label>
               </td>
-              <td className={cn(CELL, 'text-right text-xs tabular-nums text-muted-foreground')}>{n}개</td>
+              <td className={cn(CELL, 'text-right text-xs tabular-nums text-muted-foreground')}>{formatNumber(n)}개</td>
             </tr>
           );
         })}

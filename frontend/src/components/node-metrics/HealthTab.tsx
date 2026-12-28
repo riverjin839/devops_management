@@ -2,7 +2,7 @@
 import { Bell } from 'lucide-react';
 import type { NodeHealthEvent, NodeHealthNode, NodeHealthOverview, NodeHealthState } from '@/types';
 import { useNodeAlertSettings, useNodeHealth, useNodeHealthEvents } from '@/hooks/useNodeMetrics';
-import { cn, formatApiError, formatRelativeTime, parseUTC } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, parseUTC, formatNumber } from '@/lib/utils';
 import { InfoHint, LoadingState, SegTabs } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -39,9 +39,9 @@ export function HealthTab({ clusterId, node, hours, onNode, onHours, onMetric, o
     <div className={cn(LAYOUT, 'lg:grid-cols-[minmax(0,1fr)_480px]')}>
       <MacCard title="노드" titleExtra={(
         <span className="flex gap-2 text-xs tabular-nums text-muted-foreground">
-          <span>{nodes.length}</span>
+          <span>{formatNumber(nodes.length)}</span>
           {(['bad', 'concerning', 'unknown', 'disabled'] as const).filter(count).map((s) => (
-            <span key={s} className={s === 'bad' ? 'text-status-critical' : s === 'concerning' ? 'text-status-warning' : ''}>{STATE_LABEL[s]} {count(s)}</span>
+            <span key={s} className={s === 'bad' ? 'text-status-critical' : s === 'concerning' ? 'text-status-warning' : ''}>{STATE_LABEL[s]} {formatNumber(count(s))}</span>
           ))}
         </span>
       )} actions={(

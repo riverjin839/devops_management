@@ -8,7 +8,7 @@ import { useRunCancel } from '@/hooks/useRunCancel';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { describeCron, timezoneLabel } from '@/lib/cron';
 import { inspectorApi } from '@/services/api';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { InfoHint, LoadingState, SegTabs, useToast } from '@/components/common';
 import { SwitchToggle } from '@/components/common/SwitchToggle';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
@@ -68,7 +68,7 @@ function ScheduleRow({ s, on, showCluster, onSelect }: { s: InspectorSchedule; o
       {showCluster && <td className={cn(SHEET_TD, 'truncate')} title={s.clusterName}>{s.clusterName}</td>}
       <td className={cn(SHEET_TD, 'truncate')}>
         <button type="button" aria-current={on || undefined} className="font-medium text-primary">{s.groupName}</button>
-        <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{s.itemCount}</span>
+        <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">{formatNumber(s.itemCount)}</span>
         {s.sshItemCount > 0 && !s.ssh.saved && (
           <span className="ml-1.5 text-xs text-status-warning" title="SSH 접속 정보가 없어 Bash·Ansible 항목은 빠집니다 — 설정에서 저장하세요">SSH {s.sshItemCount} 제외</span>
         )}
@@ -88,9 +88,9 @@ function ScheduleRow({ s, on, showCluster, onSelect }: { s: InspectorSchedule; o
       {!showCluster && <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{durationText(last)}</td>}
       <td className={cn(SHEET_TD, 'tabular-nums')}>{last && !active && last.jobStatus !== 'failed' && Object.keys(n).length > 0 ? (
         <>
-          {!!n.fail && <span className="font-semibold text-status-critical">실패 {n.fail} · </span>}
-          {!!n.warn && <span className="text-status-warning">경고 {n.warn} · </span>}
-          {!!n.error && <span className="text-muted-foreground">수집 실패 {n.error} · </span>}
+          {!!n.fail && <span className="font-semibold text-status-critical">실패 {formatNumber(n.fail)} · </span>}
+          {!!n.warn && <span className="text-status-warning">경고 {formatNumber(n.warn)} · </span>}
+          {!!n.error && <span className="text-muted-foreground">수집 실패 {formatNumber(n.error)} · </span>}
           통과 {(n.pass ?? 0) + (n.na ?? 0)}
         </>
       ) : <span className="text-muted-foreground">—</span>}</td>

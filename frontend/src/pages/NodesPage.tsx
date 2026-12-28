@@ -23,7 +23,7 @@ import {
   MaintenanceDialog, MaintenanceListCard, NodeDetailPanel, NodeRackMap, NodeRowMenu, NodeTable,
   matchesFlag, matchesQuery, roleOf, type FlagFilter, type RoleFilter,
 } from '@/components/node-hub';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 
 const VIEWS = ['table', 'rack'] as const;
 const ROLES = ['all', 'control-plane', 'worker', 'gpu'] as const;
@@ -88,7 +88,7 @@ export function NodesPage() {
   const chip = (f: FlagFilter, label: string, count: number) => (
     <button key={f} type="button" aria-pressed={flags.includes(f)} onClick={() => toggleFlag(f)}
       className={`h-8 rounded-full border px-3 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${flags.includes(f) ? 'border-primary bg-primary/10 text-primary-text font-medium' : 'border-border bg-card text-foreground hover:bg-secondary'}`}>
-      {label} {count}
+      {label} {formatNumber(count)}
     </button>
   );
 
@@ -123,11 +123,11 @@ export function NodesPage() {
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                노드 {s.total}개
-                {s.critical > 0 && <> · 비정상 <strong className="text-status-critical">{s.critical}</strong></>}
-                {s.warning > 0 && <> · 경고 <strong className="text-status-warning">{s.warning}</strong></>}
-                {s.unknown > 0 && <> · 알 수 없음 {s.unknown}</>}
-                {' '}· 유지보수 중 {s.inMaintenance} · cordon {s.cordoned} · 에이전트 무응답 {s.agentOffline}
+                노드 {formatNumber(s.total)}개
+                {s.critical > 0 && <> · 비정상 <strong className="text-status-critical">{formatNumber(s.critical)}</strong></>}
+                {s.warning > 0 && <> · 경고 <strong className="text-status-warning">{formatNumber(s.warning)}</strong></>}
+                {s.unknown > 0 && <> · 알 수 없음 {formatNumber(s.unknown)}</>}
+                {' '}· 유지보수 중 {formatNumber(s.inMaintenance)} · cordon {formatNumber(s.cordoned)} · 에이전트 무응답 {formatNumber(s.agentOffline)}
                 {data.cacheAgeSeconds !== null && data.cacheAgeSeconds !== undefined && <> · K8S 목록 {data.cacheAgeSeconds}초 전</>}
               </p>
               {/* 허브 안에서는 헤더의 클러스터 문제 배지(⚠)가 같은 내용을 보여 준다 — 화면 가운데 띠를 두지 않는다. */}
@@ -156,7 +156,7 @@ export function NodesPage() {
                 <span className="flex-1" />
                 <SegTabs label="보기 방식" value={view} onChange={(v) => setParams({ view: v })} options={[
                   ['table', '표'],
-                  ['rack', `랙 지도 (${s.located}/${s.total})`],
+                  ['rack', `랙 지도 (${formatNumber(s.located)}/${formatNumber(s.total)})`],
                 ]} />
               </div>
 

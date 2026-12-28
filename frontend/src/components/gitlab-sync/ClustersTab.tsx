@@ -7,7 +7,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useCreateGitlabBranch, useGitlabExportMany, useGitlabOverview, useUnlinkGitlab } from '@/hooks/useGitlabSync';
 import { clusterHref } from '@/lib/clusterHref';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { ConfirmDialog, LoadingState, useToast } from '@/components/common';
 import { ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -16,7 +16,7 @@ import { INPUT, ROW, TABLE, fmtTime } from '@/components/k8s-inspector/inspector
 import { ADMIN_HINT } from './gitlabMeta';
 
 function Count({ n, tone }: { n: number; tone?: string }) {
-  return <td className={cn(SHEET_TD, 'text-right tabular-nums', n ? tone : 'text-muted-foreground')}>{n || '—'}</td>;
+  return <td className={cn(SHEET_TD, 'text-right tabular-nums', n ? tone : 'text-muted-foreground')}>{n ? formatNumber(n) : '—'}</td>;
 }
 
 export function ClustersTab({ configured }: { configured: boolean }) {

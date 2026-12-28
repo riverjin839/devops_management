@@ -2,7 +2,7 @@
 import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useInspectorRun } from '@/hooks/useInspector';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { LoadingState } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
@@ -41,7 +41,7 @@ function RunResults({ clusterId, runId, items }: { clusterId: string; runId: str
           <tr className={ROW}>
             <td colSpan={4} className={SHEET_TD}>
               <button type="button" className="flex h-6 w-full items-center gap-1 text-left text-muted-foreground" aria-expanded={showOk} onClick={() => setShowOk((v) => !v)}>
-                {showOk ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4" aria-hidden />}정상 {ok.length}개
+                {showOk ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4" aria-hidden />}정상 {formatNumber(ok.length)}개
               </button>
             </td>
           </tr>
@@ -77,11 +77,11 @@ export function RunHistory({ clusterId, runs, items, names }: {
                 {h.error && <span className="ml-1.5 inline-block max-w-64 truncate align-bottom text-muted-foreground" title={h.error}>{h.error}</span>}</td>
               <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{durationText(h)}</td>
               {names && <td className={SHEET_TD}>{h.groupKeys.length ? <GroupChips keys={h.groupKeys} names={names} /> : <span className="text-muted-foreground">선택 항목</span>}</td>}
-              <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{h.itemCount}{h.skippedSsh > 0 && <span className="ml-1 text-xs text-status-warning" title="SSH 접속 정보가 없어 뺀 항목">-{h.skippedSsh}</span>}</td>
-              <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{(h.summary.pass ?? 0) + (h.summary.na ?? 0)}</td>
-              <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.warn ? 'text-status-warning' : 'text-muted-foreground')}>{h.summary.warn ?? 0}</td>
-              <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.fail ? 'text-status-critical' : 'text-muted-foreground')}>{h.summary.fail ?? 0}</td>
-              <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{h.summary.error ?? 0}</td>
+              <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(h.itemCount)}{h.skippedSsh > 0 && <span className="ml-1 text-xs text-status-warning" title="SSH 접속 정보가 없어 뺀 항목">-{formatNumber(h.skippedSsh)}</span>}</td>
+              <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber((h.summary.pass ?? 0) + (h.summary.na ?? 0))}</td>
+              <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.warn ? 'text-status-warning' : 'text-muted-foreground')}>{formatNumber(h.summary.warn ?? 0)}</td>
+              <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.fail ? 'text-status-critical' : 'text-muted-foreground')}>{formatNumber(h.summary.fail ?? 0)}</td>
+              <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{formatNumber(h.summary.error ?? 0)}</td>
               <td className={SHEET_TD} title={h.requestedBy ?? undefined}>{TRIGGER_LABEL[h.trigger]}{h.trigger !== 'schedule' && <span className="ml-1.5 text-muted-foreground">{h.requestedBy}</span>}</td>
             </tr>
             {open === h.id && <tr><td colSpan={names ? 11 : 10} className="px-3 py-2"><RunResults clusterId={clusterId} runId={h.id} items={items} /></td></tr>}

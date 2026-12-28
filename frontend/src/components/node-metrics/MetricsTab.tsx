@@ -4,7 +4,7 @@ import { Plus, Search, X } from 'lucide-react';
 import type { NodeMetricDef, NodeMetricDefinitions, NodeMetricField, NodeMetricInput } from '@/types';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useNodeMetricProcess, useNodeMetricRaw, useSaveNodeMetric } from '@/hooks/useNodeMetrics';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { InfoHint, SwitchToggle, useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -42,7 +42,7 @@ export function MetricsTab({ clusterId, scope, defs, node, nodes, isAdmin, metri
   const current = isNew ? null : defs.metrics.find((m) => m.key === metric) ?? defs.metrics[0] ?? null;
   return (
     <div className={cn(LAYOUT, 'lg:grid-cols-[minmax(0,1fr)_520px]')}>
-      <MacCard title="메트릭" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{rows.length}/{defs.metrics.length}</span>}
+      <MacCard title="메트릭" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(rows.length)}/{formatNumber(defs.metrics.length)}</span>}
         rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
         actions={(
           <>

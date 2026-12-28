@@ -7,7 +7,7 @@ import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_HEAD } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
 
@@ -180,7 +180,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
     <MacCard
       title="이벤트 (실시간)"
       bodyPadding="p-0"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{filtered.length} / {events.length}건</span>}
+      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(filtered.length)} / {formatNumber(events.length)}건</span>}
       actions={<>
         {streaming ? (
           <button onClick={stop} className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 px-3 text-sm font-medium">
@@ -238,7 +238,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
                 <span className="truncate" title={e.message ?? ''}>{e.message}</span>
                 <span className="truncate text-muted-foreground" title={`${e.involvedKind}/${e.involvedName}`}>{e.involvedKind}: {e.involvedName}</span>
                 <span className="truncate text-muted-foreground" title={e.source ?? ''}>{e.source ?? '—'}</span>
-                <span className="text-right text-muted-foreground tabular-nums">{e.count ?? '—'}</span>
+                <span className="text-right text-muted-foreground tabular-nums">{formatNumber(e.count)}</span>
                 <span className="text-right text-muted-foreground tabular-nums">{rel(e.lastTimestamp)}</span>
               </div>
             )}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Play, Check, X, Loader2, Circle, ChevronDown } from 'lucide-react';
 import type { DeepCheckExecStep, DeepCheckStepPlanItem } from '@/types';
+import { formatNumber } from '@/lib/utils';
 
 interface Props {
   stepPlan?: DeepCheckStepPlanItem[];
@@ -87,7 +88,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
                 <button
                   type="button"
                   onClick={() => setExpandedId((cur) => (cur === n.id ? null : n.id))}
-                  title={`${n.label}${n.detail ? `\n${n.detail}` : ''}${n.durationMs != null ? `\n${n.durationMs}ms` : ''}\n(클릭해서 상세 로그 보기)`}
+                  title={`${n.label}${n.detail ? `\n${n.detail}` : ''}${n.durationMs != null ? `\n${formatNumber(n.durationMs)}ms` : ''}\n(클릭해서 상세 로그 보기)`}
                   aria-label={`${n.label} 단계 상세 로그 ${expandedId === n.id ? '닫기' : '열기'}`}
                   aria-expanded={expandedId === n.id}
                   className={`flex items-center justify-center w-9 h-9 rounded-full border-2 transition duration-300 cursor-pointer hover:brightness-95 ${RING[st]} ${shown ? 'scale-100 opacity-100' : 'scale-90 opacity-40'} ${expandedId === n.id ? 'ring-1 ring-offset-1 ring-offset-card ring-primary/50' : ''}`}
@@ -99,7 +100,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
                   <span className="mt-0.5 text-xs text-center text-muted-foreground line-clamp-2" title={n.detail}>{n.detail}</span>
                 )}
                 {shown && n.durationMs != null && (
-                  <span className="text-xs text-muted-foreground tabular-nums">{n.durationMs}ms</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(n.durationMs)}ms</span>
                 )}
                 {shown && hasLog && (
                   <ChevronDown className={`w-3 h-3 mt-0.5 text-muted-foreground transition-transform ${expandedId === n.id ? 'rotate-180' : ''}`} />
@@ -123,7 +124,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
             </span>
             <span className="text-xs font-semibold">{expanded.label}</span>
             {expanded.durationMs != null && (
-              <span className="text-xs text-muted-foreground tabular-nums ml-auto">{expanded.durationMs}ms</span>
+              <span className="text-xs text-muted-foreground tabular-nums ml-auto">{formatNumber(expanded.durationMs)}ms</span>
             )}
           </div>
           {expanded.detail ? (

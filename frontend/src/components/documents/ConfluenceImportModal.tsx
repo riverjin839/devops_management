@@ -9,7 +9,7 @@ import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import type { ConfluenceDocImportResult, ConfluenceDocSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 
 const inputCls =
@@ -165,11 +165,11 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
       setExcluded(new Set(data.items.filter((i) => i.overwritesLocal).map((i) => i.pageId)));
       const c = data.items.filter((i) => i.action === 'create').length;
       const u = data.items.filter((i) => i.action === 'update').length;
-      toast.info('미리보기 생성됨', `추가 ${c} · 갱신 ${u} · 변경 없음 ${data.items.filter((i) => i.action === 'unchanged').length}`);
+      toast.info('미리보기 생성됨', `추가 ${formatNumber(c)} · 갱신 ${formatNumber(u)} · 변경 없음 ${formatNumber(data.items.filter((i) => i.action === 'unchanged').length)}`);
     } else {
       setDone(data);
       setPreview(null);
-      toast.success('Confluence 가져옴', `추가 ${data.imported} · 갱신 ${data.updated}`);
+      toast.success('Confluence 가져옴', `추가 ${formatNumber(data.imported)} · 갱신 ${formatNumber(data.updated)}`);
     }
   };
 
@@ -215,9 +215,9 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
                 <div className="mt-2 text-sm tabular-nums">
-                  <span className="text-muted-foreground">추가</span> <span className="font-medium">{done.imported}</span>
-                  <span className="text-muted-foreground"> · 갱신</span> <span className="font-medium">{done.updated}</span>
-                  <span className="text-muted-foreground"> · 건너뜀</span> <span className="font-medium">{done.skipped}</span>
+                  <span className="text-muted-foreground">추가</span> <span className="font-medium">{formatNumber(done.imported)}</span>
+                  <span className="text-muted-foreground"> · 갱신</span> <span className="font-medium">{formatNumber(done.updated)}</span>
+                  <span className="text-muted-foreground"> · 건너뜀</span> <span className="font-medium">{formatNumber(done.skipped)}</span>
                 </div>
                 {done.errors.length > 0 && (
                   <div className="mt-2 text-xs text-status-critical">
@@ -323,7 +323,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                 <InfoHint text={'체크한 문서만 가져옵니다.\n변경 없음: 원격 버전이 그대로라 건너뜁니다.\n로컬 수정 덮어씀: 기본 해제 — 체크하면 PEP 수정본이 Confluence 내용으로 바뀝니다.'} />
                 {overwriteCount > 0 && (
                   <span className="inline-flex items-center gap-1 text-xs text-status-warning">
-                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden /> 로컬 수정 {overwriteCount}건 덮어씀
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden /> 로컬 수정 {formatNumber(overwriteCount)}건 덮어씀
                   </span>
                 )}
                 <button
@@ -331,7 +331,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
-                  선택 {commitCount}건 가져오기
+                  선택 {formatNumber(commitCount)}건 가져오기
                 </button>
               </div>
             </>
@@ -521,7 +521,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                     ))}
                   </div>
                   <div className="flex items-center gap-2 pt-1">
-                    <span className="text-xs text-muted-foreground">{picked.size}건 선택됨 (최대 50)</span>
+                    <span className="text-xs text-muted-foreground">{formatNumber(picked.size)}건 선택됨 (최대 50)</span>
                     <button
                       type="button" onClick={() => runImport(true)} disabled={busy || picked.size === 0 || picked.size > 50}
                       className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"

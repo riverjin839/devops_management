@@ -1,4 +1,5 @@
 // K8S 자원 관리 화면 공용 포맷/판정 헬퍼 — 페이지·뷰 컴포넌트가 함께 쓴다.
+import { formatNumber } from '@/lib/utils';
 import type { AllocNodeRow } from '@/types';
 
 // 분모(whole)가 0/음수면(allocatable 미상 등) 비율을 알 수 없다 — 0%(정상처럼 보임)로
@@ -13,15 +14,15 @@ export const pctText = (part: number, whole: number): string => {
 export const fmtCores = (m: number): string => {
   const sign = m < 0 ? '-' : '';
   const abs = Math.abs(m);
-  return abs >= 1000 ? `${sign}${(abs / 1000).toFixed(1)}코어` : `${sign}${abs}m`;
+  return abs >= 1000 ? `${sign}${formatNumber(abs / 1000, 1)}코어` : `${sign}${abs}m`;
 };
 export const fmtGi = (b: number): string => {
   const sign = b < 0 ? '-' : '';
   const abs = Math.abs(b);
   const gi = abs / 1024 ** 3;
-  if (gi >= 1) return `${sign}${gi.toFixed(1)}Gi`;
+  if (gi >= 1) return `${sign}${formatNumber(gi, 1)}Gi`;
   const mi = abs / 1024 ** 2;
-  return `${sign}${mi.toFixed(0)}Mi`;
+  return `${sign}${formatNumber(mi, 0)}Mi`;
 };
 export const fmtN = (n: number) => n.toLocaleString();
 // 과할당 노드는 slack(alloc-req) 이 음수가 될 수 있다 — 초록 "여유"로 표시하면 실제로는

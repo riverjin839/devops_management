@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils';
 import { useMemo, useRef, useState } from 'react';
 import { Boxes, Search, LayoutList, LayoutGrid, Layers } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
@@ -199,5 +200,5 @@ function formatTotalSize(n: number): string {
     v /= 1024;
     i += 1;
   }
-  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
+  return `${formatNumber(v, v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
 }

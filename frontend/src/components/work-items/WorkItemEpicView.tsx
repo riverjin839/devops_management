@@ -2,7 +2,7 @@ import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
 import type { WorkItem } from '@/types';
-import { stripHtml, formatApiError, cn } from '@/lib/utils';
+import { stripHtml, formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useUpdateWorkItem } from '@/hooks/useWorkItems';
 import { useToast } from '@/components/common';
 import { JiraIssueChip } from './JiraIssueChip';
@@ -204,7 +204,7 @@ function TreeRow({ node, depth, collapsedIds, onToggle, onItemClick, jiraBusyId,
               {item.title?.trim() || stripHtml(item.content) || '—'}
             </button>
             {hasChildren && (
-              <span className="flex-shrink-0 text-xs text-muted-foreground">({countDescendants(node)})</span>
+              <span className="flex-shrink-0 text-xs text-muted-foreground">({formatNumber(countDescendants(node))})</span>
             )}
           </div>
         </td>
@@ -353,7 +353,7 @@ export function WorkItemEpicView({ items, onItemClick, ...menuProps }: WorkItemE
                       ) : (
                         <span className="text-sm font-semibold text-muted-foreground">{group.label}</span>
                       )}
-                      <span className="ml-auto flex-shrink-0 text-xs text-muted-foreground">{taskCount}개</span>
+                      <span className="ml-auto flex-shrink-0 text-xs text-muted-foreground">{formatNumber(taskCount)}개</span>
                     </button>
                   </td>
                 </tr>

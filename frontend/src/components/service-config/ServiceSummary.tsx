@@ -3,7 +3,7 @@
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, InfoHint, StatusBadge } from '@/components/common';
-import { formatDateTime, formatRelativeTime, cn } from '@/lib/utils';
+import { formatDateTime, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import type { ServiceConfigDriftRow, ServiceConfigStatus } from '@/types';
 import { RUN_STATUS } from './runStatus';
 import { nameOf, versionName } from './versionName';
@@ -59,7 +59,7 @@ export function ServiceSummary({ status, canApply, applyHint, onReapply, onOpenH
           <li className="text-muted-foreground">
             <InfoHint label="기준 버전" text="마지막으로 가져오거나 적용한 버전. 노드 값이 이 버전과 다르면 드리프트로 본다." side="right" />
             기준 버전: {d.baselineVersionNo ? `${versionName(d.baselineVersionNo, d.baselineVersionLabel)}(${BASELINE_LABEL[d.baselineStatus ?? ''] ?? d.baselineStatus})` : '없음 — 첫 수집 값이 기준 버전이 된다'}
-            {' · '}노드 {d.nodeCount}개{d.lastCollectedAt ? ` · 현재 값 마지막 수집 ${formatRelativeTime(d.lastCollectedAt)}` : ''}
+            {' · '}노드 {formatNumber(d.nodeCount)}개{d.lastCollectedAt ? ` · 현재 값 마지막 수집 ${formatRelativeTime(d.lastCollectedAt)}` : ''}
           </li>
           {versionLine && <li className="text-muted-foreground">버전: <span className="font-mono">{versionLine}</span></li>}
           <li className="text-muted-foreground">
@@ -78,7 +78,7 @@ export function ServiceSummary({ status, canApply, applyHint, onReapply, onOpenH
       </MacCard>
 
       <MacCard title="기준 버전과 다른 노드 값" bodyPadding="p-0" titleExtra={(
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">{d.rows.length}건
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">{formatNumber(d.rows.length)}건
           <InfoHint label="기준 버전과 다른 노드 값" text="기준 버전 = 마지막으로 가져오거나 적용한 버전(노드 그룹은 그 그룹의 마지막 적용 재정의 포함). 저장만 하고 적용하지 않은 버전은 비교 대상이 아니다. 노드에서 값이 바뀌면 여기와 설정 탭 위 배너에 나타난다." />
         </span>
       )}>
@@ -90,9 +90,9 @@ export function ServiceSummary({ status, canApply, applyHint, onReapply, onOpenH
             <div key={g.groupId ?? 'default'} className="border-b border-border last:border-0">
               <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                 <span className="text-sm font-medium text-foreground">{g.groupName} 그룹</span>
-                <span className="text-xs text-muted-foreground">기준 {g.version} · 노드 {nodes.length}개</span>
+                <span className="text-xs text-muted-foreground">기준 {g.version} · 노드 {formatNumber(nodes.length)}개</span>
                 <Button size="sm" className="ml-auto" disabled={!canApply} title={applyHint} onClick={() => onReapply(g.groupId, nodes)}
-                  aria-label={`${g.groupName} 그룹 ${g.version} 을(를) 다른 노드 ${nodes.length}개에 다시 적용`}>다시 적용…</Button>
+                  aria-label={`${g.groupName} 그룹 ${g.version} 을(를) 다른 노드 ${formatNumber(nodes.length)}개에 다시 적용`}>다시 적용…</Button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px]">
@@ -125,7 +125,7 @@ export function ServiceSummary({ status, canApply, applyHint, onReapply, onOpenH
                   <tr key={`${r.key}|${r.notAfter}`} className="border-t border-border align-top">
                     <td className="px-3 py-1.5 font-mono text-xs break-all">{r.key}</td>
                     <td className="px-3 py-1.5 text-xs break-all">{r.subject ?? '—'}</td>
-                    <td className="px-3 py-1.5 text-xs text-muted-foreground">{r.nodes.length}대</td>
+                    <td className="px-3 py-1.5 text-xs text-muted-foreground">{formatNumber(r.nodes.length)}대</td>
                     <td className={`px-3 py-1.5 text-xs text-right tabular-nums whitespace-nowrap font-semibold ${r.level === 'critical' ? 'text-status-critical' : 'text-status-warning'}`}>
                       {r.daysLeft != null && r.daysLeft < 0 ? `${-r.daysLeft}일 지남` : `D-${r.daysLeft}`}
                     </td>
@@ -175,7 +175,7 @@ export function ServiceSummary({ status, canApply, applyHint, onReapply, onOpenH
                   <tr key={r.id}>
                     <td className={`${TD} text-xs text-muted-foreground`}>{r.startedAt ? formatDateTime(r.startedAt) : '—'}</td>
                     <td className={`${TD} tabular-nums`}>{nameOf(r)}</td>
-                    <td className={`${TD} text-xs`}>{r.targetMode === 'nodes' ? `고른 노드 ${r.targetCount}` : `범위 전체 ${r.targetCount}`}</td>
+                    <td className={`${TD} text-xs`}>{r.targetMode === 'nodes' ? `고른 노드 ${formatNumber(r.targetCount)}` : `범위 전체 ${formatNumber(r.targetCount)}`}</td>
                     <td className={TD}><StatusBadge variant={st.variant} label={st.label} /></td>
                     <td className={`${TD} text-xs`}>{r.startedBy ?? '—'}</td>
                   </tr>

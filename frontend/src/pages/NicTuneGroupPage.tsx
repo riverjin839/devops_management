@@ -10,7 +10,7 @@ import {
   capped, channelCommand, nicValues, recollect, ringArgs, ringCommand, sameValues, takeGroup, tuneNic, waitRollback,
   type GroupGoal, type GroupTarget, type NicValues, type TuneFailure,
 } from '@/lib/nicTune';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { summarizeLines } from '@/hooks/useRunLog';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useToast } from '@/components/common/Toast';
@@ -30,7 +30,7 @@ interface RowState {
 const STATUS: Record<RunStatus, [string, string]> = {
   running: ['', 'text-primary'], done: ['완료', 'text-status-healthy'], skipped: ['건너뜀', 'text-status-warning'], failed: ['실패', 'text-status-critical'],
 };
-const ring = (v: NicValues) => `${v.ringRx ?? '—'} / ${v.ringTx ?? '—'}`;
+const ring = (v: NicValues) => `${formatNumber(v.ringRx)} / ${formatNumber(v.ringTx)}`;
 const idOf = (t: GroupTarget) => `${t.node}/${t.iface}`;
 
 export function NicTuneGroupPage() {
@@ -56,7 +56,7 @@ export function NicTuneGroupPage() {
   const [typed, setTyped] = useState('');
   const stop = useRef(false);
 
-  useEffect(() => { document.title = `묶음 튜닝 · NIC ${targets.length}`; }, [targets.length]);
+  useEffect(() => { document.title = `묶음 튜닝 · NIC ${formatNumber(targets.length)}`; }, [targets.length]);
   useEffect(() => {
     if (!running) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -158,18 +158,18 @@ export function NicTuneGroupPage() {
   const goalRow = (label: string, cur: number | null, max: number | null, key: 'ringRx' | 'ringTx' | 'channels') => max != null && (
     <tr>
       <th scope="row" className={cn(SHEET_TD, 'whitespace-nowrap text-left font-normal')}>{label}</th>
-      <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{cur ?? '—'}</td>
+      <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(cur)}</td>
       <td className={cn(SHEET_TD, 'text-right')}>
         <Input type="number" min={1} max={max} value={goal[key] || ''} placeholder={String(cur ?? '')} title="비우면 바꾸지 않음" disabled={running} aria-label={`${label} 목표`}
           onChange={(e) => setGoal({ ...goal, [key]: Number(e.target.value) })} className="h-7 w-20 px-1.5 text-right" />
       </td>
       <td className={cn(SHEET_TD, 'text-right')}>
         <button type="button" disabled={running} onClick={() => setGoal({ ...goal, [key]: max })} title="목표를 최대로" aria-label={`${label} 최대로`}
-          className="rounded tabular-nums text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground">{max}</button>
+          className="rounded tabular-nums text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground">{formatNumber(max)}</button>
       </td>
     </tr>
   );
-  const change = [setRx && `RX ${first.ringRx ?? '—'} → ${setRx}`, setTx && `TX ${first.ringTx ?? '—'} → ${setTx}`, setCh && `채널 ${first.channels ?? '—'} → ${setCh}`]
+  const change = [setRx && `RX ${formatNumber(first.ringRx)} → ${formatNumber(setRx)}`, setTx && `TX ${formatNumber(first.ringTx)} → ${formatNumber(setTx)}`, setCh && `채널 ${first.channels ?? '—'} → ${setCh}`]
     .filter(Boolean).join(' · ') || '없음 — 저장만 확인';
   const allOn = targets.every((t) => picked.has(idOf(t)));
 
@@ -177,11 +177,11 @@ export function NicTuneGroupPage() {
     <div className="flex h-screen flex-col bg-background text-foreground">
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-card px-4">
         <h1 className="text-sm font-semibold">묶음 튜닝</h1>
-        <span className="text-xs text-muted-foreground">노드 {new Set(targets.map((t) => t.node)).size} · NIC {targets.length}</span>
+        <span className="text-xs text-muted-foreground">노드 {new Set(targets.map((t) => t.node)).size} · NIC {formatNumber(targets.length)}</span>
         <span className="flex-1" />
         <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-          완료 <b className="text-foreground">{tally('done')}</b> · 건너뜀 <b className="text-foreground">{tally('skipped')}</b> · 실패{' '}
-          <b className={tally('failed') ? 'text-status-critical' : 'text-foreground'}>{tally('failed')}</b>
+          완료 <b className="text-foreground">{formatNumber(tally('done'))}</b> · 건너뜀 <b className="text-foreground">{formatNumber(tally('skipped'))}</b> · 실패{' '}
+          <b className={tally('failed') ? 'text-status-critical' : 'text-foreground'}>{formatNumber(tally('failed'))}</b>
         </span>
         {tunedHosts.size > 0 && (
           <button type="button" className={BTN_ICON} disabled={running || collecting} onClick={() => void collect(tunedHosts)}
@@ -225,7 +225,7 @@ export function NicTuneGroupPage() {
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{stopping ? '멈추는 중' : '중지'}
             </button>
           ) : (
-            <button type="submit" className={cn(BTN_PRIMARY, 'justify-center')} disabled={!queue.length || nothing || collecting}>NIC {queue.length}개 튜닝</button>
+            <button type="submit" className={cn(BTN_PRIMARY, 'justify-center')} disabled={!queue.length || nothing || collecting}>NIC {formatNumber(queue.length)}개 튜닝</button>
           )}
         </form>
         <main className="min-w-0 flex-1 overflow-auto p-4">
@@ -270,10 +270,10 @@ export function NicTuneGroupPage() {
 
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle className="text-status-critical">NIC {queue.length}개의 링크가 차례로 끊깁니다</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="text-status-critical">NIC {formatNumber(queue.length)}개의 링크가 차례로 끊깁니다</DialogTitle></DialogHeader>
           <div className="space-y-3 px-5 pb-3 text-sm">
             <dl className="detail-section">
-              {[['대상', `노드 ${nodeCount} · NIC ${queue.length}`], ['변경', change],
+              {[['대상', `노드 ${formatNumber(nodeCount)} · NIC ${formatNumber(queue.length)}`], ['변경', change],
                 ['순서', `첫 노드 확인 뒤 ${parallel}대씩 · 실패하면 멈춤`],
                 ['원복', `NIC 마다 ${goal.rollbackSec}초 자동 원복`], ['이중화', '없는 NIC 은 건너뜀']].map(([k, v]) => (
                 <div key={k} className="contents"><dt>{k}</dt><dd>{v}</dd></div>

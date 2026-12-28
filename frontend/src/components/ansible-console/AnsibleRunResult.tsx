@@ -3,7 +3,7 @@ import { Loader2, RotateCcw, Square } from 'lucide-react';
 import { EmptyState, ErrorState, ExecOutputTabs, SegTabs } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
-import { cn, formatDateTime } from '@/lib/utils';
+import { cn, formatDateTime, formatNumber } from '@/lib/utils';
 import type { ManagerLevel, PlaybookRunHistoryEntry } from '@/types';
 
 /** 플레이북 실행 이력과 모듈 실행 기록이 함께 쓰는 모양. */
@@ -184,11 +184,11 @@ export function AnsibleRunResult({
                           className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{host}</button>
                       ) : host}
                     </td>
-                    <td className={NUM}>{s.ok ?? 0}</td>
-                    <td className={cn(NUM, s.changed && 'text-status-warning')}>{s.changed ?? 0}</td>
-                    <td className={cn(NUM, s.failures && 'font-semibold text-status-critical')}>{s.failures ?? 0}</td>
-                    <td className={cn(NUM, s.unreachable && 'font-semibold text-status-critical')}>{s.unreachable ?? 0}</td>
-                    <td className={NUM}>{s.skipped ?? 0}</td>
+                    <td className={NUM}>{formatNumber(s.ok ?? 0)}</td>
+                    <td className={cn(NUM, s.changed && 'text-status-warning')}>{formatNumber(s.changed ?? 0)}</td>
+                    <td className={cn(NUM, s.failures && 'font-semibold text-status-critical')}>{formatNumber(s.failures ?? 0)}</td>
+                    <td className={cn(NUM, s.unreachable && 'font-semibold text-status-critical')}>{formatNumber(s.unreachable ?? 0)}</td>
+                    <td className={NUM}>{formatNumber(s.skipped ?? 0)}</td>
                   </tr>
                 ))}
                 {!showOk && okRows.length > 0 && (

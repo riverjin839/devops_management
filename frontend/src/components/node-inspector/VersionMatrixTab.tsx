@@ -1,5 +1,5 @@
 // 버전 표 — 컴포넌트 × 버전 → 노드. 한 컴포넌트에 버전이 여럿이면 다수가 아닌 값만 경고색(정상은 중립색).
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { EmptyState } from '@/components/common';
 
@@ -35,7 +35,7 @@ export function VersionMatrixTab({ matrix }: { matrix: Record<string, Record<str
                 <tr key={`${key}-${ver}`} className={i === 0 ? 'border-t border-border' : ''}>
                   <td className="py-1.5 pl-3 pr-3 text-muted-foreground">{i === 0 ? label : ''}</td>
                   <td className={`py-1.5 pr-3 font-mono ${minority ? 'text-status-warning' : 'text-foreground'}`}>{ver}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{nodes.length}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{formatNumber(nodes.length)}</td>
                   <td className="py-1.5 pr-3 font-mono text-xs text-muted-foreground">
                     {mixed ? nodes.join(', ') : '전체'}
                   </td>

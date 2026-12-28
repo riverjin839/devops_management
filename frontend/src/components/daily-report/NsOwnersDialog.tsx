@@ -10,7 +10,7 @@ import { useClusters } from '@/hooks/useCluster';
 import { useNsOwners, useSaveNsOwners } from '@/hooks/useDailyReport';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { dailyReportApi } from '@/services/api';
 import type { NsOwnersSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
@@ -106,7 +106,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
         <div className="space-y-4 max-h-[60vh] overflow-y-auto px-5 pb-3">
           <section className="space-y-2" aria-label="담당자 규칙">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">규칙 {rules.length}개 — 패턴은 glob(`pay-*`, `team-?-api`)</span>
+              <span className="text-xs text-muted-foreground">규칙 {formatNumber(rules.length)}개 — 패턴은 glob(`pay-*`, `team-?-api`)</span>
               <button type="button" className={BTN} onClick={() => setRules([...rules, { pattern: '', owner: '', contact: '', clusterId: null }])}>
                 <Plus className="w-4 h-4" /> 규칙 추가
               </button>
@@ -157,7 +157,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
                 <RefreshCw className={runLog.running ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> 라벨 다시 읽기
               </button>
               <span className="text-xs text-muted-foreground">
-                읽어 둔 담당자 라벨 {cacheCount}개
+                읽어 둔 담당자 라벨 {formatNumber(cacheCount)}개
                 {Object.entries(data?.labelCache ?? {}).map(([cid, v]) => ` · ${clusterName(cid)} ${v.count}`).join('')}
                 {' '}— 저장한 라벨 키로 읽으려면 먼저 저장한다
               </span>

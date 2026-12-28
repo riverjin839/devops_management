@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 import { ExternalLink, Loader2, Square, Undo2 } from 'lucide-react';
 import { LogViewer } from '@/components/common';
 import type { CapturePaneState } from '@/hooks/useTcpdumpSession';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { TcpdumpPoint } from '@/types';
 import { ROLE_LABEL } from './setup';
 
@@ -46,7 +46,7 @@ const CapturePane = memo(function CapturePane({ point, pane, grouped, popped, cl
         <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground">
           {live && <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden />}
           {pane.state === 'failed' ? <span className="text-status-critical">실패</span>
-            : pane.state === 'connecting' ? '접속 중' : `${pane.packets}${live ? '' : ' · 종료'}`}
+            : pane.state === 'connecting' ? '접속 중' : `${formatNumber(pane.packets)}${live ? '' : ' · 종료'}`}
         </span>
         <button type="button" className={ICON_BTN} onClick={() => onPop(name)} title={popped ? '화면으로' : '새 창'} aria-label={`${name} ${popped ? '화면으로' : '새 창'}`}>
           {popped ? <Undo2 className="h-3.5 w-3.5" aria-hidden /> : <ExternalLink className="h-3.5 w-3.5" aria-hidden />}

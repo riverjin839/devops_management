@@ -27,7 +27,7 @@ import {
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { pickPrimaryName } from './utils';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
@@ -352,9 +352,9 @@ export function ImageDistributeDialog({
           <div>
             <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
               <label className="text-xs text-foreground font-semibold">
-                대상 노드 ({selected.size} / {nodes.length} 선택)
+                대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)} 선택)
                 {!coverageComputing && (
-                  <span className="ml-1 text-muted-foreground">· 보유 {havingNodes.size} · 미보유 {Math.max(0, nodes.length - havingNodes.size)}</span>
+                  <span className="ml-1 text-muted-foreground">· 보유 {formatNumber(havingNodes.size)} · 미보유 {formatNumber(Math.max(0, nodes.length - havingNodes.size))}</span>
                 )}
               </label>
               <div className="flex gap-2">
@@ -427,14 +427,14 @@ export function ImageDistributeDialog({
             <div className="border border-border rounded-xl overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border flex-wrap">
                 <span className="text-sm font-semibold">배포 결과</span>
-                <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {result.okCount}</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {formatNumber(result.okCount)}</span>
                 {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
                 <span className={`text-xs px-2 py-0.5 rounded border ${
                   result.errorCount > 0
                     ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
                     : 'bg-secondary text-muted-foreground border-border'
-                }`}>실패 {result.errorCount}</span>
-                <span className="text-xs text-muted-foreground">총 {result.totalDurationMs}ms</span>
+                }`}>실패 {formatNumber(result.errorCount)}</span>
+                <span className="text-xs text-muted-foreground">총 {formatNumber(result.totalDurationMs)}ms</span>
               </div>
               <p className="px-3 py-1.5 text-xs text-muted-foreground bg-muted/10 border-b border-border">
                 성공 결과의 <span className="font-mono">verified present</span> 는 노드에서 실제 적재를 확인한 것입니다.
@@ -464,7 +464,7 @@ export function ImageDistributeDialog({
         {/* 푸터 */}
         <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <p className="text-xs text-muted-foreground">
-            {selectedTargets.length}개 노드 → <span className="font-mono">{targetClusterName}</span>
+            {formatNumber(selectedTargets.length)}개 노드 → <span className="font-mono">{targetClusterName}</span>
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} disabled={runMut.isPending}
@@ -479,9 +479,9 @@ export function ImageDistributeDialog({
             ) : (
               <button type="button" onClick={() => setConfirmOpen(true)} disabled={!canRun}
                 title={runTitle}
-                aria-label={access.ariaWithHint(`배포 실행 (${selectedTargets.length})`)}
+                aria-label={access.ariaWithHint(`배포 실행 (${formatNumber(selectedTargets.length)})`)}
                 className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
-                <Play className="w-3 h-3" /> 배포 실행 ({selectedTargets.length})
+                <Play className="w-3 h-3" /> 배포 실행 ({formatNumber(selectedTargets.length)})
               </button>
             )}
           </div>
@@ -492,7 +492,7 @@ export function ImageDistributeDialog({
         open={confirmOpen}
         title="이미지를 배포할까요?"
         description="선택한 노드에 SSH 로 접속해 레지스트리에서 이미지를 pull 합니다. 노드 디스크와 레지스트리 대역폭을 씁니다."
-        confirmLabel={`배포 실행 (${selectedTargets.length})`}
+        confirmLabel={`배포 실행 (${formatNumber(selectedTargets.length)})`}
         onConfirm={() => { void handleRun(); }}
         onCancel={() => setConfirmOpen(false)}
       >
@@ -504,11 +504,11 @@ export function ImageDistributeDialog({
           <dt>런타임</dt>
           <dd className="font-mono">{runtime === 'crictl' ? 'crictl' : `${runtime} (ns ${namespace})`}{useSudo ? ' · sudo' : ''}</dd>
           <dt>노드</dt>
-          <dd>{selectedTargets.length}대 · 동시 {parallelism} · 노드당 {execTimeout}초</dd>
+          <dd>{formatNumber(selectedTargets.length)}대 · 동시 {parallelism} · 노드당 {execTimeout}초</dd>
         </dl>
         <ul className="font-mono text-xs space-y-0.5 max-h-32 overflow-y-auto">
           {selectedTargets.slice(0, 20).map((t) => <li key={t.name}>{t.name} ({t.host})</li>)}
-          {selectedTargets.length > 20 && <li className="text-muted-foreground">외 {selectedTargets.length - 20}대</li>}
+          {selectedTargets.length > 20 && <li className="text-muted-foreground">외 {formatNumber(selectedTargets.length - 20)}대</li>}
         </ul>
       </ConfirmDialog>
     </div>
@@ -540,7 +540,7 @@ function ResultRow({ r }: { r: BulkExecResultItem }) {
           </span>
         </td>
         <td className="px-2 py-1.5 font-mono text-xs text-muted-foreground">
-          {r.exitCode ?? '—'} · {r.durationMs}ms
+          {r.exitCode ?? '—'} · {formatNumber(r.durationMs)}ms
         </td>
       </tr>
       {open && (

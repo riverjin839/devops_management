@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { ViewModeBar, SidePane, EmptyState, ErrorState, LoadingState, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { stripHtml, toLocalDateKey, cn } from '@/lib/utils';
+import { stripHtml, toLocalDateKey, cn, formatNumber } from '@/lib/utils';
 import { useProjects } from '@/hooks/useProjects';
 import { ProjectHeader } from '@/components/wbs/ProjectHeader';
 import { ProjectFormModal } from '@/components/wbs/ProjectFormModal';
@@ -225,9 +225,9 @@ function SummaryBar({ tasks, issues }: { tasks: WorkItem[]; issues: WorkItem[] }
     <StatTileRow>
       <StatTile icon={ListChecks} label="작업" value={taskCounts.total}>
         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-          <Chip color="emerald">완료 {taskCounts.done}</Chip>
-          <Chip color="sky">진행 {taskCounts.in_progress}</Chip>
-          <Chip color="slate">대기 {taskCounts.todo + taskCounts.backlog}</Chip>
+          <Chip color="emerald">완료 {formatNumber(taskCounts.done)}</Chip>
+          <Chip color="sky">진행 {formatNumber(taskCounts.in_progress)}</Chip>
+          <Chip color="slate">대기 {formatNumber(taskCounts.todo + taskCounts.backlog)}</Chip>
         </div>
       </StatTile>
       <StatTile icon={BarChart3} label="작업 진행률" value={`${taskProgress}%`}>
@@ -235,8 +235,8 @@ function SummaryBar({ tasks, issues }: { tasks: WorkItem[]; issues: WorkItem[] }
       </StatTile>
       <StatTile icon={Activity} label="이슈" value={issueCounts.total} tone={issueCounts.open > 0 ? 'warning' : undefined}>
         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-          <Chip color="emerald">해결 {issueCounts.resolved}</Chip>
-          <Chip color={issueCounts.open > 0 ? 'red' : 'slate'}>미해결 {issueCounts.open}</Chip>
+          <Chip color="emerald">해결 {formatNumber(issueCounts.resolved)}</Chip>
+          <Chip color={issueCounts.open > 0 ? 'red' : 'slate'}>미해결 {formatNumber(issueCounts.open)}</Chip>
         </div>
       </StatTile>
       <StatTile icon={CheckCircle2} label="이슈 해결률" value={`${issueProgress}%`}>
@@ -798,9 +798,9 @@ export function WbsFlowPage() {
 
           <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
             <Users className="w-3.5 h-3.5" />
-            <span className="tabular-nums">{filteredRows.length}명</span>
+            <span className="tabular-nums">{formatNumber(filteredRows.length)}명</span>
             <span>·</span>
-            <span className="tabular-nums">{totalItems}건</span>
+            <span className="tabular-nums">{formatNumber(totalItems)}건</span>
           </div>
         </div>
 
@@ -830,7 +830,7 @@ export function WbsFlowPage() {
                       <MacCard
                         title="간트"
                         icon={BarChart3}
-                        titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{pTasks.length + pIssues.length}건</span>}
+                        titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(pTasks.length + pIssues.length)}건</span>}
                         bodyPadding="p-0"
                         className="overflow-hidden"
                       >
@@ -861,7 +861,7 @@ export function WbsFlowPage() {
                 <div className="space-y-2">
                   <MacCard
                     title="미분류"
-                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{unclassified.length}건</span>}
+                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(unclassified.length)}건</span>}
                     description="프로젝트에 소속되지 않은 업무"
                     bodyPadding="p-0"
                     className="overflow-hidden"
@@ -966,7 +966,7 @@ export function WbsFlowPage() {
                           <span className="text-xs text-muted-foreground">+{row.roles.length - 4}</span>
                         )}
                       </div>
-                      <div className="mt-1 text-xs text-muted-foreground">{totalItemsInRow}건</div>
+                      <div className="mt-1 text-xs text-muted-foreground">{formatNumber(totalItemsInRow)}건</div>
                     </td>
                     {dates.map(d => {
                       const ds = fmtDate(d);

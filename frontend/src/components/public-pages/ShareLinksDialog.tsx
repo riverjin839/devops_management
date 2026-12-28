@@ -7,7 +7,7 @@ import { useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useClusters } from '@/hooks/useCluster';
 import { usePublicShareLinks, usePublicShareMutations } from '@/hooks/usePublicShare';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { PublicShareLink, PublicSharePage } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -172,7 +172,7 @@ export function ShareLinksDialog({ open, onClose, defaultPage }: {
                         </td>
                         <td className="px-2 py-1 whitespace-nowrap">{fmt(l.expiresAt)}</td>
                         <td className="px-2 py-1 whitespace-nowrap">{fmt(l.lastUsedAt)}</td>
-                        <td className="px-2 py-1 text-right tabular-nums">{l.useCount}</td>
+                        <td className="px-2 py-1 text-right tabular-nums">{formatNumber(l.useCount)}</td>
                         <td className="px-2 py-1 whitespace-nowrap">
                           <span className={l.state === 'active' ? 'text-foreground' : 'text-muted-foreground'}>{STATE_LABEL[l.state]}</span>
                         </td>

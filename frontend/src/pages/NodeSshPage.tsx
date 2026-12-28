@@ -29,7 +29,7 @@ import { parseClusterPath } from '@/lib/clusterHref';
 import { useClusterSwitchGuard } from '@/stores/clusterSwitchGuardStore';
 import { openNodeSshPopout } from '@/lib/nodeSshPopout';
 import { judgeCommand } from '@/lib/dangerCommand';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
@@ -360,7 +360,7 @@ export function NodeSshPage() {
                 </button>
                 {testM.data && (
                   <span className={`text-xs ${testM.data.status === 'ok' ? 'text-muted-foreground' : 'text-status-critical'}`}>
-                    {testM.data.status === 'ok' ? `연결 성공 · ${testM.data.durationMs}ms` : (testM.data.error ?? testM.data.status)}
+                    {testM.data.status === 'ok' ? `연결 성공 · ${formatNumber(testM.data.durationMs)}ms` : (testM.data.error ?? testM.data.status)}
                   </span>
                 )}
                 {testM.isError && <span className="text-xs text-status-critical">테스트 실패: {formatApiError(testM.error)}</span>}

@@ -13,7 +13,7 @@ import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useNodeInspectGate, usePrejoinComplete, usePrejoinGroups,
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { NodeInspectCheck, NodeInspectGate, NodeInspectRun, PrejoinHostRow } from '@/types';
 import { SshAccessFields } from './SshAccessFields';
 import { ValidationsTable } from './ValidationsTable';
@@ -87,10 +87,10 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const order = STEPS.map(([k]) => k);
   const idx = order.indexOf(step);
   const rail: StepRailItem[] = STEPS.map(([id, label], i) => {
-    const sub = id === 'hosts' && rows ? `${hosts.length}대 선택 · 확인 ${rows.length}대`
+    const sub = id === 'hosts' && rows ? `${formatNumber(hosts.length)}대 선택 · 확인 ${formatNumber(rows.length)}대`
       : id === 'access' && i < idx ? `${ssh.username.trim()}:${ssh.port}${ssh.useSudo ? ' · sudo' : ''}`
         : id === 'checks' && run ? (run.status === 'done'
-          ? `실패 ${run.summary.fail ?? 0} · 경고 ${run.summary.warn ?? 0} · 수집 실패 ${run.summary.error ?? 0}` : '실행 실패')
+          ? `실패 ${formatNumber(run.summary.fail ?? 0)} · 경고 ${formatNumber(run.summary.warn ?? 0)} · 수집 실패 ${formatNumber(run.summary.error ?? 0)}` : '실행 실패')
           : id === 'group' && done ? '완료' : undefined;
     const failed = id === 'checks' && run && (run.status !== 'done' || (run.summary.fail ?? 0) > 0);
     const status = (id === step && running) ? 'running' : failed ? 'failed'
@@ -286,7 +286,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     if (step === 'access') {
       return (
         <div className="space-y-3">
-          <p className="text-sm text-foreground">새 호스트 {hosts.length}대</p>
+          <p className="text-sm text-foreground">새 호스트 {formatNumber(hosts.length)}대</p>
           <SshAccessFields value={ssh} onChange={(v) => setSsh({ ...v, enabled: true })} sshCheckCount={sshChecks} />
         </div>
       );
@@ -294,7 +294,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     if (step === 'checks') {
       return (
         <div className="space-y-2 text-sm">
-          <p className="text-foreground">새 호스트 {hosts.length}대 · 검사 {prejoinChecks.length}개</p>
+          <p className="text-foreground">새 호스트 {formatNumber(hosts.length)}대 · 검사 {prejoinChecks.length}개</p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             K8S·에이전트 검사는 해당 없음
             <InfoHint text="아직 클러스터 노드가 아니라 K8S 노드 정보·에이전트 보고가 없다. SSH 검사(이름 해석·시간·스왑·THP·디스크·필수 명령·이전 클러스터 잔여물)만 판정하고, 이름 해석은 기존 노드 이름도 풀어 본다." />
@@ -304,7 +304,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     }
     return (
       <div className="space-y-2 text-sm">
-        <p className="text-foreground">새 호스트 {hosts.length}대 · 검사 #{run?.seq}</p>
+        <p className="text-foreground">새 호스트 {formatNumber(hosts.length)}대 · 검사 #{run?.seq}</p>
         {done?.prejoin?.decision && (
           <p className="text-xs text-muted-foreground">{done.prejoin.decision.by} 완료 · {new Date(done.prejoin.decision.at).toLocaleString()}</p>
         )}
@@ -341,7 +341,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
                     </td>
                     <td className="px-2 py-2 font-mono text-xs">{r.host}</td>
                     <td className="px-2 py-2 font-mono text-xs text-muted-foreground">{r.address ?? '없음'}</td>
-                    <td className="px-2 py-2 text-xs tabular-nums text-muted-foreground">{r.portOpen ? `${r.latencyMs ?? 0}ms` : '없음'}</td>
+                    <td className="px-2 py-2 text-xs tabular-nums text-muted-foreground">{r.portOpen ? `${formatNumber(r.latencyMs ?? 0)}ms` : '없음'}</td>
                     <td className={`px-2 py-2 text-xs ${r.ok ? 'text-muted-foreground' : 'text-status-warning'}`}>
                       {r.existing ? '이미 클러스터 노드' : r.ok ? '사용 가능' : (r.error ?? '확인 실패')}
                     </td>

@@ -12,6 +12,7 @@ import { paginate } from './tableSort';
 import type { AllocDetailTarget } from './AllocDetailDialog';
 import { allocPhaseText } from './effUtils';
 import { CHART_TOOLTIP_PROPS, chartAxisTick, CHART_LEGEND_PROPS } from '@/lib/chartTokens';
+import { formatNumber } from '@/lib/utils';
 
 type ChartMetric = 'cpu' | 'mem';
 
@@ -104,7 +105,7 @@ export function NsRankingView({ clusterId, onOpenDetail }: {
           }}
           className="cursor-pointer">
           <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-          <XAxis type="number" tick={chartAxisTick()} unit={unit} />
+          <XAxis type="number" tick={chartAxisTick()} tickFormatter={(v: number) => formatNumber(v)} unit={unit} />
           <YAxis
             type="category"
             dataKey="namespace"
@@ -112,7 +113,7 @@ export function NsRankingView({ clusterId, onOpenDetail }: {
             tick={<NsAxisTick onOpenDetail={onOpenDetail} />}
           />
           <RechartsTooltip
-            formatter={(v: number, name) => [`${v}${unit}`, name === 'req' ? 'request' : '실사용']}
+            formatter={(v: number, name) => [`${formatNumber(v)}${unit}`, name === 'req' ? 'request' : '실사용']}
             {...CHART_TOOLTIP_PROPS}
           />
           <Legend formatter={(v) => (v === 'req' ? 'request' : '실사용')} {...CHART_LEGEND_PROPS} />
@@ -130,7 +131,7 @@ export function NsRankingView({ clusterId, onOpenDetail }: {
         <li key={d.namespace}>
           <button type="button" onClick={() => onOpenDetail({ scope: 'namespace', name: d.namespace })}
             className="text-xs px-2 py-0.5 rounded-xl border border-border bg-card hover:bg-secondary">
-            {d.namespace} 상세 (request {d.req}{unit} · 실사용 {d.use == null ? '—' : `${d.use}${unit}`})
+            {d.namespace} 상세 (request {formatNumber(d.req)}{unit} · 실사용 {d.use == null ? '—' : `${formatNumber(d.use)}${unit}`})
           </button>
         </li>
       ))}

@@ -13,7 +13,7 @@ import {
 import { EmptyState, InfoHint, SegTabs, useToast } from '@/components/common';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import type {
   ClusterAccessLevel,
   ClusterAccessRow,
@@ -171,7 +171,7 @@ function UserMode() {
                     <span className="truncate font-medium flex-1">{u.displayName || u.username}</span>
                     <span className="text-xs text-muted-foreground">{ROLE_LABEL[u.role] ?? u.role}</span>
                     <span className="text-xs tabular-nums text-muted-foreground w-8 text-right">
-                      {u.role === 'admin' ? '전체' : count > 0 ? count : ''}
+                      {u.role === 'admin' ? '전체' : count > 0 ? formatNumber(count) : ''}
                     </span>
                   </span>
                   {u.displayName && (
@@ -222,7 +222,7 @@ function SaveActions({ count, pending, disabled, onReset, onSave }: {
         onClick={onSave}
         disabled={count === 0 || pending || disabled}
       >
-        <Save className="w-4 h-4" /> 저장{count > 0 ? ` (${count})` : ''}
+        <Save className="w-4 h-4" /> 저장{count > 0 ? ` (${formatNumber(count)})` : ''}
       </button>
     </div>
   );
@@ -327,7 +327,7 @@ function UserGrantEditor({ userId }: { userId: string }) {
     save.mutate(changes, {
       onSuccess: (res) => {
         const { created, updated, removed } = res.data;
-        toast.success('클러스터 권한 저장됨', `추가 ${created} · 변경 ${updated} · 해제 ${removed}`);
+        toast.success('클러스터 권한 저장됨', `추가 ${formatNumber(created)} · 변경 ${formatNumber(updated)} · 해제 ${formatNumber(removed)}`);
       },
       onError: (e) => toast.error('저장 실패', formatApiError(e)),
     });
@@ -463,13 +463,13 @@ function RoleGrantEditor() {
     save.mutate(changes, {
       onSuccess: (res) => {
         const { created, updated, removed } = res.data;
-        toast.success('역할별 클러스터 권한 저장됨', `추가 ${created} · 변경 ${updated} · 해제 ${removed}`);
+        toast.success('역할별 클러스터 권한 저장됨', `추가 ${formatNumber(created)} · 변경 ${formatNumber(updated)} · 해제 ${formatNumber(removed)}`);
       },
       onError: (e) => toast.error('저장 실패', formatApiError(e)),
     });
   };
 
-  const summary = data.roles.map((r) => `${r.role} ${r.users}명 · 지정 ${r.grants}`).join('  ·  ');
+  const summary = data.roles.map((r) => `${r.role} ${formatNumber(r.users)}명 · 지정 ${formatNumber(r.grants)}`).join('  ·  ');
 
   return (
     <MacCard
@@ -497,7 +497,7 @@ function RoleGrantEditor() {
                 {GRANT_ROLES.map((role) => (
                   <th key={role} className={cn(SHEET_TH, 'pl-0 pr-3')}>
                     {role}
-                    <span className="ml-1 tabular-nums">{data.roles.find((r) => r.role === role)?.users ?? 0}명</span>
+                    <span className="ml-1 tabular-nums">{formatNumber(data.roles.find((r) => r.role === role)?.users ?? 0)}명</span>
                   </th>
                 ))}
               </tr>

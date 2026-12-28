@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { NodeHubRow } from '@/types';
 import { NodeFlags, NodeStatusBadge } from './NodeTable';
 import { agentLabel, locationLabel, roleLabel, shortTime } from './nodeHubShared';
+import { formatNumber } from '@/lib/utils';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -54,7 +55,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
           <Row label="에이전트">
             <span className={agent.tone === 'warn' ? 'font-semibold text-status-warning' : undefined}>{agent.text}</span>
             {node.agent && (node.agent.violationCount + node.agent.mismatchCount > 0) && (
-              <span className="ml-1 text-xs text-status-warning">· OS 파라미터 위반 {node.agent.violationCount} · 불일치 {node.agent.mismatchCount}</span>
+              <span className="ml-1 text-xs text-status-warning">· OS 파라미터 위반 {formatNumber(node.agent.violationCount)} · 불일치 {formatNumber(node.agent.mismatchCount)}</span>
             )}
           </Row>
         </dl>

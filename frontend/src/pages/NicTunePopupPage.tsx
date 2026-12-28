@@ -10,7 +10,7 @@ import {
   armCommand, capped, channelCommand, nmGoals, nmUnsaved, nmUnsupported, recollect, ringArgs, ringCommand, sameValues, saveCommand, stopCommand,
   type NicValues,
 } from '@/lib/nicTune';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { StepRail, type StepRailItem } from '@/components/common/StepRail';
 import { useToast } from '@/components/common/Toast';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -29,7 +29,7 @@ interface Hint { id: string; label: string; cmd: string; title: string; risky?: 
 /** 0(빈칸) = 그 항목은 바꾸지 않는다. */
 interface Goal { ringRx: number; ringTx: number; channels: number; rollbackSec: number }
 
-const ringPair = (s: NicTuneState | null) => `${s?.ringRx ?? '—'}/${s?.ringTx ?? '—'}`;
+const ringPair = (s: NicTuneState | null) => `${formatNumber(s?.ringRx)}/${formatNumber(s?.ringTx)}`;
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 export function NicTunePopupPage() {
@@ -252,7 +252,7 @@ export function NicTunePopupPage() {
   const goalRow = (label: string, cur: number | null, max: number | null, key: 'ringRx' | 'ringTx' | 'channels') => max != null && (
     <tr>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>{label}</th>
-      <td className={cn(SHEET_TD, 'text-right font-semibold tabular-nums', cur != null && cur < max && 'text-status-warning')}>{cur ?? '—'}</td>
+      <td className={cn(SHEET_TD, 'text-right font-semibold tabular-nums', cur != null && cur < max && 'text-status-warning')}>{formatNumber(cur)}</td>
       <td className={cn(SHEET_TD, 'text-right')}>
         <Input type="number" min={1} max={max} value={goal[key] || ''} placeholder={String(cur ?? '')} title="비우면 바꾸지 않음" disabled={locked} aria-label={`${label} 목표`}
           onChange={(e) => {
@@ -260,14 +260,14 @@ export function NicTunePopupPage() {
             setRan((r) => new Set([...r].filter((x) => x !== 'setRing' && x !== 'setCh')));
           }} className="h-7 w-20 px-1.5 text-right" />
       </td>
-      <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{max}</td>
+      <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{formatNumber(max)}</td>
     </tr>
   );
   const need = pending?.need;
   const pendingCmd = pending?.command ?? '';
   const pendingId = hints.find((h) => h.cmd === pendingCmd)?.id;
   const to = (key: string) => pendingCmd.match(new RegExp(` ${key} (\\d+)`))?.[1];
-  const change = pendingId === 'setRing' ? [to('rx') && `RX ${state?.ringRx ?? '—'} → ${to('rx')}`, to('tx') && `TX ${state?.ringTx ?? '—'} → ${to('tx')}`].filter(Boolean).join(' · ')
+  const change = pendingId === 'setRing' ? [to('rx') && `RX ${formatNumber(state?.ringRx)} → ${formatNumber(Number(to('rx')))}`, to('tx') && `TX ${formatNumber(state?.ringTx)} → ${formatNumber(Number(to('tx')))}`].filter(Boolean).join(' · ')
     : pendingId === 'setCh' ? `채널 ${state?.channels ?? '—'} → ${to('combined')}` : null;
   const facts: [string, string, string?][] = !need ? [] : [
     ['대상', `${node} · ${need.target}`],
@@ -373,9 +373,9 @@ export function NicTunePopupPage() {
                       {([['Ring RX', 'ringRx'], ['Ring TX', 'ringTx'], ['채널', 'channels']] as const).map(([label, k]) => (
                         <tr key={k}>
                           <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>{label}</th>
-                          <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{base[k] ?? '—'}</td>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{formatNumber(base[k])}</td>
                           <td className={cn(SHEET_TD, 'text-right tabular-nums', after && after[k] !== base[k] && 'font-semibold text-status-healthy')}>
-                            {after ? after[k] ?? '—' : collecting ? '수집 중' : '—'}
+                            {after ? formatNumber(after[k]) : collecting ? '수집 중' : '—'}
                           </td>
                         </tr>
                       ))}

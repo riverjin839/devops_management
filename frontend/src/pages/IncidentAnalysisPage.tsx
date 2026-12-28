@@ -25,7 +25,7 @@ import { useClusters } from '@/hooks/useCluster';
 import type {
   IncidentAnalysisRequest, IncidentAnalysisResult, KubeEvent, AnalyzePodItem, RagCitation,
 } from '@/types';
-import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { SHEET_HEAD } from '@/components/ui/sheet';
@@ -270,14 +270,14 @@ function EventRow({ event }: { event: KubeEvent }) {
     <div className="grid grid-cols-[80px_140px_50px_1fr] gap-2 py-1.5 px-3 text-sm border-b border-border last:border-b-0 hover:bg-row-hover">
       <span className={`font-medium truncate ${event.type === 'Warning' ? 'text-status-warning' : 'text-muted-foreground'}`}>{event.type ?? 'Normal'}</span>
       <span className="font-mono text-muted-foreground truncate" title={event.reason}>{event.reason}</span>
-      <span className="text-muted-foreground text-center">x{event.count}</span>
+      <span className="text-muted-foreground text-center">x{formatNumber(event.count)}</span>
       <span className="text-foreground truncate" title={event.message}>{event.message}</span>
     </div>
   );
 }
 
 function podOptionLabel(pod: AnalyzePodItem): string {
-  const restart = pod.restartCount > 0 ? ` ↻${pod.restartCount}` : '';
+  const restart = pod.restartCount > 0 ? ` ↻${formatNumber(pod.restartCount)}` : '';
   const node = pod.node ? ` @ ${pod.node}` : '';
   const issue = pod.issueReason ? ` — ${pod.issueReason}` : '';
   return `${pod.hasIssue ? '[이상] ' : ''}${pod.name}  [${pod.ready} ${pod.phase}${restart}]${node}${issue}`;
@@ -628,7 +628,7 @@ export function IncidentAnalysisPage() {
                   {nsQ.isLoading && <Loader2 className="w-3 h-3 inline ml-1 animate-spin" />}
                   {nsQ.data && (
                     <span className="ml-1 text-xs opacity-60">
-                      ({nsQ.data.namespaces.length})
+                      ({formatNumber(nsQ.data.namespaces.length)})
                     </span>
                   )}
                 </label>
@@ -640,7 +640,7 @@ export function IncidentAnalysisPage() {
                   getKey={(n) => n.name}
                   getLabel={(n) =>
                     `${n.hasUnhealthy ? '[이상] ' : ''}${n.name}` +
-                    (typeof n.podCount === 'number' ? ` (${n.podCount} pods)` : '')
+                    (typeof n.podCount === 'number' ? ` (${formatNumber(n.podCount)} pods)` : '')
                   }
                   placeholder="namespace 검색…"
                   disabled={!clusterId || nsQ.isLoading}
@@ -662,7 +662,7 @@ export function IncidentAnalysisPage() {
                   {podsQ.isLoading && <Loader2 className="w-3 h-3 inline ml-1 animate-spin" />}
                   {podsQ.data && (
                     <span className="ml-1 text-xs opacity-60">
-                      ({podsQ.data.pods.length})
+                      ({formatNumber(podsQ.data.pods.length)})
                     </span>
                   )}
                 </label>
@@ -706,14 +706,14 @@ export function IncidentAnalysisPage() {
                   </option>
                   {normalContainers.map((c) => (
                     <option key={c.name} value={c.name}>
-                      {c.name}{c.restartCount > 0 ? ` (재시작 ${c.restartCount})` : ''}{c.state && c.state !== 'running' ? ` · ${c.state}` : ''}
+                      {c.name}{c.restartCount > 0 ? ` (재시작 ${formatNumber(c.restartCount)})` : ''}{c.state && c.state !== 'running' ? ` · ${c.state}` : ''}
                     </option>
                   ))}
                   {initContainers.length > 0 && (
                     <optgroup label="init 컨테이너">
                       {initContainers.map((c) => (
                         <option key={c.name} value={c.name}>
-                          {c.name} (init){c.restartCount > 0 ? ` · 재시작 ${c.restartCount}` : ''}{c.state ? ` · ${c.state}` : ''}
+                          {c.name} (init){c.restartCount > 0 ? ` · 재시작 ${formatNumber(c.restartCount)}` : ''}{c.state ? ` · ${c.state}` : ''}
                         </option>
                       ))}
                     </optgroup>
@@ -735,7 +735,7 @@ export function IncidentAnalysisPage() {
                     {namespace}/<span className="text-primary">{selectedPod.name}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {selectedPod.phase} · ready {selectedPod.ready} · restart {selectedPod.restartCount}
+                    {selectedPod.phase} · ready {selectedPod.ready} · restart {formatNumber(selectedPod.restartCount)}
                     {selectedPod.node && ` · node ${selectedPod.node}`}
                     {selectedPod.issueReason && (
                       <span className="text-status-warning ml-1">· {selectedPod.issueReason}</span>
@@ -766,7 +766,7 @@ export function IncidentAnalysisPage() {
             {autofilledFor && !autofillStale && (
               <p className="text-xs text-muted-foreground flex items-center gap-1">
                 <CheckCircle className="w-3 h-3" />
-                자동 수집 완료 — 컨테이너 {autofilledContainer || '서버 추천'}, events {events.length}건, logs {currentLogs.length} 자.
+                자동 수집 완료 — 컨테이너 {autofilledContainer || '서버 추천'}, events {formatNumber(events.length)}건, logs {formatNumber(currentLogs.length)} 자.
               </p>
             )}
           </MacCard>
@@ -801,7 +801,7 @@ export function IncidentAnalysisPage() {
           <div className="space-y-4">
             <MacCard
               title="이벤트"
-              titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{events.length}건</span>}
+              titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(events.length)}건</span>}
               bodyPadding="p-5"
               className="space-y-4"
             >
@@ -866,7 +866,7 @@ export function IncidentAnalysisPage() {
                   현재 컨테이너 로그
                   {logFilter && (
                     <span className="ml-2 text-primary">
-                      필터 일치 {curFiltered.matched} / {curFiltered.total}
+                      필터 일치 {formatNumber(curFiltered.matched)} / {formatNumber(curFiltered.total)}
                     </span>
                   )}
                 </label>
@@ -887,7 +887,7 @@ export function IncidentAnalysisPage() {
                   이전 컨테이너 로그 (재시작 직전)
                   {logFilter && previousLogs && (
                     <span className="ml-2 text-primary">
-                      필터 일치 {prevFiltered.matched} / {prevFiltered.total}
+                      필터 일치 {formatNumber(prevFiltered.matched)} / {formatNumber(prevFiltered.total)}
                     </span>
                   )}
                 </label>

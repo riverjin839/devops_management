@@ -1,5 +1,5 @@
 import { Wrench } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { ManagerLevel } from '@/types';
 import { LEVEL_LABEL } from './shared';
 
@@ -14,17 +14,17 @@ export function CountBadge({ n, level, title }: { n: number; level: 'critical' |
   return (
     <span title={title} aria-label={title}
       className={cn('inline-grid h-[18px] min-w-[18px] place-items-center rounded px-1.5 text-xs font-semibold tabular-nums leading-none',
-        level === 'critical' ? 'bg-status-critical/15 text-status-critical' : 'bg-status-warning/15 text-status-warning')}>{n}</span>
+        level === 'critical' ? 'bg-status-critical/15 text-status-critical' : 'bg-status-warning/15 text-status-warning')}>{formatNumber(n)}</span>
   );
 }
 
 /** 구성 문제(기준과 다른 노드 수) 배지. */
 export function ConfigBadge({ n }: { n: number }) {
   if (!n) return null;
-  const title = `구성 문제 — 기준과 다른 노드 ${n}`;
+  const title = `구성 문제 — 기준과 다른 노드 ${formatNumber(n)}`;
   return (
     <span title={title} aria-label={title} className="inline-flex h-[18px] items-center gap-0.5 rounded-xl bg-status-warning/15 px-1 text-xs font-semibold tabular-nums text-status-warning">
-      <Wrench className="h-3 w-3" aria-hidden="true" />{n}
+      <Wrench className="h-3 w-3" aria-hidden="true" />{formatNumber(n)}
     </span>
   );
 }

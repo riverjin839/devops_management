@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Copy, ExternalLink, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { CitationList, InfoHint } from '@/components/common';
 import type { LlmOpsFinding, LlmOpsFindingState } from '@/types';
 import { SEV_LABEL, STATE_LABEL } from './labels';
@@ -55,7 +55,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
             {showCluster && f.clusterName ? <span className="text-muted-foreground">{f.clusterName} · </span> : null}{f.title}
           </span>
           <span className="block text-xs text-muted-foreground tabular-nums">
-            {STATE_LABEL[f.state]} · 발생 {f.occurrences}회 · {f.lastSeen ? formatRelativeTime(f.lastSeen) : ''}
+            {STATE_LABEL[f.state]} · 발생 {formatNumber(f.occurrences)}회 · {f.lastSeen ? formatRelativeTime(f.lastSeen) : ''}
             {f.degraded ? ' · 규칙 기반' : f.confidence != null ? ` · 신뢰도 ${Math.round(f.confidence * 100)}%` : ''}
           </span>
         </span>
@@ -108,7 +108,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
           )}
           {f.evidence.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-xs text-muted-foreground">근거 {f.evidence.length}건</summary>
+              <summary className="cursor-pointer text-xs text-muted-foreground">근거 {formatNumber(f.evidence.length)}건</summary>
               <ul className="mt-1 space-y-0.5">
                 {f.evidence.map((e, i) => (
                   <li key={i} className="text-xs text-muted-foreground" title={e.message}>

@@ -4,6 +4,7 @@ import { rangeA1, type Range } from '@/components/sheets/addr';
 import type { WorkbookStore } from '@/components/sheets/store';
 import type { WorkTab } from '@/components/sheets/model';
 import type { Menu, MenuItemFn, Modal, TabMenu } from '@/components/sheets/sheetEditorTypes';
+import { formatNumber } from '@/lib/utils';
 
 export function SheetCellMenu({
   menu, menuItem, store, tab, ex, anchor, range, ranges, insertAt, style, fillRange, linesOf, unhideLines, toast, setModal, noteText, saveNote, dataRange, copyLink,
@@ -36,9 +37,9 @@ export function SheetCellMenu({
       className="fixed z-50 max-h-[80vh] min-w-[200px] overflow-auto rounded-xl border border-border bg-card p-1 shadow-lg"
       style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.max(8, Math.min(menu.y, window.innerHeight - (menu.axis ? 300 : 560))) }}
     >
-      {menu.axis !== 'col' && menuItem(range.r1 > range.r0 ? `위에 ${range.r1 - range.r0 + 1}행 삽입` : '위에 행 삽입', () => insertAt('row', false))}
+      {menu.axis !== 'col' && menuItem(range.r1 > range.r0 ? `위에 ${formatNumber(range.r1 - range.r0 + 1)}행 삽입` : '위에 행 삽입', () => insertAt('row', false))}
       {menu.axis !== 'col' && menuItem('행 삭제', () => insertAt('row', true))}
-      {menu.axis !== 'row' && menuItem(range.c1 > range.c0 ? `왼쪽에 ${range.c1 - range.c0 + 1}열 삽입` : '왼쪽에 열 삽입', () => insertAt('col', false))}
+      {menu.axis !== 'row' && menuItem(range.c1 > range.c0 ? `왼쪽에 ${formatNumber(range.c1 - range.c0 + 1)}열 삽입` : '왼쪽에 열 삽입', () => insertAt('col', false))}
       {menu.axis !== 'row' && menuItem('열 삭제', () => insertAt('col', true))}
       <div aria-hidden className="my-1 h-px bg-border" />
       {menuItem('내용 지우기', () => store.clearContents(ranges), 'Delete')}

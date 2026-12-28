@@ -1,7 +1,7 @@
 // K8S 인스펙터 공용 셀 — 그룹 칩·명령·통과 조건·결과 상세.
 import type { InspectorItem, InspectorNodeHit, InspectorResult } from '@/types';
 import { SHEET_TD } from '@/components/manager/shared';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { CHIP, SEVERITY_LABEL, STATUS_LABEL, fmtTime } from './inspectorMeta';
 
 export function GroupChips({ keys, names }: { keys: string[]; names: Record<string, string> }) {
@@ -32,7 +32,7 @@ function NodeHits({ nodes }: { nodes: InspectorNodeHit[] }) {
           {n.name} <span className="text-muted-foreground">{n.value}</span>
         </li>
       ))}
-      {nodes.length > 60 && <li className="text-xs text-muted-foreground">외 {nodes.length - 60}</li>}
+      {nodes.length > 60 && <li className="text-xs text-muted-foreground">외 {formatNumber(nodes.length - 60)}</li>}
     </ul>
   );
 }

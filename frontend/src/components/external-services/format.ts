@@ -1,5 +1,6 @@
 // 외부 서비스 표시 헬퍼 — 도메인은 [Ingress 선언 host → LB 호스트명 → nslookup 역조회] 순으로 고른다.
 import type { ExternalServiceEntry, ExternalServiceKind } from '@/types';
+import { formatNumber } from '@/lib/utils';
 
 export const KIND_OPTIONS: { value: ExternalServiceKind; label: string; help: string }[] = [
   { value: 'Ingress', label: 'Ingress', help: 'Ingress rule 의 host(선언 도메인) × Ingress 컨트롤러 LB 주소' },
@@ -44,7 +45,7 @@ export function probeView(e: ExternalServiceEntry): { text: string; cls: string;
   const p = e.probe;
   if (!p) return null;
   const where = p.source === 'node' ? '노드에서' : 'backend 에서';
-  const ms = p.latencyMs != null ? ` · ${p.latencyMs}ms` : '';
+  const ms = p.latencyMs != null ? ` · ${formatNumber(p.latencyMs)}ms` : '';
   if (!p.reachable) return { text: p.error || '응답 없음', cls: 'text-status-critical font-medium', title: `${where} ${p.method.toUpperCase()} 확인` };
   if (p.httpStatus) {
     return { text: `HTTP ${p.httpStatus}${ms}`, cls: p.httpStatus >= 500 ? 'text-status-warning font-medium' : 'text-muted-foreground',

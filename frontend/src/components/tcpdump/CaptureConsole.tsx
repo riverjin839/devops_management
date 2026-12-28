@@ -10,6 +10,7 @@ import type { TcpdumpPlanCommand, TcpdumpPoint } from '@/types';
 import { CallsSheet } from './CallsSheet';
 import { CaptureGrid } from './CaptureGrid';
 import { CommandsSheet } from './CommandsSheet';
+import { formatNumber } from '@/lib/utils';
 
 /** 한 화면에 편하게 보이는 창 수 — 넘으면 「새 창으로」가 나온다. */
 const PER_SCREEN = 4;
@@ -79,7 +80,7 @@ export function CaptureConsole({ session, points, senderName, canOperate, onTrac
           options={[['panes', `창 ${points.length}`], ['verdict', '판정'], ['commands', '명령']]} />
         {running || !result ? <StepRail steps={steps} orientation="horizontal" /> : (
           <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-            호출 {result.calls.length} · {problems.length
+            호출 {formatNumber(result.calls.length)} · {problems.length
               ? <span className="text-status-critical">문제 {problems.length} — {problems[0].verdict.text}</span> : '전부 정상'}
           </span>
         )}

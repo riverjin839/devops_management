@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight, Server } from 'lucide-react';
 import { Skeleton, EmptyState, ErrorState } from '@/components/common';
 import type { NodeSummary } from '@/services/api';
+import { formatNumber } from '@/lib/utils';
 
 /** 클러스터 단위로 묶어 노드를 보여주는 collapsible 섹션.
  *  여러 클러스터를 한 화면에서 다룰 때 시각적 구분을 준다. */
@@ -39,7 +40,7 @@ export function ClusterNodeGroup({
         <Server className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
         <span className="text-sm font-semibold truncate flex-1">{clusterName}</span>
         <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-          {selectedCount}/{total}
+          {formatNumber(selectedCount)}/{formatNumber(total)}
         </span>
         <button
           type="button"

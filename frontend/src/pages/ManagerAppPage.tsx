@@ -17,7 +17,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteManagerApp, useManagerApp, useManagerAppCharts, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { camelizeKeys, managerApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useQueryClient } from '@tanstack/react-query';
@@ -221,7 +221,7 @@ export function ManagerAppPage() {
                         <td className={cn(TD, LEVEL_TEXT[r.level])} title={r.reason ?? undefined}>{r.name}<LevelSr level={r.level} /></td>
                         <td className={`${TD} whitespace-nowrap tabular-nums`}>{r.status}</td>
                         <td className={`${TD} tabular-nums`} title={r.lastReason ? `마지막 종료 사유 ${r.lastReason}` : undefined}>
-                          {r.restarts == null ? '' : r.restarts}
+                          {r.restarts == null ? '' : formatNumber(r.restarts)}
                           {r.lastReason && <span className="ml-1 text-xs text-status-warning">{r.lastReason}</span>}
                         </td>
                         <td className={`${TD} max-w-[280px] truncate font-mono text-xs text-muted-foreground`} title={r.images.join('\n')}>{r.images.join(', ')}</td>

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/components/common';
 import { useNicInterfaceDetail, useNicWatch } from '@/hooks/useNicWatch';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { formatRelativeTime, cn } from '@/lib/utils';
+import { formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import type { NicFinding, NicInterfaceDetail, NicInterfaceRow, NicLevel } from '@/types';
 import { NicSettingsDialog } from './NicSettingsDialog';
 import { fieldClass } from '@/components/ui/input';
@@ -78,8 +78,8 @@ function RingCell({ r }: { r: NicInterfaceRow }) {
   const { rx, rxMax, tx, txMax } = r.ring;
   return (
     <div className="text-xs font-mono tabular-nums whitespace-nowrap" title="현재 / 최대 (ethtool -g)">
-      <div>RX {rx ?? '—'}<span className="text-muted-foreground">/{rxMax ?? '—'}</span></div>
-      <div>TX {tx ?? '—'}<span className="text-muted-foreground">/{txMax ?? '—'}</span></div>
+      <div>RX {formatNumber(rx)}<span className="text-muted-foreground">/{formatNumber(rxMax)}</span></div>
+      <div>TX {formatNumber(tx)}<span className="text-muted-foreground">/{formatNumber(txMax)}</span></div>
     </div>
   );
 }
@@ -123,7 +123,7 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
                   <td className={`px-3 py-1 ${s.miiStatus && s.miiStatus !== 'up' ? 'text-status-critical' : ''}`}>{s.miiStatus ?? '—'}</td>
                   <td className="px-3 py-1">{speedText(s.speed)}</td>
                   <td className="px-3 py-1">{s.aggregatorId ?? '—'}</td>
-                  <td className="px-3 py-1 tabular-nums">{s.linkFailures ?? '—'}</td>
+                  <td className="px-3 py-1 tabular-nums">{formatNumber(s.linkFailures)}</td>
                 </tr>
               ))}
             </tbody>
@@ -146,7 +146,7 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
       <div className="space-y-1">
         <p className="font-semibold text-foreground">카운터 <span className="font-normal text-muted-foreground">(누적, drv: = ethtool -S)</span></p>
         {r.rates && (
-          <p className="text-muted-foreground">최근 {r.rates.windowMinutes}분: 드롭 {r.rates.drops}{r.rates.dropCounter ? ` (${r.rates.dropCounter})` : ''} · CRC {r.rates.crc} · 끊김 {r.rates.flaps} · rx_dropped {r.rates.rxDropped}</p>
+          <p className="text-muted-foreground">최근 {r.rates.windowMinutes}분: 드롭 {formatNumber(r.rates.drops)}{r.rates.dropCounter ? ` (${r.rates.dropCounter})` : ''} · CRC {formatNumber(r.rates.crc)} · 끊김 {formatNumber(r.rates.flaps)} · rx_dropped {formatNumber(r.rates.rxDropped)}</p>
         )}
         <ul className="space-y-0.5 max-h-56 overflow-y-auto">
           {r.counters.map((c) => (
@@ -192,7 +192,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
         </h2>}
         {data && (
           <span className="text-xs text-muted-foreground">
-            노드 {data.summary.nodes}개{latest ? ` · 마지막 보고 ${formatRelativeTime(latest)}` : ''}
+            노드 {formatNumber(data.summary.nodes)}개{latest ? ` · 마지막 보고 ${formatRelativeTime(latest)}` : ''}
             {data.settings.enabled ? '' : ' · 수집 꺼짐'}
             {data.overridden.length > 0 ? ` · 이 클러스터 기준 ${data.overridden.length}개 재정의` : ''}
           </span>
@@ -227,8 +227,8 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
 
           <MacCard title="경고" bodyPadding="p-0"
             titleExtra={(
-              <span className="text-xs text-muted-foreground">위험 {data.summary.critical} · 확인 필요 {data.summary.warning} · 참고 {data.summary.info}
-                {showInfo && data.findingsTotal > data.findings.length ? ` · 앞 ${data.findings.length}건 표시` : ''}
+              <span className="text-xs text-muted-foreground">위험 {formatNumber(data.summary.critical)} · 확인 필요 {formatNumber(data.summary.warning)} · 참고 {formatNumber(data.summary.info)}
+                {showInfo && data.findingsTotal > data.findings.length ? ` · 앞 ${formatNumber(data.findings.length)}건 표시` : ''}
               </span>
             )}
             actions={(
@@ -297,7 +297,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                             <td className={`${TD} text-xs tabular-nums`}>
                               {r.rates ? r.rates.dropsPerMin.toLocaleString() : <span className="text-muted-foreground" title="카운터 표본이 쌓이면 계산한다(최대 몇 분)">측정 중</span>}
                             </td>
-                            <td className={`${TD} text-xs tabular-nums`}>{r.rates ? `${r.rates.crc} · ${r.rates.flaps}` : '—'}</td>
+                            <td className={`${TD} text-xs tabular-nums`}>{r.rates ? `${formatNumber(r.rates.crc)} · ${formatNumber(r.rates.flaps)}` : '—'}</td>
                             <td className={`${TD} text-xs`}>
                               {r.offload.length === 0 ? <span className="text-muted-foreground">—</span> : (
                                 <span className="flex flex-wrap gap-x-2 gap-y-0.5">
@@ -310,7 +310,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                             </td>
                             <td className={TD}>
                               {r.level === 'ok' || r.level === 'info' ? <span className="text-xs text-muted-foreground">{r.level === 'info' ? '참고' : '정상'}</span> : (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap">{levelBadge(r.level)}<span className="text-xs text-muted-foreground">{r.findingCount}</span></span>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap">{levelBadge(r.level)}<span className="text-xs text-muted-foreground">{formatNumber(r.findingCount)}</span></span>
                               )}
                             </td>
                           </tr>
@@ -330,7 +330,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                   <div className="flex items-center justify-end gap-2 px-3 py-2 text-xs text-muted-foreground">
                     <span>{(page * PAGE + 1).toLocaleString()}–{Math.min(total, (page + 1) * PAGE).toLocaleString()} / {total.toLocaleString()}</span>
                     <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label="이전 페이지">이전</Button>
-                    <span className="tabular-nums">{page + 1} / {pages}</span>
+                    <span className="tabular-nums">{formatNumber(page + 1)} / {formatNumber(pages)}</span>
                     <Button size="sm" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)} aria-label="다음 페이지">다음</Button>
                   </div>
                 )}

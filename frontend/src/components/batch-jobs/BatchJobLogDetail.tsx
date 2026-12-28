@@ -8,6 +8,7 @@ import { ExecutionStepsTimeline } from '@/components/daily-check';
 import type { BatchJobRun } from '@/services/api';
 import type { DeepCheckStepPlanItem } from '@/types';
 import { StatusPill } from './StatusPill';
+import { formatNumber } from '@/lib/utils';
 
 const TRIGGER_LABEL: Record<string, string> = {
   manual: '수동 실행',
@@ -56,7 +57,7 @@ export function BatchJobLogDetail({ run, stepPlan, maxHeight = 'max-h-[320px]', 
         {run.exitCode !== null && run.exitCode !== undefined && (
           <span className="text-xs font-mono text-muted-foreground">exit {run.exitCode}</span>
         )}
-        <span className="text-xs font-mono text-muted-foreground">{run.durationMs}ms</span>
+        <span className="text-xs font-mono text-muted-foreground">{formatNumber(run.durationMs)}ms</span>
         <span className="text-xs font-mono text-muted-foreground ml-auto">{formatDateTime(run.startedAt)}</span>
       </header>
       <div className="p-2.5 space-y-2.5">

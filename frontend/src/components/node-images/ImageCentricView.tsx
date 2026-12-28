@@ -1,5 +1,5 @@
 import { SHEET_TH } from '@/components/ui/sheet';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Layers, Server, Send } from 'lucide-react';
 import type { NodeImagesInfo } from '@/hooks/useNodeImages';
@@ -110,7 +110,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
   return (
     <MacCard
       title="이미지별 분포"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">고유 이미지 {rows.length}개 · {totalNodes}개 노드 기준</span>}
+      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">고유 이미지 {formatNumber(rows.length)}개 · {formatNumber(totalNodes)}개 노드 기준</span>}
       bodyPadding="p-0"
       className="overflow-hidden"
     >
@@ -143,7 +143,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                         {r.aliases.length > 1 && (
                           <details className="mt-0.5">
                             <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
-                              +{r.aliases.length - 1} alias
+                              +{formatNumber(r.aliases.length - 1)} alias
                             </summary>
                             <ul className="mt-1 ml-1 space-y-0.5 text-xs text-muted-foreground">
                               {r.aliases.filter((a) => a !== r.primary).map((a) => (
@@ -156,7 +156,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                           <details className="mt-1">
                             <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground inline-flex items-center gap-1">
                               <Server className="w-2.5 h-2.5" />
-                              {r.nodes.length}개 노드
+                              {formatNumber(r.nodes.length)}개 노드
                             </summary>
                             <ul className="mt-1 ml-1 space-y-0.5 text-xs text-muted-foreground font-mono">
                               {r.nodes.map((n) => <li key={n} className="break-all">{n}</li>)}
@@ -167,9 +167,9 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                     </div>
                   </td>
                   <td className="px-4 py-3 align-top">
-                    <div className="flex items-center justify-end gap-2" aria-label={`${r.nodes.length}/${totalNodes} 노드에 적재됨`}>
+                    <div className="flex items-center justify-end gap-2" aria-label={`${formatNumber(r.nodes.length)}/${formatNumber(totalNodes)} 노드에 적재됨`}>
                       <span className="text-sm tabular-nums text-muted-foreground">
-                        {r.nodes.length}/{totalNodes}
+                        {formatNumber(r.nodes.length)}/{formatNumber(totalNodes)}
                       </span>
                       <div className="w-16 h-1.5 rounded-full bg-secondary overflow-hidden">
                         <div

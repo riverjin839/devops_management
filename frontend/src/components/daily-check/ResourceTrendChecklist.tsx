@@ -6,7 +6,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { metricTrendApi } from '@/services/api';
 import type { MetricTrendRow, MetricChecklistItemT, MetricTrendResponse } from '@/types';
-import { parseUTC, cn } from '@/lib/utils';
+import { parseUTC, cn, formatNumber } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { EmptyState, LoadingState } from '@/components/common';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry } from '@/hooks/useRunLog';
@@ -19,13 +19,13 @@ function errMsg(e: unknown): string {
   return ax?.response?.data?.detail || (e as Error)?.message || '오류';
 }
 
-const num = (v: number | null) => (v == null ? '-' : String(v));
+const num = (v: number | null) => (v == null ? '-' : formatNumber(v));
 
 function TrendCell({ row }: { row: MetricTrendRow }) {
   if (row.delta == null) return <span className="text-muted-foreground">—</span>;
   const Icon = row.trend === 'up' ? ArrowUp : row.trend === 'down' ? ArrowDown : Minus;
   const cls = row.trend === 'up' ? 'text-status-warning' : row.trend === 'down' ? 'text-status-info' : 'text-muted-foreground';
-  const sign = row.delta > 0 ? `+${row.delta}` : String(row.delta);
+  const sign = row.delta > 0 ? `+${formatNumber(row.delta)}` : formatNumber(row.delta);
   return (
     <span className={`inline-flex items-center gap-0.5 ${cls}`}>
       <Icon className="w-3.5 h-3.5" />{row.delta === 0 ? '변화없음' : sign}
@@ -84,7 +84,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
           ['info', `스냅샷 수집됨 · ${at}`],
           ...snap.items.map((row): RunLogEntry => [
             'info',
-            `${row.label} · 오늘 ${num(row.today)} · 어제 ${num(row.yesterday)}${row.delta != null && row.delta !== 0 ? ` (${row.delta > 0 ? '+' : ''}${row.delta})` : ''}${row.truncated ? ' · 집계 상한 초과(근사)' : ''}`,
+            `${row.label} · 오늘 ${num(row.today)} · 어제 ${num(row.yesterday)}${row.delta != null && row.delta !== 0 ? ` (${row.delta > 0 ? '+' : ''}${formatNumber(row.delta)})` : ''}${row.truncated ? ' · 집계 상한 초과(근사)' : ''}`,
           ]),
           ['info', `항목 ${snap.items.length}개 갱신`],
         ];

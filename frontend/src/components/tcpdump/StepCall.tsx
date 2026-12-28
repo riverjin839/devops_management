@@ -6,6 +6,7 @@ import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import type { NodeSummary } from '@/services/api';
 import type { TcpdumpOptions, TcpdumpTestSpec } from '@/types';
 import { LABEL, minDuration, nodeIp, type SshLogin, type TcpdumpSetup } from './setup';
+import { formatNumber } from '@/lib/utils';
 
 const METHODS = [['nc', 'nc'], ['curl', 'curl'], ['custom', '직접']] as const;
 const TARGET: Record<TcpdumpTestSpec['method'], { label: string; placeholder: string; hint: string }> = {
@@ -130,7 +131,7 @@ export function StepCall({ setup, login, nodes, nodesLoading, onChange }: Props)
       <details>
         <summary className="cursor-pointer text-xs font-semibold text-foreground">
           캡처 옵션 <span className="font-normal text-muted-foreground">
-            {options.proto.toUpperCase()} · {options.duration}초 · {options.packets}패킷{options.extraFilter ? ` · ${options.extraFilter}` : ''}
+            {options.proto.toUpperCase()} · {options.duration}초 · {formatNumber(options.packets)}패킷{options.extraFilter ? ` · ${options.extraFilter}` : ''}
           </span>
         </summary>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">

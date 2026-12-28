@@ -13,7 +13,7 @@ import { NsQuotaCell } from './NsQuotaCell';
 import { useColumnPrefs } from '@/hooks/useColumnPrefs';
 import type { K8sResourceRow, K8sResourceCapability, K8sNamespaceQuotaRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
@@ -217,10 +217,10 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
       </div>
       </div>
       <div className="px-4 py-1.5 text-xs text-muted-foreground border-t border-border">
-        {filtered.length}개 표시{data?.truncated ? ' · 1000개 초과(잘림) — 네임스페이스 필터 권장' : ''} · 이름 클릭 시 상세/YAML
+        {formatNumber(filtered.length)}개 표시{data?.truncated ? ' · 1,000개 초과(잘림) — 네임스페이스 필터 권장' : ''} · 이름 클릭 시 상세/YAML
         {isNsList && (
           quotaQ.isError ? <span className="text-status-warning"> · Quota 조회 실패: {errMsg(quotaQ.error)}</span>
-          : quotaQ.data ? <> · Quota 있는 NS {quotaQ.data.items.length}개 (사용 / 한도, 80% 이상 경고 · 100% 이상 위험){quotaQ.data.truncated ? ' · quota 목록 잘림' : ''}</>
+          : quotaQ.data ? <> · Quota 있는 NS {formatNumber(quotaQ.data.items.length)}개 (사용 / 한도, 80% 이상 경고 · 100% 이상 위험){quotaQ.data.truncated ? ' · quota 목록 잘림' : ''}</>
           : quotaQ.isLoading ? ' · Quota 불러오는 중…' : null
         )}
       </div>

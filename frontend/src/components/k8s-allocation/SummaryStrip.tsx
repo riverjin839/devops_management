@@ -15,6 +15,7 @@ import { fmtMetric, useMetricMode } from './metricMode';
 import type { ProblemPodKind } from './ProblemPodsDialog';
 import { SHEET_HEAD } from '@/components/ui/sheet';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { formatNumber } from '@/lib/utils';
 
 /** 눌러서 원인 목록을 여는 문제 버튼 — 아이콘 + 글자 + 숫자(색 단독 금지). */
 function TodoButton({ label, value, tone, title, onClick }: {
@@ -94,7 +95,7 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
                   파드 <b className="text-foreground tabular-nums">{cap ? `${fmtN(s.podCount)} / ${fmtN(cap.allocatablePods)}` : fmtN(s.podCount)}</b>
                 </span>
                 {cap && (
-                  <span title={`Ready·비cordon 노드(${cap.nodesSchedulable}/${cap.nodesTotal})의 남은 파드 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
+                  <span title={`Ready·비cordon 노드(${formatNumber(cap.nodesSchedulable)}/${formatNumber(cap.nodesTotal)})의 남은 파드 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
                     <b className="text-foreground tabular-nums">{fmtN(cap.schedulableFreeSlots)}개</b> 파드 스케줄 가능
                   </span>
                 )}

@@ -37,7 +37,7 @@ import {
 } from '@/components/bulk-exec';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { bulkExecApi, type BulkExecResponse, type FetchFileResponse } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
 import { buttonVariants } from '@/components/ui/button';
@@ -381,10 +381,10 @@ export function BulkExecPage() {
 
   const authLabel = authMode === 'password' ? '비밀번호' : '개인키';
   const targetSummary = selectedHosts.length > 0
-    ? `${username}@노드 ${selectedHosts.length}개:${port} · ${authLabel}`
+    ? `${username}@노드 ${formatNumber(selectedHosts.length)}개:${port} · ${authLabel}`
     : '노드 미선택';
   const advancedSummary = `${mode === 'parallel' ? `병렬 ${parallelism}` : '순차'} · 연결 ${connectTimeout}s · 실행 ${execTimeout}s · 묶음 ${chunkSize}`;
-  const runLabel = action === 'ssh' ? `실행 (${selectedHosts.length} 노드)` : `업로드 (${selectedHosts.length} 노드)`;
+  const runLabel = action === 'ssh' ? `실행 (${formatNumber(selectedHosts.length)} 노드)` : `업로드 (${formatNumber(selectedHosts.length)} 노드)`;
 
   return (
     <div className="app-min-h-screen bg-background">
@@ -410,7 +410,7 @@ export function BulkExecPage() {
           title="노드 일괄 실행 (SSH / SCP)"
           titleExtra={clusterIds.length > 0 ? (
             <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
-              클러스터 {clusterIds.length} · 노드 {selected.size} / {totalNodesShown}
+              클러스터 {clusterIds.length} · 노드 {formatNumber(selected.size)} / {formatNumber(totalNodesShown)}
             </span>
           ) : undefined}
           actions={
@@ -642,8 +642,8 @@ export function BulkExecPage() {
                   <div className="px-3 py-2 text-xs rounded-xl bg-status-warning/10 border border-status-warning/30 text-status-warning flex items-start gap-2">
                     <Clock className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden />
                     <div>
-                      선택 {selected.size}개 호스트 · 동시성 {parallelism} / 묶음 {chunkSize}개 ·
-                      예상 소요 시간 <strong className="font-mono">최소 {Math.ceil(selected.size / chunkSize) * Math.ceil(execTimeout / 10)}초 ~ 최대 {Math.ceil(selected.size / chunkSize) * (execTimeout + connectTimeout)}초</strong>.
+                      선택 {formatNumber(selected.size)}개 호스트 · 동시성 {parallelism} / 묶음 {chunkSize}개 ·
+                      예상 소요 시간 <strong className="font-mono">최소 {formatNumber(Math.ceil(selected.size / chunkSize) * Math.ceil(execTimeout / 10))}초 ~ 최대 {formatNumber(Math.ceil(selected.size / chunkSize) * (execTimeout + connectTimeout))}초</strong>.
                       실행 중 버튼이 "중지"로 바뀌며 언제든 취소할 수 있습니다.
                     </div>
                   </div>
@@ -726,8 +726,8 @@ export function BulkExecPage() {
         open={confirmOpen}
         title={action === 'ssh' ? '변경 명령 일괄 실행 확인' : '노드 일괄 SCP 업로드 확인'}
         description={action === 'ssh'
-          ? `${clusterIds.length}개 클러스터의 ${selectedHosts.length}개 노드에 ${mode === 'parallel' ? '병렬' : '순차'}로 실행합니다. 조회 명령으로 판정되지 않아 노드 상태를 되돌릴 수 없게 바꿀 수 있습니다.`
-          : `${selectedHosts.length}개 노드의 ${scpRemotePath} 에 업로드합니다. 같은 경로에 파일이 있으면 덮어씁니다.`}
+          ? `${clusterIds.length}개 클러스터의 ${formatNumber(selectedHosts.length)}개 노드에 ${mode === 'parallel' ? '병렬' : '순차'}로 실행합니다. 조회 명령으로 판정되지 않아 노드 상태를 되돌릴 수 없게 바꿀 수 있습니다.`
+          : `${formatNumber(selectedHosts.length)}개 노드의 ${scpRemotePath} 에 업로드합니다. 같은 경로에 파일이 있으면 덮어씁니다.`}
         confirmLabel={action === 'ssh' ? '실행' : '덮어쓰기 업로드'}
         danger
         onCancel={() => setConfirmOpen(false)}

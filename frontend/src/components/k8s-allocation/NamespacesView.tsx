@@ -16,6 +16,7 @@ import { WorkloadsDrill } from './drilldown';
 import type { AllocDetailTarget } from './AllocDetailDialog';
 import { SHEET_HEAD } from '@/components/ui/sheet';
 import { allocPhaseText } from './effUtils';
+import { formatNumber } from '@/lib/utils';
 
 const NS_ACCESSORS: Record<string, (r: AllocNamespaceRow) => number | string | null> = {
   namespace: (r) => r.namespace,
@@ -202,12 +203,12 @@ const NsRow = memo(function NsRow({ ns, clusterId, open, onToggle, onRefresh, re
           </span>
           {ns.noRequestPods > 0 && (
             <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-status-warning" title="request 가 없는 파드는 스케줄러가 자원을 계산하지 못합니다">
-              <AlertTriangle className="w-3 h-3" aria-hidden="true" /> request 미설정 {ns.noRequestPods}
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" /> request 미설정 {formatNumber(ns.noRequestPods)}
             </span>
           )}
         </td>
-        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{ns.podCount}</td>
-        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{ns.workloadCount}</td>
+        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{formatNumber(ns.podCount)}</td>
+        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{formatNumber(ns.workloadCount)}</td>
         <td className="px-1.5 py-0.5 border border-border">
           <ReqUseCell req={ns.cpuReqDisplay} usage={ns.cpuUsageDisplay} icon="cpu" />
           <UtilPct usage={ns.cpuUsageM} req={ns.cpuReqM} lim={ns.cpuLimM} unit="cpu" className="mt-0.5" />

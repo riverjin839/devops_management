@@ -20,7 +20,7 @@ import { SegTabs } from '@/components/common/SegTabs';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
 
@@ -226,7 +226,7 @@ export function NodeLabelsPage() {
             {/* Node count */}
             {nodes.length > 0 && (
               <span className="text-sm text-muted-foreground">
-                {nodes.length}개 노드
+                {formatNumber(nodes.length)}개 노드
               </span>
             )}
 

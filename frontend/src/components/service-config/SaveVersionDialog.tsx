@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigRuleResult } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 /** 화면 시각으로 본 새 버전 이름 예시 — 실제 이름은 서버가 적용 설정 시간대(기본 Asia/Seoul)로 저장할 때 정한다. */
@@ -158,7 +158,7 @@ export function SaveVersionDialog({ open, scopeLabel, changes, results, evaluati
           </label>
         </div>
         <DialogFooter>
-          <span className="mr-auto text-xs text-muted-foreground">저장 대상 {total}건</span>
+          <span className="mr-auto text-xs text-muted-foreground">저장 대상 {formatNumber(total)}건</span>
           <Button variant="outline" onClick={onClose} disabled={busy}>뒤로</Button>
           <Button onClick={() => onSave(note.trim(), accepted)} disabled={busy || evaluating || unresolved.length > 0}
             title={unresolved.length > 0 ? '지켜야 하는 조건을 어긴 값이 있습니다' : undefined}>

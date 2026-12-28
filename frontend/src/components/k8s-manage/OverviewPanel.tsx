@@ -4,6 +4,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { SkeletonCard, StatTile, StatTileRow } from '@/components/common';
 import { k8sResourcesApi } from '@/services/api';
 import { errMsg } from './k8sManageHelpers';
+import { formatNumber } from '@/lib/utils';
 
 // ── 개요 패널 ─────────────────────────────────────────────────────────────────
 export function OverviewPanel({ clusterId }: { clusterId: string }) {
@@ -43,7 +44,7 @@ export function OverviewPanel({ clusterId }: { clusterId: string }) {
   const healthy = readyNodes === nodeItems.length && nodeItems.length > 0;
   return (
     <StatTileRow>
-      <StatTile label="노드" value={nodeItems.length} hint={`Ready ${readyNodes} / ${nodeItems.length}`} />
+      <StatTile label="노드" value={nodeItems.length} hint={`Ready ${formatNumber(readyNodes)} / ${formatNumber(nodeItems.length)}`} />
       <StatTile label="네임스페이스" value={namespaces.data?.items.length ?? '—'} />
       <StatTile label="상태" value={healthy ? '정상' : '점검 필요'} tone={healthy ? undefined : 'warning'} />
     </StatTileRow>

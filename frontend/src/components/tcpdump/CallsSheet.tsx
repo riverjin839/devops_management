@@ -6,7 +6,7 @@ import type { ManagerLevel } from '@/types';
 import { LEVEL_TEXT } from '@/components/manager/shared';
 import { LevelSr } from '@/components/manager/badges';
 import { InfoHint, LogViewer } from '@/components/common';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 const LEVEL: Record<TcpdumpCallRow['verdict']['level'], ManagerLevel> = { ok: 'ok', warn: 'warning', error: 'critical' };
@@ -32,7 +32,7 @@ export function CallsSheet({ result }: { result: TcpdumpMultiResult }) {
             <th className={TH}>출발 포트<InfoHint text="호출마다 출발 포트를 고정해 지점별 패킷을 이 호출에 묶는다" /></th>
             <th className={TH}>결과</th>
             {result.points.map((p) => (
-              <th key={p.name} className={TH} title={`${p.host} · 패킷 ${p.packets}`}>
+              <th key={p.name} className={TH} title={`${p.host} · 패킷 ${formatNumber(p.packets)}`}>
                 <span className={p.error ? 'text-status-critical' : ''}>{p.name}</span>
                 {p.error && <InfoHint text={`캡처 실패 — ${p.error}`} />}
               </th>

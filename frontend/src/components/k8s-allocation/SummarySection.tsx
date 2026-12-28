@@ -1,7 +1,7 @@
 // 클러스터 요약 카드 — 노드/NS/파드 수 + 할당·사용 효율 + 가용/낭비.
 // 카드 프레임(MacCard)은 항상 렌더하고 내부만 로딩/실패/집계중/데이터로 교체한다 —
 // 통째로 다른 컴포넌트로 바꾸면 폴링마다 높이가 달라져 화면이 흔들린다.
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { AlertTriangle, Cpu, Layers, PackageOpen, RefreshCw, Server, TrendingDown, type LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
@@ -69,7 +69,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
             <p className="font-semibold text-foreground">파드(활성)</p>
             <p><b>{fmtN(s.podCount)}</b> = 현재 활성 파드 수, <b>{fmtN(cap.allocatablePods)}</b> = 전체 노드
               max-pods 합계(노드별 <code>allocatable.pods</code> × 노드 수).</p>
-            <p>여유 <b>{fmtN(cap.schedulableFreeSlots)}개</b> = Ready·비cordon 노드({cap.nodesSchedulable}/{cap.nodesTotal})
+            <p>여유 <b>{fmtN(cap.schedulableFreeSlots)}개</b> = Ready·비cordon 노드({formatNumber(cap.nodesSchedulable)}/{formatNumber(cap.nodesTotal)})
               기준 남은 스케줄 슬롯.</p>
           </div>
         ),

@@ -40,7 +40,7 @@ import { RUN_STATUS } from '@/components/service-config/runStatus';
 import { nameOf, versionName } from '@/components/service-config/versionName';
 import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeadmCertsModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
-import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import type { ServiceConfigApplyRun, ServiceConfigCollectKind, ServiceConfigRow, ServiceConfigRuleResult, ServiceConfigView } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -637,11 +637,11 @@ export function ServiceConfigPage() {
                         ] as const} />
                       {counts && (
                         <span className="text-xs text-muted-foreground">
-                          항목 {counts.items}
-                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {counts.mixed}</span>
-                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {counts.differs}</span>
-                          {' · '}값 없음 {counts.unknown}
-                          {counts.notApplicable ? ` · 이 버전에 없음 ${counts.notApplicable}` : ''}
+                          항목 {formatNumber(counts.items)}
+                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {formatNumber(counts.mixed)}</span>
+                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {formatNumber(counts.differs)}</span>
+                          {' · '}값 없음 {formatNumber(counts.unknown)}
+                          {counts.notApplicable ? ` · 이 버전에 없음 ${formatNumber(counts.notApplicable)}` : ''}
                         </span>
                       )}
                     </div>

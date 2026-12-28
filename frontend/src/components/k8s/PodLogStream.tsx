@@ -12,7 +12,7 @@ import { classifyLine, stripAnsi, tokenize } from '@/components/common/logLine';
 import { ErrorState } from '@/components/common/EmptyState';
 import { useToastSafe } from '@/components/common/Toast';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 const MAX_LINES = 20_000; // 가상화 — 뷰포트 행만 렌더되므로 안전. 넘치면 링 버퍼가 오래된 줄부터 덮어쓴다.
 const FLUSH_MS = 100;     // 수신 줄을 모아 화면에 반영하는 주기(D-187 ④ — 줄마다 setState 금지)
@@ -658,7 +658,7 @@ export function PodLogStream({
             {containers.length === 0 && <option value="">(기본 컨테이너)</option>}
             {normals.map((c) => (
               <option key={c.name} value={c.name}>
-                {c.name}{c.restartCount > 0 ? ` (재시작 ${c.restartCount}회)` : ''}
+                {c.name}{c.restartCount > 0 ? ` (재시작 ${formatNumber(c.restartCount)}회)` : ''}
               </option>
             ))}
             {inits.length > 0 && (
@@ -753,7 +753,7 @@ export function PodLogStream({
           </button>
           {query.trim() && (
             <span className="text-xs text-muted-foreground min-w-[52px] text-center" aria-live="polite">
-              {view.matchCount > 0 ? `${activeMatch + 1}/${view.matchCount}` : '0/0'}
+              {view.matchCount > 0 ? `${formatNumber(activeMatch + 1)}/${formatNumber(view.matchCount)}` : '0/0'}
             </span>
           )}
           <button

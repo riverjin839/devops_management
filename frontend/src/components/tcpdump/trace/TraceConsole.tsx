@@ -4,7 +4,7 @@ import { ArrowRight, Radar } from 'lucide-react';
 import { EmptyState, SegTabs, StepRail } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import type { useDropTrace } from '@/hooks/useDropTrace';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { DropTraceNode } from '@/types';
 import { CommandsSheet } from '../CommandsSheet';
 import { RpFilterDialog } from './RpFilterDialog';
@@ -53,7 +53,7 @@ export function TraceConsole({ clusterId, trace, canOperate, onSetup }: Props) {
             {verdict ? (
               <>
                 <span className={cn('font-semibold', VERDICT_TEXT[verdict.level])}>{verdict.text}</span>{' '}
-                <span className="tabular-nums text-muted-foreground">{verdict.dropped}/{verdict.total}</span>
+                <span className="tabular-nums text-muted-foreground">{formatNumber(verdict.dropped)}/{formatNumber(verdict.total)}</span>
               </>
             ) : run.status === 'cancelled' ? '중지됨' : <span className="text-status-critical">{run.error ?? '실패'}</span>}
           </span>

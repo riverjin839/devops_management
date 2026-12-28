@@ -1,6 +1,6 @@
 // 요약 칩(파드 오류 · 파드 대기 · request 미설정) 상세 팝업 — 해당 파드 목록과 사유.
 // 칩의 숫자만으로는 "어느 파드가 왜" 인지 알 수 없어, 눌렀을 때 목록을 바로 보여 준다.
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
@@ -92,7 +92,7 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
                   <td className="px-2 py-1.5 text-xs text-muted-foreground">{p.node ?? '—'}</td>
                   <td className="px-2 py-1.5"><PodPhaseBadge phase={p.phase} /></td>
                   {showReason && <td className="px-2 py-1.5 text-xs break-words max-w-[28rem]">{p.reason || '—'}</td>}
-                  <td className="px-2 py-1.5 text-right tabular-nums">{p.restarts}</td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">{formatNumber(p.restarts)}</td>
                   <td className="px-2 py-1.5 text-xs text-muted-foreground tabular-nums whitespace-nowrap">{fmtTs(p.createdAt)}</td>
                 </tr>
               ))}

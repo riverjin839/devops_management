@@ -4,6 +4,7 @@
 import type { useToast } from '@/components/common/Toast';
 import { streamLogged, summarizeLines, type RunLog } from '@/hooks/useRunLog';
 import { versionsCollectStreamUrl, type VersionsCollectKind } from '@/services/api';
+import { formatNumber } from '@/lib/utils';
 
 export interface CollectHostLike {
   host: string;
@@ -54,7 +55,7 @@ export function toastCollected(
 ): void {
   const bad = d.hosts.filter((h) => h.error || (h.status && h.status !== 'ok'));
   if (bad.length) {
-    toast.warning(`${label} 수집 — 성공 ${d.hosts.length - bad.length}대 · 실패 ${bad.length}대`,
+    toast.warning(`${label} 수집 — 성공 ${formatNumber(d.hosts.length - bad.length)}대 · 실패 ${bad.length}대`,
       summarizeLines(bad.map((h) => `${h.host} — ${h.error || h.rawStderr || h.status}`)));
   } else {
     toast.success(`${label} 수집 끝`, okText);

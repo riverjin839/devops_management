@@ -15,7 +15,7 @@ import { chartMakerApi } from '@/services/api';
 import { useNodeMetricDefinitions } from '@/hooks/useNodeMetrics';
 import { chartData, probe, usesNodeMetrics, usesPrometheus } from '@/lib/chartMaker';
 import { applyNodeMetric, clearNodeMetric, tooLong } from '@/lib/nodeMetricExpr';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { ChartSpec } from '@/vendor/chart-maker/core/spec';
 import { fieldForIssue, switchChart, template, type ChartKind } from '@/vendor/chart-maker/editor/fields';
 import { getAt, setAt } from '@/vendor/chart-maker/editor/path';
@@ -174,7 +174,7 @@ export function ChartMakerEditorPage() {
   /* ── 저장 ── */
   const save = async (asNew: boolean) => {
     if (!check.spec) {
-      toast.error('저장하지 못했습니다', `입력 오류 ${check.count}개 — 표시된 항목을 고치세요`);
+      toast.error('저장하지 못했습니다', `입력 오류 ${formatNumber(check.count)}개 — 표시된 항목을 고치세요`);
       return;
     }
     setSaving(true);
@@ -216,7 +216,7 @@ export function ChartMakerEditorPage() {
   const state = [saved ? `v${saved.version}` : '저장 안 됨'];
   if (loadedFrom != null) state.push(`v${loadedFrom} 불러옴`);
   if (dirty && saved) state.push('변경 있음');
-  if (check.count) state.push(`오류 ${check.count}`);
+  if (check.count) state.push(`오류 ${formatNumber(check.count)}`);
   const stale = !!live && !!check.spec && JSON.stringify(check.spec) !== live.key;
   const nodeBased = usesNodeMetrics(draft);
   const clusterRef = clusters.find((c) => c.name === draft.cluster);
@@ -280,7 +280,7 @@ export function ChartMakerEditorPage() {
           ) : drawing ? <LoadingState /> : (
             check.spec
               ? <EmptyState icon={Play} title="아직 안 그림" />
-              : <EmptyState title={`입력 오류 ${check.count}개`} />
+              : <EmptyState title={`입력 오류 ${formatNumber(check.count)}개`} />
           )}
         </MacCard>
       </div>

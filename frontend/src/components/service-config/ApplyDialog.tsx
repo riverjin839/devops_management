@@ -10,7 +10,7 @@ import type { ServiceConfigDriftRow } from '@/types';
 import { versionName } from './versionName';
 
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
@@ -221,7 +221,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                   <>
                     <label className="flex items-center gap-2">
                       <input type="radio" name="apply-target" checked={mode === 'scope'} onChange={() => setMode('scope')} />
-                      {plan.group.name} 노드 전체 ({plan.targets.length})
+                      {plan.group.name} 노드 전체 ({formatNumber(plan.targets.length)})
                     </label>
                     <label className="flex items-center gap-2">
                       <input type="radio" name="apply-target" checked={mode === 'nodes'} onChange={() => setMode('nodes')} />
@@ -326,7 +326,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
               {(plan.commands ?? []).length > 0 && (
                 <Row label="명령">
                   <details>
-                    <summary className="cursor-pointer text-sm text-muted-foreground">실행될 명령 {plan.commands.length}개 보기 — 경로·명령은 적용 설정에서 바꾼다</summary>
+                    <summary className="cursor-pointer text-sm text-muted-foreground">실행될 명령 {formatNumber(plan.commands.length)}개 보기 — 경로·명령은 적용 설정에서 바꾼다</summary>
                     <ol className="mt-2 space-y-1 list-decimal pl-5">
                       {plan.commands.map((c, i) => <li key={i} className="font-mono text-xs break-all">{c}</li>)}
                     </ol>

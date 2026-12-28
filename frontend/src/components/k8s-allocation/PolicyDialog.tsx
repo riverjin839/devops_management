@@ -12,7 +12,7 @@ import {
 import type { EffCustomTarget, EffNamespacePolicy, EffPolicyDefaults } from '@/types';
 import { SegTabs } from './primitives';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 type Tab = 'defaults' | 'namespace' | 'schedule';
 
@@ -275,7 +275,7 @@ function NamespaceTab({ clusterId, initialNamespace }: { clusterId: string; init
                   disabled={quotasQ.isFetching} title="클러스터에서 현재 Quota 를 읽어 기본값 채우기">
                   <Download className="w-3.5 h-3.5" /> 라이브 Quota 불러오기
                 </button>
-                {liveQuota && <span className="text-xs text-muted-foreground">현재 {liveQuota.name}: CPU {liveQuota.hardCpuM == null ? '—' : `${liveQuota.hardCpuM / 1000}코어`} · MEM {liveQuota.hardMemB == null ? '—' : `${(liveQuota.hardMemB / GI).toFixed(1)}Gi`}</span>}
+                {liveQuota && <span className="text-xs text-muted-foreground">현재 {liveQuota.name}: CPU {liveQuota.hardCpuM == null ? '—' : `${formatNumber(liveQuota.hardCpuM / 1000)}코어`} · MEM {liveQuota.hardMemB == null ? '—' : `${(liveQuota.hardMemB / GI).toFixed(1)}Gi`}</span>}
               </div>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                 <Field label="Quota 이름"><input className={INPUT} value={form.quotaName} onChange={(e) => set('quotaName', e.target.value)} placeholder="자동 감지" /></Field>

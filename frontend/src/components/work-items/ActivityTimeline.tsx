@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { History, ChevronRight, Plus, Pencil, ArrowRightLeft, Circle } from 'lucide-react';
 import { useWorkItemActivities } from '@/hooks/useWorkItems';
 import type { WorkItemActivity } from '@/types';
+import { formatNumber } from '@/lib/utils';
 
 const STATUS_LABEL: Record<string, string> = {
   backlog: '백로그', todo: '할일', in_progress: '진행중', review_test: '검토', done: '완료',
@@ -49,7 +50,7 @@ export function ActivityTimeline({ workItemId }: { workItemId: string }) {
         className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
       >
         <History className="w-3.5 h-3.5" />
-        변경 이력 <span className="text-primary">{activities.length}</span>
+        변경 이력 <span className="text-primary">{formatNumber(activities.length)}</span>
         <ChevronRight className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
 

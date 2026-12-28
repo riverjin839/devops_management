@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom';
 import type { Server } from 'lucide-react';
 import type { ManagerAppRow, ManagerServiceRow } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { ConfigBadge, LevelSr } from './badges';
 import { SERVICE_NAME, appHref, serviceHref, LEVEL_TEXT } from './shared';
 
@@ -39,7 +39,7 @@ export function OkFold({ n, label, icon: Icon, showLabel, onOpen }: { n: number;
     <button type="button" onClick={onOpen} aria-expanded={false}
       className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-sm hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       {showLabel && <span className="inline-flex items-center gap-1.5 text-foreground"><Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />{label}</span>}
-      <span className="text-xs text-muted-foreground">정상 {n}개</span>
+      <span className="text-xs text-muted-foreground">정상 {formatNumber(n)}개</span>
     </button>
   );
 }

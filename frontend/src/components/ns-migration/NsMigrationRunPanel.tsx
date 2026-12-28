@@ -8,7 +8,7 @@ import { ExecutionStepsTimeline } from '@/components/daily-check';
 import { RunStatePill } from '@/components/k8s-allocation/EfficiencyRunLog';
 import { MacCard } from '@/components/ui/MacCard';
 import { useNsMigRun } from '@/hooks/useNsMigration';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, formatNumber } from '@/lib/utils';
 import type { DeepCheckExecStep, NsMigItem, NsMigRun } from '@/types';
 
 const ACTION_LABEL: Record<NsMigItem['action'], string> = {
@@ -126,12 +126,12 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
       </div>
       {s && (
         <div className="px-3 py-2 border-b border-border text-sm flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-          <span>생성 {s.create}</span>
-          <span>갱신 {s.update}</span>
-          <span className="text-muted-foreground">동일 {s.unchanged}</span>
-          <span className={s.failed > 0 ? 'text-status-critical' : 'text-muted-foreground'}>실패 {s.failed}</span>
+          <span>생성 {formatNumber(s.create)}</span>
+          <span>갱신 {formatNumber(s.update)}</span>
+          <span className="text-muted-foreground">동일 {formatNumber(s.unchanged)}</span>
+          <span className={s.failed > 0 ? 'text-status-critical' : 'text-muted-foreground'}>실패 {formatNumber(s.failed)}</span>
           <button type="button" onClick={() => setShowSkipped((v) => !v)} aria-expanded={showSkipped}
-            className="text-muted-foreground hover:underline">제외 {s.skipped}</button>
+            className="text-muted-foreground hover:underline">제외 {formatNumber(s.skipped)}</button>
         </div>
       )}
       {showSkipped && skipped.length > 0 && (

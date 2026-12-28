@@ -13,6 +13,7 @@ import { camelizeKeys, dcApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import type { DcLinkCategory, DcLinkItem, DcLinkResult } from '@/types';
 import { BTN, BTN_PRIMARY, TD, TH, fmt } from './shared';
+import { formatNumber } from '@/lib/utils';
 
 const CATEGORY_LABEL: Record<DcLinkCategory, string> = {
   linkable: '바로 연결', create: '장비 생성 후 연결', mismatch: '값이 다름', duplicate_hostname: '호스트명 중복',
@@ -179,7 +180,7 @@ export function DcLinkPanel() {
                             </div>
                           ) : (
                             <span className="text-sm text-muted-foreground">
-                              {[i.specCount > 0 && `서버스펙 ${i.specCount}`, i.infraNodeCount > 0 && `인프라 노드 ${i.infraNodeCount}`]
+                              {[i.specCount > 0 && `서버스펙 ${formatNumber(i.specCount)}`, i.infraNodeCount > 0 && `인프라 노드 ${formatNumber(i.infraNodeCount)}`]
                                 .filter(Boolean).join(' · ')}
                             </span>
                           )}

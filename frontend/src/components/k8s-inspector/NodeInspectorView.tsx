@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
-import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import {
   EmptyState, ErrorState, InfoHint, LoadingState, SegTabs, StepRail, SwitchToggle, useToast,
 } from '@/components/common';
@@ -168,7 +168,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     try {
       const run = await reevaluate.mutateAsync(shown.id);
       setStreamed(run.clusterId === clusterId && !params.run ? run : streamed);
-      toast.success(`#${run.seq} 다시 판정`, `실패 ${run.summary.fail ?? 0} · 경고 ${run.summary.warn ?? 0}`);
+      toast.success(`#${run.seq} 다시 판정`, `실패 ${formatNumber(run.summary.fail ?? 0)} · 경고 ${formatNumber(run.summary.warn ?? 0)}`);
     } catch (e) {
       toast.error('다시 판정하지 못했습니다', formatApiError(e));
     }
@@ -191,7 +191,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   const canAck = !!shown && shown.status === 'done' && attention > 0 && (s.fail ?? 0) === 0
     && (!shown.ack || (shown.ack.count ?? 0) < attention);
   const tabs = [
-    ['results', s.fail ? `검사 결과 (실패 ${s.fail})` : s.warn ? `검사 결과 (경고 ${s.warn})` : '검사 결과'],
+    ['results', s.fail ? `검사 결과 (실패 ${formatNumber(s.fail)})` : s.warn ? `검사 결과 (경고 ${formatNumber(s.warn)})` : '검사 결과'],
     ['nodes', '노드별'],
     ['versions', '버전'],
     ['history', '이력'],
@@ -262,7 +262,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
                 })}
               </div>
             )}
-            <p className="mt-1 text-xs text-muted-foreground">검사 {enabledCount}개</p>
+            <p className="mt-1 text-xs text-muted-foreground">검사 {formatNumber(enabledCount)}개</p>
           </fieldset>
           <div>
             <label htmlFor="ni-glob" className="mb-1 flex items-center gap-1 text-sm text-muted-foreground">
@@ -305,7 +305,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
             {shown && !running && (
               <p className="border-t border-border pt-2 text-xs text-muted-foreground">
                 #{shown.seq} · {shown.startedAt ? formatRelativeTime(shown.startedAt) : ''}
-                <br />{shown.inspectedCount ?? 0}/{shown.nodeCount ?? 0}대 · {shown.requestedBy ?? 'system'}
+                <br />{formatNumber(shown.inspectedCount ?? 0)}/{formatNumber(shown.nodeCount ?? 0)}대 · {shown.requestedBy ?? 'system'}
                 {Object.keys(shown.skippedNodes ?? {}).length > 0 && (
                   <><br />제외 {Object.keys(shown.skippedNodes).join(', ')}</>
                 )}
@@ -317,7 +317,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
             titleExtra={shown && shown.status === 'done' ? (
               <span className="text-xs text-muted-foreground tabular-nums">
                 #{shown.seq}{params.run ? ' (이력)' : ''}
-                {s.previousSeq ? ` · 직전 #${s.previousSeq} 대비 새로 ${s.new ?? 0} · 해소 ${s.resolved ?? 0}` : ''}
+                {s.previousSeq ? ` · 직전 #${s.previousSeq} 대비 새로 ${formatNumber(s.new ?? 0)} · 해소 ${formatNumber(s.resolved ?? 0)}` : ''}
                 {shown.ack ? ` · ${shown.ack.by} 확인` : ''}
               </span>
             ) : undefined}
@@ -325,9 +325,9 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
               <span className="flex items-center gap-1">
                 {canAck && (
                   <button type="button" onClick={() => { void doAck(); }} disabled={!canOperate || ack.isPending}
-                    title={withHint(`경고·수집 실패 ${attention}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
+                    title={withHint(`경고·수집 실패 ${formatNumber(attention)}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
                     className="h-7 inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary disabled:opacity-50">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {attention}건 확인
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {formatNumber(attention)}건 확인
                   </button>
                 )}
                 <button type="button" onClick={() => { void doReevaluate(); }} disabled={!canOperate || reevaluate.isPending || running}

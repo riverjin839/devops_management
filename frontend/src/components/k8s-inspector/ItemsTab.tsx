@@ -7,7 +7,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useImportInspectorItems, useInspectorDefs, useResetInspectorDef, useSaveInspectorGroup } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { InfoHint, LoadingState, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
@@ -101,7 +101,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
             <label className="flex min-w-24 flex-1 items-center gap-1 text-muted-foreground"><Search className="h-3.5 w-3.5 shrink-0" aria-hidden />
               <input className="h-8 w-full min-w-0 bg-transparent text-sm outline-none" placeholder="이름·명령" value={q} onChange={(e) => setQ(e.target.value)} aria-label="항목 검색" />
             </label>
-            <span className="text-xs tabular-nums text-muted-foreground">{rows.length}/{all.length}</span>
+            <span className="text-xs tabular-nums text-muted-foreground">{formatNumber(rows.length)}/{formatNumber(all.length)}</span>
             <select className={SELECT} aria-label="영역" value={params.area} onChange={(e) => setParams({ area: e.target.value || null })}>
               <option value="">영역</option>{AREAS.map((a) => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
             </select>

@@ -4,7 +4,7 @@
 // 네임스페이스별 자원 탭의 인라인 드릴다운과, 노드/네임스페이스 상세 다이얼로그가 같은
 // 컴포넌트를 쓴다 — 한쪽만 표기(사이드카 합산·사용률 배지·QoS)가 달라지면 같은 파드가
 // 화면마다 다르게 보인다.
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -163,9 +163,9 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
                     <span className="text-xs text-muted-foreground mr-1.5">{w.kind}</span>
                     {showNamespace && <span className="text-xs text-muted-foreground">{w.namespace}/</span>}
                     <span className="font-medium">{w.name}</span>
-                    {w.noRequestPods > 0 && <span className="ml-2 text-xs text-status-warning">· request 미설정 {w.noRequestPods}</span>}
+                    {w.noRequestPods > 0 && <span className="ml-2 text-xs text-status-warning">· request 미설정 {formatNumber(w.noRequestPods)}</span>}
                   </td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{w.podCount}</td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">{formatNumber(w.podCount)}</td>
                   <td className="px-2 py-1.5">
                     <ReqUseCell req={fmtCores(w.cpuReqM)} usage={w.cpuUsageM == null ? null : fmtCores(w.cpuUsageM)} icon="cpu" />
                     <UtilPct usage={w.cpuUsageM} req={w.cpuReqM} lim={w.cpuLimM} unit="cpu" className="mt-0.5" />

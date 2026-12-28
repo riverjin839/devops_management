@@ -13,7 +13,7 @@ import { ConfirmDialog, LogViewer, DoubleScrollX, EmptyState, ErrorState } from 
 import { MacCard } from '@/components/ui/MacCard';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -400,7 +400,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             <span className="flex items-center gap-2 flex-wrap min-w-0">
               <StatusBadge status={result.status} />
               <span className="text-sm font-mono">{result.host}</span>
-              <span className="text-sm text-muted-foreground tabular-nums">· 패킷 {result.packets.length}개 · {result.durationMs}ms</span>
+              <span className="text-sm text-muted-foreground tabular-nums">· 패킷 {formatNumber(result.packets.length)}개 · {formatNumber(result.durationMs)}ms</span>
               {result.exitCode != null && (
                 <span className="text-xs text-muted-foreground font-mono">exit {result.exitCode}</span>
               )}
