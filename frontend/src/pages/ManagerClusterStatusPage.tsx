@@ -91,7 +91,7 @@ function ChecksCard({ c }: { c: ManagerCluster }) {
   return (
     <MacCard title="점검" titleExtra={c.checks.total ? <span className={COUNT}>{formatNumber(c.checks.total)}</span> : undefined} bodyPadding="p-0">
       {probs.length === 0 ? (
-        <div className="px-3 py-2.5 text-sm text-muted-foreground">{c.checks.total ? '문제 없음' : '점검 결과 없음'}</div>
+        <div className="px-3 py-2.5 text-sm text-muted-foreground">{c.checks.status === 'none' ? '점검 결과 없음' : '문제 없음'}</div>
       ) : probs.map((p) => (
         <div key={p.name} className={ROW}>
           <span className={cn('truncate', p.status === 'critical' ? 'text-status-critical' : 'text-status-warning')} title={p.message ?? p.name}>{p.name}</span>
