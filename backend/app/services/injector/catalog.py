@@ -109,7 +109,8 @@ TEMPLATES: list[dict[str, Any]] = [
     _t("kubelet_restart", "kubelet 재시작", "bash",
        {"command": "systemctl restart kubelet\nsleep 15\nsystemctl is-active kubelet"},
        post_checks=["k8s.nodes_ready"]),
-    _t("cert_renew", "인증서 갱신", "bash", {"command": "kubeadm certs renew all\nkubeadm certs check-expiration"},
+    _t("cert_renew", "인증서 갱신", "bash", {"command": "kubeadm certs renew all\nkubeadm certs check-expiration\n"
+        "echo 컨트롤 플레인 static pod 를 다시 띄워야 새 인증서가 적용됩니다"},
        target_mode="role", target_role="control-plane", risk="danger"),
     _t("cilium_restart", "Cilium 재시작", "k8s_api",
        {"kind": "daemonset", "namespace": "kube-system", "name": "cilium"}, post_checks=["cilium.agent"]),
