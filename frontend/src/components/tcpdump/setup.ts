@@ -39,6 +39,9 @@ export const minDuration = (t: TcpdumpTestSpec) => Math.ceil(t.count * (5 + t.ga
 /** 쓴 출발 포트는 TIME_WAIT(약 60초) 동안 다시 못 쓴다 — 다음 실행은 다음 구간에서 시작한다. */
 export const nextSport = (t: TcpdumpTestSpec, used: number) => (t.sport + used + t.count > 65000 ? 40000 : t.sport + used);
 
+/** 화면용 도착지 — nc 의 `주소 포트` 는 `주소:포트` 로. */
+export const targetLabel = (t: TcpdumpTestSpec) => (t.method === 'nc' ? t.target.trim().replace(/\s+/, ':') : t.target.trim());
+
 export const nodeIp = (n: NodeSummary) => n.internalIp || n.externalIp || n.name;
 
 export function uniqueName(base: string, taken: string[]): string {

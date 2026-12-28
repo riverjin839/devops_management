@@ -142,11 +142,17 @@ def build_capture_command(iface: str, opts: Options, bpf: str, *, preview: bool 
              f"-c {opts.packets} -s {opts.snaplen}")
     if bpf:
         inner += " " + shlex.quote(bpf)
+    return with_pid(inner)
+
+
+def with_pid(inner: str) -> str:
     return "sh -c " + shlex.quote("echo PEP_PID=$$ >&2; " + inner)
 
 
-def build_test_command(test: TestSpec) -> str:
-    """호출마다 출발 포트를 고정하고 한 줄씩 ``시작시각 출발포트 rc 메시지`` 를 찍는 루프."""
+def build_test_command(test: TestSpec, sports: list[int] | None = None) -> str:
+    """호출마다 출발 포트를 고정하고 한 줄씩 ``시작시각 출발포트 rc 메시지`` 를 찍는 루프.
+
+    ``sports`` 를 주면 연속 구간 대신 그 포트만 쓴다(드롭 추적이 실패한 호출을 같은 경로로 다시 보낼 때)."""
     if not 1 <= test.count <= 50:
         raise TcpdumpMultiError("호출 횟수는 1~50 입니다.")
     if not 0 <= test.gap <= 30:
@@ -161,9 +167,9 @@ def build_test_command(test: TestSpec) -> str:
         call = f"r=$(nc -vz -w5 -p $p {shlex.quote(host)} {port} 2>&1)"
     else:
         call = "r=$( { " + test.target.strip().replace("{sport}", "$p") + " ; } 2>&1)"
-    last = test.sport + test.count - 1
+    ports = " ".join(map(str, sports)) if sports else f"$(seq {test.sport} {test.sport + test.count - 1})"
     gap = f"{test.gap:g}"
-    return (f"for p in $(seq {test.sport} {last}); do t=$(date +%s.%3N); {call}; rc=$?; "
+    return (f"for p in {ports}; do t=$(date +%s.%3N); {call}; rc=$?; "
             f'echo "$t $p $rc $(echo $r)"; sleep {gap}; done')
 
 
@@ -382,6 +388,8 @@ class Capture:
     ended: threading.Event = field(default_factory=threading.Event)
     error: str | None = None
     cancelled: bool = False
+    custom: str = ""                    # 완성된 명령 — 있으면 필터·옵션으로 만들지 않는다
+    ready_text: str = "listening on"    # stderr 에 이 글자가 나오면 수신 대기
 
     def open(self, tgt: SSHTarget, opts: Options, bpf: str, connect_timeout: int) -> None:
         """접속·실행 실패는 던지지 않고 ``error`` 에 남긴다(지점별 격리)."""
@@ -390,7 +398,7 @@ class Capture:
             iface = self.point.iface
             if self.point.role == "pod":
                 iface = resolve_pod_iface(self.client, tgt.host, self.point.pod_ip)
-            self.command = build_capture_command(iface, opts, bpf)
+            self.command = self.custom or build_capture_command(iface, opts, bpf)
             if self.cancelled:
                 self._end()
                 return
@@ -423,7 +431,7 @@ class Capture:
                         self.pid = int(m.group(1))
                         if self.cancelled:  # PID 를 알기 전에 종료를 눌렀다
                             self._interrupt()
-                if "listening on" in self.err:
+                if self.ready_text in self.err:
                     self.ready.set()
             if pending and time.monotonic() - flushed >= FLUSH_SEC:
                 self._flush(pending)
@@ -436,7 +444,7 @@ class Capture:
             pending.append(buf.decode("utf-8", "replace"))
         if pending:
             self._flush(pending)
-        if "listening on" not in self.err and not self.cancelled:
+        if self.ready_text not in self.err and not self.cancelled:
             self.error = (re.sub(r"PEP_PID=\d+", "", self.err).strip()[:200]
                           or "tcpdump 가 수신 대기 상태가 되지 않았습니다")
         self._end()

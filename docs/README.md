@@ -65,7 +65,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [observability-agentic-architecture.drawio](observability-agentic-architecture.drawio) — 관측/에이전틱 아키텍처 다이어그램 소스
 
 ## 설계/기획 (내부)
-- `02-design/`, `03-analysis/` — 기능별 설계/분석
+- `02-design/`, `03-analysis/` — 기능별 설계/분석. 큰 기능은 `02-design/<기능>/intent.md`(무엇을 왜)를 설계보다 먼저 쓴다 — 스킬 `capture-intent`
   - [02-design/nic-apply.md](02-design/nic-apply.md) — **NIC 적용(2차) 설계**: ring buffer·채널·offload·본딩 해시/LACP rate/miimon 을 서비스 구성 9번째 서비스 `nic` 으로 버전 관리·드리프트, **SSH 현재 값 수집(에이전트는 선택)**, SSH 적용(하위 인터페이스 순차·LACP 재집계 확인·데드맨 원복)·NetworkManager 영구 기록, 500노드 동시 상한. 2-a(설정 버전·드리프트·SSH 수집)·2-b(적용) 구현
   - [02-design/gitlab-sync/README.md](02-design/gitlab-sync/README.md) — **GitLab 동기화**(D-321): 노드 메트릭 정의·인스펙터 항목·그룹·정기 실행을 클러스터별 브랜치로 관리 — 클러스터별 값 저장, 3방향 비교 → MR → 가져오기 → 버전 롤백, 안전장치, 시험한 것과 못 한 것
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모: 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)

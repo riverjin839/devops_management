@@ -175,7 +175,7 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 
 새 엔드포인트/페이지/컬럼/체커 추가 절차는 **`CODE_MAP.md` §Recipes** 가 원천이고, 더 긴
 플레이북은 `.claude/skills/` 에 있다(`backend-feature`, `frontend-page`, `add-deep-checker`,
-`editor-docs`, `release`, `docs-sync`). 여기서 절차를 재서술하지 않는다.
+`editor-docs`, `release`, `docs-sync`). 큰 기능은 설계 전에 `capture-intent` 로 intent 를 먼저 남긴다. 여기서 절차를 재서술하지 않는다.
 
 ## 상세 문서 색인 (루트에서 옮긴 내용)
 

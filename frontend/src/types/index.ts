@@ -2892,6 +2892,77 @@ export interface TcpdumpPreset {
   spec: TcpdumpMultiSpec;
 }
 
+// 드롭 추적 — 실패한 호출을 다시 보내 버린 노드·계층을 찾는다(/tcpdump/trace/*)
+export interface DropTraceSettings {
+  kernelSource: 'auto' | 'pod' | 'ssh' | 'off';
+  kernelNodes: 'arrived' | 'all';
+  maxSec: number;
+  pwruImage: string;
+  podNamespace: string;
+  ciliumNamespace: string;
+  ciliumDaemonset: string;
+  tcpdumpCmd: string;
+  ciliumCmd: string;
+  pwruCmd: string;
+  nstatCmd: string;
+}
+
+export interface DropTraceRequest extends TcpdumpSshAuth {
+  clusterId: string;
+  test: TcpdumpTestSpec;
+  senderHost: string;
+  /** 유실로 판정된 호출의 출발 포트(최대 3) */
+  sports: number[];
+  nodes: { name: string; host: string; iface: string }[];
+}
+
+export type DropTraceColumn = 'syn' | 'synack' | 'cilium' | 'func' | 'reason' | 'counter' | 'rpFilter' | 'ct';
+/** 칸의 원본 출력 — `raw`·`errors` 의 키 */
+export type DropTraceSource = 'tcpdump' | 'cilium' | 'pwru' | 'nstat' | 'rpFilter' | 'ct';
+
+export interface DropTraceNode {
+  name: string;
+  host: string;
+  arrived: boolean;
+  iface: string;
+  /** null = 아직 수집 전 */
+  cells: Record<DropTraceColumn, { text: string; tone: '' | 'muted' | 'warn' | 'bad' } | null>;
+  raw: Partial<Record<DropTraceSource, string>>;
+  errors: Partial<Record<DropTraceSource, string>>;
+}
+
+export interface DropTraceResult {
+  nodes?: DropTraceNode[];
+  commands?: TcpdumpPlanCommand[];
+}
+
+export interface DropTraceVerdict {
+  level: 'ok' | 'warn' | 'error';
+  layer: string;
+  node: string;
+  text: string;
+  short: string;
+  detail: string;
+  dropped: number;
+  total: number;
+}
+
+export interface DropTraceRunSummary {
+  id: string;
+  status: 'running' | 'done' | 'failed' | 'cancelled';
+  target: string;
+  clientIp: string;
+  verdict: DropTraceVerdict | null;
+  error: string | null;
+  actor: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface DropTraceRun extends DropTraceRunSummary {
+  result: DropTraceResult;
+}
+
 // Ontology Graph
 export type OntologyEntityType =
   | 'node' | 'hardware' | 'os' | 'kernel_param' | 'network'

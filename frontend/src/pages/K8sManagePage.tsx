@@ -191,7 +191,7 @@ export function K8sManagePage() {
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" as="div" className="flex gap-3">
         {/* 클러스터 선택 레일 */}
-        <div className="sticky top-4 self-start">
+        <div className="sticky top-4 self-start empty:hidden">
           <ClusterSidebar
             clusters={clusters}
             selectedId={clusterId || null}

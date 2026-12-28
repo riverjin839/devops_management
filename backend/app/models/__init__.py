@@ -69,6 +69,7 @@ from app.models.node_nic import NodeNicState
 from app.models.node_nic_daily import NodeNicDailySnapshot
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
+from app.models.drop_trace import DropTraceRun
 from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun, InspectorSchedule
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,

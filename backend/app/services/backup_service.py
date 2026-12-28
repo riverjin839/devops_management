@@ -43,6 +43,7 @@ BACKUP_VERSION = "1.0"
 LOG_TABLES: frozenset[str] = frozenset({
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
     "check_logs",
+    "drop_trace_runs",  # TCPDUMP ▸ 드롭 추적 실행 기록
     "ansible_adhoc_runs",  # 클러스터 콘솔 ▸ Ansible 모듈 실행 기록
     "cluster_config_snapshots",
     "topology_audit_logs",

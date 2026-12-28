@@ -1,8 +1,11 @@
 # TCPDUMP (드롭 추적, Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
 
-> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/screens/manager-clusters-tcpdump.md`). 드롭 추적·이력·설정 탭은 설계만. 지점 고르기는 마법사·결과는 대상별 창으로 바뀌었다(D-307 — §2.1 의 좌 제어/우 결과 구조는 옛 설계). 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음).
+> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/screens/manager-clusters-tcpdump.md`). **드롭 추적도 구현됨**(2026-12-24, D-327 — 지금 동작은 화면 명세와 코드가 기준). 지점 고르기는 마법사·결과는 대상별 창으로 바뀌었다(D-307 — §2.1 의 좌 제어/우 결과 구조는 옛 설계). 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음).
 > 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ `TCPDUMP` (`/manager/clusters/:clusterId/tcpdump`).
 > 결정 후보 8(화면 규칙)은 **D-266** 으로 등록됐다(2026-12-19). 나머지 후보는 승인되면 결정 대장에 올린다.
+>
+> **드롭 추적이 이 설계와 달라진 점**: 대상·노드를 따로 고르지 않고 캡처의 설정과 실패한 출발 포트를 이어받는다(포트 스윕 없음) · Celery 대신 요청 안 SSE 로 실행한다(자격증명을 큐에 싣지 않으려고) · API 는 `/tcpdump/trace/*` · 이력·설정은 안쪽 탭이 아니라 추적 화면 안의 보기와 대화상자다 · nstat 는 `-azs`(노드의 nstat 이력을 건드리지 않게).
+> **아직 없는 것**: Hubble 조회, `perf skb:kfree_skb`, retis, NAT 테이블, 추적 프리셋.
 
 ## 1. 왜
 

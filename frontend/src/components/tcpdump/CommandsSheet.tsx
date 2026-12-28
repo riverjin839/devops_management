@@ -8,7 +8,7 @@ export function CommandsSheet({ commands }: { commands: TcpdumpPlanCommand[] }) 
       <thead><tr><th className={TH}>대상</th><th className={TH}>명령</th></tr></thead>
       <tbody>
         {commands.map((c) => (
-          <tr key={`${c.kind}-${c.point}`}>
+          <tr key={`${c.kind}-${c.point}-${c.command}`}>
             <td className={`${TD} whitespace-nowrap`} title={c.host}>{c.point}{c.kind === 'test' ? ' (호출)' : ''}</td>
             <td className={`${TD} break-all font-mono text-xs`} title={c.note || undefined}>{c.command}</td>
           </tr>

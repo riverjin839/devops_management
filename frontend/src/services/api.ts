@@ -1773,6 +1773,19 @@ export const tcpdumpApi = {
     api.put<{ presets: import('@/types').TcpdumpPreset[] }>('/tcpdump/presets', { presets }, { params: { cluster_id: clusterId } }),
 };
 
+// 드롭 추적 — 실행은 SSE(`streamUrl`, streamLogged)
+export const dropTraceApi = {
+  streamUrl: '/api/v1/tcpdump/trace/stream',
+  runs: (clusterId: string) =>
+    api.get<import('@/types').DropTraceRunSummary[]>('/tcpdump/trace/runs', { params: { cluster_id: clusterId } }),
+  run: (id: string) => api.get<import('@/types').DropTraceRun>(`/tcpdump/trace/runs/${id}`),
+  cancel: (id: string) => api.post<import('@/types').DropTraceRunSummary>(`/tcpdump/trace/runs/${id}/cancel`),
+  settings: (clusterId: string) =>
+    api.get<import('@/types').DropTraceSettings>('/tcpdump/trace/settings', { params: { cluster_id: clusterId } }),
+  saveSettings: (clusterId: string, settings: import('@/types').DropTraceSettings) =>
+    api.put<import('@/types').DropTraceSettings>('/tcpdump/trace/settings', settings, { params: { cluster_id: clusterId } }),
+};
+
 // Assignees API (담당자 관리)
 export const assigneesApi = {
   getAll: () => api.get<{ data: import('@/types').Assignee[] }>('/ui-settings/assignees'),
