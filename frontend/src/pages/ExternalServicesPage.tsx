@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { cn, formatNumber } from '@/lib/utils';
 import type { ExternalServiceKind } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const ICON_BTN = 'inline-flex items-center justify-center w-8 h-8 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
@@ -228,8 +229,7 @@ export function ExternalServicesPage() {
               </details>
             )}
             <p className="text-xs text-muted-foreground leading-relaxed">
-              도메인은 Ingress 에 선언된 host → LB 호스트명 → 외부 IP 역조회(노드 nslookup 또는 PTR) 순으로 고른다.
-              목록은 저장된 수집 결과이며 실시간 상태가 아니다.
+              저장된 수집 결과 — 실시간 상태 아님 <InfoHint text="도메인은 Ingress 에 선언된 host → LB 호스트명 → 외부 IP 역조회(노드 nslookup 또는 PTR) 순으로 고른다." />
             </p>
           </>
         )}

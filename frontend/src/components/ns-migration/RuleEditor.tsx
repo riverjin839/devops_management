@@ -4,6 +4,7 @@ import type { NsMigRule, NsMigRuleType } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const RULE_META: Record<NsMigRuleType, { label: string; from: string; to: string; help: string }> = {
   image_registry: { label: '이미지 레지스트리', from: 'dev-registry.local/', to: 'prod-registry.local/',
@@ -32,7 +33,7 @@ export function RuleEditor({ rules, onChange, kinds, disabled }: {
     <div className="space-y-2">
       {rules.length === 0 && (
         <p className="text-xs text-muted-foreground">
-          규칙 없이 그대로 복사한다. NS 이름이 바뀌면 metadata.namespace · RoleBinding subject · 내부 DNS(.ns.svc)는 자동으로 바뀐다.
+          규칙 없음 — 그대로 복사 <InfoHint text="NS 이름이 바뀌면 metadata.namespace · RoleBinding subject · 내부 DNS(.ns.svc)는 자동으로 바뀐다." />
         </p>
       )}
       {rules.map((r, i) => {

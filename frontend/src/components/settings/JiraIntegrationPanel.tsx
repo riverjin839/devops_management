@@ -347,13 +347,11 @@ export function JiraIntegrationPanel() {
           <div className="mt-3 pt-3 border-t border-border/60">
             <div className="flex items-center gap-2 flex-wrap">
               <button onClick={handleSsoDiagnose} disabled={ssoDiagnose.isPending}
+                title="로그인이 실패할 때 백엔드가 어느 페이지까지 도달하는지 확인합니다 (자격 불필요)"
                 className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/70 disabled:opacity-50">
                 {ssoDiagnose.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Stethoscope className="w-4 h-4" />}
                 SSO 진단
               </button>
-              <span className="text-xs text-muted-foreground">
-                로그인 실패 시 — 백엔드가 어느 페이지까지 도달하는지 확인합니다 (자격 불필요).
-              </span>
             </div>
             {diagResult && (
               <div className="mt-2 space-y-2">

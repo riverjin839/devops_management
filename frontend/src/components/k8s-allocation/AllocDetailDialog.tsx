@@ -93,7 +93,6 @@ function NodeDetail({ clusterId, node, clusterName }: {
 
       <div className="flex items-center gap-2 flex-wrap">
         <SearchInput value={q} onChange={setQ} placeholder="파드/워크로드/NS 찾기" width="w-56" />
-        <span className="text-xs text-muted-foreground">워크로드 행을 펼치면 파드·컨테이너별 req/limit/사용량이 보입니다</span>
         <div className="ml-auto flex items-center gap-3">
           <CsvButton
             onClick={() => exportWorkloadCsv(workloads, `k8s-node-detail-${csvCluster(clusterName)}-${node}-${today()}.csv`)}
@@ -161,7 +160,6 @@ function NamespaceDetail({ clusterId, namespace, clusterName }: {
 
       <div className="flex items-center gap-2 flex-wrap">
         <SearchInput value={q} onChange={setQ} placeholder="워크로드 찾기" width="w-56" />
-        <span className="text-xs text-muted-foreground">워크로드 행을 펼치면 파드·컨테이너별 req/limit/사용량이 보입니다</span>
         <div className="ml-auto flex items-center gap-3">
           <CsvButton
             onClick={() => exportWorkloadCsv(rows, `k8s-ns-detail-${csvCluster(clusterName)}-${namespace}-${today()}.csv`)}

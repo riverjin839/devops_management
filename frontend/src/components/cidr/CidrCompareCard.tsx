@@ -10,6 +10,7 @@ import { cidrsOverlap, computeOverlap, parseCidr } from './cidrMath';
 import { HUE_TOKENS } from './cidrStyles';
 import type { UnparsedValue } from './clusterCidr';
 import { ClusterOverlapSection, type ClusterPair } from './ClusterOverlapSection';
+import { InfoHint } from '@/components/common/InfoHint';
 
 export interface SubnetEntry {
   id: string;
@@ -40,6 +41,7 @@ export function CidrCompareCard({
   return (
     <MacCard
       title="멀티 CIDR 겹침 비교"
+      titleExtra={<InfoHint text="여러 CIDR 블록의 주소 충돌을 봅니다 — 같은 색은 서로 겹치는 그룹" />}
       icon={GitCompare}
       actions={
         <button
@@ -52,9 +54,6 @@ export function CidrCompareCard({
         </button>
       }
     >
-      <p className="mb-3 text-xs text-muted-foreground">
-        여러 CIDR 블록의 주소 충돌을 한눈에 확인합니다 — 같은 색은 서로 겹치는 그룹
-      </p>
 
       <div className="space-y-2 mb-4">
         {entries.map((entry) => {
