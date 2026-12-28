@@ -17,7 +17,7 @@ import { CommandsSheet } from './CommandsSheet';
 import { StepCall } from './StepCall';
 import { StepExtra } from './StepExtra';
 import { StepTargets } from './StepTargets';
-import { authOf, EMPTY_SETUP, LABEL, manualCandidates, minDuration, nextSport, nodeIp, pointOf, type SshLogin, type TcpdumpSetup } from './setup';
+import { authOf, EMPTY_SETUP, LABEL, manualCandidates, minDuration, nextSport, nodeIp, pointOf, targetError, type SshLogin, type TcpdumpSetup } from './setup';
 
 const STEPS = ['호출', '탐색', '대상', '추가'];
 const PROBE_STEPS: StepRailItem[] = [
@@ -29,14 +29,15 @@ const PROBE_STEPS: StepRailItem[] = [
 
 interface Props {
   clusterId: string;
+  open: boolean;
   initial: TcpdumpSetup;
   login: SshLogin;
   onClose: () => void;
   onRun: (setup: TcpdumpSetup) => void;
 }
 
-/** 열 때마다 새로 마운트한다 — `initial` 은 지난 설정(처음이면 EMPTY_SETUP). */
-export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props) {
+/** 닫아도 마운트된 채 입력과 단계를 지킨다. 실행하면 화면이 내리고 다음에는 `initial`(지난 설정)에서 시작한다. */
+export function SetupWizard({ clusterId, open, initial, login, onClose, onRun }: Props) {
   const toast = useToast();
   const qc = useQueryClient();
   const runLog = useRunLog();
@@ -51,6 +52,11 @@ export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props
   const [presetName, setPresetName] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
+  // 닫아 둔 사이 「다시 실행」이 쓴 출발 포트로 되돌아가지 않게 한다(TIME_WAIT)
+  const usedSport = initial.spec.test.sport;
+  useEffect(() => {
+    setSetup((s) => ({ ...s, spec: { ...s.spec, test: { ...s.spec.test, sport: Math.max(s.spec.test.sport, usedSport) } } }));
+  }, [usedSport]);
 
   const { spec, senderHost } = setup;
   const { test, options, points } = spec;
@@ -101,6 +107,7 @@ export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props
   // ── 탐색 ──
   const missing = !senderHost ? '위치를 고르세요'
     : !test.target.trim() ? '명령을 입력하세요'
+    : targetError(test) ? '명령을 확인하세요'
     : !(setup.authMode === 'password' ? login.password : setup.privateKey.trim()) ? 'SSH 자격증명을 입력하세요'
     : options.duration < minDuration(test) ? `캡처 시간은 최소 ${minDuration(test)}초` : '';
 
@@ -167,7 +174,7 @@ export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props
   const connected = probe?.calls.filter((c) => c.outcome === 'ok').length ?? 0;
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) { abortRef.current?.abort(); onClose(); } }}>
       <DialogContent className="flex max-w-3xl flex-col overflow-hidden p-0">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border py-3 pl-5 pr-14">
           <DialogTitle>캡처 설정</DialogTitle>
@@ -250,7 +257,8 @@ export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props
           {step > 0 && !probing && (
             <Button type="button" variant="outline" onClick={() => setStep(step === 2 ? 0 : step - 1)}>이전</Button>
           )}
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex items-center gap-2">
+            {step === 0 && missing && <span className="text-xs text-muted-foreground" aria-live="polite">{missing}</span>}
             {step === 0 && (
               <>
                 <Button type="button" variant="outline" disabled={!!missing} title={missing || '탐색하지 않고 대상을 직접 고른다'} onClick={pickManually}>직접 고르기</Button>

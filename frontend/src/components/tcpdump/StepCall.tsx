@@ -1,16 +1,16 @@
 // 1단계 — 테스트 호출의 명령·위치와 접속 정보.
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { InfoHint, SegTabs } from '@/components/common';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import type { NodeSummary } from '@/services/api';
 import type { TcpdumpOptions, TcpdumpTestSpec } from '@/types';
-import { LABEL, minDuration, nodeIp, type SshLogin, type TcpdumpSetup } from './setup';
+import { LABEL, minDuration, nodeIp, targetError, type SshLogin, type TcpdumpSetup } from './setup';
 import { formatNumber } from '@/lib/utils';
 
 const METHODS = [['nc', 'nc'], ['curl', 'curl'], ['custom', '직접']] as const;
 const TARGET: Record<TcpdumpTestSpec['method'], { label: string; placeholder: string; hint: string }> = {
-  nc: { label: '주소 포트', placeholder: '10.0.0.10 443', hint: 'nc -vz 로 연결만 확인한다' },
+  nc: { label: '주소:포트', placeholder: '10.0.0.10:443', hint: 'nc -vz 로 연결만 확인한다' },
   curl: { label: 'URL', placeholder: 'https://10.0.0.10:443/healthz', hint: '응답 코드까지 확인한다' },
   custom: {
     label: '명령', placeholder: 'curl --local-port {sport} https://api.shop.svc/healthz',
@@ -18,6 +18,25 @@ const TARGET: Record<TcpdumpTestSpec['method'], { label: string; placeholder: st
   },
 };
 const DIRECT = '__direct';
+
+interface NumberInputProps { id: string; min: number; max: number; step?: number; value: number; onChange: (n: number) => void }
+
+/** 치는 동안에는 비우거나 범위를 벗어나도 그대로 두고, 칸을 떠날 때 범위 안으로 맞춘다. */
+function NumberInput({ id, min, max, step, value, onChange }: NumberInputProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Input id={id} type="number" min={min} max={max} step={step} value={draft ?? value} className="h-8 w-full text-sm"
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value && n >= min && n <= max) onChange(n);
+      }}
+      onBlur={() => {
+        if (draft) onChange(Math.min(max, Math.max(min, Number(draft))));
+        setDraft(null);
+      }} />
+  );
+}
 
 interface Props {
   setup: TcpdumpSetup;
@@ -42,6 +61,8 @@ export function StepCall({ setup, login, nodes, nodesLoading, onChange }: Props)
   const picked = nodes.find((n) => n.name === test.sender && nodeIp(n) === senderHost);
   const direct = !picked && (!!senderHost || test.sender === DIRECT);
   const target = TARGET[test.method];
+  const [checked, setChecked] = useState(false);
+  const error = checked ? targetError(test) : '';
 
   return (
     <div className="space-y-4">
@@ -78,25 +99,24 @@ export function StepCall({ setup, login, nodes, nodesLoading, onChange }: Props)
             onChange={(e) => setTest({ target: e.target.value })} className="w-full font-mono text-sm" />
         ) : (
           <Input id={f('target')} spellCheck={false} value={test.target} placeholder={target.placeholder}
+            aria-invalid={!!error} aria-describedby={error ? f('target-error') : undefined} onBlur={() => setChecked(true)}
             onChange={(e) => setTest({ target: e.target.value })} className="h-8 w-full font-mono text-sm" />
         )}
+        {error && <p id={f('target-error')} role="alert" className="text-xs text-status-critical">{error}</p>}
       </div>
 
       <div className="grid grid-cols-3 gap-3">
         <div className="space-y-1">
           <label htmlFor={f('count')} className={LABEL}>횟수</label>
-          <Input id={f('count')} type="number" min={1} max={50} value={test.count} className="h-8 w-full text-sm"
-            onChange={(e) => setTest({ count: Math.min(50, Math.max(1, Number(e.target.value) || 1)) })} />
+          <NumberInput id={f('count')} min={1} max={50} value={test.count} onChange={(count) => setTest({ count })} />
         </div>
         <div className="space-y-1">
           <label htmlFor={f('gap')} className={LABEL}>간격(초)</label>
-          <Input id={f('gap')} type="number" min={0} max={30} step={0.5} value={test.gap} className="h-8 w-full text-sm"
-            onChange={(e) => setTest({ gap: Math.min(30, Math.max(0, Number(e.target.value) || 0)) })} />
+          <NumberInput id={f('gap')} min={0} max={30} step={0.5} value={test.gap} onChange={(gap) => setTest({ gap })} />
         </div>
         <div className="space-y-1">
           <label htmlFor={f('sport')} className={LABEL}>출발 포트<InfoHint text="이 포트부터 호출마다 하나씩 쓴다 — 지점별 패킷을 호출에 묶는 기준" /></label>
-          <Input id={f('sport')} type="number" min={1024} max={65000} value={test.sport} className="h-8 w-full text-sm"
-            onChange={(e) => setTest({ sport: Number(e.target.value) || 40000 })} />
+          <NumberInput id={f('sport')} min={1024} max={65000} value={test.sport} onChange={(sport) => setTest({ sport })} />
         </div>
       </div>
 
@@ -108,8 +128,7 @@ export function StepCall({ setup, login, nodes, nodesLoading, onChange }: Props)
         </div>
         <div className="space-y-1">
           <label htmlFor={f('port')} className={LABEL}>포트</label>
-          <Input id={f('port')} type="number" min={1} max={65535} value={setup.sshPort} className="h-8 w-full text-sm"
-            onChange={(e) => onChange({ sshPort: Number(e.target.value) || 22 })} />
+          <NumberInput id={f('port')} min={1} max={65535} value={setup.sshPort} onChange={(sshPort) => onChange({ sshPort })} />
         </div>
         <div className="space-y-1">
           <span id={f('auth')} className={LABEL}>인증</span>
@@ -146,13 +165,11 @@ export function StepCall({ setup, login, nodes, nodesLoading, onChange }: Props)
           </div>
           <div className="space-y-1">
             <label htmlFor={f('dur')} className={LABEL}>시간(초)<InfoHint text={`종료하지 않으면 이 시간에 멈춘다 — 최소 ${minDuration(test)}초`} /></label>
-            <Input id={f('dur')} type="number" min={minDuration(test)} max={300} value={options.duration} className="h-8 w-full text-sm"
-              onChange={(e) => setOpt({ duration: Number(e.target.value) || 1 })} />
+            <NumberInput id={f('dur')} min={minDuration(test)} max={300} value={options.duration} onChange={(duration) => setOpt({ duration })} />
           </div>
           <div className="space-y-1">
             <label htmlFor={f('pkts')} className={LABEL}>패킷 수</label>
-            <Input id={f('pkts')} type="number" min={1} max={20000} value={options.packets} className="h-8 w-full text-sm"
-              onChange={(e) => setOpt({ packets: Number(e.target.value) || 1 })} />
+            <NumberInput id={f('pkts')} min={1} max={20000} value={options.packets} onChange={(packets) => setOpt({ packets })} />
           </div>
           <div className="space-y-1">
             <label htmlFor={f('filter')} className={LABEL}>필터 추가<InfoHint text="포트 필터 뒤에 and 로 붙는다 — 예: host 10.0.0.5 · not port 22" /></label>
@@ -161,13 +178,11 @@ export function StepCall({ setup, login, nodes, nodesLoading, onChange }: Props)
           </div>
           <div className="space-y-1">
             <label htmlFor={f('snap')} className={LABEL}>저장 길이</label>
-            <Input id={f('snap')} type="number" min={64} max={65535} value={options.snaplen} className="h-8 w-full text-sm"
-              onChange={(e) => setOpt({ snaplen: Number(e.target.value) || 128 })} />
+            <NumberInput id={f('snap')} min={64} max={65535} value={options.snaplen} onChange={(snaplen) => setOpt({ snaplen })} />
           </div>
           <div className="space-y-1">
             <label htmlFor={f('max')} className={LABEL}>탐색 노드<InfoHint text="추천할 때 동시에 캡처할 K8S 노드 상한 — 넘으면 테스트 위치·목적지·백엔드 노드를 먼저 본다" /></label>
-            <Input id={f('max')} type="number" min={1} max={200} value={setup.maxNodes} className="h-8 w-full text-sm"
-              onChange={(e) => onChange({ maxNodes: Math.min(200, Math.max(1, Number(e.target.value) || 50)) })} />
+            <NumberInput id={f('max')} min={1} max={200} value={setup.maxNodes} onChange={(maxNodes) => onChange({ maxNodes })} />
           </div>
         </div>
       </details>
