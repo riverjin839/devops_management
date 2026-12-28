@@ -52,6 +52,13 @@ dialog .body{padding:12px;display:flex;flex-direction:column;gap:10px}
 input[type=text]{height:32px;border:1px solid #8b98aa;border-radius:6px;padding:0 10px;font:inherit;width:100%}
 input[type=checkbox]{width:16px;height:16px}
 .sw{display:flex;gap:6px;align-items:center}
+textarea,select{border:1px solid #8b98aa;border-radius:6px;padding:5px 10px;font:inherit;background:#fff;height:32px}
+textarea{width:100%;resize:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#plist{height:min(360px,45vh);overflow:auto}
+#plist th{position:sticky;top:0}
+#prows tr{cursor:pointer;user-select:none}
+#nodes{align-items:center}
 </style>
 </head>
 <body>
@@ -77,7 +84,7 @@ input[type=checkbox]{width:16px;height:16px}
 <tr class="sel"><td><input type="checkbox" checked aria-label="etcd 스냅샷 선택"></td><td>etcd 스냅샷</td><td class="mut">낮음</td><td class="n" title="cp-01">선택 1</td></tr>
 <tr><td><input type="checkbox" aria-label="스냅샷 외부 복사 선택"></td><td>스냅샷 외부 복사</td><td class="mut">낮음</td><td class="n" title="cp-01">선택 1</td></tr>
 <tr><td><input type="checkbox" aria-label="Cilium 재시작 선택"></td><td>Cilium 재시작</td><td class="warn">주의</td><td class="n" title="kube-system / DaemonSet cilium">워크로드</td></tr>
-<tr><td><input type="checkbox" aria-label="kubelet 재시작 선택"></td><td>kubelet 재시작</td><td class="warn">주의</td><td class="n">전체 12</td></tr>
+<tr><td><input type="checkbox" aria-label="kubelet 재시작 선택"></td><td>kubelet 재시작</td><td class="warn">주의</td><td class="n">전체 500</td></tr>
 <tr><td><input type="checkbox" aria-label="인증서 갱신 선택"></td><td>인증서 갱신</td><td class="crit">위험</td><td class="n">컨트롤 플레인 3</td></tr>
 </tbody></table></div>
 <div class="foot"><button class="btn p" id="open">실행 · 1개</button></div>
@@ -192,6 +199,19 @@ find /var/backups/etcd -name 'etcd-*.db' -mtime +7 -delete</pre>
 </div>
 <div class="foot"><button class="btn" id="cancel">취소</button><button class="btn p" id="go" disabled>실행</button></div>
 </dialog>
+<dialog id="picker" aria-label="노드 고르기" style="width:min(820px,94vw)">
+<div class="ch">노드 고르기</div>
+<div class="body">
+<textarea id="q" rows="1" placeholder="이름 · wk-1* · 목록 붙여넣기" aria-label="노드 검색" title="한 단어는 부분 일치, * ? 는 패턴, 여러 이름을 붙여넣으면 그 노드만"></textarea>
+<div class="bar"><select id="frole" aria-label="역할"></select><select id="fpool" aria-label="노드 풀"></select><select id="frack" aria-label="랙"></select><select id="fst" aria-label="상태"></select>
+<label class="sw"><input type="checkbox" id="only">선택만</label><span class="mut" id="found" style="margin-left:auto"></span></div>
+<div class="crit" id="missing"></div>
+<div id="plist"><table>
+<thead><tr><th><input type="checkbox" id="all" aria-label="검색 결과 전체 선택" title="검색 결과 전체"></th><th>노드</th><th>역할</th><th>노드 풀</th><th>랙</th><th>상태</th></tr></thead>
+<tbody id="prows" title="Shift+클릭: 구간 선택"></tbody></table></div>
+</div>
+<div class="foot"><b id="psum" style="margin-right:auto;align-self:center"></b><button class="btn" id="clear">모두 해제</button><button class="btn" id="pcancel">취소</button><button class="btn p" id="apply">적용</button></div>
+</dialog>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -223,15 +243,46 @@ $('#exrows').onclick=pick;$('#exrows').onkeydown=e=>e.key==='Enter'&&pick(e);
 $('#chk').onclick=()=>{const i=cur,b=$('#chk');b.disabled=true;b.textContent='확인 중';
 setTimeout(()=>{done[i]=true;b.disabled=false;b.textContent='확인';renderEx()},600)};
 renderEx();
-const NODES=[...[1,2,3].map(i=>['cp-0'+i,'cp']),...[1,2,3,4,5,6,7,8,9].map(i=>['wk-0'+i,'wk'])];
-let scope='pick',picked=new Set(['cp-01']),role='cp';
+const pad=n=>String(n).padStart(3,'0');
+const NODES=[...[1,2,3].map(i=>({n:'cp-0'+i,r:'컨트롤 플레인',rack:'R0'+i,p:'system',st:'Ready'})),
+...Array.from({length:497},(_,k)=>{const i=k+1;return{n:'wk-'+pad(i),r:'워커',rack:'R'+String(1+(k/25|0)).padStart(2,'0'),p:i>440?'gpu':i>400?'infra':'general',st:i%97===0?'NotReady':'Ready'}})];
+const count=r=>NODES.filter(n=>n.r===r).length;
+let scope='pick',picked=new Set(['cp-01']),role='컨트롤 플레인',temp,shown=[],last=null;
 function renderNodes(){
 document.querySelectorAll('#scope button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===scope));
-const box=(v,label,on,dis)=>`<label class="sw"><input type="checkbox" value="${v}" ${on?'checked':''} ${dis?'disabled':''}>${label}</label>`;
-$('#nodes').innerHTML=scope==='role'?['cp','wk'].map(r=>box(r,r==='cp'?'컨트롤 플레인 3':'워커 9',role===r)).join('')
-:NODES.map(n=>box(n[0],n[0],scope==='all'||picked.has(n[0]),scope==='all')).join('')}
+const names=[...picked];
+$('#nodes').innerHTML=scope==='all'?`${NODES.length}대`
+:scope==='role'?['컨트롤 플레인','워커'].map(r=>`<label class="sw"><input type="radio" name="role" value="${r}" ${role===r?'checked':''}>${r} ${count(r)}</label>`).join('')
+:`<b>${names.length}대</b><span title="${names.join(', ')}"><code>${names.slice(0,3).join(', ')}${names.length>3?' …':''}</code></span><button class="btn" id="pickopen">노드 고르기</button>`}
 $('#scope').onclick=e=>{if(e.target.dataset.s){scope=e.target.dataset.s;renderNodes()}};
-$('#nodes').onchange=e=>{const v=e.target.value;if(scope==='role')role=v;else e.target.checked?picked.add(v):picked.delete(v);renderNodes()};
+$('#nodes').onchange=e=>{role=e.target.value};
+const glob=t=>new RegExp('^'+t.replace(/[.+^${}()|\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
+function renderPick(){
+const tokens=$('#q').value.split(/[\s,]+/).filter(Boolean);
+let match=()=>true,missing=[];
+if(tokens.length===1&&!/[*?\[]/.test(tokens[0]))match=n=>n.n.includes(tokens[0].toLowerCase());
+else if(tokens.length){const res=tokens.map(glob);match=n=>res.some(r=>r.test(n.n));missing=tokens.filter((t,i)=>!NODES.some(n=>res[i].test(n.n)))}
+const f={r:$('#frole').value,p:$('#fpool').value,rack:$('#frack').value,st:$('#fst').value};
+shown=NODES.filter(n=>match(n)&&Object.entries(f).every(([k,v])=>!v||n[k]===v)&&(!$('#only').checked||temp.has(n.n)));
+$('#missing').textContent=missing.length?`없는 노드 ${missing.length}: ${missing.join(', ')}`:'';
+$('#prows').innerHTML=shown.map((n,i)=>`<tr data-i="${i}" class="${temp.has(n.n)?'sel':''}"><td><input type="checkbox" ${temp.has(n.n)?'checked':''} aria-label="${n.n}"></td><td class="lnk">${n.n}</td><td>${n.r}</td><td>${n.p}</td><td>${n.rack}</td><td class="${n.st==='Ready'?'mut':'crit'}">${n.st}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">일치하는 노드 없음</td></tr>';
+const on=shown.filter(n=>temp.has(n.n)).length;
+$('#all').checked=on>0&&on===shown.length;$('#all').indeterminate=on>0&&on<shown.length;
+$('#found').textContent=`검색 ${shown.length}`;$('#psum').textContent=`선택 ${temp.size}`;$('#apply').disabled=!temp.size}
+const set=(n,on)=>on?temp.add(n.n):temp.delete(n.n);
+document.addEventListener('click',e=>{if(e.target.id!=='pickopen')return;temp=new Set(picked);last=null;
+$('#picker').querySelectorAll('select,textarea').forEach(c=>c.value='');$('#only').checked=false;renderPick();$('#picker').showModal()});
+$('#prows').onclick=e=>{const r=e.target.closest('tr[data-i]');if(!r)return;
+const i=+r.dataset.i,on=!temp.has(shown[i].n);
+if(e.shiftKey&&last!==null){const[a,b]=[i,last].sort((x,y)=>x-y);shown.slice(a,b+1).forEach(n=>set(n,on))}else set(shown[i],on);
+last=i;const top=$('#plist').scrollTop;renderPick();$('#plist').scrollTop=top};
+$('#all').onchange=e=>{shown.forEach(n=>set(n,e.target.checked));renderPick()};
+['#q','#frole','#fpool','#frack','#fst','#only'].forEach(q=>$(q).addEventListener('input',()=>{last=null;renderPick()}));
+$('#clear').onclick=()=>{temp.clear();renderPick()};
+$('#pcancel').onclick=()=>$('#picker').close();
+$('#apply').onclick=()=>{picked=new Set([...temp].sort());$('#picker').close();renderNodes()};
+const opts=(sel,label,vals)=>$(sel).innerHTML=`<option value="">${label}</option>`+[...new Set(vals)].map(v=>`<option>${v}</option>`).join('');
+opts('#frole','역할',NODES.map(n=>n.r));opts('#fpool','노드 풀',NODES.map(n=>n.p));opts('#frack','랙',NODES.map(n=>n.rack).sort());opts('#fst','상태',NODES.map(n=>n.st));
 renderNodes();
 if(location.hash)show(location.hash.slice(1));
 </script>
