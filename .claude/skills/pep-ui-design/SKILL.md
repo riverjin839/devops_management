@@ -55,7 +55,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 모션은 장식이 아니라 "눌렸다·바뀌었다·열렸다"를 알려 주는 반응이다. 디자인은 그대로 두고 움직임만 더한다. 토큰·규칙 원천은 `DESIGN_SYSTEM.md` §7.
 
 - **공용 클래스를 쓴다** — 버튼은 `ui/button` 또는 Manager `BTN`/`BTN_PRIMARY`(눌림 스프링 `.mi-press` 포함), 분절 탭은 `SegTabs`(표시자 슬라이드),
-  요약 숫자는 `StatTile`(카운트), 표·범례의 실시간 수치는 `MorphText`(바뀐 자리만 밀림, D-328 — 표에 `CountUp` 금지), 팝업은 `ui/popover`·`ui/tooltip`·`ui/dialog`(트리거 쪽에서 자라남), 타일 강조는 `.mi-neon`(네온 테두리 Border Glow),
+  요약 숫자는 한 줄 `StatLine`(D-336, 카드가 꼭 필요하면 `StatTile`), 표·범례의 실시간 수치는 `MorphText`(바뀐 자리만 밀림, D-328 — 표에 `CountUp` 금지), 팝업은 `ui/popover`·`ui/tooltip`·`ui/dialog`(트리거 쪽에서 자라남), 타일 강조는 `.mi-neon`(네온 테두리 Border Glow),
   아이콘 전환은 `MorphChevron`(선 모양이 바뀜, 아이콘을 바꿔 끼우거나 돌리지 않음), 「+」는 `ExpandButton`, 마법사는 `StepSlide`, 정렬 표는 `useFlip`, 삭제는 `useUndoableDelete`. transition 을 화면에서 새로 적지 않는다.
 - **중단 가능** — keyframe 대신 transition. 여는 도중 닫으면 바로 되돌아가야 한다.
 - **빠르게 들어오고 더 빨리 나간다** — 진입 200ms 안팎, 퇴장은 진입보다 짧게, 숫자 카운트만 600ms.

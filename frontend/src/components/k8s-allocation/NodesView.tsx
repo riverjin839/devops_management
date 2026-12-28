@@ -221,7 +221,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
     if (id) writeAllocPref('nodeSort', id);
     return s;
   });
-  const [viewStyle, setViewStyleState] = useState<'table' | 'card'>(() => readAllocPref('nodeView', 'card', VIEW_STYLES));
+  const [viewStyle, setViewStyleState] = useState<'table' | 'card'>(() => readAllocPref('nodeView', 'table', VIEW_STYLES));
   const setViewStyle = (v: 'table' | 'card') => { setViewStyleState(v); writeAllocPref('nodeView', v); };
   const [colMode, setColMode] = useState<ColMode>('auto');
   const [q, setQ] = useState('');
