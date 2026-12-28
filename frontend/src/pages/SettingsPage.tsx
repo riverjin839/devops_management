@@ -51,6 +51,7 @@ import {
   InfoHint,
   PageHeader,
   PageShell,
+  RegionSelect,
 } from '@/components/common';
 import { verifyClusterLogged } from '@/components/cluster-manage';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
@@ -75,6 +76,7 @@ function EditClusterModal({
 }) {
   const [name, setName] = useState('');
   const [apiEndpoint, setApiEndpoint] = useState('');
+  const [region, setRegion] = useState('');
   const [kubeconfigPath, setKubeconfigPath] = useState('');
   const [error, setError] = useState('');
 
@@ -87,6 +89,7 @@ function EditClusterModal({
     if (cluster) {
       setName(cluster.name);
       setApiEndpoint(cluster.apiEndpoint);
+      setRegion(cluster.region ?? '');
       setKubeconfigPath(cluster.kubeconfigPath ?? '');
     }
     setError('');
@@ -109,6 +112,7 @@ function EditClusterModal({
         data: {
           name: name.trim(),
           apiEndpoint: apiEndpoint.trim(),
+          region: region || null,
           kubeconfigPath: kubeconfigPath.trim() || undefined,
         },
       });
@@ -127,7 +131,7 @@ function EditClusterModal({
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-1 mb-6">
           <h2 id={f('title')} className="text-base font-semibold">클러스터 수정</h2>
-          <InfoHint label="클러스터 수정" text="이름·API Endpoint·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
+          <InfoHint label="클러스터 수정" text="이름·API Endpoint·지역·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
         </div>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -153,6 +157,10 @@ function EditClusterModal({
               className={inputClass}
               required
             />
+          </div>
+          <div>
+            <label htmlFor={f('region')} className="block text-sm font-medium text-muted-foreground mb-1.5">지역</label>
+            <RegionSelect id={f('region')} value={region} onChange={setRegion} disabled={updateCluster.isPending} className={inputClass} />
           </div>
           <div>
             <div className="flex items-center gap-1 mb-1.5">
