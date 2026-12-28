@@ -4,6 +4,7 @@
 // 동기화·초안 작성은 SSE 실행 로그와 함께(관리자는 git clone 같은 실행 명령 줄까지 본다).
 import { useMemo, useRef, useState } from 'react';
 import { BookMarked, FileText, GitBranch, Library, Plus, RefreshCw, Search, Sparkles, Trash2, Upload } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useAuthStore } from '@/stores/authStore';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
@@ -147,8 +148,8 @@ function PagesTab({ isAdmin, pageId, onPick, runStream, running }: {
           <input aria-label="주제 질의" placeholder="관련 문서를 찾을 질의 (비우면 제목)" value={topic}
             onChange={(e) => setTopic(e.target.value)} className={INPUT} />
           <button type="button" className={cn(BTN, 'w-full justify-center')} disabled={!isAdmin || !title.trim() || create.isPending}
-            title={isAdmin ? '페이지 만들기' : ADMIN_ONLY} onClick={() => { void add(); }}>
-            <Plus className="h-4 w-4" aria-hidden /> 페이지 만들기
+            title={isAdmin ? '페이지 만들기' : ADMIN_ONLY} onClick={() => { void add(); }} aria-busy={create.isPending}>
+            <BusyLabel busy={create.isPending}><Plus className="h-4 w-4" aria-hidden /> 페이지 만들기</BusyLabel>
           </button>
         </div>
       </MacCard>
@@ -434,7 +435,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
             <SwitchToggle checked={b.enabled} onChange={(v) => setB({ enabled: v })} label="켜기" />
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" className={BTN} onClick={() => setEditing(null)}>취소</button>
-              <button type="submit" className={BTN_PRIMARY} disabled={!b.name.trim() || save.isPending}>저장</button>
+              <button type="submit" className={BTN_PRIMARY} disabled={!b.name.trim() || save.isPending} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
             </div>
           </form>
         )}
@@ -479,8 +480,8 @@ function ConfluenceFields({ config, setCfg }: { config: LlmWikiSourceInput['conf
           <input value={config.runAs ?? ''} onChange={(e) => setCfg('runAs', e.target.value)} placeholder="등록자" className={INPUT} /></label>
       </div>
       <div className="space-y-1">
-        <button type="button" className={BTN} disabled={preview.isPending} onClick={() => preview.mutate(config)}>
-          <Search className="h-3.5 w-3.5" aria-hidden /> 범위 확인
+        <button type="button" className={BTN} disabled={preview.isPending} onClick={() => preview.mutate(config)} aria-busy={preview.isPending}>
+          <BusyLabel busy={preview.isPending}><Search className="h-3.5 w-3.5" aria-hidden /> 범위 확인</BusyLabel>
         </button>
         {preview.isError && <p className="text-xs text-status-critical">{formatApiError(preview.error)}</p>}
         {r && (

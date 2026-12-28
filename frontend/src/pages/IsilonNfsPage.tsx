@@ -13,6 +13,7 @@ import {
   LoadingState,
   LogViewer,
   PageShell,
+  RunProgress,
 } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
@@ -299,6 +300,7 @@ export function IsilonNfsPage() {
                         {alertText}
                       </div>
                     )}
+                    {runMut.isPending && <RunProgress />}
                     {runMut.isPending ? (
                       <button
                         type="button"

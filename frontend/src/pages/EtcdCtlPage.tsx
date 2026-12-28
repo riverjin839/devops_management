@@ -21,6 +21,7 @@ import {
   ErrorState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -548,6 +549,7 @@ export function EtcdCtlPage() {
                   {formatApiError(runError)}
                 </div>
               )}
+              {activeMut.isPending && <RunProgress />}
               {activeMut.isPending ? (
                 <button
                   type="button"

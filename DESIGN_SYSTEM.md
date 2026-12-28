@@ -212,7 +212,7 @@ Tailwind 기본 스케일을 그대로 쓰고, 역할마다 한 단계만 쓴다
 |---|---|---|
 | 페이지 제목(h1) | `text-xl font-semibold` | `PageHeader` 만 그린다 — 화면당 1개. 두 테마 모두 600 이라 카드 제목보다 먼저 읽힌다(D-332) |
 | 카드 제목 | `text-base font-semibold text-foreground` (MacCard 헤더 내장) | 카드 안에 `<h2>` 를 중복하지 않는다 |
-| 모달·서랍 제목 | `text-base font-semibold` (`DialogTitle`·`ConfirmDialog`·`SidePane` 내장) | 직접 그린 모달도 같다. 안의 소제목은 `text-sm font-semibold` (D-340) |
+| 모달·서랍 제목 | `text-base font-semibold` (`DialogTitle`·`ConfirmDialog`·`SidePane` 내장) | 직접 그린 모달도 같다. 안의 소제목은 `text-sm font-semibold` (D-341) |
 | 본문 | `text-sm` | 표·목록·폼 |
 | 보조·라벨 | `text-xs text-muted-foreground` | 최소 12px — `text-xs` 는 화면 밀도 설정(기본 13px)을 따른다. `text-[11px]` 금지 |
 | 큰 숫자 | `text-2xl`~`text-4xl font-semibold tabular-nums` | 사용처 없음(Health Hero 제거, D-239) |
@@ -1323,6 +1323,17 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - 예외: DevOps 홈 제목 그라디언트(D-259)는 액션 보라에서 시작하는 장식이라 남긴다.
 - 저장소에 CKEditor·Ant Design·React Flow 는 없다 — 편집기는 TipTap, 버튼·모달은 공용 부품에 같은 값을 입혔다. React Flow 를 들이면 다크 모드 글자색은 `#f8f8f8` 로 한다.
 - 자리표시자는 흰 바탕 대비가 약 1.9:1 이다(사용자 지정 값) — 꼭 읽어야 하는 안내는 자리표시자가 아니라 라벨로 쓴다. 비워 두면 실제로 쓰는 기본값을 보일 때만 「기본: 값」 + `placeholder:text-muted-foreground placeholder:opacity-100` 으로 진하게 한다(`RouteModelInput`).
+
+### 12.19 기다림 표시 — 조회·버튼·긴 실행 (D-340, 전 화면 공통)
+
+| 상황 | 쓰는 것 | 규칙 |
+|---|---|---|
+| 화면 이동·재조회 | 상단바 `layout/FetchLine` | 셸이 자동으로 그린다(300ms 뒤). `refetchInterval` 조회는 첫 조회만 센다 |
+| 첫 조회 | 표는 `Skeleton`, 그 외 `LoadingState` | 200ms 뒤에 보인다(`.wait-in`) — 화면에서 지연을 따로 만들지 않는다 |
+| 버튼 처리 중 | `<Button loading>` 또는 `<button aria-busy><BusyLabel busy>` | 아이콘 자리(없으면 글자 자리)가 스피너로 바뀌고 폭은 그대로. 목록에서 여러 행이 한 mutation 을 나눠 쓰면 누른 행만 `busy` |
+| 몇 초 넘는 실행 | `common/RunProgress` | 실행 중에만 그린다 — 3초부터 경과 시간. 서버가 SSE `progress{done,total}`(`services/sse.py` `progress_evt`)를 보내면 `runLog.progress` 를 넘겨 `n/m`·막대를 보인다. 취소할 수 있으면 「중지」를 함께 둔다 |
+
+화면을 덮는 스피너, 전체 양을 모르는 퍼센트, 클러스터를 바꿀 때 이전 클러스터 값을 남기는 것(`keepPreviousData`)은 쓰지 않는다.
 
 ## 부록 A — 검증 출처
 

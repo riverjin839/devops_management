@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, ExternalLink, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ConfirmDialog, useToast } from '@/components/common';
+import { ConfirmDialog, RunProgress, useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -185,6 +185,7 @@ export function ManagerDevopsPage() {
         )}
         actions={(
           <>
+            {busy && <RunProgress />}
             <button type="button" className={BTN} disabled={!canOperate || busy} onClick={() => void collect()}
               title={withHint(kind === 'isilon' ? '읽기 전용 isi 명령으로 쿼터·NFS 내보내기 수집' : '설정값 수집 — 바뀐 값은 변경 이력으로')}
               aria-label={ariaWithHint('지금 수집')}>
