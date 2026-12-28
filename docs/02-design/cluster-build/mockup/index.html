@@ -101,16 +101,45 @@ tr.go{cursor:pointer}tr.sel{background:var(--hov)}
 .lk{color:var(--link);font-weight:600;background:none;border:0;padding:0;text-align:left}
 .lk:hover{text-decoration:underline}
 .g{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
-.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:12px 16px}
-.steps li{display:flex;align-items:center;gap:6px}
-.steps li+li::before{content:"›";color:var(--mut)}
-.steps b{font-weight:400;height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid var(--bd);border-radius:6px;font-size:13px;color:var(--mut)}
-.steps .done b{border-color:color-mix(in srgb,var(--pri) 35%,transparent);background:color-mix(in srgb,var(--pri) 10%,transparent);color:var(--fg)}
-.steps .now b{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
-.steps .next b{border-color:var(--pri);color:var(--fg);font-weight:600}
-.steps .fail b{border-color:var(--crit);color:var(--crit);font-weight:600}
-.steps svg{width:12px;height:12px}
-.bar{height:8px;border-radius:4px;background:var(--sec);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--pri);border-radius:4px}
+.run{container-type:inline-size}
+@container (max-width:1180px){.run>.g{grid-template-columns:minmax(0,1fr)}.run aside dl{grid-template-columns:repeat(2,auto minmax(0,1fr));column-gap:0}.run aside dt:nth-of-type(2),.run aside dd:nth-of-type(2){border-top:0}}
+.stp{list-style:none;margin:0;padding:18px 16px 14px;display:flex;overflow-x:auto}
+.stp li{flex:1;min-width:104px;position:relative;text-align:center}
+.stp li+li::before,.stp li+li>i{content:"";position:absolute;top:19px;right:calc(50% + 22px);width:calc(100% - 44px);height:4px;border-radius:2px;background:var(--bd)}
+.stp li>i{z-index:1;background:var(--pri)!important;transform-origin:left;transform:scaleX(var(--f,0));transition:transform .3s linear}
+.stp button,.stp span.b{width:100%;border:0;background:none;border-radius:8px;padding:3px 4px 6px;display:grid;justify-items:center;gap:4px}
+.stp button:hover b,.stp [aria-pressed=true] b{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.dot{position:relative;flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--bd);background:var(--card);display:grid;place-items:center;font-weight:600;color:var(--mut);transition:background .2s,border-color .2s}
+.dot svg{width:18px;height:18px}
+.done>*>.dot{background:var(--pri);border-color:var(--pri);color:#fff}
+.next>*>.dot{border-color:var(--pri);color:var(--fg)}
+.now>*>.dot{border-color:color-mix(in srgb,var(--pri) 25%,transparent);color:var(--fg)}
+.now>*>.dot::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:3px solid transparent;border-top-color:var(--pri);border-right-color:var(--pri);animation:spin .9s linear infinite}
+.fail>*>.dot{background:var(--crit);border-color:var(--crit);color:#fff}
+.stp b{font-weight:400;color:var(--mut)}.stp .done b{color:var(--fg)}.stp .now b,.stp .next b,.stp .fail b{color:var(--fg);font-weight:600}
+.stp small{font-size:12px;color:var(--mut);min-height:18px}.stp .fail small{color:var(--crit);font-weight:600}
+@keyframes spin{to{transform:rotate(1turn)}}@keyframes sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.pg{padding:12px 16px 14px;border-top:1px solid var(--bd)}
+.pg .pct{font-size:22px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:var(--sec);overflow:hidden;margin:8px 0 6px}.bar i{position:relative;display:block;height:100%;border-radius:5px;background:var(--pri);transform-origin:left;transform:scaleX(var(--f,0));transition:transform .3s linear;overflow:hidden}
+.bar.live i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgb(255 255 255/.45),transparent);animation:sheen 1.6s linear infinite}
+.bar.bad i{background:var(--crit)}
+.det2{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr)}
+#sub,.det2>:first-child{border-right:1px solid var(--bd)}
+.sub{list-style:none;margin:0;padding:8px}
+.sub button,.sub span.b{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:5px 8px;align-items:center}
+.sub button:hover,.sub [aria-pressed=true]{background:var(--hov)}.sub [aria-pressed=true]{font-weight:600}
+.sub .dot{width:22px;height:22px;font-size:11px;border-width:1px}.sub .dot svg{width:12px;height:12px}.sub .now>*>.dot::after{border-width:2px}
+.sub .tx{flex:1}.sub small{font-size:12px;color:var(--mut);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}.sub .fail small{color:var(--crit);font-weight:600}
+.sub li:not(.done,.now,.fail) .tx{color:var(--mut)}
+.sub .bar{height:4px;margin:0 8px 4px 40px}
+.lh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd)}.lh b{margin-right:auto;font-weight:600}.lh select{width:auto;height:28px}
+.lg{background:#1b1d23;color:#e3e5ea;height:420px;overflow:auto;padding:10px 0;font:12.5px/1.65 ui-monospace,Menlo,Consolas,monospace}
+.lg div{display:grid;grid-template-columns:76px minmax(0,1fr);padding:0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lg time{color:#969ba8}.lg .task{font-weight:600;color:#fff;margin-top:6px}.lg .ok{color:#8fdc9b}.lg .changed{color:#ecc872}.lg .cmd{color:#a9c7ff}.lg .fatal{color:#ffb3ab;background:#4a1f1f}
+@media(max-width:700px){.stp{padding-inline:4px}.stp li{min-width:66px}.stp b{font-size:12px;word-break:keep-all}.dot{width:32px;height:32px}.stp li+li::before,.stp li+li>i{top:17px;right:calc(50% + 19px);width:calc(100% - 38px)}}
+@media(max-width:900px){.det2{grid-template-columns:minmax(0,1fr)}.det2>#sub,.det2>:first-child{border-right:0;border-bottom:1px solid var(--bd)}.lg{height:320px}}
+@media(prefers-reduced-motion:reduce){.now>*>.dot::after,.bar.live i::after{animation:none}.stp li>i,.bar i{transition:none}}
 .prog{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);padding:8px 20px;border:1px solid var(--dbd);border-radius:8px;background:var(--dbg)}
 dt,dd{padding:8px 0;border-top:1px solid var(--dln)}dt:first-of-type,dd:first-of-type{border-top:0}
@@ -129,6 +158,7 @@ dialog::backdrop{background:rgb(0 0 0/.4)}
 dialog h2{font-size:17px}dialog .act{justify-content:flex-end;margin-top:18px}dialog p{color:var(--mut);margin-top:6px}
 .toast{position:fixed;right:24px;bottom:24px;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 24px rgb(0 0 0/.2);padding:12px 16px;max-width:360px}
 .toast:empty{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .empty{padding:36px;text-align:center;font-weight:600}
 @media(max-width:1100px){.g{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){body.manual .body{grid-template-columns:minmax(0,1fr)}.man{height:auto;position:static;border-right:0;border-bottom:3px solid var(--hl)}.man ol{max-height:none}.man ol>li:not(.cur){display:none}.man .det li{display:list-item!important}body.manual dialog[open]{position:absolute;left:50%;top:var(--dt);transform:translateX(-50%);max-height:none}}
@@ -175,7 +205,7 @@ const J={
  new:{name:'dev-b',title:'신규 구축',no:1,run:'설치',now:'설치 중',job:'컨테이너 런타임 설치',go:'설치',kubespray:'v2.32.0',k8s:'1.35.0',commit:'a1b2c3d',mr:'!12',by:'김OO',ok:'박OO',play:'cluster.yml',
   hosts:mk('dev-b',3,3,'192.0.2'),target:()=>true,pre:'설치 전',post:'DAY1 · 구성 대조',
   blk:[{i:'디스크 여유',t:'dev-b-w02',why:'/var/lib 여유 18GB, 기준 50GB',c:['dev-b-w02','디스크','18GB']},{i:'시간 동기',t:'dev-b-m03',why:'chronyd 중지, 차이 4.2초',c:['dev-b-m03','시간','4.2초']}],
-  fail:{h:'dev-b-w02',task:'container-engine/containerd : Download containerd',why:'사내 저장소 연결 시간 초과'}},
+  fail:{h:'dev-b-w02',task:'container-engine/containerd : Containerd | Download containerd',why:'사내 저장소 연결 시간 초과'}},
  add:{name:'stage-a',title:'노드 추가',no:4,run:'노드 추가',now:'조인 중',job:'stage-a-w04 조인',go:'추가',kubespray:'v2.31.0',k8s:'1.34.3',commit:'c7d8e9f',mr:'!31',by:'이OO',ok:'박OO',play:'facts.yml → scale.yml',
   hosts:mk('stage-a',3,4,'198.51.100'),target:h=>h.n==='stage-a-w04',pre:'노드 추가 전',post:'새 노드 Ready · 구성 대조',
   blk:[{i:'이전 설치 잔여물',t:'stage-a-w04',why:'/etc/kubernetes 남아 있음',c:['stage-a-w04','잔여물','있음']}],
@@ -188,9 +218,9 @@ const J={
  del:{name:'stage-b',title:'노드 삭제',no:6,run:'노드 삭제',now:'비우는 중',job:'stage-b-w02 비우기',go:'삭제',kubespray:'v2.31.0',k8s:'1.34.3',commit:'b2c3d4e',mr:'!44',by:'이OO',ok:'박OO',play:'remove-node.yml',
   hosts:mk('stage-b',3,4,'198.51.100'),target:h=>h.n==='stage-b-w02',pre:'노드 삭제 전',post:'노드 없음 · 구성 대조',
   blk:[{i:'로컬 볼륨',t:'stage-b-w02',why:'log/kafka-2 데이터가 이 서버에만 있음 — 삭제하면 사라짐',c:['stage-b-w02','로컬 볼륨','1개']}],
-  fail:{h:'stage-b-w02',task:'remove_node/pre_remove : Drain node except daemonsets resource',why:'360초 안에 비우지 못함 — log/kafka-2'}}};
+  fail:{h:'stage-b-w02',task:'remove_node/pre_remove : Remove-node | Drain node except daemonsets resource',why:'360초 안에 비우지 못함 — log/kafka-2'}}};
 const COLS=()=>S.kind==='del'?['Ready','역할','비우기','로컬 볼륨','남는 자원']:S.kind==='up'?['Ready','etcd','비우기','자원','디스크','시간','인증서','이미지']:COL;
-let S={kind:'new',state:'blocked',tab:'run',page:'home',bt:'list',man:true,i:0,reg:true,mrg:false,gone:new Set(),pick:null,sub:'diff',cmp:'',conf:'hosts',fold:false};
+let S={kind:'new',state:'blocked',tab:'run',page:'home',bt:'list',man:true,i:0,reg:true,mrg:false,at:0,fr:0,fixed:false,v:null,s:undefined,h:'',bad:false,gone:new Set(),pick:null,sub:'diff',cmp:'',conf:'hosts',fold:false};
 const j=()=>J[S.kind];
 const blockers=()=>S.state==='blocked'?j().blk.filter((_,i)=>!S.gone.has(i)):[];
 const st=()=>S.state==='blocked'&&!blockers().length?'ready':S.state;
@@ -200,40 +230,155 @@ const tbl=(h,rows)=>`<div class="x"><table><thead><tr>${h.map(c=>Array.isArray(c
 const dl=r=>`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
 const btn=(t,a,c='',x='')=>`<button type="button" class="btn ${c}" data-a="${a}" ${x}>${t}</button>`;
 
-function steps(){
- const n=['구성 확인',j().pre+' 점검',j().run,'사후 점검',S.kind==='new'?'운영 전환':S.kind==='del'?'MR 병합':'완료'],s=st();
- const at={blocked:1,ready:2,running:2,failed:2,done:5,empty:0,check:1,idle:-1}[s]-(s==='done'&&S.kind==='del'&&!S.mrg?1:0);
- return `<ol class="steps" aria-label="단계">${n.map((x,i)=>{const c=i<at?'done':i===at?(s==='failed'||s==='blocked'?'fail':['ready','check','empty','done'].includes(s)?'next':'now'):'';return `<li class="${c}" ${i===at?'aria-current="step"':''}><b>${c==='done'?CK:''}${x}${i===at?({blocked:' · 막힘',failed:S.stop?' · 중지됨':' · 실패',running:' · 진행 중',ready:' · 대기',empty:' · 파일 없음',check:' · 점검 전'}[s]||''):''}</b></li>`}).join('')}</ol>`;
+/* 실행 단계 — l 이름, h 대상, sec 지난 실행에 걸린 시간, t 로그에 나올 작업(Kubespray v2.32.0 역할의 실제 이름) */
+const R=(l,h,sec,role,t)=>({l,h,sec,role,t});
+const TK={os:['bootstrap_os',['Install ansible requirements','Gather minimal facts']],pre:['kubernetes/preinstall',['Stop if unknown network plugin','Ensure NTP service is started and enabled','Put SELinux in permissive mode, logging actions that would be blocked.']],
+ cri:['container-engine/containerd',['Containerd | Download containerd','Containerd | Unpack containerd archive','Containerd | Generate systemd service for containerd','Containerd | Copy containerd config file','Containerd | Write hosts.toml file']],
+ dl:['download',['Prep_download | Set a few facts','Download_file | Create dest directory on node','Download_file | Show url of file to download']],
+ etcd:['etcd',['Gen_certs | create etcd cert dir','Refresh config | Create etcd config file']],
+ node:['kubernetes/node',['Install | Copy kubelet binary from download dir','Write kubelet config file','Write kubelet systemd init file','Enable kubelet']],
+ cp:['kubernetes/control-plane',['Kubeadm | Preflight admission readiness check','Rewrite kubernetes control plane static pod manifests with updated configmap']],
+ join:['kubernetes/kubeadm',['Create kubeadm token for joining nodes with 24h expiration (default)','Get kubeconfig for join discovery process','Join to cluster if needed']],
+ cni:['network_plugin/calico',['Calico | Copy calicoctl binary from download dir','Calico | Create calico certs directory','Calico | wait for etcd']],
+ app:['kubernetes-apps/ansible',['Kubernetes Apps | Wait for kube-apiserver','Kubernetes Apps | CoreDNS','Kubernetes Apps | nodelocalDNS']],
+ dns:['kubernetes/preinstall',['Write Kubespray DNS settings to systemd-resolved']]};
+const tk=(l,h,sec,k)=>R(l,h,sec,...TK[k]);
+const RUN=(k,J0,one)=>{
+ const a=J0.hosts,cp=a.filter(h=>h.role===CP),w=a.filter(h=>h.role===W),n=one?[one]:a.filter(J0.target);
+ if(k==='new')return[tk('서버 준비',a,130,'os'),tk('사전 설정',a,310,'pre'),tk('컨테이너 런타임',a,240,'cri'),tk('파일 내려받기',a,620,'dl'),tk('etcd',cp,280,'etcd'),tk('kubelet',a,190,'node'),tk('컨트롤 플레인',cp,520,'cp'),tk('노드 조인',w,210,'join'),tk('네트워크',a,360,'cni'),tk('기본 앱',cp.slice(0,1),390,'app'),tk('DNS 적용',a,110,'dns')];
+ if(k==='add')return[tk('서버 준비',a,80,'os'),tk('사전 설정',n,110,'pre'),tk('컨테이너 런타임',n,90,'cri'),tk('파일 내려받기',n,210,'dl'),tk('kubelet',n,70,'node'),tk('노드 조인',n,95,'join'),tk('네트워크',n,120,'cni'),tk('DNS 적용',n,65,'dns')];
+ if(k==='del')return[tk('서버 준비',n,45,'os'),R('파드 비우기',n,260,'remove_node/pre_remove',['Remove-node | List nodes','Remove-node | Drain node except daemonsets resource','Remove-node | Wait until Volumes will be detached from the node']),R('서버 초기화',n,310,'reset',['Reset | stop services','Reset | remove services','Reset | stop all cri containers','Reset | stop containerd and etcd services']),R('노드 제거',n,45,'remove-node/post-remove',['Remove-node | Delete node'])];
+ const u=(h,sec)=>({...R(h.n,[h],sec,'',['upgrade/pre-upgrade : Cordon node','upgrade/pre-upgrade : Drain node','container-engine/containerd : Containerd | Unpack containerd archive','kubernetes/node : Install | Copy kubelet binary from download dir',...(h.role===CP?['kubernetes/control-plane : Kubeadm | Upgrade '+(h===cp[0]?'first control plane node':'other control plane nodes')+' to 1.34.3']:[]),'upgrade/post-upgrade : Uncordon node']),one:1});
+ return[tk('서버 준비',a,120,'os'),tk('파일 내려받기',a,560,'dl'),tk('etcd',cp,240,'etcd'),...cp.map(h=>u(h,540)),tk('네트워크',a,380,'cni'),...w.map(h=>u(h,420)),tk('기본 앱',cp.slice(0,1),340,'app'),tk('DNS 적용',a,80,'dns')];
+};
+const CMD={접속:['ssh -o BatchMode=yes {h} true','연결됨'],자원:['nproc; free -g','CPU 16 · 메모리 64GB'],디스크:['df -h /var/lib','여유 182GB'],시간:['chronyc tracking','차이 0.002초'],커널:['uname -r','5.14.0-503.el9'],잔여물:['ls /etc/kubernetes /var/lib/etcd','없음'],포트:['ss -lnt','6443 2379 10250 비어 있음'],저장소:['curl -sI https://registry.example.com/v2/','HTTP 200'],
+ Ready:['kubectl get node {h}','Ready'],역할:['kubectl get node {h} --show-labels','워커'],비우기:['kubectl drain {h} --dry-run=server','비울 수 있음'],'로컬 볼륨':['kubectl get pv -o wide','없음'],'남는 자원':['kubectl describe nodes','남은 노드가 받을 수 있음'],etcd:['etcdctl endpoint health','healthy'],인증서:['kubeadm certs check-expiration','214일 남음'],이미지:['skopeo inspect docker://registry.example.com/kube-apiserver:v1.34.3','있음'],
+ '구성 대조':['Git 값과 실제 값 비교','14/14 같음'],'유지보수 창':['유지보수 창 조회','오늘 14:00–18:00'],
+ '노드 상태':['kubectl get nodes','모두 Ready'],'시스템 파드':['kubectl get pods -n kube-system','모두 Running'],DNS:['nslookup kubernetes.default','응답 정상'],'파드 통신':['노드마다 시험 파드로 ping','손실 0%'],버전:['kubectl version','{v}'],'노드 목록':['kubectl get node {h}','NotFound — 삭제됨']};
+const ck=(l,h,sec)=>({l,h,sec,ck:1}),ALL=[{n:'클러스터'}];
+const LIST4={
+ 0:()=>[['파일 읽기','inventory.ini · extravars.yml 읽음'],['구성 검사','9개 통과, 실패 0'],['MR 확인',`${j().mr} 승인 ${j().ok}`],['커밋 고정',j().commit]].map(x=>({l:x[0],h:ALL,sec:2,out:x[1]})),
+ 1:()=>[...COLS().map((c,i)=>ck(c,j().hosts.filter(j().target),6+i%3*4)),...(S.kind==='up'?['구성 대조','유지보수 창'].map(c=>ck(c,ALL,5)):[])],
+ 2:()=>RUN(S.kind,j()),
+ 3:()=>(S.kind==='del'?['노드 목록','시스템 파드','남는 자원']:['노드 상태','시스템 파드','DNS','파드 통신','버전','구성 대조']).map(c=>ck(c,ALL,12)),4:()=>[]};
+const FAILAT={new:2,add:5,up:9,del:1};
+const LIVE={checking:1,running:2,post:3};
+/* 단계 묶음 하나의 상태: at 지금 순번(-1 시작 전, 길이와 같으면 끝), fr 지금 순번의 진행 0~1 */
+const curStage=()=>{const s=st();return{idle:-1,empty:0,check:1,checking:1,blocked:1,ready:2,running:2,failed:2,post:3,done:S.kind==='new'||S.kind==='del'&&!S.mrg?4:5}[s]};
+function info(i){
+ const L=LIST4[i](),c=curStage(),s=st();
+ if(i<c||i===1&&s==='blocked')return{i,L,at:L.length,fr:0};
+ if(i>c||!['failed',...Object.keys(LIVE)].includes(s))return{i,L,at:-1,fr:0};
+ return s==='failed'?S.stop?{i,L,at:S.at,fr:S.fr,stop:1}:{i,L,at:FAILAT[S.kind],fr:1,bad:{...j().fail}}:{i,L,at:S.at,fr:S.fr,live:1};
 }
+const badOf=x=>x.ck&&(st()==='blocked'||st()==='checking'&&!S.fixed)?j().blk.filter((b,i)=>!S.gone.has(i)&&(b.c?b.c[1]===x.l:b.i===x.l)):[];
+const dur=t=>t>=3600?`${Math.floor(t/3600)}시간 ${Math.floor(t%3600/60)}분`:t>=60?`${Math.floor(t/60)}분${Math.floor(t%60)?` ${Math.floor(t%60)}초`:''}`:`${Math.floor(t)}초`;
+const spent=I=>I.L.reduce((a,x,i)=>a+(i<I.at?x.sec:i===I.at?x.sec*I.fr:0),0);
+const share=I=>I.at<0?0:spent(I)/I.L.reduce((a,x)=>a+x.sec,0);
+const clock=(base,t)=>{const x=base+Math.floor(t);return [x/3600,x%3600/60,x%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':')};
+const XM='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const dot=(c,n)=>`<span class="dot">${c==='done'?CK:c==='fail'?XM:n}</span>`;
+const SR={done:'끝남',now:'진행 중',next:'시작 전',fail:'실패','':'대기'};
+const defV=()=>{const s=st(),c=curStage();return s==='ready'?1:Math.min(c,3)};
+const view=()=>S.v??defV();
+function stepper(){
+ const n=['구성 확인',j().pre+' 점검',j().run,'사후 점검',S.kind==='new'?'운영 전환':S.kind==='del'?'MR 병합':'완료'],c=curStage(),s=st();
+ return `<ol class="stp" aria-label="단계">${n.map((x,i)=>{
+  const k=i<c?'done':i>c?'':s==='failed'||s==='blocked'?'fail':LIVE[s]?'now':'next',I=info(i);
+  const t=k==='done'?(i===4?'':dur(spent(I))):i===c?({empty:'파일 없음',check:'시작 전',blocked:`조치 필요 ${blockers().length}`,ready:'시작 가능',failed:S.stop?'중지됨':'실패',done:'남음'}[s]||''):'';
+  const b=`${dot(k,i+1)}<b>${x}</b><small ${k==='now'?'id="sn"':''}>${t}</small><span class="sr">${SR[k]}</span>`;
+  return `<li class="${k}" ${i===c?'aria-current="step"':''}>${i?`<i ${i===c+1?'id="ln"':''} style="--f:${i<=c?1:0}"></i>`:''}${i<4&&(i<=c)?`<button type="button" data-a="stage:${i}" aria-pressed="${view()===i}">${b}</button>`:`<span class="b">${b}</span>`}</li>`}).join('')}</ol>`;
+}
+const NM=()=>[ '구성 확인',j().pre+' 점검',j().run,'사후 점검'];
+function progress(){
+ const s=st();if(!LIVE[s]&&s!=='failed')return '';
+ return `<div class="pg"><div class="prog"><span aria-live="polite" id="pl"></span><span class="pct" id="pp"></span></div><div class="bar ${LIVE[s]?'live':'bad'}" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="100" id="pb"><i></i></div><div class="m" id="pt" title="비율은 같은 작업의 지난 실행 시간으로 계산"></div></div>`;
+}
+function subs(I,sel,act){
+ return `<ol class="sub" aria-label="세부 단계">${I.L.map((x,i)=>{
+  const b=i<I.at?badOf(x):[],k=i<I.at?(b.length?'fail':'done'):i===I.at?(I.live?'now':'fail'):'';
+  const t=k==='done'?dur(x.sec):b.length?`실패 ${b.length}`:k==='fail'?(I.stop?'중지됨':'실패'):'';
+  const c=`${dot(k,i+1)}<span class="tx">${x.l}</span><small ${k==='now'?'id="ss"':''}>${t}</small><span class="sr">${SR[k]}</span>`;
+  return `<li class="${k}" ${k==='now'?'aria-current="step"':''}>${k?`<button type="button" data-a="${act}:${i}" aria-pressed="${sel===i}" title="로그 보기">${c}</button>`:`<span class="b">${c}</span>`}${k==='now'?'<div class="bar"><i id="sb"></i></div>':''}</li>`}).join('')}</ol>`;
+}
+/* 로그 줄: 확인 항목은 명령과 결과, 설치는 Ansible 출력 */
+function lines(I,i,base){
+ const x=I.L[i],o=[],bad=I.bad&&i===I.at?I.bad:null;
+ if(x.out)o.push({c:'ok',x:x.out});
+ else if(x.ck){const B=badOf(x);x.h.forEach(h=>{const b=B.find(y=>!y.c||y.c[0]===h.n),[c,g]=CMD[x.l];o.push({h:h.n,c:'cmd',x:`[${h.n}] ${c.replace('{h}',h.n)}`},{h:h.n,c:b?'fatal':'ok',x:`[${h.n}] ${b?'실패 — '+b.why:g.replace('{v}','v'+j().k8s)}`})})}
+ else{const tn=t=>x.role?`${x.role} : ${t}`:t;for(const [n,t] of x.t.entries()){const f=bad&&(tn(t)===bad.task||n===x.t.length-1);o.push({c:'task',x:`TASK [${f?bad.task:tn(t)}] ***`});x.h.forEach(h=>o.push(f&&h.n===bad.h?{h:h.n,c:'fatal',x:`fatal: [${h.n}]: FAILED! => ${bad.why}`}:{h:h.n,c:n%2?'changed':'ok',x:`${n%2?'changed':'ok'}: [${h.n}]`}));if(f)break}}
+ const t0=I.L.slice(0,i).reduce((a,y)=>a+y.sec,0),N=o.length;o.forEach((l,n)=>l.t=clock(base,t0+x.sec*n/N));
+ return i===I.at&&!bad?o.slice(0,Math.ceil(N*I.fr)):o;
+}
+const flt=o=>o.filter((l,i)=>l.c==='task'?!S.bad||o.slice(i+1).find((m,k,a)=>m.c==='fatal'&&!a.slice(0,k).some(z=>z.c==='task')):(!S.h||l.h===S.h||!l.h)&&(!S.bad||l.c==='fatal'));
+const esc=t=>t.replace(/</g,'&lt;');
+const lgh=o=>o.map(l=>`<div class="${l.c}"><time>${l.t}</time><span>${esc(l.x)}</span></div>`).join('')||'<div><time></time><span>해당하는 줄 없음</span></div>';
+const BASE=i=>[13*3600+38*60,13*3600+40*60,14*3600+120,15*3600][i];
+function log(I,i,base,close){
+ const x=I.L[i];S.h=x.h.some(h=>h.n===S.h)?S.h:'';
+ return `<div class="lh"><b>${x.l}</b>${x.h.length>1?`<select id="lh" aria-label="호스트"><option value="">전체 호스트</option>${x.h.map(h=>`<option ${h.n===S.h?'selected':''}>${h.n}</option>`).join('')}</select>`:''}<button type="button" class="btn s" data-a="onlybad" aria-pressed="${S.bad}" ${S.bad?'style="border-color:var(--pri);font-weight:600"':''}>실패만</button>${btn('복사','lcopy','s')}${close?btn('닫기','sel:','s'):''}</div><div class="lg" id="lg" tabindex="0" role="log" aria-live="off" aria-label="${x.l} 로그">${lgh(flt(lines(I,i,base)))}</div>`;
+}
+const selS=I=>S.s===undefined?(I.bad?I.at:null):S.s!==null&&S.s<=I.at&&I.at>=0&&S.s<I.L.length?S.s:null;
+function right(I){
+ const q=selS(I);if(q!==null)return log(I,q,BASE(I.i),1);
+ return [()=>tbl(['검사','결과'],['호스트 이름 · IP','etcd 홀수','대역 겹침','버전 조합','비밀값 암호화'].map(x=>`<tr><td>${x}</td><td class="m">통과</td></tr>`)),()=>checks(I),()=>hostRes(I),()=>post(I)][I.i]();
+}
+function detail(){
+ const v=view(),I=info(v),s=st();
+ const sub=v===1?(I.at>=I.L.length?'13:40 · 유효 2시간':''):v===2&&I.at>=0?`${j().hosts.filter(j().target).length}대`:'';
+ return card(NM()[v],`<div class="det2"><div id="sub">${subs(I,selS(I),'sel')}</div><div id="rt">${right(I)}</div></div>`,v===1||v===3?btn('인스펙터','insp','s'):'',sub);
+}
+/* 진행 중에는 바뀐 곳만 고쳐 그린다 — 누르던 버튼, 스크롤, 회전이 끊기지 않게 */
+function paint(stepped){
+ const s=st();if(S.page!=='cl'||S.tab!=='run'||!(LIVE[s]||s==='failed'))return;
+ const c=curStage(),I=info(c),V=info(view()),f=share(I),x=I.L[Math.max(0,Math.min(I.at,I.L.length-1))],pc=Math.min(I.live?99:100,Math.round(f*100));
+ const T=(q,t)=>{const e=$(q);if(e&&e.textContent!==t)e.textContent=t},F=(q,v)=>$(q)?.style.setProperty('--f',v);
+ T('#pl',`${NM()[c]} ${Math.min(I.at+1,I.L.length)} / ${I.L.length} · ${x.l}${I.stop?'에서 중지됨':I.bad?' 실패':''}`);T('#pp',pc+'%');$('#pb').setAttribute('aria-valuenow',pc);F('#pb i',f);F('#ln',f);
+ T('#pt',`시작 ${clock(BASE(c),0).slice(0,5)} · ${dur(spent(I))} 지남${I.live?` · 마지막 보고 ${Math.floor(Date.now()/1000)%4+1}초 전`:''}`);T('#sn',`${I.at+1} / ${I.L.length}`);
+ if(V.i!==c)return;
+ if(stepped){const a=document.activeElement?.dataset?.a;$('#sub').innerHTML=subs(V,selS(V),'sel');if(a?.startsWith('sel:'))$(`#sub [data-a="${a}"]`)?.focus()}
+ F('#sb',I.fr);T('#ss',c===1?`${Math.floor(x.h.length*I.fr)}/${x.h.length}대`:dur(x.sec*I.fr));
+ const q=selS(V);
+ if(q===null){const h=right(V);if(paint.h!==h){paint.h=h;$('#rt').innerHTML=h}}
+ else if(q===I.at||stepped){const g=$('#lg'),h=lgh(flt(lines(V,q,BASE(c))));if(g&&g._h!==h){const end=g.scrollHeight-g.scrollTop-g.clientHeight<30;g._h=h;g.innerHTML=h;if(end)g.scrollTop=g.scrollHeight}}
+}
+const SEC={checking:9,running:26,post:7}; // 목업에서 걸리는 시간
+setInterval(()=>{
+ const s=st();if(!LIVE[s]||S.page!=='cl'||$('#dlg').open)return;
+ const L=LIST4[LIVE[s]](),tot=L.reduce((a,x)=>a+x.sec,0);let stepped=false;
+ S.fr+=.25*tot/(SEC[s]*L[S.at].sec);
+ if(S.fr>=1){S.fr=0;S.at++;stepped=true}
+ if(S.at>=L.length){enter({checking:S.fixed?'ready':'blocked',running:'post',post:'done'}[s]);draw();return}
+ paint(stepped);
+},250);
+const enter=s=>{S.state=s;S.at=0;S.fr=0;S.v=null;S.s=undefined;S.h='';S.bad=false};
 function run(){
  const J0=j(),s=st(),b=blockers();
  if(s==='idle')return `<div class="g"><div>${card('작업','<div class="empty">진행 중인 작업 없음</div>',btn('새 작업','job','p'),J0.name)}</div><aside aria-label="클러스터 정보">${dl([['Kubespray',S.kind==='up'?'v2.29.0':J0.kubespray],['K8S',S.kind==='up'?'1.33.5':J0.k8s],['노드',(S.kind==='add'?6:J0.hosts.length)+'대'],['마지막 작업',runs()[0].t]])}</aside></div>`;
- if(s==='empty')return card(`${J0.title} #${J0.no}`,steps()+`<div class="empty">구성 파일 없음<br><span class="mono m" style="font-weight:400">inventory/${J0.name}/inventory.ini · extravars.yml</span></div>`,btn('예시 복사','tpl')+btn('GitLab 열기','gl','p')+btn('다시 읽기','reread'),J0.name);
- const act={check:btn('점검 시작','check','p'),blocked:btn('다시 점검','recheck')+btn(J0.go+' 시작','','p','disabled title="막는 항목이 있음"'),ready:btn('다시 점검','recheck')+btn(J0.go+' 시작','start','p'),running:btn('중지','stop','d'),failed:btn('실행 기록','tohist')+btn('다시 실행','start','p'),done:btn('실행 기록','tohist')+(S.kind==='new'?btn('운영 전환','day2','p'):S.kind==='up'?btn('다음 버전','next','p'):S.kind==='del'&&!S.mrg?btn('MR 병합','gl','p'):'')}[s];
- let h=card(`${J0.title} #${J0.no}`,steps()+(s==='running'?`<div class="pad"><div class="prog"><b>${J0.job}</b><span class="m">시작 14:02 · 18분 지남 · 마지막 보고 3초 전</span></div><div class="bar" role="progressbar" aria-label="진행률" aria-valuenow="46" aria-valuemin="0" aria-valuemax="100"><i style="width:46%"></i></div></div>`:'')
-  +(s==='failed'?`<div class="err">${S.stop?'<b>중지됨</b> 다시 실행 필요':`<b>${J0.fail.h}</b> ${J0.fail.why}<br><span class="mono">${J0.fail.task}</span>`}</div>`:''),act,J0.name);
- if(s==='blocked')h+=card('막는 항목',tbl(['점검','대상','사유',['','r']],b.map(x=>{const i=J0.blk.indexOf(x);return `<tr><td>${x.i}</td><td class="mono">${x.t}</td><td class="wrap e">${x.why}</td><td class="r">${x.mw?btn('창 설정','mw:'+i,'s'):x.git?btn('구성 비교','cmp','s')+' '+btn('덮어쓰기','over:'+i,'s','title="Git 값으로 바뀌는 것을 확인하고 통과시킴"'):btn('예외','waive:'+i,'s','title="관리자가 사유를 적고 통과시킴"')}</td></tr>`})),'',b.length+'개');
- if(S.kind==='up')h+=card('버전 경로',tbl(['순서','Kubespray','K8S','상태'],J0.path.map((p,i)=>{const t=i===0?(s==='done'?'이전':'지금'):i===1?{done:'완료',running:'진행 중',failed:S.stop?'중지됨':'실패'}[s]||'이번 작업':'대기';return `<tr><td>${i||'—'}</td><td class="mono">${p[0]}</td><td class="mono">${p[1]}</td><td class="${t==='실패'?'e':t==='대기'||t==='이전'?'m':''}">${t}</td></tr>`})),'','한 단계씩');
- if(['running','failed','done'].includes(s))h+=card('호스트',hostRes(s),'',`${J0.hosts.filter(J0.target).length}대`);
- if(s!=='check')h+=checks(s);
- const info=dl([['Kubespray',J0.kubespray],['K8S',S.kind==='up'?`1.33.5 → ${J0.k8s}`:J0.k8s],['플레이북',`<span class="mono">${J0.play}</span>`],['커밋',`<span class="mono">${J0.commit}</span>`],['MR',J0.mr+(S.kind==='del'&&!S.mrg?' · 승인됨, 병합 전':' · 병합됨')],['요청',J0.by],['승인',J0.ok],['대상',['add','del'].includes(S.kind)?J0.fail.h:`${J0.hosts.length}대`],...(S.kind==='up'?[['동시 비우기','1대'],['etcd 백업','오늘 03:00'],['유지보수 창',S.gone.has(2)||s!=='blocked'?'오늘 14:00–18:00':'<span class="e">없음</span>']]:[])]);
- return `<div class="g"><div>${h}</div><aside aria-label="작업 정보">${info}</aside></div>`;
+ if(s==='empty')return card(`${J0.title} #${J0.no}`,stepper()+`<div class="empty">구성 파일 없음<br><span class="mono m" style="font-weight:400">inventory/${J0.name}/inventory.ini · extravars.yml</span></div>`,btn('예시 복사','tpl')+btn('GitLab 열기','gl','p')+btn('다시 읽기','reread'),J0.name);
+ const act={check:btn('점검 시작','check','p'),checking:btn('점검 중지','stopck','d'),blocked:btn('다시 점검','recheck')+btn(J0.go+' 시작','','p','disabled title="조치할 항목이 남아 있음"'),ready:btn('다시 점검','recheck')+btn(J0.go+' 시작','start','p'),running:btn('중지','stop','d'),failed:btn('실행 기록','tohist')+btn('다시 실행','start','p'),post:'',done:btn('실행 기록','tohist')+(S.kind==='new'?btn('운영 전환','day2','p'):S.kind==='up'?btn('다음 버전','next','p'):S.kind==='del'&&!S.mrg?btn('MR 병합','gl','p'):'')}[s];
+ let h=card(`${J0.title} #${J0.no}`,stepper()+progress()+(s==='failed'?`<div class="err">${S.stop?'<b>중지됨</b> 다시 실행 필요':`<b>${J0.fail.h}</b> ${J0.fail.why}<br><span class="mono">${J0.fail.task}</span>`}</div>`:''),act,J0.name);
+ if(s==='blocked')h+=card('조치 필요',tbl(['점검','대상','사유',['','r']],b.map(x=>{const i=J0.blk.indexOf(x);return `<tr><td>${x.i}</td><td class="mono">${x.t}</td><td class="wrap e">${x.why}</td><td class="r">${x.mw?btn('창 설정','mw:'+i,'s'):x.git?btn('구성 비교','cmp','s')+' '+btn('덮어쓰기','over:'+i,'s','title="Git 값으로 바뀌는 것을 확인하고 통과시킴"'):btn('예외','waive:'+i,'s','title="관리자가 사유를 적고 통과시킴"')}</td></tr>`})),'',b.length+'개');
+ h+=detail();
+ if(S.kind==='up')h+=card('버전 경로',tbl(['순서','Kubespray','K8S','상태'],J0.path.map((p,i)=>{const t=i===0?(s==='done'?'이전':'지금'):i===1?{done:'완료',running:'진행 중',post:'확인 중',failed:S.stop?'중지됨':'실패'}[s]||'이번 작업':'대기';return `<tr><td>${i||'—'}</td><td class="mono">${p[0]}</td><td class="mono">${p[1]}</td><td class="${t==='실패'?'e':t==='대기'||t==='이전'?'m':''}">${t}</td></tr>`})),'','한 단계씩');
+ const side=dl([['Kubespray',J0.kubespray],['K8S',S.kind==='up'?`1.33.5 → ${J0.k8s}`:J0.k8s],['플레이북',`<span class="mono">${J0.play}</span>`],['커밋',`<span class="mono">${J0.commit}</span>`],['MR',J0.mr+(S.kind==='del'&&!S.mrg?' · 승인됨, 병합 전':' · 병합됨')],['요청',J0.by],['승인',J0.ok],['대상',['add','del'].includes(S.kind)?J0.fail.h:`${J0.hosts.length}대`],...(S.kind==='up'?[['동시 비우기','1대'],['etcd 백업','오늘 03:00'],['유지보수 창',S.gone.has(2)||s!=='blocked'?'오늘 14:00–18:00':'<span class="e">없음</span>']]:[])]);
+ return `<div class="run"><div class="g"><div>${h}</div><aside aria-label="작업 정보">${side}</aside></div></div>`;
 }
-function hostRes(s){
- const J0=j(),hs=J0.hosts.filter(J0.target);
- return tbl(['호스트','역할','지금',['성공','r'],['변경','r'],['실패','r']],hs.map((h,i)=>{
-  const f=s==='failed'&&!S.stop&&h.n===J0.fail.h, up=S.kind==='up', at=4;
-  let now=s==='done'?'완료':s==='failed'?(f?'실패':up?(S.stop?(i<at?'완료':i===at?'중단':'시작 안 함'):i<5?'완료':'시작 안 함'):'중단'):up?(i<at?'완료':i===at?'비우는 중':'대기'):J0.now;
-  const z=now==='대기'||now==='시작 안 함';const ok=z?0:s==='done'||now==='완료'?642-i*7:312-i*4;
+function hostRes(I){
+ const J0=j(),hs=J0.hosts.filter(J0.target),end=I.at>=I.L.length;
+ return tbl(['호스트','역할','지금',['성공','r'],['변경','r'],['실패','r']],hs.map(h=>{
+  const own=I.L.findIndex(x=>x.one&&x.h[0].n===h.n),x=I.L[I.at],f=I.bad?.h===h.n;
+  const past=I.L.reduce((a,y,i)=>a+(y.h.some(z=>z.n===h.n)?(i<I.at?y.sec:i===I.at?y.sec*I.fr:0):0),0),ok=Math.round(past/5);
+  const now=end?'완료':I.at<0?'대기':f?'실패':own>=0&&I.at>own?'완료':I.bad||I.stop?(own>I.at?'시작 안 함':'중단'):x.h.some(z=>z.n===h.n)?(x.one?'업그레이드 중':x.l):'대기',z=['대기','시작 안 함'].includes(now);
   return `<tr><td class="mono">${h.n}</td><td>${h.role}</td><td class="${f?'e':z?'m':''}">${now}</td><td class="r">${ok||'—'}</td><td class="r">${ok?Math.round(ok/5):'—'}</td><td class="r ${f?'e':'m'}">${f?1:0}</td></tr>`}));
 }
-function checks(s){
- const J0=j(),hs=J0.hosts.filter(J0.target),b=blockers(),bad=hs.filter(h=>b.some(x=>x.t===h.n)),good=hs.filter(h=>!bad.includes(h));
- const row=h=>`<tr><td class="mono">${h.n}</td>${COLS().map(c=>{const x=b.find(y=>y.c&&y.c[0]===h.n&&y.c[1]===c);return x?`<td class="e" title="${x.why}">${x.c[2]}</td>`:'<td class="m">정상</td>'}).join('')}</tr>`;
- const post=s==='done';
- const show=S.fold||s==='ready'?[...bad,...good]:bad;
- return card(post?'사후 점검':J0.pre+' 점검',post?tbl(['점검',['통과','r'],['실패','r'],['경고','r']],[[S.kind==='new'?'DAY1':'클러스터',S.kind==='add'?'12/12':'68/68'],['구성 대조',S.kind==='del'&&!S.mrg?'병합 뒤 확인':'14/14'],...(S.kind==='del'?[['노드 목록에서 사라짐','1/1']]:[])].map(r=>`<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td class="r m">0</td><td class="r m">0</td></tr>`)):(show.length?tbl(['호스트',...COLS()],show.map(row)):'')+(!post&&s!=='ready'&&good.length?`<button class="fold" data-a="fold" type="button" aria-expanded="${S.fold}">${S.fold?'정상 접기':`정상 ${good.length}대`}</button>`:''),btn('인스펙터','insp','s'),post?'14:58':'13:40 · 유효 2시간');
+function checks(I){
+ const hs=j().hosts.filter(j().target),C=COLS(),bad=h=>I.L.some(x=>badOf(x).some(b=>b.c&&b.c[0]===h.n)),all=I.live||I.at<0||S.fold;
+ const good=hs.filter(h=>!bad(h)),show=all?hs:hs.filter(bad);
+ const cell=(h,c)=>{const n=C.indexOf(c),seen=n<I.at||n===I.at&&hs.indexOf(h)<Math.floor(hs.length*I.fr),b=seen&&badOf(I.L[n]).find(y=>y.c?.[0]===h.n);return b?`<td class="e" title="${b.why}">${b.c[2]}</td>`:`<td class="m">${seen?'정상':n===I.at?'확인 중':'—'}</td>`};
+ return (show.length?tbl(['호스트',...C],show.map(h=>`<tr><td class="mono">${h.n}</td>${C.map(c=>cell(h,c)).join('')}</tr>`)):'')+(!I.live&&I.at>=0&&good.length?`<button class="fold" data-a="fold" type="button" aria-expanded="${S.fold}">${S.fold?'정상 접기':`정상 ${good.length}대`}</button>`:'');
 }
+const post=I=>tbl(['점검','결과'],I.L.map((x,i)=>`<tr><td>${x.l}</td><td class="m">${i>=I.at?(i===I.at?'확인 중':'—'):x.l==='구성 대조'?'14/14 같음':'정상'}</td></tr>`));
 const VARS={
  new:[['kube_version','1.35.0','1.35.0'],['kube_network_plugin','cilium','calico'],['kube_pods_subnet','10.40.0.0/16','10.20.0.0/16'],['kube_service_addresses','10.41.0.0/18','10.21.0.0/18'],['container_manager','containerd','containerd'],['kube_proxy_mode','ipvs','ipvs'],['etcd_deployment_type','host','host'],['kube_encrypt_secret_data','가림','가림']],
  add:[['kube_version','1.34.3','1.34.3'],['kube_network_plugin','calico','calico'],['kube_pods_subnet','10.30.0.0/16','10.30.0.0/16'],['container_manager','containerd','containerd'],['kube_proxy_mode','ipvs','ipvs']],
@@ -250,26 +395,32 @@ function conf(){
  +card('호스트',tbl(['이름','IP','역할',...(S.kind==='new'?[]:['클러스터'])],J0.hosts.map(h=>`<tr><td class="mono">${h.n}</td><td class="mono">${h.ip}</td><td>${h.role}</td>${S.kind==='new'?'':S.kind==='add'&&J0.target(h)?'<td class="w">없음 · 추가 대상</td>':S.kind==='del'&&J0.target(h)?(st()==='done'?'<td class="w">없음 · 삭제됨</td>':'<td class="w">있음 · 삭제 대상</td>'):'<td class="m">있음</td>'}</tr>`)),'',J0.hosts.length+'대')
  +`</div><aside>${src}<div class="act" style="margin-top:12px">${btn('GitLab 열기','gl')}${btn('다시 읽기','reread')}</div></aside></div>`;
 }
-const runs=()=>{const J0=j(),s=st();const cur={id:J0.no,k:J0.title,ks:J0.kubespray,v:J0.k8s,c:J0.commit,by:J0.by,t:'오늘 14:02',d:s==='done'?{new:'56분',add:'14분',up:'1시간 32분',del:'11분'}[S.kind]:s==='failed'&&S.kind==='del'?'8분':'18분',r:{running:'진행 중',failed:S.stop?'중지됨':'실패',done:'성공'}[s]};
+const runs=()=>{const J0=j(),s=st();const cur={id:J0.no,k:J0.title,ks:J0.kubespray,v:J0.k8s,c:J0.commit,by:J0.by,t:'오늘 14:02',d:s==='done'?{new:'56분',add:'14분',up:'1시간 32분',del:'11분'}[S.kind]:s==='failed'&&S.kind==='del'?'8분':'18분',r:{running:'진행 중',post:'진행 중',failed:S.stop?'중지됨':'실패',done:'성공'}[s]};
  const old={new:[],del:[{id:5,k:'노드 추가',ks:'v2.31.0',v:'1.34.3',c:'7e6f5a4',by:'이OO',t:'11. 19. 13:30',d:'15분',r:'성공'},{id:1,k:'기존 등록',ks:'v2.31.0',v:'1.34.3',c:'3c4d5e6',by:'박OO',t:'10. 8. 10:20',d:'—',r:'등록'}],add:[{id:3,k:'업그레이드',ks:'v2.31.0',v:'1.34.3',c:'9a8b7c6',by:'이OO',t:'11. 12. 10:05',d:'1시간 48분',r:'성공'},{id:2,k:'노드 추가',ks:'v2.30.0',v:'1.33.5',c:'5d4c3b2',by:'김OO',t:'9. 3. 15:20',d:'14분',r:'성공'},{id:1,k:'신규 구축',ks:'v2.30.0',v:'1.33.5',c:'1f2e3d4',by:'김OO',t:'8. 21. 09:40',d:'52분',r:'성공'}],
  up:[{id:8,k:'노드 추가',ks:'v2.29.0',v:'1.33.5',c:'8b7a6c5',by:'최OO',t:'12. 2. 14:10',d:'16분',r:'성공'},{id:7,k:'노드 추가',ks:'v2.29.0',v:'1.33.5',c:'8b7a6c5',by:'최OO',t:'12. 2. 13:31',d:'6분',r:'실패'},{id:1,k:'기존 등록',ks:'v2.29.0',v:'1.33.5',c:'0c1d2e3',by:'박OO',t:'10. 7. 11:00',d:'—',r:'등록'}]}[S.kind];
  return cur.r?[cur,...old]:old};
 const rc=r=>r==='실패'?'e':r==='진행 중'||r==='중지됨'?'w':'';
+function hlog(p){
+ const k=Object.keys(OPS).find(k=>OPS[k]===p.k),one=J[S.kind].hosts.find(h=>h.n==={add:{add:'stage-a-w04',up:'prod-a-w05',del:'stage-b-w04'}[S.kind],del:'stage-b-w02'}[k]);
+ const L=RUN(k,j(),one),now=p.r==='진행 중',f=p.r==='실패',I={L,at:now||p.r==='중지됨'?S.at:f?FAILAT[k]:L.length,fr:now||p.r==='중지됨'?S.fr:f?1:0,live:now,stop:p.r==='중지됨',bad:f&&{...J[k].fail,h:one&&k!=='new'?one.n:J[k].fail.h}};
+ const q=S.hs!=null&&S.hs<=I.at&&S.hs<L.length?S.hs:Math.min(I.at,L.length-1);
+ return `<div class="det2"><div>${subs(I,q,'hsel')}</div><div>${log(I,q,14*3600+120)}</div></div>`;
+}
 function hist(){
  const rs=runs();if(!rs.length)return card('작업 이력','<div class="empty">작업 기록 없음</div>');
  const p=rs.find(r=>r.id===S.pick)||rs[0],bad=p.r==='실패'||p.r==='중지됨',J0=j();
  const body={diff:p.k==='기존 등록'||p.k==='신규 구축'?'<div class="empty">첫 기록 — 비교할 이전 구성 없음</div>':tbl(['변수 · 파일','이전','이후'],[p.k==='노드 삭제'?['inventory.ini · kube_node','stage-b-w02','—']:p.k==='노드 추가'?[`inventory.ini · kube_node`,'—',{add:'stage-a-w04',up:'prod-a-w05',del:'stage-b-w04'}[S.kind]]:['kube_version',S.kind==='up'?'1.33.5':'1.33.5',p.v],...(p.k==='업그레이드'?[['Kubespray',S.kind==='up'?'v2.29.0':'v2.30.0',p.ks]]:[])].map(r=>`<tr>${r.map((c,i)=>`<td class="mono ${i===1?'m':''}">${c}</td>`).join('')}</tr>`)),
   chk:tbl(['점검',['작업 전','r'],['작업 후','r'],'새 문제'],p.r==='등록'?[`<tr><td>구성 대조</td><td class="r m">—</td><td class="r">13/14</td><td class="w">kube_proxy_mode</td></tr>`]:[`<tr><td>노드</td><td class="r">24/24</td><td class="r">${bad?'—':'24/24'}</td><td class="m">${bad?'점검 안 함':'없음'}</td></tr>`,`<tr><td>클러스터</td><td class="r">${p.k==='신규 구축'?'—':'67/68'}</td><td class="r">${bad?'—':'68/68'}</td><td class="m">${bad?'점검 안 함':'없음'}</td></tr>`,`<tr><td>구성 대조</td><td class="r">${p.k==='신규 구축'?'—':'14/14'}</td><td class="r">${bad?'—':'14/14'}</td><td class="m">${bad?'점검 안 함':'없음'}</td></tr>`]),
-  out:p.r==='등록'?'<div class="empty">PEP 밖에서 설치 — 출력 없음</div>':`<pre>PLAY [${p.k==='업그레이드'?'Handle upgrades to control plane components':'Install etcd and Kubernetes'}] ***\n\nTASK [kubernetes/preinstall : Stop if unknown network plugin] ***\nok: [${J0.hosts[0].n}]\n\nTASK [download : Download_file] ***\nchanged: [${J0.hosts[0].n}]\nchanged: [${J0.hosts[1].n}]\n${p.r==='실패'?`fatal: [${J0.fail.h}]: FAILED! => ${J0.fail.why}\n`:''}\nPLAY RECAP ***\n${J0.hosts[0].n} : ok=642 changed=128 unreachable=0 failed=0\n${p.r==='실패'?`${J0.fail.h} : ok=312 changed=62 unreachable=0 failed=1`:''}</pre>`}[S.sub];
+  out:p.r==='등록'?'<div class="empty">PEP 밖에서 설치 — 로그 없음</div>':hlog(p)}[S.sub];
  return card('작업 이력',tbl(['번호','종류','Kubespray','K8S','커밋','요청','시작',['걸린 시간','r'],'결과'],rs.map(r=>`<tr class="go ${r===p?'sel':''}" data-a="pick:${r.id}"><td><button class="lk" type="button" aria-label="${r.id}번 열기">#${r.id}</button></td><td>${r.k}</td><td class="mono">${r.ks}</td><td class="mono">${r.v}</td><td class="mono">${r.c}</td><td>${r.by}</td><td>${r.t}</td><td class="r">${r.d}</td><td class="${rc(r.r)}">${r.r}</td></tr>`)),'',rs.length+'건')
- +`<div class="g"><div>`+card(`#${p.id} ${p.k}`,body,`<div class="seg" role="tablist" aria-label="기록 보기">${[['diff','구성 변경'],['chk','점검 비교'],['out','전체 출력']].map(t=>`<button type="button" role="tab" aria-selected="${S.sub===t[0]}" data-a="sub:${t[0]}">${t[1]}</button>`).join('')}</div>`)
+ +`<div class="g"><div>`+card(`#${p.id} ${p.k}`,body,`<div class="seg" role="tablist" aria-label="기록 보기">${[['diff','구성 변경'],['chk','점검 비교'],['out','로그']].map(t=>`<button type="button" role="tab" aria-selected="${S.sub===t[0]}" data-a="sub:${t[0]}">${t[1]}</button>`).join('')}</div>`)
  +`</div><aside>${dl([['결과',`<span class="${rc(p.r)}">${p.r}</span>`],...(p.r==='실패'?[['실패 호스트',J0.fail.h],['사유',J0.fail.why]]:[]),['요청',p.by],['승인',J0.ok],['예외','없음'],['메모',bad?'—':p.r==='등록'?'기존 브랜치에서 등록':'특이 사항 없음']])}<div class="act" style="margin-top:12px">${btn('주소 복사','copy')}${btn('메모','memo')}</div></aside></div>`;
 }
 const OPS={new:'신규 구축',add:'노드 추가',up:'업그레이드',del:'노드 삭제'};
 function all(){
- const cur={idle:'—',empty:'파일 없음',check:'점검 전',blocked:'점검 막힘',ready:'시작 대기',running:'진행 중',failed:S.stop?'중지됨':'실패',done:'완료'}[st()];
+ const cur={idle:'—',empty:'파일 없음',check:'점검 전',blocked:'조치 필요',ready:'시작 대기',checking:'점검 중',running:'진행 중',post:'사후 점검 중',failed:S.stop?'중지됨':'실패',done:'완료'}[st()];
  const R=[['new','dev-b','v2.32.0','1.35.0','—',6,'—'],['add','stage-a','v2.31.0','1.34.3','일치',6,'11. 12. 10:05'],['up','prod-a','v2.29.0','1.33.5',S.kind!=='up'||blockers().some(x=>x.git)||S.state==='idle'?'다름 1':'일치',8,'12. 2. 14:10'],['del','stage-b','v2.31.0','1.34.3','일치',7,'11. 19. 13:30']].filter(x=>S.reg||x[0]!=='new');
- return card('클러스터',tbl(['클러스터','Kubespray','K8S',['구성 대조','','Git 구성과 실제 클러스터의 차이'],'작업','상태',['노드','r'],'마지막 작업'],R.map(x=>{const c=x[0]===S.kind?cur:x[0]==='new'?'점검 막힘':'—';return `<tr class="go" data-a="open:${x[0]}"><td><button class="lk" type="button">${x[1]}</button></td><td class="mono">${x[2]}</td><td class="mono">${x[3]}</td><td class="${x[4][0]==='다'?'w':'m'}">${x[4]}</td><td>${c==='—'?'<span class="m">—</span>':OPS[x[0]]}</td><td class="${c==='점검 막힘'||c==='실패'?'e':c==='완료'||c==='—'?'m':''}">${c}</td><td class="r">${x[5]}</td><td class="m">${x[6]}</td></tr>`})),btn('구축 등록','reg','p'),R.length+'개');
+ return card('클러스터',tbl(['클러스터','Kubespray','K8S',['구성 대조','','Git 구성과 실제 클러스터의 차이'],'작업','상태',['노드','r'],'마지막 작업'],R.map(x=>{const c=x[0]===S.kind?cur:x[0]==='new'?'조치 필요':'—';return `<tr class="go" data-a="open:${x[0]}"><td><button class="lk" type="button">${x[1]}</button></td><td class="mono">${x[2]}</td><td class="mono">${x[3]}</td><td class="${x[4][0]==='다'?'w':'m'}">${x[4]}</td><td>${c==='—'?'<span class="m">—</span>':OPS[x[0]]}</td><td class="${c==='조치 필요'||c==='실패'?'e':c==='완료'||c==='—'?'m':''}">${c}</td><td class="r">${x[5]}</td><td class="m">${x[6]}</td></tr>`})),btn('구축 등록','reg','p'),R.length+'개');
 }
 const hub=(o,on)=>`<div class="hub">${o.map(t=>t[0]?`<button type="button" class="${on===t[0]?'on':''}" data-a="${t[0]}">${t[1]}</button>`:`<span>${t[1]}</span>`).join('')}</div>`;
 const ops=()=>hub([['page:ops','상태'],['','구성'],['','NIC']],'page:ops')+card('클러스터',tbl(['클러스터','K8S','노드 OS','앱','점검','버전',['노드','r']],[['up','1.33.5',8],['add','1.34.3',6],['del','1.34.3',7]].map(x=>`<tr class="go" data-a="onode:${x[0]}"><td><button class="lk" type="button">${J[x[0]].name}</button></td><td class="m">정상</td><td class="m">정상</td><td class="m">정상</td><td class="m">정상</td><td class="mono">${x[1]}</td><td class="r">${x[2]}</td></tr>`)),'','3');
@@ -286,9 +437,9 @@ const fld=(l,v,t='')=>{const id='f'+(fld.n=(fld.n||0)+1);return `<label for="${i
 function set(){fld.n=0;
  return card('GitLab',`<div class="form">${fld('주소','https://gitlab.example.com')+fld('프로젝트','k8s/build-config','메트릭·점검 정의를 맞추는 GitLab 프로젝트와 다른 프로젝트')+fld('폴더','inventory/{cluster}','{cluster} 는 클러스터 이름으로 바뀜')+fld('변수 파일','extravars.yml')}</div>`,btn('연결 확인','conn')+btn('저장','save','p'))
  +card('실행',`<div class="form">${fld('이미지','registry.example.com/kubespray/kubespray:{version}','Kubespray 버전별 공식 이미지를 옮겨 둔 사내 주소')+fld('네임스페이스','pep-build')+fld('실행 노드','node-role=build','작업 컨테이너를 띄울 노드 라벨')+fld('동시 작업','1')+fld('CPU · 메모리 한도','2 · 4Gi')}</div>`)
- +card('점검',`<div class="form">${fld('유효 시간','2시간','지나면 다시 점검해야 시작할 수 있음')+fld('막는 기준','실패')+fld('예외 허용','관리자')+fld('출력 보관','180일')}</div>`);
+ +card('점검',`<div class="form">${fld('유효 시간','2시간','지나면 다시 점검해야 시작할 수 있음')+fld('시작 조건','실패 0개')+fld('예외 허용','관리자')+fld('로그 보관','180일')}</div>`);
 }
-const STS=[['idle','작업 없음'],['empty','구성 파일 없음'],['check','점검 전'],['blocked','점검에서 막힘'],['ready','시작 가능'],['running','실행 중'],['failed','실패'],['done','완료']];
+const STS=[['idle','작업 없음'],['empty','구성 파일 없음'],['check','점검 전'],['checking','점검 중'],['blocked','조치 필요'],['ready','시작 가능'],['running','실행 중'],['post','사후 점검 중'],['failed','실패'],['done','완료']];
 const V={run,conf,hist};
 const segs=(a,o,v)=>o.map(t=>`<button type="button" role="tab" aria-selected="${v===t[0]}" data-a="${a}:${t[0]}">${t[1]}</button>`).join('');
 const cluster=()=>hub(TABS.map(t=>['tab:'+t[0],t[1]]),'tab:'+S.tab)+V[S.tab]();
@@ -301,6 +452,8 @@ function draw(){
  $('#rk').className=['ops','onode'].includes(S.page)?'on':'';$('#rb').className=['build','cl','gl'].includes(S.page)?'on':'';
  $('#top').innerHTML={home:'',gl:'<span>GitLab</span>',ops:'<span>K8S 운영</span><span class="c">전체</span>',build:'<span>K8S 구축</span><span class="c">전체</span>',onode:`<span>K8S</span><span class="c">판교 / ${j().name}</span>${modes('운영')}`,cl:`<span>K8S</span><span class="c">판교 / ${j().name}</span>${modes('구축')}`}[S.page];
  $('#view').innerHTML={home,ops,onode,build,gl,cl:cluster}[S.page]();
+ paint.h=null;paint(false);const g=$('#lg');if(g&&LIVE[st()])g.scrollTop=g.scrollHeight;else if(g)g.querySelector('.fatal')?.scrollIntoView({block:'nearest'});
+ mark();
 }
 function ask(t,body,ok,fn,cls='p'){
  const d=$('#dlg');d.innerHTML=`<form method="dialog"><h2 id="dt">${t}</h2>${body}<div class="act"><button type="button" class="btn" id="no">취소</button><button class="btn ${cls}" id="yes">${ok}</button></div></form>`;
@@ -311,13 +464,13 @@ function ask(t,body,ok,fn,cls='p'){
 }
 const F=(id,l,x)=>`<label class="f" for="${id}"><span>${l}</span>${x}</label>`;
 const A={
- tab:v=>{S.tab=v},sub:v=>{S.sub=v},pick:v=>{S.pick=+v},fold:()=>{S.fold=!S.fold},
- open:v=>{S={...S,kind:v,state:v==='new'?(S.kind==='new'?S.state:'blocked'):v===S.kind?S.state:'idle',page:'cl',tab:'run',pick:null,cmp:'',fold:false}},
+ tab:v=>{S.tab=v},sub:v=>{S.sub=v},pick:v=>{S.pick=+v;S.hs=null},stage:v=>{S.v=+v;S.s=null},sel:v=>{S.v=view();S.s=v===''?null:+v},hsel:v=>{S.hs=+v},onlybad:()=>{S.bad=!S.bad},lcopy:()=>say('목업: 보이는 줄을 복사합니다'),stopck:()=>enter('check'),fold:()=>{S.fold=!S.fold},
+ open:v=>{S={...S,kind:v,state:v==='new'?(S.kind==='new'?S.state:'blocked'):v===S.kind?S.state:'idle',page:'cl',tab:'run',at:0,fr:0,v:null,s:undefined,pick:null,cmp:'',fold:false}},
  page:v=>{S.page=v;if(v==='build')S.bt='list';if(v==='onode'&&S.kind==='new'){S.page='cl';say('목업: 운영 전환 뒤에 열립니다')}},bt:v=>{S.bt=v},onode:v=>{A.open(v);S.page='onode'},tobuild:()=>{S.page='cl';S.tab='run'},mode:v=>{S.man=v==='1';$('#dlg').close();if(S.man)go(S.i)},
- check:()=>{S.state='blocked';S.gone=new Set()},tpl:()=>say('목업: inventory.ini 와 extravars.yml 예시를 복사합니다'),back:()=>{S.page='cl'},merge:()=>{S.mrg=true;S.page='cl';if(S.state==='empty')S.state='check';say('목업: 병합됨')},
+ check:()=>{S.gone=new Set();S.fixed=false;enter('checking')},tpl:()=>say('목업: inventory.ini 와 extravars.yml 예시를 복사합니다'),back:()=>{S.page='cl'},merge:()=>{S.mrg=true;S.page='cl';if(S.state==='empty')S.state='check';say('목업: 병합됨')},
  job:()=>newJob(),step:v=>go(+v),guide:v=>{S.kind=v;go(0)},
- tohist:()=>{S.tab='hist';S.pick=null},cmp:()=>{S.tab='conf';S.cmp='real'},
- recheck:()=>say('목업: K8S 인스펙터 점검을 다시 실행합니다'),insp:()=>say('목업: K8S 인스펙터 실행 결과로 이동합니다'),
+ tohist:()=>{S.tab='hist';S.pick=null;S.hs=null;if(st()==='failed')S.sub='out'},cmp:()=>{S.tab='conf';S.cmp='real'},
+ recheck:()=>{S.fixed=true;enter('checking')},insp:()=>say('목업: K8S 인스펙터 실행 결과로 이동합니다'),
  gl:()=>{S.page='gl'},reread:()=>say('목업: 최신 커밋을 읽습니다'),copy:()=>say('목업: 이 기록의 주소를 복사합니다'),conn:()=>say('목업: 연결됨'),save:()=>say('목업: 저장됨'),
  day2:()=>say('목업: 정기 점검을 켜고 DAY2 로 넘깁니다'),next:()=>say('목업: v2.31.0 작업을 새로 만들고 구성 변경부터 시작합니다'),
  memo:()=>ask('메모',F('mm','내용','<textarea id="mm"></textarea>'),'저장',()=>say('목업: 저장됨')),
@@ -325,14 +478,14 @@ const A={
  over:i=>ask('덮어쓰기 허용',`<p>${j().blk[i].t} — ${j().blk[i].why}</p>`+F('why','사유','<textarea id="why" required></textarea>'),'허용',()=>{S.gone.add(+i);draw()}),
  mw:i=>ask('유지보수 창',F('f1','시작','<input id="f1" type="time" value="14:00">')+F('f2','끝','<input id="f2" type="time" value="18:00">'),'설정',()=>{S.gone.add(+i);draw()}),
  start:()=>startDlg(),
- stop:()=>ask('작업 중지','<p>서버가 중간 상태로 남습니다. 다시 실행해 마쳐야 합니다.</p>','중지',()=>{S.stop=1;S.state='failed';draw()},'p d'),
+ stop:()=>ask('작업 중지','<p>서버가 중간 상태로 남습니다. 다시 실행해 마쳐야 합니다.</p>','중지',()=>{const a=S.at,f=S.fr;S.stop=1;enter('failed');S.at=a;S.fr=f;draw()},'p d'),
  reg:()=>ask('구축 등록',F('r0','종류','<select id="r0"><option>신규 클러스터</option><option>기존 클러스터</option></select>')+F('r1','클러스터 이름','<input id="r1" value="dev-b" required>')+F('r2','브랜치','<input id="r2" value="dev-b" required>')+F('r3','폴더','<input id="r3" value="inventory/{cluster}">')+F('r4','Kubespray','<select id="r4"><option>v2.32.0 (최신)</option><option>v2.31.0</option><option>v2.30.0</option><option>v2.29.0</option></select>'),'등록',()=>{S={...S,kind:'new',state:'empty',page:'cl',tab:'run',reg:true};draw()})};
 const sel=(id,o,v)=>`<select id="${id}">${o.map(x=>`<option value="${x[0]}" ${x[0]===v?'selected':''}>${x[1]}</option>`).join('')}</select>`;
 function newJob(){
  const J0=j(),w=J0.hosts.filter(h=>h.role===W);
  ask('새 작업',F('jk','종류',sel('jk',[['add','노드 추가'],['up','업그레이드'],['del','노드 삭제']],S.kind))
  +(S.kind==='add'?F('jn','추가할 노드',sel('jn',[['stage-a-w04','stage-a-w04 · Git 에만 있음']])):S.kind==='up'?F('jt','목표 버전',sel('jt',[['v2.32.0','v2.32.0 (최신) · 3단계'],['v2.31.0','v2.31.0 · 2단계'],['v2.30.0','v2.30.0 · 1단계']]))+'<p>이번 작업 v2.29.0 → v2.30.0</p>':F('jn','삭제할 노드',sel('jn',w.map(h=>[h.n,h.n]),'stage-b-w02'))+'<p>워커만 고를 수 있음</p>')
- +F('jm','MR',sel('jm',[[J0.mr,`${J0.mr} · ${S.kind==='del'?'승인됨, 병합 전':'병합됨'}`]])),'만들기',()=>{S.state='check';draw()});
+ +F('jm','MR',sel('jm',[[J0.mr,`${J0.mr} · ${S.kind==='del'?'승인됨, 병합 전':'병합됨'}`]])),'만들기',()=>{enter('check');draw()});
  $('#jk').onchange=e=>{const k=e.target.value;if(k!==S.kind)say(`목업: ${OPS[k]} 예시는 ${J[k].name} 클러스터에 있습니다`);e.target.value=S.kind};
 }
 function startDlg(fill){
@@ -341,7 +494,7 @@ function startDlg(fill){
  +F('u','SSH 계정','<input id="u" value="root" autocomplete="off">')+F('k','SSH 키','<input id="k" type="file">')
  +(S.kind==='up'?F('n','동시 비우기','<select id="n"><option>1대</option><option>2대</option><option>20%</option></select>')+F('sc','범위','<select id="sc"><option>전체</option><option>컨트롤 플레인 · etcd 먼저</option><option>고른 워커</option></select>'):'')
  +(S.kind==='del'?F('on','서버 상태','<select id="on"><option>켜져 있음</option><option>꺼짐 · 강제 삭제</option></select>'):'')
- +F('confirm',(S.kind==='del'?'노드':'클러스터')+' 이름 입력',`<input id="confirm" placeholder="${key}" autocomplete="off">`),J0.go+' 시작',()=>{S.stop=0;S.state='running';draw()},S.kind==='del'?'p d':'p');
+ +F('confirm',(S.kind==='del'?'노드':'클러스터')+' 이름 입력',`<input id="confirm" placeholder="${key}" autocomplete="off">`),J0.go+' 시작',()=>{S.stop=0;enter('running');draw()},S.kind==='del'?'p d':'p');
  if(fill){$('#confirm').value=key;$('#yes').disabled=false}
 }
 /* 매뉴얼 — 단계마다 화면 상태(set)·눌러야 할 곳(hit)·할 일(d)·확인(ok)·막히면(bad) */
@@ -359,11 +512,12 @@ const G={
   {t:'GitLab 에 구성 올리기',set:{page:'gl',state:'empty'},hit:'[data-a=merge]',press:'병합',d:['inventory.ini 에 서버 이름, IP, 역할을 적습니다. etcd 는 홀수로 둡니다.','extravars.yml 에 kube_version, CNI, 대역을 적습니다.','MR 을 만들고 다른 파트원의 승인을 받아 병합합니다.'],ok:'Kubespray 원본은 올리지 않습니다.',bad:'비밀번호와 토큰은 Vault 로 암호화한 값만 올립니다.'},
   {t:'구성 비교',set:{...cl,tab:'conf',state:'check',cmp:'prod-a'},hit:'[data-a="tab:run"]',press:'진행',d:['「구성」에서 서버 목록과 변수를 확인합니다.','「비교」에서 잘 쓰고 있는 클러스터를 고르면 다른 값만 위로 올라옵니다.'],ok:'「구성 검사」가 모두 통과인지 봅니다.'},
   {t:'설치 전 점검',set:{...cl,state:'check'},hit:'[data-a=check]',d:['「점검 시작」을 누르면 K8S 인스펙터가 모든 서버를 점검합니다.','디스크, 시간 동기, 커널, 이전 설치 흔적, 포트, 저장소 연결을 봅니다.']},
-  {t:'막는 항목 해결',iff:'막혔을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['「막는 항목」의 사유를 보고 서버에서 고칩니다.','고친 뒤 「다시 점검」을 누릅니다.'],bad:'당장 고칠 수 없고 문제없다고 판단하면 관리자가 「예외」에 사유를 적고 통과시킵니다. 사유는 이력에 남습니다.'},
+  {t:'점검 진행 보기',set:{...cl,state:'checking'},d:['위에서 지금 항목과 진행률을, 아래에서 서버별 결과를 봅니다.','왼쪽 항목을 누르면 실행한 명령과 결과가 로그로 열립니다.'],ok:'목업에서는 약 10초 뒤에 끝납니다.'},
+  {t:'실패 항목 조치',iff:'점검 실패가 있을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['「조치 필요」에 나온 사유를 보고 서버에서 고칩니다.','고친 뒤 「다시 점검」을 누릅니다.'],bad:'당장 고칠 수 없고 문제없다고 판단하면 관리자가 「예외」에 사유를 적고 통과시킵니다. 사유는 이력에 남습니다.'},
   {t:'설치 시작 누르기',set:{...cl,state:'ready'},hit:'[data-a=start]',d:['모두 정상이면 「설치 시작」이 켜집니다.'],bad:'점검한 지 2시간이 지났거나 구성이 바뀌었으면 다시 점검해야 합니다.'},
   {...START,d:['SSH 계정과 키를 넣습니다. 끝나면 지워지고 저장되지 않습니다.','클러스터 이름을 똑같이 입력해야 시작할 수 있습니다.']},
-  {t:'진행 확인',set:{...cl,state:'running'},d:['지금 하는 단계와 서버별 결과가 보입니다.','창을 닫거나 PEP 를 재배포해도 설치는 계속됩니다.'],bad:'「중지」하면 서버가 중간 상태로 남습니다. 꼭 필요할 때만 씁니다.'},
-  {t:'다시 실행',iff:'실패했을 때',set:{...cl,state:'failed'},hit:'[data-a=start]',d:['빨간 상자에서 실패한 서버와 사유를 봅니다.','원인을 고치고 「다시 실행」을 누릅니다. 처음부터 실행하지만 이미 된 작업은 그대로 둡니다.'],bad:'사유가 부족하면 「실행 기록」의 전체 출력을 봅니다.'},
+  {t:'진행 확인',set:{...cl,state:'running'},d:['위의 큰 단계와 진행률로 어디까지 왔는지 봅니다.','왼쪽 세부 단계를 누르면 그 단계의 로그가 열립니다. 서버를 골라 볼 수 있습니다.','창을 닫거나 PEP 를 재배포해도 설치는 계속됩니다.'],bad:'「중지」하면 서버가 중간 상태로 남습니다. 꼭 필요할 때만 씁니다.'},
+  {t:'다시 실행',iff:'실패했을 때',set:{...cl,state:'failed'},hit:'[data-a=start]',d:['빨간 상자에서 실패한 서버와 사유를 봅니다. 실패한 단계의 로그가 함께 열려 있습니다.','원인을 고치고 「다시 실행」을 누릅니다. 처음부터 실행하지만 이미 된 작업은 그대로 둡니다.'],bad:'지난 실행의 로그는 「실행 기록」에서 다시 볼 수 있습니다.'},
   {t:'운영 전환',set:{...cl,state:'done'},hit:'[data-a=day2]',d:['설치가 끝나면 사후 점검과 구성 대조가 자동으로 돕니다.','실패가 0 이면 「운영 전환」을 눌러 정기 점검을 켭니다.'],ok:'이때부터 「K8S 운영」 목록에도 나옵니다.'},SHARE],
  add:[
   {t:'준비',set:{page:'home'},d:['새 서버에 OS 를 설치하고 SSH 키를 등록합니다.','OS 버전과 커널은 기존 워커와 맞춥니다.'],bad:'워커만 추가할 수 있습니다. 컨트롤 플레인은 절차가 달라 이 화면에서 하지 않습니다.'},HOME,LIST('add'),
@@ -371,10 +525,11 @@ const G={
   {t:'새 작업 누르기',set:{...cl,state:'idle'},hit:'[data-a=job]',d:['「새 작업」을 누릅니다.']},
   {t:'노드 추가 고르기',set:{...cl,state:'idle'},dlg:()=>newJob(),hit:'#yes',d:['종류에서 「노드 추가」를 고릅니다.','Git 에는 있고 클러스터에는 없는 노드가 자동으로 나옵니다.'],ok:'Kubespray 는 지금 클러스터와 같은 버전을 씁니다.'},
   {t:'노드 추가 전 점검',set:{...cl,state:'check'},hit:'[data-a=check]',d:['새 서버만 점검합니다. 기존 노드는 건드리지 않습니다.']},
-  {t:'막는 항목 해결',iff:'막혔을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['예시는 예전에 쓰던 서버라 이전 설치 흔적이 남은 경우입니다.','서버를 정리하고 「다시 점검」을 누릅니다.']},
+  {t:'점검 진행 보기',set:{...cl,state:'checking'},d:['위에서 지금 항목과 진행률을, 아래에서 서버별 결과를 봅니다.','왼쪽 항목을 누르면 실행한 명령과 결과가 로그로 열립니다.'],ok:'목업에서는 약 10초 뒤에 끝납니다.'},
+  {t:'실패 항목 조치',iff:'점검 실패가 있을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['예시는 예전에 쓰던 서버라 이전 설치 흔적이 남은 경우입니다.','서버를 정리하고 「다시 점검」을 누릅니다.']},
   {t:'추가 시작 누르기',set:{...cl,state:'ready'},hit:'[data-a=start]',d:['「추가 시작」을 누릅니다.']},
   {...START,d:['SSH 계정과 키, 클러스터 이름을 넣고 시작합니다.']},
-  {t:'진행 확인',set:{...cl,state:'running'},d:['새 노드가 클러스터에 합류할 때까지 기다립니다.']},
+  {t:'진행 확인',set:{...cl,state:'running'},d:['새 노드가 클러스터에 합류할 때까지 기다립니다.','왼쪽 세부 단계를 누르면 로그가 열립니다.']},
   {t:'결과 확인',set:{...cl,state:'done'},hit:'[data-a=tohist]',press:'실행 기록',d:['새 노드가 Ready 인지, 구성 대조가 일치하는지 봅니다.'],ok:'이때부터 새 노드에 파드가 배치됩니다. 라벨과 테인트가 필요하면 바로 붙입니다.'},SHARE],
  up:[
   {t:'준비',set:{page:'home'},d:['etcd 백업이 오늘 것인지 확인합니다.','작업 시간을 정하고 사용하는 팀에 알립니다.','운영 전에 시험 클러스터를 같은 버전으로 먼저 올려 봅니다.'],bad:'버전은 되돌릴 수 없습니다. 문제가 생기면 고쳐서 다시 실행하거나 백업으로 복구합니다.'},HOME,LIST('up'),
@@ -383,10 +538,11 @@ const G={
   {t:'새 작업 누르기',set:{...cl,state:'idle'},hit:'[data-a=job]',d:['「새 작업」을 누릅니다.']},
   {t:'목표 버전 고르기',set:{...cl,state:'idle'},dlg:()=>newJob(),hit:'#yes',d:['종류에서 「업그레이드」를 고르고 목표 버전을 정합니다.','버전을 건너뛸 수 없어서 거칠 단계 수가 함께 나옵니다. 이번 작업은 그중 첫 단계입니다.']},
   {t:'업그레이드 전 점검',set:{...cl,state:'check'},hit:'[data-a=check]',d:['노드 상태, etcd, 인증서, 비울 수 없는 노드, 없어지는 API 를 봅니다.']},
-  {t:'막는 항목 해결',iff:'막혔을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['유지보수 창은 「창 설정」에서 시간을 넣습니다.','비울 수 없는 노드는 서비스 담당자와 파드 수를 늘린 뒤 다시 점검합니다.','구성 차이가 남아 있으면 GitLab 을 고치거나, 바뀌어도 되면 「덮어쓰기」에 사유를 적습니다.']},
+  {t:'점검 진행 보기',set:{...cl,state:'checking'},d:['위에서 지금 항목과 진행률을, 아래에서 서버별 결과를 봅니다.','왼쪽 항목을 누르면 실행한 명령과 결과가 로그로 열립니다.'],ok:'목업에서는 약 10초 뒤에 끝납니다.'},
+  {t:'실패 항목 조치',iff:'점검 실패가 있을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['유지보수 창은 「창 설정」에서 시간을 넣습니다.','비울 수 없는 노드는 서비스 담당자와 파드 수를 늘린 뒤 다시 점검합니다.','구성 차이가 남아 있으면 GitLab 을 고치거나, 바뀌어도 되면 「덮어쓰기」에 사유를 적습니다.']},
   {t:'업그레이드 시작 누르기',set:{...cl,state:'ready'},hit:'[data-a=start]',d:['거칠 버전과 유지보수 창을 다시 보고 누릅니다.']},
   {...START,d:['동시 비우기는 1대로 둡니다.','한 번에 하기 부담되면 범위를 「컨트롤 플레인 · etcd 먼저」로 고르고 워커는 나눠서 합니다.','SSH 계정과 키, 클러스터 이름을 넣고 시작합니다.']},
-  {t:'진행 확인',set:{...cl,state:'running'},d:['컨트롤 플레인부터 1대씩, 그다음 워커를 1대씩 비우고 올립니다.','서비스 상태를 함께 지켜봅니다.']},
+  {t:'진행 확인',set:{...cl,state:'running'},d:['컨트롤 플레인부터 1대씩, 그다음 워커를 1대씩 비우고 올립니다.','서비스 상태를 함께 지켜봅니다.','왼쪽 세부 단계를 누르면 로그가 열립니다.']},
   {t:'다시 실행',iff:'실패했을 때',set:{...cl,state:'failed'},hit:'[data-a=start]',d:['실패한 노드에서 멈추고 뒤의 노드는 시작하지 않습니다.','원인을 고치고 「다시 실행」을 누릅니다.'],bad:'노드 버전이 섞인 채 오래 두지 않습니다.'},
   {t:'다음 버전 이어 가기',set:{...cl,state:'done'},hit:'[data-a=next]',d:['사후 점검이 정상인지 보고 서비스도 확인합니다.','목표 버전까지 남았으면 「다음 버전」으로 GitLab 버전 적기부터 되풀이합니다.'],ok:'하루에 한 단계씩 나눠도 됩니다.'},SHARE],
  del:[
@@ -395,17 +551,19 @@ const G={
   {t:'새 작업 누르기',set:{...cl,state:'idle',mrg:false},hit:'[data-a=job]',d:['「새 작업」을 누릅니다.']},
   {t:'삭제할 노드 고르기',set:{...cl,state:'idle'},dlg:()=>newJob(),hit:'#yes',d:['종류에서 「노드 삭제」를 고르고 노드를 1대 고릅니다.'],ok:'고른 노드가 MR 에서 지운 노드와 다르면 만들 수 없습니다.'},
   {t:'노드 삭제 전 점검',set:{...cl,state:'check'},hit:'[data-a=check]',d:['비울 수 있는지, 이 서버에만 있는 데이터가 있는지, 남은 자원이 충분한지 봅니다.']},
-  {t:'막는 항목 해결',iff:'막혔을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['예시는 kafka 데이터가 이 서버에만 있는 경우입니다.','데이터를 옮긴 뒤 「다시 점검」을 누릅니다.'],bad:'emptyDir 데이터는 비울 때 지워집니다.'},
+  {t:'점검 진행 보기',set:{...cl,state:'checking'},d:['위에서 지금 항목과 진행률을, 아래에서 서버별 결과를 봅니다.','왼쪽 항목을 누르면 실행한 명령과 결과가 로그로 열립니다.'],ok:'목업에서는 약 10초 뒤에 끝납니다.'},
+  {t:'실패 항목 조치',iff:'점검 실패가 있을 때',set:{...cl,state:'blocked'},hit:'[data-a=recheck]',d:['예시는 kafka 데이터가 이 서버에만 있는 경우입니다.','데이터를 옮긴 뒤 「다시 점검」을 누릅니다.'],bad:'emptyDir 데이터는 비울 때 지워집니다.'},
   {t:'삭제 시작 누르기',set:{...cl,state:'ready'},hit:'[data-a=start]',d:['「삭제 시작」을 누릅니다.']},
   {...START,d:['삭제할 노드 이름을 똑같이 입력합니다. 클러스터 이름이 아닙니다.','서버가 고장 나 꺼져 있으면 「꺼짐 · 강제 삭제」를 고릅니다.'],bad:'강제 삭제하면 서버에 K8S 설정이 남습니다. 서버를 다시 쓰려면 OS 를 새로 설치합니다.'},
-  {t:'진행 확인',set:{...cl,state:'running'},d:['파드를 다른 노드로 옮기고, 서버의 K8S 설정을 지운 뒤, 노드 목록에서 뺍니다.']},
+  {t:'진행 확인',set:{...cl,state:'running'},d:['파드를 다른 노드로 옮기고, 서버의 K8S 설정을 지운 뒤, 노드 목록에서 뺍니다.','왼쪽 세부 단계를 누르면 로그가 열립니다.']},
   {t:'삭제 결과 확인',set:{...cl,state:'done',mrg:false},hit:'[data-a=gl]',press:'MR 병합',d:['노드가 목록에서 사라졌는지 봅니다.','옮겨 간 파드가 정상인지 봅니다.','「MR 병합」을 눌러 GitLab 으로 갑니다.']},
   {t:'MR 병합',set:{page:'gl',state:'done',mrg:false},hit:'[data-a=merge]',press:'병합',d:['이제 병합합니다.'],bad:'병합을 잊으면 다음 노드 추가 때 지운 노드가 다시 추가 대상으로 나옵니다.'},SHARE]};
+const mark=()=>{const x=S.man&&G[S.kind][S.i],t=x?.hit&&$(x.hit);t?.classList.add('hl');return t};
 function go(i){
  const g=G[S.kind],n=Math.max(0,Math.min(i,g.length-1)),x=g[n];$('#dlg').close();$('#dlg').innerHTML='';
- S={...S,gone:new Set(),pick:null,cmp:'',fold:false,stop:0,reg:true,mrg:S.kind!=='del',...x.set,i:n};
+ S={...S,gone:new Set(),pick:null,cmp:'',fold:false,stop:0,at:0,fr:0,fixed:false,v:null,s:undefined,h:'',bad:false,hs:null,sub:'diff',reg:true,mrg:S.kind!=='del',...x.set,i:n};
  draw();if(x.dlg)x.dlg();panel();document.body.style.setProperty('--dt',$('#man').offsetTop+$('#man').offsetHeight+60+'px');
- const t=x.hit&&$(x.hit);if(t){t.classList.add('hl');if(!x.press)$('#pr').textContent=t.closest('dialog')||t.matches('.btn')?t.textContent.trim():t.querySelector('b,.lk')?.textContent||t.textContent.trim()}
+ const t=mark();if(t){if(!x.press)$('#pr').textContent=t.closest('dialog')||t.matches('.btn')?t.textContent.trim():t.querySelector('b,.lk')?.textContent||t.textContent.trim()}
  if(matchMedia('(min-width:1001px)').matches){$('.man .cur').scrollIntoView({block:'nearest'});scrollTo(0,0);const b=t?.getBoundingClientRect();if(b&&b.bottom>innerHeight)t.scrollIntoView({block:'center'})}
 }
 function panel(){
@@ -415,9 +573,9 @@ function panel(){
 // 매뉴얼에서는 표시된 곳을 누르면 다음 단계로 간다
 document.addEventListener('click',e=>{if(S.man&&e.target.closest('.hl')&&S.i<G[S.kind].length-1){e.preventDefault();e.stopImmediatePropagation();go(S.i+1)}},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled||!t.dataset.a)return;const [a,v]=t.dataset.a.split(':');A[a](v);if(!['step','guide','mode'].includes(a)&&!$('#dlg').open)draw();else if(a==='mode'&&!S.man)draw()});
-document.addEventListener('change',e=>{if(e.target.id==='cmp'){S.cmp=e.target.value;draw()}});
-$('#kind').onchange=e=>{const k=e.target.value;S={...S,state:k!=='new'&&S.state==='empty'?'idle':k==='new'&&S.state==='idle'?'empty':S.state,page:'cl',mrg:k!=='del',kind:k,gone:new Set(),pick:null,cmp:'',fold:false};draw()};
-$('#state').onchange=e=>{S.page='cl';S.state=e.target.value;S.stop=0;S.gone=new Set();S.pick=null;draw()};
+document.addEventListener('change',e=>{if(e.target.id==='cmp'){S.cmp=e.target.value;draw()}if(e.target.id==='lh'){S.h=e.target.value;draw()}});
+$('#kind').onchange=e=>{const k=e.target.value;S={...S,state:k!=='new'&&S.state==='empty'?'idle':k==='new'&&S.state==='idle'?'empty':S.state,page:'cl',mrg:k!=='del',kind:k,at:0,fr:0,v:null,s:undefined,gone:new Set(),pick:null,cmp:'',fold:false};draw()};
+$('#state').onchange=e=>{S.page='cl';enter(e.target.value);S.fixed=false;S.stop=0;S.gone=new Set();S.pick=null;draw()};
 go(0);
 }
 </script>
