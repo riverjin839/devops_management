@@ -22,6 +22,7 @@ from app.models import Cluster
 from app.models.ns_migration import NsMigrationProfile, NsMigrationRun
 from app.models.user import User
 from app.schemas.ns_migration import MigrationSpec, ProfileBody, RunCreate
+from app.services import command_trace
 from app.services import audit_logger
 from app.services.cluster_access import has_cluster_access, require_cluster_access
 from app.services.ns_migration import engine
@@ -68,7 +69,7 @@ def _run_dict(r: NsMigrationRun, *, full: bool = True) -> dict[str, Any]:
         "duration_ms": r.duration_ms or 0,
     }
     if full:
-        d.update(spec=r.spec or {}, log_lines=r.log_lines or "", items=r.items or {"resources": [], "skipped": []})
+        d.update(spec=r.spec or {}, log_lines=command_trace.visible_text(r.log_lines or ""), items=r.items or {"resources": [], "skipped": []})
     return d
 
 

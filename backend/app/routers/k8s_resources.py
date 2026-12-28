@@ -701,9 +701,9 @@ def list_resources(
 
 
 # ── 네임스페이스별 ResourceQuota 사용/한도 (Namespaces 목록 열) ─────────────────────
-# 목록 화면에 보일 대표 자원. 같은 자원을 두 키로 쓸 수 있는 것(cpu ≡ requests.cpu)은 앞 키 우선.
+# (응답 키, 라벨, ResourceQuota 키 후보 — 앞이 우선, 단위). 응답 키에 밑줄을 쓰지 않는다:
+# 프론트 axios 가 dict 키를 camelCase 로 바꿔 `resources[].key` 와 어긋난다.
 _QUOTA_RESOURCES: list[tuple[str, str, tuple[str, ...], str]] = [
-    # (응답 key — 밑줄 없이: 프론트 axios 가 dict 키를 camelCase 로 바꾸므로, 라벨, ResourceQuota 키 후보, 단위 종류)
     ("rcpu", "CPU 요청", ("requests.cpu", "cpu"), "cpu"),
     ("rmem", "메모리 요청", ("requests.memory", "memory"), "mem"),
     ("lcpu", "CPU 한도", ("limits.cpu",), "cpu"),
@@ -711,12 +711,14 @@ _QUOTA_RESOURCES: list[tuple[str, str, tuple[str, ...], str]] = [
     ("pods", "Pods", ("pods", "count/pods"), "count"),
 ]
 
-_QUOTA_LIST_CAP = 20000  # 한 번에 모을 quota 수 상한 — 넘으면 truncated
+_QUOTA_PAGE = 500
+_QUOTA_LIST_CAP = 20000  # 넘으면 truncated
 
 _QTY_SUFFIX: dict[str, float] = {
     "Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40, "Pi": 2**50, "Ei": 2**60,
     "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "P": 1e15, "E": 1e18,
 }
+_QTY_SUFFIX_ORDER = sorted(_QTY_SUFFIX, key=len, reverse=True)  # "Mi" 를 "M" 보다 먼저
 
 
 def _parse_quantity(v: Any) -> Optional[float]:
@@ -726,7 +728,7 @@ def _parse_quantity(v: Any) -> Optional[float]:
     s = str(v).strip()
     if not s:
         return None
-    for suf in sorted(_QTY_SUFFIX, key=len, reverse=True):
+    for suf in _QTY_SUFFIX_ORDER:
         if s.endswith(suf):
             try:
                 return float(s[: -len(suf)]) * _QTY_SUFFIX[suf]
@@ -748,7 +750,7 @@ def _fmt_quantity(v: float, unit: str) -> str:
             if v >= mul:
                 return f"{v / mul:.1f}".rstrip("0").rstrip(".") + suf
         return f"{int(v)}"
-    return str(int(round(v)))
+    return f"{int(round(v)):,}"
 
 
 class QuotaUsageCell(BaseModel):
@@ -760,8 +762,7 @@ class QuotaUsageCell(BaseModel):
 
 class NamespaceQuotaRow(BaseModel):
     namespace: str
-    quota_count: int
-    cells: dict[str, QuotaUsageCell]   # key = _QUOTA_RESOURCES 의 응답 key
+    cells: dict[str, QuotaUsageCell]   # key = _QUOTA_RESOURCES 의 응답 키
     max_ratio: Optional[float] = None
 
 
@@ -780,14 +781,13 @@ def _aggregate_quotas(items) -> list[NamespaceQuotaRow]:
     운영자가 알아야 하는 건 먼저 막히는 한도다. `status.hard` 가 실제 적용된 한도라 우선 쓰고,
     컨트롤러가 아직 status 를 안 채웠으면 `spec.hard` 로 대신한다(이때 used 는 0).
     """
-    by_ns: dict[str, dict[str, Any]] = {}
+    by_ns: dict[str, dict[str, QuotaUsageCell]] = {}
     for o in (items or []):
         ns = o.metadata.namespace or ""
         name = o.metadata.name
         hard = dict(_g(o, "status", "hard", default=None) or _g(o, "spec", "hard", default=None) or {})
         used = dict(_g(o, "status", "used", default=None) or {})
-        entry = by_ns.setdefault(ns, {"count": 0, "cells": {}})
-        entry["count"] += 1
+        cells = by_ns.setdefault(ns, {})
         for key, _label, cand, unit in _QUOTA_RESOURCES:
             rk = next((c for c in cand if c in hard), None)
             if rk is None:
@@ -797,16 +797,15 @@ def _aggregate_quotas(items) -> list[NamespaceQuotaRow]:
             if h is None:
                 continue
             ratio = (u / h) if h > 0 else None
-            prev = entry["cells"].get(key)
+            prev = cells.get(key)
             if prev is not None and (prev.ratio or 0) >= (ratio or 0):
                 continue
-            entry["cells"][key] = QuotaUsageCell(used=_fmt_quantity(u, unit), hard=_fmt_quantity(h, unit),
+            cells[key] = QuotaUsageCell(used=_fmt_quantity(u, unit), hard=_fmt_quantity(h, unit),
                                                  ratio=None if ratio is None else round(ratio, 4), quota=name)
     rows: list[NamespaceQuotaRow] = []
-    for ns, e in sorted(by_ns.items()):
-        ratios = [c.ratio for c in e["cells"].values() if c.ratio is not None]
-        rows.append(NamespaceQuotaRow(namespace=ns, quota_count=e["count"], cells=e["cells"],
-                                      max_ratio=max(ratios) if ratios else None))
+    for ns, cells in sorted(by_ns.items()):
+        ratios = [c.ratio for c in cells.values() if c.ratio is not None]
+        rows.append(NamespaceQuotaRow(namespace=ns, cells=cells, max_ratio=max(ratios) if ratios else None))
     return rows
 
 
@@ -825,7 +824,7 @@ def list_namespace_quotas(cluster_id: UUID, refresh: bool = False, db: Session =
         items: list = []
         cont: Optional[str] = None
         while True:
-            kw: dict = {"limit": 500}
+            kw: dict = {"limit": _QUOTA_PAGE}
             if cont:
                 kw["_continue"] = cont
             page = raw_call(api.list_resource_quota_for_all_namespaces, timeout=_LIST_TIMEOUT, **kw)
@@ -843,7 +842,6 @@ def list_namespace_quotas(cluster_id: UUID, refresh: bool = False, db: Session =
         items=data["rows"], truncated=data["truncated"],
         cache=meta["cache"], cache_age_seconds=meta["age"],
     )
-
 
 
 @router.get("/{cluster_id}/resources/{kind}/{namespace}/{name}/yaml")
@@ -2075,32 +2073,13 @@ class PodRichRow(BaseModel):
 
 def _parse_cpu_to_millicores(v: str) -> Optional[float]:
     """K8s CPU 수량 문자열 → millicores. 예: '123456789n', '12m', '1'."""
-    try:
-        s = str(v).strip()
-        if s.endswith("n"):
-            return float(s[:-1]) / 1_000_000
-        if s.endswith("u"):
-            return float(s[:-1]) / 1_000
-        if s.endswith("m"):
-            return float(s[:-1])
-        return float(s) * 1000
-    except (ValueError, TypeError):
-        return None
+    q = _parse_quantity(v)
+    return None if q is None else q * 1000
 
 
 def _parse_mem_to_bytes(v: str) -> Optional[float]:
     """K8s 메모리 수량 문자열 → bytes. 예: '128974848', '123Mi', '1Gi'."""
-    try:
-        s = str(v).strip()
-        units = {"Ki": 2**10, "Mi": 2**20, "Gi": 2**30, "Ti": 2**40,
-                 "K": 10**3, "M": 10**6, "G": 10**9, "T": 10**12,
-                 "k": 10**3}
-        for suf, mul in units.items():
-            if s.endswith(suf):
-                return float(s[: -len(suf)]) * mul
-        return float(s)
-    except (ValueError, TypeError):
-        return None
+    return _parse_quantity(v)
 
 
 def _fmt_millicores(m: float) -> str:
