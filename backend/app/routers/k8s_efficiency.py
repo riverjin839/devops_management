@@ -25,6 +25,7 @@ from app.models.user import User
 from app.schemas.k8s_efficiency import (
     ApplyBody, CustomScaleBody, NamespacePolicyBody, PolicyDefaultsBody, QuotaAdjustBody, ScheduleBody,
 )
+from app.services import command_trace
 from app.services import audit_logger
 from app.services.cluster_access import require_cluster_access
 from app.services.k8s_efficiency import history as _hist
@@ -80,7 +81,7 @@ def _run_dict(r: K8sEfficiencyRun) -> dict[str, Any]:
         "id": str(r.id), "cluster_id": str(r.cluster_id), "run_type": r.run_type, "trigger": r.trigger,
         "triggered_by": r.triggered_by, "run_state": r.run_state, "dry_run": r.dry_run,
         "targets": r.targets or [], "before": r.before, "after": r.after, "steps": r.steps or [],
-        "log_lines": r.log_lines or "", "summary": r.summary, "error": r.error,
+        "log_lines": command_trace.visible_text(r.log_lines or ""), "summary": r.summary, "error": r.error,
         "rollback_of": str(r.rollback_of) if r.rollback_of else None,
         "queued_at": r.queued_at.isoformat() if r.queued_at else None,
         "started_at": r.started_at.isoformat() if r.started_at else None,
