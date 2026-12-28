@@ -10,6 +10,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRightLeft, Download, Eye, Loader2, Rocket, Save, Trash2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { NsMigrationRunPanel, RuleEditor } from '@/components/ns-migration';
@@ -161,8 +162,8 @@ export function NsMigrationPage() {
                   <input value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="프로필 이름"
                     aria-label="프로필 이름" className={fieldCls} />
                   <button type="button" onClick={onSaveProfile} disabled={!canOperate || !!invalid || saveProfile.isPending}
-                    title={withHint(invalid ?? '현재 설정을 프로필로 저장')} aria-label={ariaWithHint('프로필 저장')} className={btnCls}>
-                    <Save className="w-4 h-4" /> 저장
+                    title={withHint(invalid ?? '현재 설정을 프로필로 저장')} aria-label={ariaWithHint('프로필 저장')} className={btnCls} aria-busy={saveProfile.isPending}>
+                    <BusyLabel busy={saveProfile.isPending}><Save className="w-4 h-4" /> 저장</BusyLabel>
                   </button>
                   {profileId && (
                     <button type="button" disabled={!canOperate || deleteProfile.isPending}

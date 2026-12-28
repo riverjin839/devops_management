@@ -1,4 +1,5 @@
 import { GitFork, Trash2, Check, X, ChevronRight, Pencil } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { EmptyState, LoadingState, ErrorState } from '@/components/common';
 import { cn } from '@/lib/utils';
 import type { Workflow } from '@/types';
@@ -78,8 +79,9 @@ export function WorkflowSidebar({
               })}
               disabled={!newWfTitle.trim() || createWorkflow.isPending}
               className="flex-1 px-2 py-1 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90 disabled:opacity-50"
+              aria-busy={createWorkflow.isPending}
             >
-              생성
+              <BusyLabel busy={createWorkflow.isPending}>생성</BusyLabel>
             </button>
             <button
               onClick={() => { setShowCreateWf(false); setNewWfTitle(''); setNewWfConfluence(''); }}

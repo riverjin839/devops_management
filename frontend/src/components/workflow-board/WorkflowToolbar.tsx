@@ -2,7 +2,7 @@ import { Plus, Check, X, Pencil, ZoomIn, ZoomOut, Maximize2, LayoutGrid, Link2, 
 import type { Workflow, WorkflowStepStatus } from '@/types';
 import { ZOOM_MIN, ZOOM_MAX, STEP_STATUS, STEP_STATUS_KEYS } from './constants';
 import type { WorkflowUpdateMutation } from './types';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 // ─── 캔버스 상단 툴바 ─────────────────────────────────────────────────────────
@@ -224,9 +224,10 @@ export function WorkflowToolbar({
           title={withHint('단계 추가')}
           aria-label={ariaWithHint('단계 추가')}
           className="px-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+          aria-busy={addStep.isPending}
         >
-          <Plus className="w-3.5 h-3.5" />
-          단계 추가
+          <BusyLabel busy={addStep.isPending}><Plus className="w-3.5 h-3.5" />
+          단계 추가</BusyLabel>
         </button>
       </div>
     </div>

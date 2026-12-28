@@ -5,6 +5,7 @@
 // 모드 전환(노드 추가 전 `?mode=prejoin` · 검사 관리 `?panel=checks`)과 그 머리 버튼은 `K8sInspectorPage` 가 든다.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileJson, FileText, Play, RotateCcw, ScanSearch, ShieldCheck, Square } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAuthStore } from '@/stores/authStore';
@@ -19,6 +20,7 @@ import { downloadBlob } from '@/lib/download';
 import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import {
   EmptyState, ErrorState, InfoHint, LoadingState, SegTabs, StepRail, SwitchToggle, useToast,
+  RunProgress,
 } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
@@ -277,6 +279,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
         </div>
         {/* 실행 바 — 스크롤과 무관하게 항상 보인다. 조회형이라 확인 없이 실행. */}
         <div className="border-t border-border p-3 space-y-2">
+          {running && <RunProgress since={runLog.running ? null : latest?.startedAt} />}
           {running ? (
             <button type="button" onClick={() => void stop()} disabled={!canOperate || stopping || (runLog.running && !runId)}
               title={withHint('서버 실행 중지')}
@@ -326,8 +329,8 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
                 {canAck && (
                   <button type="button" onClick={() => { void doAck(); }} disabled={!canOperate || ack.isPending}
                     title={withHint(`경고·수집 실패 ${formatNumber(attention)}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
-                    className="h-7 inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary disabled:opacity-50">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {formatNumber(attention)}건 확인
+                    className="h-7 inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary disabled:opacity-50" aria-busy={ack.isPending}>
+                    <BusyLabel busy={ack.isPending}><ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {formatNumber(attention)}건 확인</BusyLabel>
                   </button>
                 )}
                 <button type="button" onClick={() => { void doReevaluate(); }} disabled={!canOperate || reevaluate.isPending || running}

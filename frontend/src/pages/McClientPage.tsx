@@ -19,6 +19,7 @@ import {
   ErrorState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -385,6 +386,7 @@ export function McClientPage() {
                     {formatApiError(runError)}
                   </div>
                 )}
+                {runMut.isPending && <RunProgress />}
                 {runMut.isPending ? (
                   <button
                     type="button"

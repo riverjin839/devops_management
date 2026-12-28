@@ -21,6 +21,7 @@ export { ToastProvider, useToast, useToastSafe } from './Toast';
 export type { Toast, ToastVariant } from './Toast';
 export { Skeleton, SkeletonRow, SkeletonTable, SkeletonCard } from './Skeleton';
 export { EmptyState, SelectClusterEmptyState, LoadingState, ErrorState } from './EmptyState';
+export { RunProgress } from './RunProgress';
 export { PageHeader } from './PageHeader';
 export { PageShell } from './PageShell';
 export type { PageDensity } from './PageShell';

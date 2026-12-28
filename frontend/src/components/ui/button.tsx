@@ -2,6 +2,7 @@
 import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -38,17 +39,44 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {
   /** true면 자식 엘리먼트에 버튼 스타일/props 만 전달(Radix Slot) — 링크를 버튼처럼 쓸 때 등 */
   asChild?: boolean;
+  /** 처리 중 — 스피너를 보이고 잠근다. 버튼 폭은 그대로다(D-335). */
+  loading?: boolean;
+}
+
+/**
+ * 처리 중 버튼 내용 — 아이콘이 있으면 그 자리를, 없으면 글자 위를 스피너로 바꿔 폭을 지킨다.
+ * `Button` 이 아닌 `<button className={BTN}>` 에서는 이것으로 내용을 감싸고 `aria-busy` 를 함께 준다.
+ */
+export function BusyLabel({ busy, children }: { busy: boolean; children: React.ReactNode }) {
+  if (!busy) return <>{children}</>;
+  const items = React.Children.toArray(children);
+  const icon = items.findIndex((c) => React.isValidElement(c) && typeof c.type === 'object');
+  if (icon >= 0) {
+    const { className } = (items[icon] as React.ReactElement<{ className?: string }>).props;
+    items[icon] = <Loader2 key="busy" className={cn(className, 'animate-spin')} aria-hidden />;
+    return <>{items}</>;
+  }
+  return (
+    <span className="inline-grid place-items-center [&>*]:[grid-area:1/1]">
+      <span className="opacity-0">{children}</span>
+      <Loader2 className="size-4 animate-spin" aria-hidden />
+    </span>
+  );
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading = false, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : 'button';
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
         {...props}
-      />
+      >
+        {asChild ? children : <BusyLabel busy={loading}>{children}</BusyLabel>}
+      </Comp>
     );
   }
 );

@@ -4,6 +4,7 @@
 // 변수는 클러스터마다($cluster) 또는 고정 값. Grafana 연결(허용 호스트·서비스 계정 토큰)도 여기서 고친다.
 import { useEffect, useState } from 'react';
 import { Link2, Loader2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { SidePane } from '@/components/common/SidePane';
 import { InfoHint } from '@/components/common/InfoHint';
 import { useToast } from '@/components/common';
@@ -103,7 +104,7 @@ function GrafanaConnection() {
           </label>
           <div className="flex justify-end gap-2">
             {data?.hasToken && <button type="button" className={BTN} disabled={save.isPending} onClick={() => void submit(true)}>토큰 지우기</button>}
-            <button type="button" className={BTN_PRIMARY} disabled={save.isPending} onClick={() => void submit()}>연결 저장</button>
+            <button type="button" className={BTN_PRIMARY} disabled={save.isPending} onClick={() => void submit()} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>연결 저장</BusyLabel></button>
           </div>
         </div>
       )}
@@ -194,7 +195,7 @@ export function ManagerChartAddPane({ open, onClose }: { open: boolean; onClose:
       <span className="text-xs text-muted-foreground">{full ? `차트는 ${MAX_CHARTS}개까지` : `${existing.length}/${MAX_CHARTS}`}</span>
       <div className="flex gap-2">
         <button type="button" className={BTN} onClick={onClose} disabled={saveCharts.isPending}>취소</button>
-        <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={!draft || full || saveCharts.isPending}>저장</button>
+        <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={!draft || full || saveCharts.isPending} aria-busy={saveCharts.isPending}><BusyLabel busy={saveCharts.isPending}>저장</BusyLabel></button>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Download, Plus, Trash2, X } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, Skeleton, useToast, useModalA11y } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { hasRole, useAuthStore } from '@/stores/authStore';
@@ -136,7 +137,7 @@ function DefaultsTab() {
       </div>
       <div className="flex justify-end">
         <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={saveDefaults.isPending || !isAdmin}
-          title={hint ?? '전역 기본값 저장'} aria-label={hint ? `저장 — ${hint}` : '저장'}>저장</button>
+          title={hint ?? '전역 기본값 저장'} aria-label={hint ? `저장 — ${hint}` : '저장'} aria-busy={saveDefaults.isPending}><BusyLabel busy={saveDefaults.isPending}>저장</BusyLabel></button>
       </div>
       <ConfirmDialog open={confirmAutomation} danger title="자동 적용 켜기" confirmLabel="켜고 저장" busy={saveDefaults.isPending}
         description={`자동 right-size 를 opt-in 한 네임스페이스는 이후 수집 사이클마다 사람 확인 없이 request 가 패치되고 롤링 재시작이 일어날 수 있습니다. 허용 시간대: ${form.maintenanceCron || '항상'} · 1회 최대 감소폭 ${form.maxStepPct}% · 쿨다운 ${form.cooldownMinutes}분 · run 당 최대 ${form.maxTargetsPerRun}개. 모든 자동 적용은 실행 로그와 감사 로그에 남고 롤백할 수 있습니다.`}
@@ -330,7 +331,7 @@ function NamespaceTab({ clusterId, initialNamespace }: { clusterId: string; init
                   title={withHint(`${ns} 정책 삭제`)} aria-label={ariaWithHint('정책 삭제')}>정책 삭제</button>
               )}
               <button type="button" className={BTN_PRIMARY} onClick={() => void save()} disabled={savePolicy.isPending || !canOperate}
-                title={withHint(`${ns} 정책 저장`)} aria-label={ariaWithHint('저장')}>저장</button>
+                title={withHint(`${ns} 정책 저장`)} aria-label={ariaWithHint('저장')} aria-busy={savePolicy.isPending}><BusyLabel busy={savePolicy.isPending}>저장</BusyLabel></button>
             </div>
             <ConfirmDialog open={confirmDelete} danger title={`${ns} 정책 삭제`} confirmLabel="삭제" busy={deletePolicy.isPending}
               description={`${ns} 의 자동 right-size · Quota 탄력 · CR 어댑터 설정이 모두 지워지고, 이 NS 는 다시 추천만 받습니다. 이미 적용된 request·Quota 값은 그대로 남습니다.`}
@@ -387,7 +388,7 @@ function ScheduleTab({ clusterId }: { clusterId: string }) {
       <Toggle checked={cEnabled} onChange={setCEnabled} label="이 클러스터 수집 사용" />
       <div className="flex justify-end">
         <button type="button" className={BTN_PRIMARY} onClick={() => void save()} disabled={saveSchedule.isPending || !isAdmin}
-          title={hint ?? '수집 스케줄 저장'} aria-label={hint ? `저장 — ${hint}` : '저장'}>저장</button>
+          title={hint ?? '수집 스케줄 저장'} aria-label={hint ? `저장 — ${hint}` : '저장'} aria-busy={saveSchedule.isPending}><BusyLabel busy={saveSchedule.isPending}>저장</BusyLabel></button>
       </div>
     </div>
   );
