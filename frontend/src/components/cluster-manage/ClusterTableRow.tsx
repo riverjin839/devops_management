@@ -184,7 +184,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       >
         {editingField === 'region' ? (
           <RegionSelect autoFocus value={cluster.region ?? ''} onChange={(v) => quickUpdate({ region: v || null })}
-            onBlur={() => setEditingField(null)} className={cn(fieldClass, 'text-sm px-1.5 py-0.5')} />
+            onBlur={() => setEditingField(null)} className={cn(fieldClass, 'w-full min-w-0 text-sm px-1.5 py-0.5')} />
         ) : (cluster.region || <span className="text-muted-foreground">—</span>)}
       </EditableCell>
       )}
