@@ -240,3 +240,57 @@ def test_stream_emits_cmd_events_for_admin_only():
     evts = _events(client.post("/stream", headers=_auth("viewer")).text)
     assert all(e.get("level") != "cmd" for e in evts)
     assert [e["type"] for e in evts] == ["log", "result"]
+
+
+# ── K8S API 쓰기(효율화 적용·NS 이전 등) ──────────────────────────────────────
+
+def _pooled_client(monkeypatch, host="https://10.0.0.5:6443"):
+    from kubernetes import client as k8s_client
+
+    from app.services.k8s_client_pool import HardenedApiClient
+
+    cfg = k8s_client.Configuration()
+    cfg.host = host
+    api = HardenedApiClient(configuration=cfg)
+    # 실제 HTTP 는 보내지 않는다 — 기록 경로만 본다.
+    monkeypatch.setattr(k8s_client.ApiClient, "request", lambda self, method, url, **kw: None)
+    return api, host
+
+
+def test_k8s_api_writes_are_recorded_reads_are_not(monkeypatch):
+    api, host = _pooled_client(monkeypatch)
+    got: list[str] = []
+    with ct.bind(got.append):
+        api._default_request("GET", f"{host}/api/v1/namespaces/a/pods")
+        api._default_request("PATCH", f"{host}/apis/apps/v1/namespaces/a/deployments/web",
+                             query_params=[("dryRun", "All"), ("pretty", "true")], body={"spec": {"x": "secret"}})
+        api._default_request("POST", f"{host}/apis/authorization.k8s.io/v1/selfsubjectaccessreviews")
+        api._default_request("DELETE", f"{host}/api/v1/namespaces/a/secrets/db",
+                             query_params={"propagationPolicy": "Foreground"})
+    api._default_request("PATCH", f"{host}/api/v1/namespaces/a/configmaps/c")  # sink 없음 → 기록 없음
+    assert got == [
+        "$ [k8s-api 10.0.0.5:6443] PATCH /apis/apps/v1/namespaces/a/deployments/web?dryRun=All",
+        "$ [k8s-api 10.0.0.5:6443] DELETE /api/v1/namespaces/a/secrets/db?propagationPolicy=Foreground",
+    ]
+    assert all("secret\"" not in g for g in got)  # 본문은 싣지 않는다
+
+
+def test_efficiency_run_log_cmd_lines_hidden_for_non_admin(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.services.k8s_efficiency.runs import RunLogger
+
+    run = SimpleNamespace(log_lines="", steps=[])
+    db = SimpleNamespace(commit=lambda: None, rollback=lambda: None)
+    rl = RunLogger(db, run)
+    api, host = _pooled_client(monkeypatch)
+    rl.log("실행 시작")
+    with rl.bind_commands():
+        api._default_request("PATCH", f"{host}/apis/apps/v1/namespaces/a/deployments/web")
+    rl.log("완료")
+    lines = run.log_lines.strip().split("\n")
+    assert lines[1].endswith("CMD $ [k8s-api 10.0.0.5:6443] PATCH /apis/apps/v1/namespaces/a/deployments/web")
+    assert ct.filter_text_log(run.log_lines, True) == run.log_lines
+    hidden = ct.filter_text_log(run.log_lines, False)
+    assert "CMD" not in hidden and "실행 시작" in hidden and "완료" in hidden
+    assert ct.visible_text(run.log_lines) == hidden  # 요청 밖 = 비관리자

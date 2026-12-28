@@ -139,6 +139,12 @@ def rollback_targets(run: K8sEfficiencyRun) -> list[dict]:
 
 
 def execute_run(db: Session, run: K8sEfficiencyRun, cluster) -> K8sEfficiencyRun:
+    # 클러스터에 나간 K8S API 쓰기(PATCH/POST …)를 실행 로그에 CMD 줄로 — 조회 시 관리자에게만(command_trace).
+    with RunLogger(db, run).bind_commands():
+        return _execute_run(db, run, cluster)
+
+
+def _execute_run(db: Session, run: K8sEfficiencyRun, cluster) -> K8sEfficiencyRun:
     from app.routers.k8s_resources import _api_client
 
     rl = RunLogger(db, run)
