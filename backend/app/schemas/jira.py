@@ -22,8 +22,6 @@ class JiraConfig(BaseModel):
     sso_login_url: str = ""
     # Jira Epic Link 커스텀 필드 ID (예: customfield_10008) — 진척률의 Epic 축.
     jira_epic_field: str = ""
-    # Jira Sprint 커스텀 필드 ID (예: customfield_10007) — work_item.sprint_id 이름 매칭.
-    jira_sprint_field: str = ""
     # Jira "Epic Name" 커스텀 필드 ID (예: customfield_10011) — Epic Link 와 별개로,
     # Server/DC classic 프로젝트가 Epic 이슈 생성 시 필수로 요구하는 짧은 이름 필드.
     jira_epic_name_field: str = ""
@@ -38,7 +36,6 @@ class JiraConfigUpdate(BaseModel):
     sso_login_url: Optional[str] = None
     sso_username_field: Optional[str] = None
     jira_epic_field: Optional[str] = None
-    jira_sprint_field: Optional[str] = None
     jira_epic_name_field: Optional[str] = None
 
 

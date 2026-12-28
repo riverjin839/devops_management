@@ -25,15 +25,12 @@ export const en: TranslationResource = {
       docs: 'Knowledge Hub',
       playbooks: 'Playbooks',
       tasksMgmt: 'Work Management',
-      todoToday: "Today's Tasks",
-      sprints: 'Sprints',
       members: 'Work by Member',
       clusterManage: 'Cluster Management',
       k8sInjector: 'K8S Injector',
       bulkExec: 'Bulk Node Exec',
       nodeSsh: 'SSH',
       etcdctl: 'etcdctl Console',
-      batchJobs: 'Batch Jobs',
       mc: 'mc Client',
       isilonNfs: 'NFS Monitoring',
       nodeInspector: 'K8S Inspector',
@@ -149,7 +146,6 @@ export const en: TranslationResource = {
     },
     view: {
       matrix: 'Check Matrix',
-      batch: 'Batch Jobs',
     },
     card: {
       schedule: "Today's Schedule",

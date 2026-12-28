@@ -1,7 +1,7 @@
 # Intent: K8S 인젝터 — 실행 작업 화면
 
 > 요청: riverjin839 · 작성일: 2026-12-28 · 상태: 확정
-> 관련: D-261, D-304, D-319, `docs/screens/manager-clusters-inspector.md`, `docs/screens/batch-jobs.md`
+> 관련: D-261, D-304, D-319, `docs/screens/manager-clusters-inspector.md`
 
 ## 문제
 "K8S INSPECTOR 는 조회용으로 설계된 게 맞다면, K8S INJECTOR 를 비슷한 UI 컨셉으로 백업이나 서버나 k8s exec 권한으로
@@ -33,5 +33,5 @@
 - GitOps·정책 강제 엔진, 작업 간 분기·승인 워크플로.
 
 ## 정한 것
-- 이름은 「K8S 인젝터」(요청자 표현). 배치잡·노드 일괄 실행·플레이북은 그대로 둔다. 2인 승인·AI 노드 묶음은 다음 단계.
-- 2026-12-28 요청자 "AI 묶음 전까지 구현 요청" 으로 확정(D-342).
+- 이름은 「K8S 인젝터」(요청자 표현). 노드 일괄 실행·플레이북은 그대로 둔다(배치잡은 그 뒤 main 에서 삭제 — D-342). 2인 승인·AI 노드 묶음은 다음 단계.
+- 2026-12-28 요청자 "AI 묶음 전까지 구현 요청" 으로 확정(D-343).

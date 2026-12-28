@@ -576,36 +576,6 @@ def extract_epic(fields: dict, epic_field: str = "") -> str:
     return f"{key} {summary}".strip()[:200]
 
 
-# Greenhopper 레거시 스프린트 필드 문자열(Server/DC 구버전) — 예:
-# "com.atlassian.greenhopper.service.sprint.Sprint@1a2b3c4d[id=5,rapidViewId=1,
-#  state=ACTIVE,name=Sprint 12,...]" 에서 name= 값만 뽑는다.
-_SPRINT_NAME_RE = re.compile(r"name=([^,\]]+)")
-
-
-def extract_sprint_name(fields: dict, sprint_field: str = "") -> str:
-    """Jira Sprint 커스텀필드 → 스프린트 이름(work_item.sprint_id 매칭용).
-
-    Server/DC 구버전은 Greenhopper 문자열 리스트, 최신 REST 는 dict 리스트
-    (`{"id":5,"name":"Sprint 12",...}`) — 둘 다 처리한다. 한 이슈가 여러 스프린트를
-    거쳤으면(과거 이력 포함) 리스트의 마지막(가장 최근) 값을 쓴다."""
-    if not sprint_field:
-        return ""
-    raw = fields.get(sprint_field)
-    if not raw:
-        return ""
-    items = raw if isinstance(raw, list) else [raw]
-    if not items:
-        return ""
-    last = items[-1]
-    if isinstance(last, dict):
-        return str(last.get("name") or "").strip()
-    if isinstance(last, str):
-        m = _SPRINT_NAME_RE.search(last)
-        if m:
-            return m.group(1).strip()
-    return ""
-
-
 # 이슈 본문에 섞여 들어온 Confluence 문서 링크를 찾기 위한 URL 패턴 (공백/따옴표/괄호 전까지).
 _URL_RE = re.compile(r"https?://[^\s\"'<>\]\)]+")
 
@@ -631,7 +601,7 @@ def extract_confluence_url(fields: dict, confluence_base_url: str = "") -> str:
 
 def map_jira_issue(
     issue: dict, base_url: str, *, assignee_resolver=None, epic_field: str = "",
-    confluence_base_url: str = "", sprint_field: str = "",
+    confluence_base_url: str = "",
     epic_override: Optional[tuple[str, str]] = None,
     remote_confluence_links: Optional[list[dict]] = None,
 ) -> dict:
@@ -662,7 +632,6 @@ def map_jira_issue(
     else:
         epic_key, epic_summary = extract_epic_parts(fields, epic_field)
     parent_key, parent_summary = extract_parent_parts(fields)
-    sprint_name = extract_sprint_name(fields, sprint_field)
     # 원격 링크(remote link) 로 찾은 Confluence 페이지 전체 — {"url","title"} 리스트.
     confluence_links = [
         {"url": str(link["url"])[:500], "title": str(link.get("title") or "")[:200]}
@@ -692,7 +661,6 @@ def map_jira_issue(
         "started_at": started,
         "closed_at": closed,
         "due_date": due_date,
-        "sprint_name": sprint_name or None,
         "jira_issue_id": str(issue.get("id", "")),
         "jira_issue_key": key,
         "jira_url": f"{base_url.rstrip('/')}/browse/{key}" if base_url and key else None,

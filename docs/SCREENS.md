@@ -22,8 +22,8 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 3. [클러스터 — 운영 점검 / 로그·분석](#클러스터--운영-점검--로그분석) — 7화면
 4. [클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM](#클러스터--관리--버전--실행-콘솔--lake--apm) — 13화면
 5. [서버·인프라 / 네트워크 / 스토리지](#서버인프라--네트워크--스토리지) — 17화면
-6. [DevOps — Playbook / Batch Job / 명령어](#devops--playbook--batch-job--명령어) — 5화면
-7. [업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우](#업무-관리-그룹--업무-관리-게시판--스프린트--워크플로우) — 10화면
+6. [DevOps — Playbook / 스크립트](#devops--playbook--스크립트) — 2화면
+7. [업무 관리 그룹 — 업무 관리 게시판 / 워크플로우](#업무-관리-그룹--업무-관리-게시판--워크플로우) — 8화면
 8. [관리 서비스 (서비스 타입/카테고리 관리)](#관리-서비스-서비스-타입카테고리-관리) — 1화면
 9. [지식 허브](#지식-허브) — 15화면
 
@@ -117,24 +117,21 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | mc 클라이언트 콘솔 | `/mc` | [`mc.md`](screens/mc.md) |
 | NFS 모니터링 | `/isilon-nfs` | [`isilon-nfs.md`](screens/isilon-nfs.md) |
 
-## DevOps — Playbook / Batch Job / 스크립트
+## DevOps — Playbook / 스크립트
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | Ansible Playbooks | `/playbooks` | [`playbooks.md`](screens/playbooks.md) |
-| Batch Jobs | `/` · `/batch-jobs` | [`batch-jobs.md`](screens/batch-jobs.md) |
 | 스크립트 라이브러리 | `/scripts` | [`scripts.md`](screens/scripts.md) |
 | K8S 인젝터 | `/injector` | [`injector.md`](screens/injector.md) |
 
-## 업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우
+## 업무 관리 그룹 — 업무 관리 게시판 / 워크플로우
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | 업무 관리 게시판 | `/tasks-mgmt` | [`tasks-mgmt.md`](screens/tasks-mgmt.md) |
 | 업무 등록 | `/tasks-mgmt/new` | [`tasks-mgmt-new.md`](screens/tasks-mgmt-new.md) |
 | 업무 상세 | `/tasks-mgmt/:id` | [`tasks-mgmt-detail.md`](screens/tasks-mgmt-detail.md) |
-| Work To Do — 오늘의 할일 | `/todo-today` | [`todo-today.md`](screens/todo-today.md) |
-| 스프린트 | `/sprints` | [`sprints.md`](screens/sprints.md) |
 | 멤버별 업무 | `/members` | [`members.md`](screens/members.md) |
 | 워크플로 보드 | `/workflow` | [`workflow.md`](screens/workflow.md) |
 | WBS / 간트 | `/wbs` | [`wbs.md`](screens/wbs.md) |

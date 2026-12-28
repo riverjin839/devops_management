@@ -553,7 +553,7 @@ export function SettingsPage() {
     if (
       !confirm(
         `클러스터 "${cluster.name}"을(를) 삭제하시겠습니까?\n` +
-          '점검 결과·이벤트·스냅샷·Addon·Playbook·배치잡 등 이 클러스터에 속한 데이터가 모두 삭제됩니다.\n' +
+          '점검 결과·이벤트·스냅샷·Addon·Playbook 등 이 클러스터에 속한 데이터가 모두 삭제됩니다.\n' +
           '업무(Work Item)와 서비스 카탈로그는 삭제되지 않고 클러스터 연결만 해제됩니다.'
       )
     )
@@ -907,7 +907,7 @@ export function SettingsPage() {
                       const headline = vr.ok
                         ? '연결 정상'
                         : vr.status === 'warning'
-                          ? '부분 이상 — API 는 도달하지만 kubeconfig 기반 기능(배치잡/점검)이 실패할 상태'
+                          ? '부분 이상 — API 는 도달하지만 kubeconfig 기반 기능(점검)이 실패할 상태'
                           : '연결 이상';
                       const HeadIcon = vr.ok ? CIRCLE_ICON.healthy : vr.status === 'warning' ? CIRCLE_ICON.warning : CIRCLE_ICON.critical;
                       const CHECK_LABEL: Record<string, string> = {

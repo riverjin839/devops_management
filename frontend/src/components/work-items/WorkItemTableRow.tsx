@@ -231,8 +231,6 @@ interface WorkItemTableRowProps {
   columns: WorkItemColumnKey[];
   /** projectId → 프로젝트명 매핑 (읽기전용 표시용). */
   projectNameById: Map<string, string>;
-  /** sprintId → 스프린트명 매핑 (읽기전용 표시용). */
-  sprintNameById?: Map<string, string>;
   isDragDisabled: boolean;
   onEdit: (item: WorkItem) => void;
   onDelete: (item: WorkItem) => void;
@@ -257,7 +255,7 @@ interface WorkItemTableRowProps {
 }
 
 export function WorkItemTableRow({
-  item, clusters, columns, projectNameById, sprintNameById, isDragDisabled,
+  item, clusters, columns, projectNameById, isDragDisabled,
   onEdit, onDelete, onAddSubItem, onOpenDetail, onJiraRefresh, onJiraPush, onJiraProvision, onJiraLink,
   onServiceNowRegister, jiraBusy = false, onConfluenceSync, confluenceBusy = false,
 }: WorkItemTableRowProps) {
@@ -288,15 +286,6 @@ export function WorkItemTableRow({
           <td key="project" data-col="project" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
             {item.projectId
               ? (projectNameById.get(item.projectId) ?? '—')
-              : <span className="text-muted-foreground">—</span>}
-          </td>
-        );
-
-      case 'sprint':
-        return (
-          <td key="sprint" data-col="sprint" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
-            {item.sprintId
-              ? (sprintNameById?.get(item.sprintId) ?? '—')
               : <span className="text-muted-foreground">—</span>}
           </td>
         );

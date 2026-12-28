@@ -22,7 +22,7 @@ def list_audit_logs(
     page_size: int = Query(50, ge=1, le=500),
     action: str | None = Query(None),
     action_prefix: str | None = Query(
-        None, description="액션 패밀리 필터 — 예: 'batch_job.' 이면 batch_job.* 전부"
+        None, description="액션 패밀리 필터 — 예: 'work_item.' 이면 work_item.* 전부"
     ),
     target_type: str | None = Query(None),
     actor_username: str | None = Query(None),
