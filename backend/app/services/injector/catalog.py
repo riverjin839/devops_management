@@ -101,7 +101,7 @@ TEMPLATES: list[dict[str, Any]] = [
        pre_checks=["os.disk_varlib"], post_checks=["backup.etcd_fresh"]),
     _t("snapshot_copy", "스냅샷 외부 복사", "bash", {"command": (
         "f=$(ls -1t {backup_dir}/etcd-*.db | head -1)\n"
-        "mountpoint -q {mount_point}\n"
+        "mountpoint -q {mount_point} || { echo 마운트되어 있지 않음: {mount_point} >&2; exit 1; }\n"
         "mkdir -p {mount_point}/$(hostname)\n"
         "cp \"$f\" {mount_point}/$(hostname)/")},
        params=_p(backup_dir=_ETCD_DIR, mount_point="/mnt/backup"),

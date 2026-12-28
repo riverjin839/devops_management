@@ -78,7 +78,7 @@ export function NodePicker({ clusterId, initial, onClose, onApply }: {
           <DialogDescription className="sr-only">작업을 실행할 노드를 고릅니다</DialogDescription>
         </DialogHeader>
         <div className="space-y-2 px-5 pb-3">
-          <textarea className={cn(fieldClass, 'w-full resize-none px-2.5 py-1.5')} rows={1} value={query} autoFocus
+          <textarea className={cn(fieldClass, 'w-full resize-none px-2.5 py-1.5')} rows={Math.min(4, query.split('\n').length)} value={query} autoFocus
             onChange={(e) => reset(setQuery)(e.target.value)} placeholder="이름 · wk-1* · 목록 붙여넣기" aria-label="노드 검색"
             title="한 단어는 부분 일치, * ? 는 패턴, 여러 이름을 붙여넣으면 그 노드만" />
           <div className="flex flex-wrap items-center gap-2">

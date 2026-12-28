@@ -121,9 +121,9 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
                 <tbody>
                   {rows.map((r, i) => (
                     <tr key={i}>
-                      <td className={cn(SHEET_TD, 'font-semibold')}>{r.target}</td>
-                      <td className={SHEET_TD}>{PHASE_LABEL[r.phase]}</td>
-                      <td className={SHEET_TD}>{r.label}</td>
+                      <td className={cn(SHEET_TD, 'whitespace-nowrap font-semibold')}>{r.target}</td>
+                      <td className={cn(SHEET_TD, 'whitespace-nowrap')}>{PHASE_LABEL[r.phase]}</td>
+                      <td className={cn(SHEET_TD, 'whitespace-nowrap')}>{r.label}</td>
                       <td className={cn(SHEET_TD, 'break-all', ROW_TEXT[r.status])}>{r.value}</td>
                       <td className={cn(SHEET_TD, 'whitespace-nowrap text-right tabular-nums')}>{formatNumber(Math.round(r.ms / 100) / 10)}s</td>
                     </tr>
