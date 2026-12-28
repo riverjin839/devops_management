@@ -54,7 +54,7 @@ export function TargetAuthSection({
         className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-row-hover"
       >
         {targetOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
-        대상·인증
+        <span className="shrink-0">대상·인증</span>
         <span className="ml-auto text-xs font-mono font-normal text-muted-foreground truncate">{targetSummary}</span>
       </button>
       {targetOpen && (

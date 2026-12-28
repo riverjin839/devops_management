@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
-import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import {
   AlertTriangle,
   ArrowRight,
@@ -394,59 +393,53 @@ export function CidrCalculatorPage() {
           </div>
         </MacCard>
 
-        {/* ── Network Details (tiles + binary mask) ──────────────────────── */}
+        {/* ── Network Details (+ binary mask) ──────────────────────── */}
         {info && (
           <MacCard title="네트워크 정보">
-            <StatTileRow>
-              <StatTile label="네트워크" value={curCidr} hint={<CopyButton value={curCidr} />} />
-              <StatTile label="브로드캐스트" value={info.broadcast} hint={<CopyButton value={info.broadcast} />} />
-              <StatTile label="서브넷 마스크" value={info.mask} hint={<CopyButton value={info.mask} />} />
-              <StatTile label="와일드카드" value={info.wildcard} hint={<CopyButton value={info.wildcard} />} />
-            </StatTileRow>
-
-            {/* Binary mask visualization */}
-            <div className="mt-4 p-3.5 bg-secondary/40 border border-border rounded-xl">
-              <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  이진 마스크
-                </span>
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded bg-foreground" />
-                    네트워크 비트 ({info.prefix})
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded bg-muted-foreground/30" />
-                    호스트 비트 ({32 - info.prefix})
-                  </span>
+            <dl className="detail-section !border-0 !bg-transparent !p-0">
+              {[
+                ['네트워크', curCidr],
+                ['브로드캐스트', info.broadcast],
+                ['서브넷 마스크', info.mask],
+                ['와일드카드', info.wildcard],
+              ].map(([label, value]) => (
+                <div key={label} className="contents">
+                  <dt>{label}</dt>
+                  <dd className="flex items-center gap-1 tabular-nums">{value} <CopyButton value={value} /></dd>
                 </div>
+              ))}
+              <div className="contents">
+                <dt>이진 마스크</dt>
+                <dd className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <div className="font-mono text-sm tabular-nums tracking-tight flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    {maskBinary(info.mask).map((octet, i) => (
+                      <span key={i} className="inline-flex items-center">
+                        <span className="inline-flex">
+                          {octet.split('').map((bit, j) => {
+                            const bitIdx = i * 8 + j;
+                            const isNetwork = bitIdx < info.prefix;
+                            return (
+                              <span
+                                key={j}
+                                className={
+                                  isNetwork
+                                    ? 'text-foreground font-semibold'
+                                    : 'font-normal text-muted-foreground'
+                                }
+                              >
+                                {bit}
+                              </span>
+                            );
+                          })}
+                        </span>
+                        {i < 3 && <span className="text-border ml-2">·</span>}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="text-xs font-normal text-muted-foreground">네트워크 {info.prefix} · 호스트 {32 - info.prefix}</span>
+                </dd>
               </div>
-              <div className="font-mono text-sm tabular-nums tracking-tight flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                {maskBinary(info.mask).map((octet, i) => (
-                  <span key={i} className="inline-flex items-center">
-                    <span className="inline-flex">
-                      {octet.split('').map((bit, j) => {
-                        const bitIdx = i * 8 + j;
-                        const isNetwork = bitIdx < info.prefix;
-                        return (
-                          <span
-                            key={j}
-                            className={
-                              isNetwork
-                                ? 'text-foreground font-semibold'
-                                : 'text-muted-foreground'
-                            }
-                          >
-                            {bit}
-                          </span>
-                        );
-                      })}
-                    </span>
-                    {i < 3 && <span className="text-border ml-2">·</span>}
-                  </span>
-                ))}
-              </div>
-            </div>
+            </dl>
 
             {/* Cluster overlap — "현재 입력 ↔ 클러스터 · 대역" 형태로 양쪽을 함께 보여준다 */}
             <ClusterOverlapSection
