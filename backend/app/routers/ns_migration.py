@@ -114,7 +114,7 @@ def export_bundle(payload: MigrationSpec, request: Request, db: Session = Depend
         raise HTTPException(status_code=502, detail=f"소스 수집 실패: {engine._err(e)}")
     header = (f"# PEP NS 마이그레이션 번들 — {src.name}/{payload.source_namespace} → "
               f"{dst.name}/{payload.target_namespace}\n# 생성: {datetime.utcnow().isoformat()}Z · "
-              f"리소스 {len(desired)}개 · 제외 {len(skipped)}개\n# 적용: kubectl apply --server-side "
+              f"리소스 {len(desired):,}개 · 제외 {len(skipped):,}개\n# 적용: kubectl apply --server-side "
               f"--field-manager={engine.FIELD_MANAGER} -f <file>")
     if payload.include_secrets:
         header += "\n# 주의: Secret 원문이 포함돼 있다 — 저장소에 그대로 커밋하지 말 것."

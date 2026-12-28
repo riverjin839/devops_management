@@ -100,7 +100,7 @@ class NodeHealthChecker(DeepCheckerBase):
                     )
             else:
                 nodes = v1.list_node(timeout_seconds=15).items
-            st.detail = f"{len(nodes)}개 노드"
+            st.detail = f"{len(nodes):,}개 노드"
 
         # 2) kube-system 파드 1회 조회 → node 별 그룹핑 (네트워킹 데몬셋 판정용)
         with self._step("list_system_pods", "kube-system 파드 조회") as st:
@@ -110,7 +110,7 @@ class NodeHealthChecker(DeepCheckerBase):
                 nn = p.spec.node_name if p.spec else None
                 if nn:
                     by_node.setdefault(nn, []).append(p)
-            st.detail = f"{len(pods)}개 파드 ({system_ns})"
+            st.detail = f"{len(pods):,}개 파드 ({system_ns})"
 
         # 3) 노드별 평가
         with self._step("evaluate", "Ready/Pressure/Taint/Allocatable/네트워킹 평가"):
@@ -131,13 +131,13 @@ class NodeHealthChecker(DeepCheckerBase):
                 status = StatusEnum.warning
             else:
                 status = StatusEnum.healthy
-            st.detail = f"이상 {len(unhealthy)}/{len(checklist)}"
+            st.detail = f"이상 {len(unhealthy):,}/{len(checklist):,}"
 
         if node_name:
             entry = checklist[0]
             msg = f"{node_name}: 정상" if entry["ok"] else f"{node_name}: 이상 — {self._reasons(entry)}"
         else:
-            msg = f"노드 {len(checklist)} 중 이상 {len(unhealthy)}개"
+            msg = f"노드 {len(checklist):,} 중 이상 {len(unhealthy):,}개"
 
         return DeepCheckOutcome(
             status=status,

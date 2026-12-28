@@ -83,7 +83,7 @@ def _prom_p95_by_container(cluster, samples: list[K8sWorkloadSample], window_day
                 if v.get("mem_b") is not None:
                     e["p_mem"] = max(e["p_mem"] or 0, v["mem_b"])
                 e["n"] += 1
-    log(f"Prometheus p95 — 컨테이너 {len(out)}건 귀속")
+    log(f"Prometheus p95 — 컨테이너 {len(out):,}건 귀속")
     return out
 
 
@@ -109,7 +109,7 @@ def generate(db: Session, cluster, defaults: dict[str, Any],
         stats = _hist.workload_percentiles(db, cluster.id, window_days, percentile)
         if stats:
             source = "metrics"
-            log(f"DB 샘플 백분위 — 컨테이너 {len(stats)}건")
+            log(f"DB 샘플 백분위 — 컨테이너 {len(stats):,}건")
     stats = stats or {}
 
     min_samples = int(defaults.get("min_samples") or 0)
@@ -179,5 +179,5 @@ def generate(db: Session, cluster, defaults: dict[str, Any],
                   .update({"status": "superseded", "updated_at": now}, synchronize_session=False))
     db.bulk_save_objects(new_rows)
     db.commit()
-    log(f"추천 {len(new_rows)}건 생성(이전 open {superseded}건 superseded) · 소스 {source} · 제외 {skipped}")
+    log(f"추천 {len(new_rows):,}건 생성(이전 open {superseded:,}건 superseded) · 소스 {source} · 제외 {skipped}")
     return {"generated": len(new_rows), "superseded": superseded, "skipped": skipped, "usage_source": source}

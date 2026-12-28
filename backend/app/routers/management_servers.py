@@ -25,7 +25,7 @@ def _tcp_ping(host: str, port: int, timeout: int = _PING_TIMEOUT) -> tuple[bool,
         with socket.create_connection((host, port), timeout=timeout):
             return True, f"{host}:{port} 연결 성공"
     except socket.timeout:
-        return False, f"연결 타임아웃 ({timeout}s)"
+        return False, f"연결 타임아웃 ({timeout:,}s)"
     except ConnectionRefusedError:
         return False, "연결 거부됨 (포트 닫힘)"
     except socket.gaierror as e:

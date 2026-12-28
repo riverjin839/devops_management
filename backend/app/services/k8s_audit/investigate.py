@@ -20,6 +20,7 @@ from app.models.k8s_change import K8sResourceChange
 from app.services.analyzers.base import IncidentContext, KubeEvent
 from app.services.k8s_audit import service_path as P
 from app.services.k8s_changes.relations import matches, pod_status, selector_of
+from app.services.number_format import fmt_num
 
 KINDS = ("deployments", "statefulsets", "daemonsets", "pods", "services")
 _READERS = {
@@ -103,13 +104,13 @@ def build_findings(kind: str, obj: dict[str, Any], material: dict[str, Any]) -> 
         ready = st.get("numberReady") if kind == "daemonsets" else st.get("readyReplicas")
         want, ready = int(want or 0), int(ready or 0)
         if ready < want:
-            out.append(_f(f"준비 {ready} / {want}", f"파드 {len(pods)}개 중 준비 {ready}", "relations", "warn"))
+            out.append(_f(f"준비 {ready:,} / {want:,}", f"파드 {len(pods):,}개 중 준비 {ready:,}", "relations", "warn"))
     bad = [(p, *pod_status(p)) for p in pods]
     bad = [(p, s, lv) for p, s, lv in bad if lv != "ok"]
     for p, status, lv in bad[:3]:
         out.append(_f(f"{_name(p)} {status}", _pod_note(p) or status, "relations", lv))
     if len(bad) > 3:
-        out.append(_f(f"문제 파드 외 {len(bad) - 3}개", ", ".join(_name(p) for p, _, _ in bad[3:8]), "relations", "warn"))
+        out.append(_f(f"문제 파드 외 {len(bad) - 3:,}개", ", ".join(_name(p) for p, _, _ in bad[3:8]), "relations", "warn"))
 
     for c in material["paths"]:
         for hop in c.get("hops") or []:
@@ -125,7 +126,7 @@ def build_findings(kind: str, obj: dict[str, Any], material: dict[str, Any]) -> 
         r["count"] += int(e.get("count") or 1)
         r["message"] = r["message"] or (e.get("message") or "")
     for reason, r in sorted(by_reason.items(), key=lambda kv: -kv[1]["count"])[:3]:
-        out.append(_f(f"이벤트 {reason} ×{r['count']}", r["message"], "events", "warn"))
+        out.append(_f(f"이벤트 {reason} ×{fmt_num(r['count'])}", r["message"], "events", "warn"))
 
     for log in material["logs"]:
         lines = [ln for ln in (log.get("text") or "").splitlines() if _ERR_RE.search(ln)]

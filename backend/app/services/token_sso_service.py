@@ -347,7 +347,7 @@ def call_verify(cfg: dict[str, Any], *, token: str, client_ip: str,
             else:
                 r = c.post(cfg["verify_url"], json=body, headers=headers)
     except httpx.TimeoutException:
-        raise TokenSsoError("verify_failed", f"검증 API 응답 시간 초과({timeout:.0f}초)")
+        raise TokenSsoError("verify_failed", f"검증 API 응답 시간 초과({timeout:,.0f}초)")
     except httpx.HTTPError as exc:
         raise TokenSsoError("verify_failed", f"검증 API 연결 실패: {type(exc).__name__}")
     elapsed = (time.perf_counter() - t0) * 1000
@@ -401,7 +401,7 @@ def mask_preview(data: Any) -> Any:
             return [m(x, key) for x in v[:20]]
         if isinstance(v, str):
             if (key and _SENSITIVE_KEY_RE.search(key)) or len(v) > 32:
-                return f"…({len(v)}자 가림)"
+                return f"…({len(v):,}자 가림)"
             return v
         return v
 
@@ -419,7 +419,7 @@ def check_connection(cfg: dict[str, Any], *, token: str, client_ip: str, cookies
         steps.append({"name": "token", "ok": False,
                       "detail": f"토큰 없음 — 이 브라우저에 {cfg.get('token_cookie')} 쿠키가 없고 직접 입력한 값도 없음"})
         return out
-    steps.append({"name": "token", "ok": True, "detail": f"{len(token)}자"})
+    steps.append({"name": "token", "ok": True, "detail": f"{len(token):,}자"})
     try:
         status_code, data, elapsed = call_verify(cfg, token=token, client_ip=client_ip, cookies=cookies)
     except TokenSsoError as exc:
@@ -427,7 +427,7 @@ def check_connection(cfg: dict[str, Any], *, token: str, client_ip: str, cookies
         return out
     # 문자열로 싣는다 — 프론트 응답 변환이 키를 camelCase 로 바꾸면 운영자가 경로를 잘못 적는다.
     out["response_preview"] = json.dumps(mask_preview(data), ensure_ascii=False, indent=2)
-    steps.append({"name": "verify", "ok": status_code == 200, "detail": f"HTTP {status_code} · {int(elapsed)}ms"})
+    steps.append({"name": "verify", "ok": status_code == 200, "detail": f"HTTP {status_code} · {int(elapsed):,}ms"})
     try:
         ident = judge(cfg, status_code, data)
     except TokenSsoError as exc:

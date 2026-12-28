@@ -274,12 +274,12 @@ def run_probe(nodes: list[Node], all_nodes: list[Node], target: Target, sender: 
     targets = nodes if any(n.ip == sender.ip for n in nodes) else [sender, *nodes]
     caps = [TM.Capture(point=TM.Point(role="hop", name=n.name, host=n.ip)) for n in targets]
     try:
-        step("capture", f"노드 캡처 0/{len(caps)}", "running")
+        step("capture", f"노드 캡처 0/{len(caps):,}", "running")
         ready = TM.open_captures(caps, target_for, opts, bpf, connect_timeout)
-        step("capture", f"노드 캡처 {len(ready)}/{len(caps)}", "done" if ready else "failed")
+        step("capture", f"노드 캡처 {len(ready):,}/{len(caps):,}", "done" if ready else "failed")
         if not ready:
             raise TM.TcpdumpMultiError(f"어느 노드에서도 tcpdump 를 시작하지 못했습니다 — {caps[0].point.name}: {caps[0].error}")
-        step("call", f"테스트 호출 {test.count}회", "running")
+        step("call", f"테스트 호출 {test.count:,}회", "running")
         res = _exec_ssh(target_for(sender.ip), TM.build_test_command(test), connect_timeout,
                         TM.min_duration(test) + 10, max_stdout_chars=20000)
         calls = TM.parse_test_output(test.method, res.stdout)
@@ -288,7 +288,7 @@ def run_probe(nodes: list[Node], all_nodes: list[Node], target: Target, sender: 
             raise TM.TcpdumpMultiError(
                 f"테스트 호출 출력이 없습니다 — {res.error or res.stderr.strip()[:200] or res.status}")
         ok = sum(1 for c in calls if c["outcome"] == "ok")
-        step("call", f"테스트 호출 {ok}/{len(calls)} 연결", "done")
+        step("call", f"테스트 호출 {ok:,}/{len(calls):,} 연결", "done")
         step("analyze", "추천", "running")
     finally:
         TM.close_captures(caps)
@@ -297,7 +297,7 @@ def run_probe(nodes: list[Node], all_nodes: list[Node], target: Target, sender: 
         packets = TM.parse_packets("\n".join(c.lines))
         seen[c.point.name] = match_seen(packets, calls, test, target)
     rows = build_candidates(caps, seen, target, sender.ip, all_nodes)
-    step("analyze", f"추천 {sum(1 for r in rows if r['recommended'])}", "done")
+    step("analyze", f"추천 {sum(1 for r in rows if r['recommended']):,}", "done")
     return {
         "filter": bpf, "service": target.service, "candidates": rows, "calls_used": test.count,
         "probed": len(nodes), "total": len(all_nodes),

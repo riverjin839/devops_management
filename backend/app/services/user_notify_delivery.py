@@ -319,8 +319,8 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
                          + (f" — {n.body}" if n.body else "")
                          + (f"\n  {_link(base, n.link)}" if n.link else "") for n in mine[:DIGEST_MAX_LINES]]
                 if len(mine) > DIGEST_MAX_LINES:
-                    lines.append(f"- 외 {len(mine) - DIGEST_MAX_LINES}건 — 알림 화면에서 확인")
-                return f"[PEP] 알림 요약 {len(mine)}건", "\n".join(lines)
+                    lines.append(f"- 외 {len(mine) - DIGEST_MAX_LINES:,}건 — 알림 화면에서 확인")
+                return f"[PEP] 알림 요약 {len(mine):,}건", "\n".join(lines)
 
             if _settle(rows, _deliver(user, kinds, _digest, _link(base, "/notifications"))):
                 db.commit()  # 오늘 요약을 보낸 것으로 치지 않는다 — 그러면 다시 보내기가 내일로 밀린다

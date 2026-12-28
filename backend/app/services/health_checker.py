@@ -202,8 +202,8 @@ class HealthChecker:
 
             if response.status_code == 200:
                 if elapsed > 3000:
-                    return StatusEnum.warning, f"{addon.name} slow ({elapsed}ms)", elapsed, details
-                return StatusEnum.healthy, f"{addon.name} healthy ({elapsed}ms)", elapsed, details
+                    return StatusEnum.warning, f"{addon.name} slow ({elapsed:,}ms)", elapsed, details
+                return StatusEnum.healthy, f"{addon.name} healthy ({elapsed:,}ms)", elapsed, details
             return StatusEnum.warning, f"{addon.name} returned {response.status_code}", elapsed, details
         except httpx.TimeoutException:
             return StatusEnum.critical, f"{addon.name} timeout", 10000, {"endpoint": endpoint}

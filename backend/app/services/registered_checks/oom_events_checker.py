@@ -71,8 +71,8 @@ class OomEventsChecker(DeepCheckerBase):
         return DeepCheckOutcome(
             status=status,
             message=(
-                f"최근 {window_hours}h OOM/Evicted {total}건 ({len(hits)}종)"
-                if hits else f"최근 {window_hours}h OOM/Evicted 없음"
+                f"최근 {window_hours:,}h OOM/Evicted {total:,}건 ({len(hits):,}종)"
+                if hits else f"최근 {window_hours:,}h OOM/Evicted 없음"
             ),
             details={
                 "window_hours": window_hours,
