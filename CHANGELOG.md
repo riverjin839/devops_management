@@ -16,6 +16,9 @@
 ### Changed
 - **Namespaces 목록 Quota 열 정리** — 표 하단 범례 문구와 열 머리 툴팁을 걷었다(막대 색·셀 툴팁이 같은 내용을 전한다). Pods 한도는 세 자리마다 쉼표. Backend: 쓰지 않던 `quota_count` 응답 필드 제거, 파드 지표의 CPU·메모리 파서가 `_parse_quantity` 하나를 쓴다.
 
+### Added
+- **실행 명령 기록 — K8S API 쓰기 포함(효율화 적용·NS 이전)**: 자원 효율화 적용·롤백·쿼터·CR 스케일과 NS 마이그레이션 계획·적용 실행 기록에 클러스터로 나간 K8S API 쓰기 요청(`PATCH /apis/apps/v1/namespaces/…/deployments/…?dryRun=All` 처럼 메서드·경로·동작을 바꾸는 쿼리)이 `CMD` 줄로 남는다. 요청 본문(Secret·ConfigMap 값)은 남기지 않고, 읽기 요청은 남기지 않는다. 실행 기록 조회 API 는 관리자에게만 이 줄을 돌려준다. 같은 길목이라 다른 실행(서비스 구성 cilium 적용 등)의 기록에도 K8S API 쓰기가 남는다. Backend: `k8s_client_pool._trace_k8s_write`(풀 `HardenedApiClient` 의 모든 요청 경유), `RunLogger.log_cmd`·`bind_commands`, `command_trace.visible_text`(`routers/k8s_efficiency.py`·`routers/ns_migration.py`).
+
 ## [2.43.0] - 2026-12-28
 
 ### Added

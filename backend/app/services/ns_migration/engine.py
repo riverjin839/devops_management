@@ -169,7 +169,15 @@ def build_desired(source_cluster: Any, spec: dict, source_ns: str, target_ns: st
 
 
 def execute_run(db, run, source_cluster: Any, target_cluster: Any) -> None:
-    """NsMigrationRun 1회 실행 — 단계/로그를 RunLogger 로 커밋(프론트 폴링 실시간 표시)."""
+    """NsMigrationRun 1회 실행 — 단계/로그를 RunLogger 로 커밋(프론트 폴링 실시간 표시).
+    타깃에 나간 K8S API 쓰기(server-side apply·dry-run 포함)를 CMD 줄로 남긴다 — 조회 시 관리자에게만."""
+    from app.services.k8s_efficiency.runs import RunLogger
+
+    with RunLogger(db, run).bind_commands():
+        _execute_run(db, run, source_cluster, target_cluster)
+
+
+def _execute_run(db, run, source_cluster: Any, target_cluster: Any) -> None:
     from app.services.k8s_efficiency.runs import RunLogger
 
     rl = RunLogger(db, run)

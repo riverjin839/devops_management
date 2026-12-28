@@ -211,6 +211,11 @@ def visible_lines(lines: Any) -> Any:
     return filter_log_lines(lines, viewer_is_admin())
 
 
+def visible_text(text: Any) -> Any:
+    """한 덩어리 문자열 실행 로그를 지금 요청을 보낸 사람 기준으로 거른다(``visible_lines`` 의 문자열판)."""
+    return filter_text_log(text, viewer_is_admin())
+
+
 def filter_text_log(text: Any, is_admin: bool) -> Any:
     """한 덩어리 문자열 실행 로그(``[ts] CMD $ […] …`` 줄)용."""
     if is_admin or not isinstance(text, str):
