@@ -1,6 +1,7 @@
 // 노드 메트릭 ▸ 설정 — 에이전트 매니페스트에 채울 기본값(이미지·네임스페이스·PEP 주소·인증서 검증). 모든 클러스터 공통.
 import { useState } from 'react';
 import { Save } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import type { NodeAgentDefaults } from '@/types';
 import { useNodeAgentDefaults, useSaveNodeAgentDefaults } from '@/hooks/useNodeMetrics';
 import { formatApiError } from '@/lib/utils';
@@ -53,8 +54,8 @@ function DefaultsForm({ saved, isAdmin }: { saved: NodeAgentDefaults; isAdmin: b
       <div className="flex items-center justify-between">
         <SwitchToggle checked={d.tlsVerify} onChange={(tlsVerify) => setD({ ...d, tlsVerify })} label="인증서 검증" disabled={!isAdmin} hint={ADMIN_HINT}
           title="PEP 주소의 TLS 인증서를 확인합니다 — 사설 인증서면 끕니다" />
-        <button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || Object.values(errors).some(Boolean) || saveM.isPending} title={isAdmin ? undefined : ADMIN_HINT}>
-          <Save className="h-4 w-4" aria-hidden />저장</button>
+        <button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || Object.values(errors).some(Boolean) || saveM.isPending} title={isAdmin ? undefined : ADMIN_HINT} aria-busy={saveM.isPending}>
+          <BusyLabel busy={saveM.isPending}><Save className="h-4 w-4" aria-hidden />저장</BusyLabel></button>
       </div>
     </fieldset>
   );

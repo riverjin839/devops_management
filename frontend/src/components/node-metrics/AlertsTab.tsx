@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Save } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import type { NodeAlertRule, NodeAlertSettings } from '@/types';
 import { useNodeAlertSettings, useSaveNodeAlertSettings } from '@/hooks/useNodeMetrics';
 import { cn, formatApiError } from '@/lib/utils';
@@ -75,8 +76,8 @@ function AlertForm({ saved, isAdmin, onMetrics }: { saved: NodeAlertSettings; is
               ))}
             </tbody>
           </table>
-          <div className="flex"><button type="button" className={cn(BTN_PRIMARY, 'ml-auto')} onClick={save} disabled={!isAdmin || !ok || saveM.isPending} title={isAdmin ? undefined : ADMIN_HINT}>
-            <Save className="h-4 w-4" aria-hidden />저장</button></div>
+          <div className="flex"><button type="button" className={cn(BTN_PRIMARY, 'ml-auto')} onClick={save} disabled={!isAdmin || !ok || saveM.isPending} title={isAdmin ? undefined : ADMIN_HINT} aria-busy={saveM.isPending}>
+            <BusyLabel busy={saveM.isPending}><Save className="h-4 w-4" aria-hidden />저장</BusyLabel></button></div>
         </fieldset>
       </MacCard>
     </div>

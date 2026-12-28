@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, RefreshCw, Settings2, Users } from 'lucide-react';
-import { MasterHostPicker, useToast } from '@/components/common';
+import { MasterHostPicker, RunProgress, useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
@@ -115,7 +115,10 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
           <RefreshCw className={runLog.running ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> 지금 수집
         </button>
         {runLog.running && (
-          <button type="button" className={BTN} onClick={() => abortRef.current?.abort()}>중지</button>
+          <>
+            <button type="button" className={BTN} onClick={() => abortRef.current?.abort()}>중지</button>
+            <RunProgress />
+          </>
         )}
         {isAdmin && (
           <>
