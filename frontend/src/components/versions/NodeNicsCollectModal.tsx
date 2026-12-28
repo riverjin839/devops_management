@@ -19,6 +19,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -203,15 +204,11 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
           {/* skip 패턴 */}
           <div>
             <label htmlFor={skipId} className="text-xs text-foreground mb-1 block font-semibold">
-              제외 인터페이스 prefix ({skipPatterns.length}개, 쉼표 구분)
+              제외 인터페이스 prefix ({skipPatterns.length}개, 쉼표 구분) <InfoHint text="loopback · 컨테이너 가상 NIC · VXLAN tunnel 같은 인터페이스를 뺍니다. bond0, eth0, ens* 같은 물리 NIC 는 표시됩니다." />
             </label>
             <input id={skipId} value={skipText} onChange={(e) => setSkipText(e.target.value)}
               placeholder="lo, docker, cni, veth, kube-ipvs, flannel, cilium_, tunl, calico, br-"
               className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              loopback / 컨테이너 가상 NIC / VXLAN tunnel 같이 의미 없는 인터페이스는 제외합니다.
-              <span className="font-mono"> bond0, bond1, eth0, ens*</span> 같은 물리 NIC 는 표시됩니다.
-            </p>
           </div>
 
           {/* 노드 선택 */}

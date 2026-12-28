@@ -9,28 +9,29 @@ import { useExternalServicesSettings, useSaveExternalServicesSettings } from '@/
 import { formatApiError, cn } from '@/lib/utils';
 import type { ExternalServicesSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
-function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+function Field({ label, help, note, children }: { label: string; help?: string; note?: string; children: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{help && <InfoHint text={help} />}</span>
       <div className="mt-0.5">{children}</div>
-      {help && <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">{help}</span>}
+      {note && <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">{note}</span>}
     </label>
   );
 }
 
-function Check({ checked, onChange, label, help }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string }) {
+function Check({ checked, onChange, label, help, note }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string; note?: string }) {
   return (
     <label className="flex items-start gap-2 text-sm">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-primary mt-0.5" />
       <span>
-        {label}
-        {help && <span className="block text-xs text-muted-foreground leading-snug">{help}</span>}
+        {label}{help && <InfoHint text={help} />}
+        {note && <span className="block text-xs text-muted-foreground leading-snug">{note}</span>}
       </span>
     </label>
   );
@@ -85,7 +86,7 @@ export function ExternalServicesSettingsDialog({ open, onClose }: { open: boolea
             <Check checked={form.publicEnabled} onChange={(v) => set('publicEnabled', v)}
               label="공개 페이지 사용" help="끄면 /external-services 와 공개 API 가 404 를 돌려준다." />
             <fieldset className="text-xs">
-              <legend className="text-muted-foreground">공개 방식</legend>
+              <legend className="text-muted-foreground">공개 방식 <InfoHint text="공유 링크만 — 관리자가 발급한 만료 기한 있는 링크(?t=)로만 열린다. 링크는 화면 상단 '공유 링크'에서 만든다." /></legend>
               <div className="mt-0.5 flex gap-4 text-sm">
                 {([['open', '누구나'], ['link', '공유 링크만']] as const).map(([v, l]) => (
                   <label key={v} className="inline-flex items-center gap-1.5">
@@ -95,9 +96,6 @@ export function ExternalServicesSettingsDialog({ open, onClose }: { open: boolea
                   </label>
                 ))}
               </div>
-              <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">
-                공유 링크만: 관리자가 발급한 만료 기한 있는 링크(?t=)로만 열린다. 링크는 화면 상단 &apos;공유 링크&apos;에서 만든다.
-              </span>
             </fieldset>
             <div className="grid grid-cols-2 gap-3">
               <Check checked={form.scheduleEnabled} onChange={(v) => set('scheduleEnabled', v)}
@@ -107,7 +105,7 @@ export function ExternalServicesSettingsDialog({ open, onClose }: { open: boolea
               </Field>
             </div>
             <Check checked={form.includeNodeport} onChange={(v) => set('includeNodeport', v)}
-              label="NodePort 포함" help="NodePort Service 를 목록에 넣고 노드 주소를 함께 공개한다." />
+              label="NodePort 포함" note="노드 주소도 함께 공개된다." />
             <Field label="제외 네임스페이스" help="쉼표·공백으로 구분. 정확히 일치하는 NS 의 Service·Ingress 를 뺀다.">
               <input className={`${INPUT} font-mono`} value={excludeText} onChange={(e) => setExcludeText(e.target.value)}
                 placeholder="kube-system, monitoring" />
@@ -185,7 +183,7 @@ export function ExternalServicesSettingsDialog({ open, onClose }: { open: boolea
               </Field>
             </div>
             <Field label="공개 클러스터"
-              help="아무것도 고르지 않으면 테넌트에 묶이지 않은 클러스터 전체가 공개된다. 고르면 고른 것만 공개된다.">
+              note="비우면 테넌트에 묶이지 않은 클러스터 전체가 공개된다.">
               <div className="max-h-40 overflow-y-auto rounded-xl border border-border p-2 space-y-1">
                 {clusters.map((c) => (
                   <Check key={c.id} checked={form.publicClusterIds.includes(c.id)} label={c.name}

@@ -317,7 +317,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
           ) : (
             <>
               {/* 내 Jira 연결 — 개인 자격 등록(관리자 아님). 미등록이면 여기서 바로 해결한다. */}
-              <JiraConnectCard compact />
+              <JiraConnectCard />
 
               {/* 소스 선택 — Jira 검색 / Excel·붙여넣기 */}
               <div className="flex items-stretch gap-1.5">
@@ -364,12 +364,9 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
 
                   {(scope === 'me' || scope === 'project') && (
                     <div>
-                      <span className="text-sm font-medium text-muted-foreground mb-1 block">최근 N일 변경분</span>
+                      <span className="text-sm font-medium text-muted-foreground mb-1 block">최근 N일 변경분 <InfoHint text="기본값은 이번주 월요일부터입니다. 비우면 전체 이력을 가져옵니다." /></span>
                       <input className={inputCls} type="number" min={1} placeholder="7" value={sinceDays}
                         onChange={(e) => { setSinceDays(e.target.value); setPreview(null); }} />
-                      <p className="text-xs text-muted-foreground mt-1">
-                        기본값은 이번주 월요일부터입니다 — 비우면 전체 이력을 가져옵니다.
-                      </p>
                     </div>
                   )}
 
@@ -408,8 +405,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                         </div>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        프로젝트·컴포넌트·라벨은 <b>개별 또는 조합</b>으로 쓸 수 있습니다 — 채운 조건끼리 AND,
-                        쉼표로 나열한 값은 OR. <b>하나도 채우지 않으면 실행되지 않습니다.</b>
+                        조건 하나 이상 필수 <InfoHint text="프로젝트·컴포넌트·라벨은 개별 또는 조합으로 씁니다 — 채운 조건끼리 AND, 쉼표로 나열한 값은 OR." />
                       </p>
                     </div>
                   )}
@@ -598,10 +594,8 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
               {source === 'verify' && (
                 <>
                   <p className="text-xs text-muted-foreground">
-                    연결된 업무의 Jira 이슈가 아직 살아 있는지 확인합니다. Jira 에서 이슈를 직접
-                    지웠다면 PEP 에는 죽은 링크가 남는데, 여기서 찾아 정리할 수 있습니다.
-                    <b className="text-foreground"> 찾지 못한 것이 항상 삭제된 것은 아닙니다</b> —
-                    조회 권한이 없어도 똑같이 안 보이므로 확인 후 처리하세요.
+                    <b className="text-foreground">찾지 못한 것이 항상 삭제된 것은 아닙니다</b> —
+                    조회 권한이 없어도 똑같이 안 보이므로 확인 후 처리하세요. <InfoHint text="연결된 업무의 Jira 이슈가 아직 있는지 확인합니다. Jira 에서 직접 지운 이슈의 끊긴 링크를 찾아 정리합니다." />
                   </p>
 
                   <button type="button" onClick={() => void runVerify()} disabled={busy}

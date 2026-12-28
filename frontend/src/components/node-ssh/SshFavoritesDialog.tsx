@@ -8,6 +8,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { SshFavorite, SshFavoriteRunMode } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -125,8 +126,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
         className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-4xl mx-4 h-[min(720px,calc(100vh_-_48px))] flex flex-col overflow-hidden"
       >
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border">
-          <h2 id={titleId} className="text-base font-semibold">즐겨찾기 명령</h2>
-          <p className="text-sm text-muted-foreground truncate">내 계정에 저장돼서 다른 PC와 브라우저에서도 그대로 보입니다</p>
+          <h2 id={titleId} className="text-base font-semibold">즐겨찾기 명령 <InfoHint text="내 계정에 저장돼 다른 PC와 브라우저에서도 그대로 보입니다. 기본 명령도 고치거나 지울 수 있고, 「기본값 복원」으로 되돌립니다." /></h2>
           <button type="button" onClick={onClose} title="닫기" aria-label="즐겨찾기 편집 닫기"
             className="ml-auto p-1 rounded-xl hover:bg-secondary text-muted-foreground">
             <X className="w-4 h-4" aria-hidden="true" />
@@ -187,7 +187,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
             </div>
             <div>
               <label htmlFor={`${fid}-desc`} className="block text-sm text-muted-foreground mb-1">
-                설명 <span className="text-xs">(선택, 메뉴에 회색으로 보입니다)</span>
+                설명 (선택) <InfoHint text="메뉴에 회색으로 보입니다." />
               </label>
               <input id={`${fid}-desc`} value={draft.description} maxLength={500}
                 onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={INPUT} />
@@ -215,12 +215,12 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
                 <label key={mode} className="flex items-center gap-2 text-sm">
                   <input type="radio" name={`${fid}-mode`} checked={draft.runMode === mode}
                     onChange={() => setDraft({ ...draft, runMode: mode })} />
-                  {mode === 'insert' ? '입력만 한다 (Enter 는 직접 누름)' : '입력하고 바로 실행한다 (변경 명령은 실행 전에 확인)'}
+                  {mode === 'insert' ? '입력만' : '바로 실행'}
+                  <InfoHint text={mode === 'insert' ? 'Enter 는 직접 누릅니다.' : '변경 명령은 실행 전에 확인합니다.'} />
                 </label>
               ))}
             </fieldset>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              기본 명령은 기존 커널 파라미터 콘솔의 조회 프리셋을 옮긴 것입니다. 고칠 수도 지울 수도 있고, 「기본값 복원」을 누르면 원래대로 돌아옵니다.
               비밀번호·토큰 같은 비밀은 명령에 넣지 마세요(서버에 그대로 저장됩니다).
             </p>
             <div className="mt-auto pt-2 flex items-center gap-2">

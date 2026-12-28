@@ -9,6 +9,7 @@ import { ClusterNodeGroup } from './ClusterNodeGroup';
 import { INPUT, LABEL } from './bulkExecStyles';
 import { makeKey } from './nodeKey';
 import type { ClusterSection } from './types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 /** 대상·인증 — 자주 바꾸지 않으므로 접으면 요약 한 줄만 남는다. */
 export function TargetAuthSection({
@@ -130,7 +131,7 @@ export function TargetAuthSection({
           ) : (
             <div>
               <label htmlFor={f('pkey')} className={`${LABEL} flex items-center gap-1`}>
-                <Key className="w-3 h-3" aria-hidden /> 개인키(PEM)
+                <Key className="w-3 h-3" aria-hidden /> 개인키(PEM) <InfoHint text="RSA / Ed25519 / ECDSA / DSS 지원. 비밀번호로 보호된 키는 지원하지 않습니다. 이 실행에만 쓰이며 저장되지 않습니다." />
               </label>
               <textarea
                 id={f('pkey')}
@@ -140,7 +141,6 @@ export function TargetAuthSection({
                 rows={4}
                 className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
               />
-              <p className="mt-1 text-xs text-muted-foreground">RSA / Ed25519 / ECDSA / DSS 지원. 비밀번호 보호된 키는 지원하지 않습니다. 이 실행에만 쓰이며 저장되지 않습니다.</p>
             </div>
           )}
         </div>
