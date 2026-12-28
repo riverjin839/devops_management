@@ -22,13 +22,11 @@ import openpyxl
 import xlrd
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import PlainTextResponse
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.app_setting import AppSetting
 from app.models.tenant import Tenant
-from app.models.sprint import Sprint
 from app.models.user import User
 from app.models.user_jira_credential import UserJiraCredential
 from app.models.work_item import WorkItem
@@ -125,9 +123,6 @@ DEFAULT_JIRA_SETTINGS = {
     # Jira Epic Link 커스텀 필드 ID (선택, 예: customfield_10008) — 주간보고 진척률의
     # Epic 축을 채운다. Server/DC 는 Epic Link 가 커스텀 필드라 인스턴스마다 ID 가 다르다.
     "jira_epic_field": "",
-    # Jira Sprint 커스텀 필드 ID (선택, 예: customfield_10007) — 가져오기 시 work_item.sprint_id
-    # 를 이름으로 매칭한다. Epic Link 와 마찬가지로 Server/DC 는 인스턴스마다 필드 ID 가 다르다.
-    "jira_sprint_field": "",
     # Jira "Epic Name" 커스텀 필드 ID (선택, 예: customfield_10011) — Epic Link 와는 별개로,
     # Server/DC classic 프로젝트가 Epic 이슈 **생성** 시 필수로 요구하는 짧은 이름 필드.
     # 미설정이면 Epic 생성 시 이 필드를 보내지 않는다(프로젝트가 요구하면 400 으로 실패).
@@ -294,22 +289,6 @@ async def _resolve_epic_chain(
         if epic_key or epic_summary:
             chain[parent_key] = (epic_key, epic_summary)
     return chain
-
-
-def _resolve_sprint_id(db: Session, cache: dict[str, Optional[str]], sprint_name: str) -> Optional[str]:
-    """스프린트 이름 → PEP `Sprint.id` (대소문자 무시 매칭). 매칭 실패 시 자동 생성하지
-    않고 None(스킵) — 스프린트 생성은 PEP 기획 행위(UI-First 원칙). import 배치 내
-    이름별 캐시로 같은 이름 반복 조회를 피한다."""
-    name = (sprint_name or "").strip()
-    if not name:
-        return None
-    key = name.lower()
-    if key in cache:
-        return cache[key]
-    row = db.query(Sprint).filter(func.lower(Sprint.name) == key).first()
-    result = str(row.id) if row else None
-    cache[key] = result
-    return result
 
 
 def _build_assignee_roster(db: Session) -> dict[str, str]:
@@ -596,8 +575,6 @@ def update_config(
         current["sso_username_field"] = data["sso_username_field"].strip()
     if "jira_epic_field" in data and data["jira_epic_field"] is not None:
         current["jira_epic_field"] = data["jira_epic_field"].strip()
-    if "jira_sprint_field" in data and data["jira_sprint_field"] is not None:
-        current["jira_sprint_field"] = data["jira_sprint_field"].strip()
     if "jira_epic_name_field" in data and data["jira_epic_name_field"] is not None:
         current["jira_epic_name_field"] = data["jira_epic_name_field"].strip()
     for k in ("enabled", "verify_tls", "default_project_key"):
@@ -1359,8 +1336,7 @@ async def refresh_work_item_from_jira(
         return JiraImportResult(status="error", detail="내 Jira 인증이 등록되지 않았습니다.")
 
     epic_field = (cfg.get("jira_epic_field") or "").strip()
-    sprint_field = (cfg.get("jira_sprint_field") or "").strip()
-    extra_fields = [f for f in (epic_field, sprint_field) if f]
+    extra_fields = [epic_field] if epic_field else []
     got = await svc.get_issue(item.jira_issue_key, fields=ISSUE_FIELDS + extra_fields)
     if got.get("missing"):
         # 삭제됐거나 내 권한으로 안 보이거나 — 서버는 구분할 수 없다. 연결을 자동으로
@@ -1388,14 +1364,11 @@ async def refresh_work_item_from_jira(
             remote_confluence_links = rl.get("links", [])
     fields = map_jira_issue(
         got["issue"], base_url, assignee_resolver=_build_assignee_resolver(db),
-        epic_field=epic_field, confluence_base_url=confluence_base, sprint_field=sprint_field,
+        epic_field=epic_field, confluence_base_url=confluence_base,
         epic_override=epic_override, remote_confluence_links=remote_confluence_links,
     )
-    sprint_id = _resolve_sprint_id(db, {}, fields.get("sprint_name") or "")
     changes = _diff_existing(item, fields)
     if not changes:
-        if sprint_id and item.sprint_id != sprint_id:
-            item.sprint_id = sprint_id
         item.jira_synced_at = datetime.utcnow()
         db.commit()
         return JiraImportResult(
@@ -1406,8 +1379,6 @@ async def refresh_work_item_from_jira(
         )
 
     _apply_jira_fields(item, fields, now=datetime.utcnow())
-    if sprint_id:
-        item.sprint_id = sprint_id
     db.commit()
     audit_logger.record(
         db, action="work_item.jira_refresh", actor=actor,
@@ -1620,8 +1591,7 @@ async def relink_work_item(
         return JiraRelinkResult(status="error", detail="내 Jira 인증이 등록되지 않았습니다.")
 
     epic_field = (cfg.get("jira_epic_field") or "").strip()
-    sprint_field = (cfg.get("jira_sprint_field") or "").strip()
-    extra_fields = [f for f in (epic_field, sprint_field) if f]
+    extra_fields = [epic_field] if epic_field else []
     got = await svc.get_issue(key, fields=ISSUE_FIELDS + extra_fields)
     if got.get("missing"):
         return JiraRelinkResult(
@@ -1649,14 +1619,11 @@ async def relink_work_item(
     _clear_jira_link(item)
     fields = map_jira_issue(
         got["issue"], base_url, assignee_resolver=_build_assignee_resolver(db),
-        epic_field=epic_field, confluence_base_url=confluence_base, sprint_field=sprint_field,
+        epic_field=epic_field, confluence_base_url=confluence_base,
         epic_override=epic_override, remote_confluence_links=remote_confluence_links,
     )
     item.jira_issue_id = fields.get("jira_issue_id") or None
     _apply_jira_fields(item, fields, now=datetime.utcnow())
-    sprint_id = _resolve_sprint_id(db, {}, fields.get("sprint_name") or "")
-    if sprint_id:
-        item.sprint_id = sprint_id
     db.commit()
     audit_logger.record(
         db, action="work_item.jira_relink", actor=actor,
@@ -2545,8 +2512,7 @@ async def import_issues(
     if svc is None:
         return JiraImportResult(status="error", detail="내 Jira 인증(PAT 또는 세션 쿠키)이 등록되지 않았습니다 (설정 > 연동에서 등록).")
     epic_field = (cfg.get("jira_epic_field") or "").strip()
-    sprint_field = (cfg.get("jira_sprint_field") or "").strip()
-    extra_fields = [f for f in (epic_field, sprint_field) if f]
+    extra_fields = [epic_field] if epic_field else []
     search = await svc.search(jql, extra_fields=extra_fields or None)
     if search.get("status") != "ok":
         return JiraImportResult(
@@ -2563,7 +2529,6 @@ async def import_issues(
     issues = search.get("issues", [])
     # Epic→Task→Sub-task 체인 — 형제 Sub-task 가 공유하는 상위 Task 는 배치당 1회만 조회.
     epic_chain = await _resolve_epic_chain(svc, issues, epic_field)
-    sprint_cache: dict[str, Optional[str]] = {}
     created = updated = skipped = 0
     errors: list[str] = []
     preview: list[JiraImportItemPreview] = []
@@ -2585,10 +2550,9 @@ async def import_issues(
             fields = map_jira_issue(
                 issue, base_url, assignee_resolver=resolver,
                 epic_field=epic_field, confluence_base_url=confluence_base,
-                sprint_field=sprint_field, epic_override=epic_override,
+                epic_override=epic_override,
                 remote_confluence_links=remote_confluence_links,
             )
-            sprint_id = _resolve_sprint_id(db, sprint_cache, fields.get("sprint_name") or "")
             jid = fields.get("jira_issue_id")
             if not jid:
                 skipped += 1
@@ -2646,8 +2610,6 @@ async def import_issues(
                 # Jira-소유 필드 갱신 (PEP 로컬 편집 보존 — content/제목/담당자/마감일 등은
                 # 이제 Jira 가 소유해 무조건 반영됨, 자세한 보존 규칙은 _jira_sync_values 참고).
                 _apply_jira_fields(existing, fields, now=now)
-                if sprint_id:
-                    existing.sprint_id = sprint_id
                 watchers = list(existing.jira_watchers or [])
                 if actor.username not in watchers:
                     watchers.append(actor.username)
@@ -2667,7 +2629,6 @@ async def import_issues(
                     started_at=fields["started_at"],
                     closed_at=fields["closed_at"],
                     due_date=fields.get("due_date"),
-                    sprint_id=sprint_id,
                     jira_issue_id=fields["jira_issue_id"],
                     jira_issue_key=fields["jira_issue_key"],
                     jira_url=fields["jira_url"],

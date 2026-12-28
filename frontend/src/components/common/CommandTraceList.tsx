@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ExecOutputTabs } from './ExecOutputTabs';
-import type { BatchJobCommandTrace } from '@/services/api';
+import type { CommandTrace } from '@/services/api';
 import { formatNumber } from '@/lib/utils';
 
-/** 실측 명령 trace — 설계(런북/계획) 대비 실제로 나간 명령을 exit/duration/출력
- *  발췌와 함께 보여준다. 원래 BatchJobLogDetail 전용 로컬 컴포넌트였으나, SCP
- *  "다른 노드에서 불러오기" 등 다른 화면에서도 같은 shape(kind/command/exitCode/…)
- *  의 명령 trace 를 그대로 재사용하기 위해 공용으로 뺐다. */
-export function CommandTraceList({ commands }: { commands: BatchJobCommandTrace[] }) {
+/** 실측 명령 trace — 실제로 나간 명령을 exit/duration/출력 발췌와 함께 보여준다. */
+export function CommandTraceList({ commands }: { commands: CommandTrace[] }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   if (commands.length === 0) return null;
   return (

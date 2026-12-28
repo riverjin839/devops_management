@@ -4,7 +4,6 @@
 
 export type WorkItemColumnKey =
   | 'project'
-  | 'sprint'
   | 'status'
   | 'assignee'
   | 'category'
@@ -58,7 +57,6 @@ export interface WorkItemColumnMeta {
 
 export const WORK_ITEM_COLUMNS: Record<WorkItemColumnKey, WorkItemColumnMeta> = {
   project:   { label: '프로젝트명',    defaultWidth: 150, defaultVisible: false, hideable: true },
-  sprint:    { label: '스프린트',      defaultWidth: 140, defaultVisible: false, hideable: true },
   status:    { label: '상태',          defaultWidth: 110, defaultVisible: true,  hideable: true, sortKey: 'kanbanStatus' },
   // 단일 담당자 지정으로 단순화(구 "담당자(정/부)")되면서 두 칩 대신 하나만 들어가 폭도 줄었다.
   assignee:  { label: '담당자',        defaultWidth: 130, defaultVisible: true,  hideable: true, sortKey: 'assignee' },
@@ -99,7 +97,7 @@ export const WORK_ITEM_COLUMNS: Record<WorkItemColumnKey, WorkItemColumnMeta> = 
  *  항상 선두 고정이므로 제외. */
 export const DEFAULT_COLUMN_ORDER: WorkItemColumnKey[] = [
   'status', 'assignee', 'jiraEpic', 'jiraType', 'jiraLink', 'confluenceLink', 'title', 'startedAt', 'dueDate', 'actions', 'category',
-  'project', 'sprint', 'closedAt', 'priority', 'cluster', 'content', 'result', 'remarks', 'jiraComponents', 'jiraLabels',
+  'project', 'closedAt', 'priority', 'cluster', 'content', 'result', 'remarks', 'jiraComponents', 'jiraLabels',
 ];
 
 export const DEFAULT_VISIBLE_COLUMNS: WorkItemColumnKey[] = (
