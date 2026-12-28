@@ -18,9 +18,7 @@ interface ServiceNowRegisterDialogProps {
 /**
  * 업무의 ServiceNow ITSM **수동 등록** — Jira 와 이미 연동된 업무만 대상.
  *
- * 등록은 짧은(수 초) 다단계 서버 호출이라 표준 실행 로그(`RunLogPanel`, DESIGN_SYSTEM.md §12.9.1)로
- * 요청·대기·응답의 단계별 구조화 로그(steps → 단계 칩 + 줄)·티켓·인증 경고를 보여준다.
- * 펼침 여부("로그 보기")는 `servicenow-register` 키로 기억한다.
+ * 결과는 토스트로, 인증 문제는 안내 상자로 보여준다.
  */
 export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegisterDialogProps) {
   const toast = useToast();
@@ -48,7 +46,7 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
       if (r.data.status === 'ok') {
         toast.success('ServiceNow 등록됨', `${r.data.ticketNumber ?? ''} 생성됨`);
       } else {
-        toast.warning('ServiceNow 등록 실패', r.data.detail || '아래 로그를 확인하세요.');
+        toast.warning('ServiceNow 등록 실패', r.data.detail || '서버가 실패 사유를 보내지 않았습니다.');
       }
     } else if (!r.aborted) {
       toast.error('ServiceNow 등록 실패', formatApiError(r.error));
@@ -99,8 +97,6 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
               <span>설정 → 연동(Jira)에서 &apos;SSO 자동 로그인&apos; 후 다시 시도하세요.</span>
             </div>
           )}
-
-          {/* 실행 로그 — 요청·대기·단계(steps)·티켓·인증 경고. "로그 보기" 는 사용자가 정한다. */}
 
         </div>
 

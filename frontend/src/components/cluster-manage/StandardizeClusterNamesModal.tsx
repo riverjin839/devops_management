@@ -118,7 +118,7 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
       >
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-5 py-3 border-b border-border">
           <Wand2 className="w-4 h-4 text-muted-foreground" aria-hidden />
-          <h2 id={titleId} className="text-sm font-semibold">클러스터 이름 표준화 <InfoHint text="이름을 바꾸면 연결된 업무의 표시 이름도 자동 동기화됩니다." /></h2>
+          <h2 id={titleId} className="text-base font-semibold">클러스터 이름 표준화 <InfoHint text="이름을 바꾸면 연결된 업무의 표시 이름도 자동 동기화됩니다." /></h2>
           <span className="text-xs text-muted-foreground">현재 이름을 [업무명]-[운영타입]-[속성] 으로 정리</span>
           <button onClick={onClose} className="ml-auto p-1 rounded-xl hover:bg-secondary text-muted-foreground" title="닫기" aria-label="닫기">
             <X className="w-4 h-4" />

@@ -53,7 +53,7 @@ export function ProfileEditModal({
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label="LLM 프로필 편집">
       <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
+        <h3 className="text-base font-semibold flex items-center gap-2">
           <Bot className="w-4 h-4" /> {isNew ? '프로필 추가' : `프로필 편집 — ${profile.name}`}
         </h3>
 

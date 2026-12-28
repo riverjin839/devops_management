@@ -139,7 +139,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-          <h3 id={titleId} className="text-sm font-semibold">{isEdit ? 'Isilon 서버 편집' : 'Isilon 서버 추가'} <InfoHint text="자격증명은 암호화되어 저장되며 응답에 평문으로 노출되지 않습니다." /></h3>
+          <h3 id={titleId} className="text-base font-semibold">{isEdit ? 'Isilon 서버 편집' : 'Isilon 서버 추가'} <InfoHint text="자격증명은 암호화되어 저장되며 응답에 평문으로 노출되지 않습니다." /></h3>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="닫기">
             <X className="w-4 h-4" />
           </button>

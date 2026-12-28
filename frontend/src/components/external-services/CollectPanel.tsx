@@ -62,7 +62,6 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
     const ac = new AbortController();
     abortRef.current = ac;
     let error: string | null = null;
-    let errorLogged = false;   // 서버가 이미 로그 줄로 남긴 실패(result.ok=false)는 다시 쓰지 않는다
     let done = false;
     try {
       await postSse(
@@ -81,7 +80,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
         (evt) => {
           if (evt.type === 'result') {
             const r = evt.result as { ok?: boolean; error?: string } | undefined;
-            if (r && r.ok === false) { error = r.error ?? '수집 실패'; errorLogged = true; }
+            if (r && r.ok === false) error = r.error ?? '수집 실패';
             done = true;
           } else if (evt.type === 'error') error = String(evt.message ?? '수집 실패');
           else applyRunEvent(run, evt);
@@ -97,8 +96,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
       abortRef.current = null;
     }
     if (error) {
-      if (!errorLogged) run.log('error', error);
-      toast.error('외부 서비스 수집 실패', error);
+      run.fail(error);
     } else if (done) {
       toast.success('외부 서비스 수집 완료');
     }

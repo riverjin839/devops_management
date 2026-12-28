@@ -110,7 +110,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <div>
-            <h3 id={titleId} className="text-sm font-semibold">isi 명령 관리</h3>
+            <h3 id={titleId} className="text-base font-semibold">isi 명령 관리</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               {serverId ? '글로벌 기본 + 이 서버 전용 명령' : '글로벌 기본 명령'}
             </p>

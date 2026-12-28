@@ -71,7 +71,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
           <div className="flex items-center gap-3 min-w-0">
             <Terminal className="w-5 h-5 text-primary flex-shrink-0" />
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold truncate">{playbook.name}</h2>
+              <h2 className="text-base font-semibold truncate">{playbook.name}</h2>
               <p className="text-xs text-muted-foreground truncate">
                 실행 결과 상세
                 {playbook.lastRunAt && ` · ${parseUTC(playbook.lastRunAt).toLocaleString('ko-KR')}`}

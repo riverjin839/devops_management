@@ -132,7 +132,7 @@ export function KernelParamsCollectModal({ open, clusterId, onClose }: Props) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Cpu className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">커널 파라미터 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">커널 파라미터 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               각 노드 SSH → <span className="font-mono">sysctl -a | grep prefix</span> 결과를 호스트별 스냅샷으로 저장.
               값 변경시에만 히스토리 누적.

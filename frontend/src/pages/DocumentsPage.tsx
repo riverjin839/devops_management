@@ -30,7 +30,7 @@ import { useConfluenceDocExport, useGuideSearch } from '@/hooks/useConfluenceDoc
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
-import { useRunLog } from '@/hooks/useRunLog';
+import { useRunLog, summarizeLines } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import type { DocIndexRow, WorkGuide } from '@/types';
@@ -160,31 +160,32 @@ export function DocumentsPage() {
     const targets = republishTargets;
     if (targets.length === 0) return;
     setBulkRunning(true);
-    const h = runLog.begin('Confluence 일괄 재게시', `재게시 필요 ${formatNumber(targets.length)}건 — 한 건씩 게시`);
+    const problems: string[] = [];
+    const warnings: string[] = [];
     let ok = 0; let skipped = 0; let failed = 0;
     for (const g of targets) {
       try {
         const res = await exportMut.mutateAsync({ guideId: g.id });
         if (res.status === 'ok') {
           ok += 1;
-          for (const w of res.warnings ?? []) h.log('warn', `「${g.title}」 변환 경고 — ${w}`);
+          for (const w of res.warnings ?? []) warnings.push(`「${g.title}」 변환 경고 — ${w}`);
         } else if (res.status === 'conflict') {
           skipped += 1;
-          h.log('warn', `「${g.title}」 건너뜀 · Confluence 가 v${res.remoteVersion ?? '?'} 로 앞서 있음`
+          problems.push(`「${g.title}」 건너뜀 · Confluence 가 v${res.remoteVersion ?? '?'} 로 앞서 있음`
             + `${res.remoteUpdatedBy ? ` (수정: ${res.remoteUpdatedBy})` : ''} — 행의 게시로 확인 후 게시`);
         } else {
           failed += 1;
-          h.log('error', `「${g.title}」 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`);
+          problems.push(`「${g.title}」 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`);
         }
       } catch (e) {
         failed += 1;
-        h.log('error', `「${g.title}」 실패 — ${e instanceof Error ? e.message : String(e)}`);
+        problems.push(`「${g.title}」 실패 — ${e instanceof Error ? e.message : String(e)}`);
       }
     }
-    h.log(failed ? 'error' : skipped ? 'warn' : 'info', `합계 — 게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`);
-    h.end();
     setBulkRunning(false);
-    if (failed || skipped) toast.error('일괄 재게시 일부 미완료', `게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`);
+    const summary = `게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`;
+    if (warnings.length) toast.warning(`일괄 재게시 — 변환 경고 ${formatNumber(warnings.length)}건`, summarizeLines(warnings));
+    if (problems.length) toast.error('일괄 재게시 일부 미완료', `${summary}\n${summarizeLines(problems)}`);
     else toast.success('일괄 재게시 완료', `${formatNumber(ok)}건 게시`);
   };
 

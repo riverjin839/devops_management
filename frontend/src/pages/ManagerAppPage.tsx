@@ -1,7 +1,7 @@
 // 앱 서비스 상세(`/manager/apps/:appId`) — 네임스페이스 단위 주요 앱 하나. 리소스(라벨·직접 고른)·최근 이벤트,
-// 오른쪽 차트(범위 「앱 서비스」 PromQL). 재시작·스케일은 SSE 실시간 로그(RunLogPanel), 관리자는 kubectl 동등 명령 줄도 본다.
+// 오른쪽 차트(범위 「앱 서비스」 PromQL). 재시작·스케일은 SSE 실행 — 오류는 토스트로 알린다(D-261).
 import { CLUSTER_BASE } from '@/lib/clusterHref';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, FileText, Package, Pencil, RotateCw, Scaling, Trash2 } from 'lucide-react';
 import { ConfirmDialog, useToast } from '@/components/common';
@@ -40,7 +40,7 @@ function ScaleDialog({ targets, onClose, onRun }: {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>스케일</DialogTitle>
-          <DialogDescription>레플리카 수를 바꾸고 Ready 가 될 때까지 실행 로그로 따라간다.</DialogDescription>
+          <DialogDescription>레플리카 수를 바꾸고 Ready 가 될 때까지 기다린다.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3 px-5 py-1">
           <label className="flex flex-col gap-1 text-sm">
@@ -80,7 +80,6 @@ export function ManagerAppPage() {
   const [range, setRange] = useState('1h');
   const charts = useManagerAppCharts(appId, range);
   const runLog = useRunLog();
-  const abortRef = useRef<AbortController | null>(null);
   const [confirm, setConfirm] = useState<'restart' | 'delete' | null>(null);
   const [scaling, setScaling] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -102,27 +101,23 @@ export function ManagerAppPage() {
 
   const runStream = async (title: string, url: string, body: unknown) => {
     const run = runLog.begin(title, '요청 전송');
-    const ac = new AbortController();
-    abortRef.current = ac;
     let error: string | null = null;
+    let notReady = false;
     try {
       await postSse(url, body, (evt) => {
         if (evt.type === 'result') {
           const r = camelizeKeys<{ ok?: boolean; ready?: boolean | null }>(evt.result);
-          run.log(r.ok === false ? 'warn' : 'info', r.ready === false ? '완료 — 일부 워크로드는 아직 Ready 가 아님' : '완료');
+          if (r.ok === false) error = '일부 워크로드에 적용하지 못했습니다';
+          notReady = r.ready === false;
+          if (notReady) run.log('warn', '일부 워크로드가 아직 Ready 가 아님');
         } else if (evt.type === 'error') error = String(evt.message ?? '실행 실패');
         else applyRunEvent(run, evt);
-      }, ac.signal);
+      });
     } catch (e) {
-      if (!ac.signal.aborted) error = e instanceof Error ? e.message : String(e);
-      else run.log('warn', '로그 보기만 멈춤 — 서버 쪽 실행은 끝까지 진행된다');
-    } finally {
-      abortRef.current = null;
+      error = e instanceof Error ? e.message : String(e);
     }
-    if (error) {
-      run.log('error', error);
-      toast.error(`${title} 실패`, error);
-    } else toast.success(`${title} 완료`);
+    if (error) run.fail(error);
+    else if (!notReady) toast.success(`${title} 완료`);
     run.end();
     void qc.invalidateQueries({ queryKey: ['manager'] });
   };

@@ -83,10 +83,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
-    if (error) {
-      run.log('error', error);
-      toast.error('라벨 다시 읽기 실패', error);
-    }
+    if (error) run.fail(error);
     run.end();
     void refetch();
   };
