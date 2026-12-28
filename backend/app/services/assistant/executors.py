@@ -647,12 +647,86 @@ def cilium_flows(ctx: Ctx, args: dict) -> ToolOutcome:  # noqa: ARG001
     raise ToolError("cilium_flows 는 어시스턴트에서 쓸 수 없습니다 — K8S 허브 SSH·TCPDUMP 화면을 안내하세요")
 
 
+# ── AIStor (mc 조회 명령만) ───────────────────────────────────────────
+
+def _aistor_instance(ctx: Ctx, cluster: Cluster, name: Optional[str]):
+    """클러스터에서 호스팅하거나 그 클러스터를 '사용 클러스터'로 묶은 AIStor 공통 서비스 인스턴스."""
+    from sqlalchemy import or_
+
+    from app.models.common_service import CommonServiceInstance, CommonServiceLink
+
+    linked = ctx.db.query(CommonServiceLink.instance_id).filter(CommonServiceLink.cluster_id == cluster.id)
+    rows = (ctx.db.query(CommonServiceInstance)
+            .filter(CommonServiceInstance.service_type == "aistor")
+            .filter(or_(CommonServiceInstance.cluster_id == cluster.id, CommonServiceInstance.id.in_(linked)))
+            .order_by(CommonServiceInstance.name).all())
+    if not rows:
+        raise ToolError(f"{cluster.name} 에 등록된 AIStor 가 없습니다 — 공통 서비스 화면에서 AIStor 인스턴스를 등록하고 "
+                        "호스팅 클러스터 또는 사용 클러스터로 지정하세요")
+    want = (name or "").strip()
+    if want:
+        for r in rows:
+            if r.name == want:
+                return r, rows
+        raise ToolError(f"AIStor '{want}' 를 찾을 수 없습니다. {cluster.name} 의 AIStor: {', '.join(r.name for r in rows)}")
+    return rows[0], rows
+
+
+async def aistor_mc(ctx: Ctx, args: dict) -> ToolOutcome:
+    from app.models.common_service import CommonServiceCredential
+    from app.services import aistor_mc as M
+    from app.services.common_services import catalog as K
+
+    cluster = ctx.cluster(args.get("cluster"))
+    inst, all_rows = _aistor_instance(ctx, cluster, args.get("instance"))
+    action = (args.get("action") or "buckets").strip().lower()
+    try:
+        M.build_args(action, args.get("bucket"), args.get("prefix"))  # 형식 오류는 mc 를 부르기 전에
+    except M.McError as exc:
+        raise ToolError(str(exc)) from exc
+    cred = (ctx.db.query(CommonServiceCredential)
+            .filter(CommonServiceCredential.instance_id == inst.id, CommonServiceCredential.purpose == "app_api").first())
+    params = K.normalize_params("aistor", inst.params)
+    kw = dict(endpoint=inst.endpoint_url or "", access_key=(cred.username if cred else "") or "",
+              secret_key=(cred.secret if cred else "") or "", action=action, bucket=args.get("bucket"),
+              prefix=args.get("prefix"), mc_path=params.get("mc_path") or "mc", tls_verify=bool(inst.tls_verify),
+              timeout=int(params.get("timeout_sec") or 30))
+    sink_ctx = command_trace._sink.get()  # noqa: SLF001 — 스레드에서도 실제 명령(argv, 키 없음)을 관리자 로그에 남긴다
+
+    def _call():
+        token = command_trace._sink.set(sink_ctx)  # noqa: SLF001
+        try:
+            return M.run(**kw)
+        finally:
+            command_trace._sink.reset(token)  # noqa: SLF001
+
+    try:
+        res = await anyio.to_thread.run_sync(_call)
+    except M.McError as exc:
+        raise ToolError(str(exc)) from exc
+    label = M.ACTIONS[action][3]
+    where = f"{cluster.name} · {inst.name}"
+    target = f"{where} {label}" + (f" {args.get('bucket')}" if args.get("bucket") else "")
+    if res.status != "ok":
+        raise ToolError(f"AIStor {inst.name} {label} 실패: {res.error}")
+    lines = M.format_rows(action, res.rows)
+    head = [f"[{where}] {label} — mc {action}"]
+    if len(all_rows) > 1:
+        head.append(f"(이 클러스터의 다른 AIStor: {', '.join(r.name for r in all_rows if r.id != inst.id)} — instance 인자로 고름)")
+    if action in ("buckets", "ls"):
+        head.append("이름\t종류\t크기\t수정 시각")
+    text = "\n".join(head + lines[:MAX_ROWS]) + (f"\n…({len(lines) - MAX_ROWS}줄 생략)" if len(lines) > MAX_ROWS else "")
+    summary = f"{label} {len(lines)}건" if action in ("buckets", "ls", "du") else f"{label} 조회"
+    return ToolOutcome("ok" if lines else "empty", summary, _clip(text) if lines else "(결과 없음)", target, res.command)
+
+
 SYNC: dict[str, Callable[[Ctx, dict], ToolOutcome]] = {
     "k8s_list": k8s_list, "k8s_describe": k8s_describe, "k8s_logs": k8s_logs, "k8s_top": k8s_top,
     "k8s_rollout_history": k8s_rollout_history, "check_results": check_results,
     "node_inspector": node_inspector, "changes": changes, "cilium_flows": cilium_flows, "doc_get": doc_get,
 }
-ASYNC = {"promql": promql, "wiki_search": wiki_search, "work_items_search": work_items_search, "docs_search": docs_search}
+ASYNC = {"promql": promql, "wiki_search": wiki_search, "work_items_search": work_items_search, "docs_search": docs_search,
+         "aistor_mc": aistor_mc}
 # K8S 는 네트워크 I/O 라 스레드로, DB 도구는 세션 스레드 안전을 위해 이벤트 루프 스레드에서 바로 돈다.
 _THREADED = {"k8s_list", "k8s_describe", "k8s_logs", "k8s_top", "k8s_rollout_history"}
 
