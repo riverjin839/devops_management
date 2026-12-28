@@ -238,7 +238,7 @@ All routers are imported from `app/routers/__init__.py` and mounted under `/api/
 | `daily-report-rollup` | 00:20 | 일일 리포트 NS 롤업 — 어제·그제 `k8s_ns_samples` 를 NS 일 단위(`k8s_ns_daily_reports`)로 재계산 + 보관 일수(AppSetting `daily_report.settings`) 밖 롤업 삭제 |
 | `node-param-agent-watchdog` | 5분 | 노드 OS 파라미터 에이전트 무응답 감시 — 마지막 보고가 AppSetting `node_param_watch.settings.offline_minutes`(기본 10분)를 넘긴 노드에 `NodeParamAgentOffline` 알람(열려 있으면 그대로, 다음 보고 때 닫힘) |
 | `service-config-watch-dispatcher` | 매분 | 서비스 구성 변경 감지 — AppSetting `service_config.watch`(기본 5분, 켜기/끄기) 주기가 지난 opt-in(설정 버전이 있는) 클러스터를 `collect_service_config_watch_one` 으로 팬아웃 → 정적 파드·cilium-config K8S API 수집 → `service_config_changes` 변경 이력 + `ServiceConfigChanged`/`ServiceConfigDrift` 알람(containerd·kubelet 파일은 노드 파라미터 에이전트가 보고) |
-| `common-services-watch-dispatcher` | 매분 | 공통 서비스(LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS) 변경 감지 — AppSetting `common_services.watch`(기본 30분, 켜기/끄기) 주기가 지난 `watch_enabled` 인스턴스를 `collect_common_service_one` 으로 팬아웃 → 저장된(암호화) 접속 정보로 배포·앱 설정 수집 → 스냅샷·`common_service_changes` 변경 이력·`CommonServiceConfigChanged`/`CommonServiceUnreachable` 알람 |
+| `common-services-watch-dispatcher` | 매분 | 공통 서비스(LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS·AISTOR) 변경 감지 — AppSetting `common_services.watch`(기본 30분, 켜기/끄기) 주기가 지난 `watch_enabled` 인스턴스를 `collect_common_service_one` 으로 팬아웃 → 저장된(암호화) 접속 정보로 배포·앱 설정 수집 → 스냅샷·`common_service_changes` 변경 이력·`CommonServiceConfigChanged`/`CommonServiceUnreachable` 알람 |
 | `external-services-dispatcher` | 매분 | 외부 서비스(도메인·IP:Port) 정기 수집 — AppSetting `external_services.settings.schedule_cron`(기본 매시) 평가 → `collect_external_services_one`(Service/Ingress 추출 + backend PTR 역조회, 노드 nslookup 결과 캐시는 유지) |
 | `llm-ops-report-dispatcher` | 매분 | 운영 점검 리포트 — AppSetting `llm_ops.settings.report_cron`(기본 07:30 Asia/Seoul) 평가 → `run_llm_ops_report`(llm 큐, 설정에 따라 클러스터별 AI 진단 먼저 → 결정적 집계 + LLM 요약 → 전체·클러스터별 리포트, 관리자 앱 알림). 앵커 `llm_ops.state.report_last_run_at` |
 | `llm-wiki-sync-dispatcher` | 매분 | LLM 위키 주기 동기화 — `schedule_cron` 이 있는 켜진 소스(git·서버 경로)를 평가 → `sync_llm_wiki_source`(llm 큐, sha 증분·청크·임베딩, 설정 시 위키 초안 제안). 첫 동기화는 화면에서 수동 |
@@ -393,7 +393,7 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 | 네트워크/토폴로지 | `cilium_trace`, `topology_trace`, `service_topology`, `architecture_docs` |
 | 업무 관리 | `work_items`, `work_item_custom_fields`, `jira`, `servicenow`, `projects`, `sprint`, `workflows` |
 | 지식 | `work_guide`, `confluence`, `ops_note`, `mindmap`, `ontology`, `voc`, `reactions`, `analyze`, `trends`, `agent`, `llm_wiki`(LLM 위키 — 사내 MD 소스·동기화 SSE·위키 페이지·변경 제안·검색), `llm_ops`(K8S LLM OPS — AI 진단 SSE·이슈·운영 점검 리포트·설정), `assistant`(DEVOPS AI ASSISTANT — 읽기 전용 도구 레지스트리·기능(스킬) CRUD·버전·SKILL.md 가져오기/내보내기·AI 초안·프로젝트) |
-| 인프라/서비스 | `infra_nodes`, `management_servers`, `isilon_nfs`, `node_server_specs`, `dc_inventory`(DC 인벤토리 — 랙·장비·케이블·IPAM, 일괄 등록), `service_categories`, `lake_services`, `lake_service_types`, `common_services`(공통 서비스 — 여러 클러스터가 함께 쓰는 LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS 등록·설정 수집·변경 감지), `versions`, `cluster_custom_fields`, `batch_jobs`, `ansible_assets`, `playbooks`, `scripts` |
+| 인프라/서비스 | `infra_nodes`, `management_servers`, `isilon_nfs`, `node_server_specs`, `dc_inventory`(DC 인벤토리 — 랙·장비·케이블·IPAM, 일괄 등록), `service_categories`, `lake_services`, `lake_service_types`, `common_services`(공통 서비스 — 여러 클러스터가 함께 쓰는 LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS·AISTOR 등록·설정 수집·변경 감지), `versions`, `cluster_custom_fields`, `batch_jobs`, `ansible_assets`, `playbooks`, `scripts` |
 
 ---
 

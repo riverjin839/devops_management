@@ -30,6 +30,8 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("changes", "PEP", "서비스 구성·공통 서비스 변경 이력 · 감사 로그", "최근 변경"),
     ToolSpec("promql", "PEP", "Prometheus", "PromQL 조회"),
     ToolSpec("cilium_flows", "PEP", "Hubble 흐름", "Cilium 흐름·정책 판정"),
+    ToolSpec("aistor_mc", "PEP", "AIStor(MinIO) · mc 조회 명령만",
+             "AIStor 버킷 목록·용량·객체 목록·버킷 정보·서버 상태 (mc ls·du·stat·admin info 상당)"),
     ToolSpec("wiki_search", "지식", "LLM 위키", "위키 페이지·문서 검색"),
     ToolSpec("work_items_search", "지식", "업무 관리", "작업 항목 검색"),
     ToolSpec("ops_notes_search", "지식", "운영 노트", "운영 노트 검색"),

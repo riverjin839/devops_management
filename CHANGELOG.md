@@ -10,6 +10,9 @@
 
 1.143.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **AIStor 버킷 조회 (대화창 기능 `/aistor-buckets`)** — DEVOPS AI ASSISTANT 대화창에서 정해진 클러스터의 AIStor(MinIO) 버킷 목록·용량·버전 관리·쿼터·수명 주기 규칙·서버 상태를 mc 로 조회한다. 공통 서비스에 **AIStor** 종류를 추가해 엔드포인트와 읽기 전용 access key/secret key(암호화 저장)를 등록하고, 호스팅 클러스터 또는 사용 클러스터로 묶으면 그 클러스터에서 쓸 수 있다. 공통 서비스 수집은 버킷 이름·서버 버전 변경을 감지한다. Backend: `services/aistor_mc.py`(허용 동작 `buckets·du·ls·stat·versioning·quota·ilm·info` 만, 키는 `MC_HOST_*` 환경변수로만 — 실행 명령 로그에 키 없음, 실행마다 임시 설정 디렉터리), 어시스턴트 읽기 도구 `aistor_mc`, 공통 서비스 카탈로그·수집기 `aistor`, 시드 기능 `aistor-buckets`, 백엔드 이미지에 mc 설치(`MC_DOWNLOAD_URL`, 받기 실패는 빌드를 막지 않음).
+
 ## [1.143.0] - 2026-12-11
 
 ### Changed

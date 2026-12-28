@@ -39,6 +39,7 @@ TOOL_ARGS: dict[str, str] = {
     "changes": "cluster, since_hours?",
     "promql": "query, cluster?",
     "cilium_flows": "cluster, namespace?",
+    "aistor_mc": "cluster, action(buckets|du|ls|stat|versioning|quota|ilm|info), bucket?(ls·stat·versioning·quota·ilm 은 필수), prefix?(du·ls·stat), instance?(AIStor 인스턴스 이름 — 여럿일 때)",
     "wiki_search": "query",
     "work_items_search": "query",
     "ops_notes_search": "query",

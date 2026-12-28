@@ -25,7 +25,7 @@ class CommonServiceInstance(Base):
     __table_args__ = (UniqueConstraint("service_type", "name", name="uq_common_service_instances_type_name"),)
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    service_type = Column(String(32), nullable=False, index=True)   # ldap_ad | keycloak | jenkins | argocd | nexus
+    service_type = Column(String(32), nullable=False, index=True)   # ldap_ad | keycloak | jenkins | argocd | nexus | aistor
     name = Column(String(100), nullable=False)
     description = Column(Text, nullable=True)
     endpoint_url = Column(String(512), nullable=True)               # 앱 API/LDAP 주소(ldaps://… 포함)

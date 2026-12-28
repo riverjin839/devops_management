@@ -47,7 +47,7 @@ def test_diff_flat_added_removed():
 
 
 def test_catalog_fields_have_label_and_help_and_normalize():
-    assert set(K.SERVICE_KEYS) == {"ldap_ad", "keycloak", "jenkins", "argocd", "nexus"}
+    assert set(K.SERVICE_KEYS) == {"ldap_ad", "keycloak", "jenkins", "argocd", "nexus", "aistor"}
     for s in K.SERVICES:
         assert s["default_host_kind"] in s["host_kinds"]
         for f in s["param_fields"]:
