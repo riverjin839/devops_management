@@ -106,6 +106,8 @@ from app.routers import (
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    cluster_build_report_router,
+    cluster_build_router,
     gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
@@ -2889,6 +2891,9 @@ app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# 설치 Job 의 보고 — 로그인 대신 설치 1건에만 쓰는 토큰을 엔드포인트가 확인한다.
+app.include_router(cluster_build_report_router, prefix="/api/v1")
+app.include_router(cluster_build_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)

@@ -143,6 +143,13 @@ def purge_all(db: Session) -> dict[str, Any]:
         ("ansible_adhoc_runs", AnsibleAdhocRun, AnsibleAdhocRun.started_at),
     ]
     try:
+        from app.services.cluster_build import runs as cluster_build_runs
+
+        results["cluster_build_logs"] = {"deleted": cluster_build_runs.purge_logs(db)}
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        results["cluster_build_logs"] = {"error": str(e)[:200]}
+    try:
         results["user_notifications"] = _purge_user_notifications(db)
     except Exception as e:  # noqa: BLE001
         db.rollback()

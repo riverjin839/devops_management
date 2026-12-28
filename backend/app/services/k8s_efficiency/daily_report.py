@@ -471,12 +471,12 @@ def public_clusters(db: Session) -> list:
 # ── 롤업 태스크 본체 ─────────────────────────────────────────────────────────────
 def rollup_recent(db: Session, days: int = 1) -> dict[str, Any]:
     """어제부터 `days` 일치 롤업을 (재)계산하고 보관기간 밖 롤업을 지운다. 클러스터별 실패는 격리."""
-    from app.models import Cluster
+    from app.services.cluster_build import live_clusters
     cfg = get_settings(db)
     today = today_local()
     built: dict[str, int] = {}
     errors: dict[str, str] = {}
-    for c in db.query(Cluster).all():
+    for c in live_clusters(db):
         for d in range(1, max(1, days) + 1):
             day = today - timedelta(days=d)
             try:
@@ -488,7 +488,7 @@ def rollup_recent(db: Session, days: int = 1) -> dict[str, Any]:
     # NS 담당자 라벨 캐시도 하루 한 번 갱신(공개 화면은 캐시만 읽는다).
     try:
         from app.services import ns_owners
-        for c in db.query(Cluster).all():
+        for c in live_clusters(db):
             ns_owners.refresh_labels(db, c)
     except Exception as e:  # noqa: BLE001
         db.rollback()
