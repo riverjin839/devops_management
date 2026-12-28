@@ -125,7 +125,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
         className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-4xl mx-4 h-[min(720px,calc(100vh_-_48px))] flex flex-col overflow-hidden"
       >
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border">
-          <h2 id={titleId} className="text-sm font-semibold">즐겨찾기 명령</h2>
+          <h2 id={titleId} className="text-base font-semibold">즐겨찾기 명령</h2>
           <p className="text-sm text-muted-foreground truncate">내 계정에 저장돼서 다른 PC와 브라우저에서도 그대로 보입니다</p>
           <button type="button" onClick={onClose} title="닫기" aria-label="즐겨찾기 편집 닫기"
             className="ml-auto p-1 rounded-xl hover:bg-secondary text-muted-foreground">

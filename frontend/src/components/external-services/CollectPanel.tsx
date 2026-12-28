@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, RefreshCw, Settings2, Users } from 'lucide-react';
-import { MasterHostPicker, useToast } from '@/components/common';
+import { MasterHostPicker, RunProgress, useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
@@ -61,7 +61,6 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
     const ac = new AbortController();
     abortRef.current = ac;
     let error: string | null = null;
-    let errorLogged = false;   // 서버가 이미 로그 줄로 남긴 실패(result.ok=false)는 다시 쓰지 않는다
     let done = false;
     try {
       await postSse(
@@ -80,7 +79,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
         (evt) => {
           if (evt.type === 'result') {
             const r = evt.result as { ok?: boolean; error?: string } | undefined;
-            if (r && r.ok === false) { error = r.error ?? '수집 실패'; errorLogged = true; }
+            if (r && r.ok === false) error = r.error ?? '수집 실패';
             done = true;
           } else if (evt.type === 'error') error = String(evt.message ?? '수집 실패');
           else applyRunEvent(run, evt);
@@ -96,8 +95,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
       abortRef.current = null;
     }
     if (error) {
-      if (!errorLogged) run.log('error', error);
-      toast.error('외부 서비스 수집 실패', error);
+      run.fail(error);
     } else if (done) {
       toast.success('외부 서비스 수집 완료');
     }
@@ -115,7 +113,10 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
           <RefreshCw className={runLog.running ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> 지금 수집
         </button>
         {runLog.running && (
-          <button type="button" className={BTN} onClick={() => abortRef.current?.abort()}>중지</button>
+          <>
+            <button type="button" className={BTN} onClick={() => abortRef.current?.abort()}>중지</button>
+            <RunProgress />
+          </>
         )}
         {isAdmin && (
           <>

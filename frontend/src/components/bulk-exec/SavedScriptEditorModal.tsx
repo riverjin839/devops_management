@@ -69,7 +69,7 @@ export function SavedScriptEditorModal({
       >
         <div className="flex items-start gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <div className="flex-1 min-w-0">
-            <h2 id={titleId} className="text-sm font-semibold">
+            <h2 id={titleId} className="text-base font-semibold">
               {script ? '스크립트 수정' : '스크립트 저장'}
             </h2>
             <p className="text-sm text-muted-foreground mt-0.5">

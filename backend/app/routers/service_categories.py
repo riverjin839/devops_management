@@ -180,7 +180,7 @@ def delete_category(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={"error": "SERVICE_CATEGORY_IN_USE",
-                    "message": f"이 카테고리에 등록된 서비스 타입 {used}개 — 먼저 다른 카테고리로 옮기거나 삭제하세요",
+                    "message": f"이 카테고리에 등록된 서비스 타입 {used:,}개 — 먼저 다른 카테고리로 옮기거나 삭제하세요",
                     "in_use_count": used, "key": row.key},
         )
 

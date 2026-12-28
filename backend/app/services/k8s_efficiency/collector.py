@@ -22,6 +22,7 @@ from app.models.k8s_efficiency import K8sNamespaceSample, K8sWorkloadSample
 from app.routers import k8s_allocation as ka
 from app.services.k8s_paging import list_all
 from app.services.kubeconfig import ensure_kubeconfig_file
+from app.services.number_format import fmt_num
 from app.services.snapshot_jobs import Progress
 
 from . import owners as _owners
@@ -126,7 +127,7 @@ def _usage_metrics(client, cluster_pods: int, ns_pod_counts: dict[str, int],
     try:
         if cluster_pods <= ka._POD_USAGE_MAX:
             return ka._pod_usage(client)
-        log(f"활성 Pod {cluster_pods} > {ka._POD_USAGE_MAX} — NS 단위로 순차 조회(예산 {int(_PER_NS_USAGE_BUDGET_S)}s)")
+        log(f"활성 Pod {cluster_pods:,} > {ka._POD_USAGE_MAX:,} — NS 단위로 순차 조회(예산 {int(_PER_NS_USAGE_BUDGET_S):,}s)")
         out: dict[tuple[str, str], dict] = {}
         deadline = time.monotonic() + _PER_NS_USAGE_BUDGET_S
         for ns, _n in sorted(ns_pod_counts.items(), key=lambda kv: -kv[1]):
@@ -159,22 +160,22 @@ def collect_cluster(db: Session, cluster, *, warm_snapshot: bool = True,
     prog = Progress()
     overview = ka._build_overview(cluster, prog, on_pod=acc.add, publish_interval=1e9)
     summary = overview["summary"]
-    log(f"노드 {summary['node_count']} · NS {summary['namespace_count']} · 활성 Pod {summary['pod_count']} "
-        f"· 워크로드 {len(acc.wl)} (순회 {prog.processed} pods, partial={overview.get('partial')})")
-    step("overview", "success", f"pods={prog.processed}, workloads={len(acc.wl)}")
+    log(f"노드 {fmt_num(summary['node_count'])} · NS {fmt_num(summary['namespace_count'])} · 활성 Pod {fmt_num(summary['pod_count'])} "
+        f"· 워크로드 {len(acc.wl):,} (순회 {prog.processed:,} pods, partial={overview.get('partial')})")
+    step("overview", "success", f"pods={prog.processed:,}, workloads={len(acc.wl):,}")
 
     with ka._api(cluster) as client:
         step("quota", "running", None)
         quotas = _quota_map(client)
-        step("quota", "success", f"{len(quotas)} NS")
-        log(f"ResourceQuota 보유 NS {len(quotas)}")
+        step("quota", "success", f"{len(quotas):,} NS")
+        log(f"ResourceQuota 보유 NS {len(quotas):,}")
 
         step("workload_meta", "running", None)
         meta = _owners.workload_meta_map(client, optout_key)
         ns_optout = _owners.namespace_optouts(client, optout_key)
         managed = sum(1 for m in meta.values() if m.get("managed_by"))
-        step("workload_meta", "success", f"workloads={len(meta)}, operator-managed={managed}, ns-optout={len(ns_optout)}")
-        log(f"워크로드 메타 {len(meta)} (오퍼레이터 관리 {managed}, NS opt-out {len(ns_optout)})")
+        step("workload_meta", "success", f"workloads={len(meta):,}, operator-managed={managed:,}, ns-optout={len(ns_optout):,}")
+        log(f"워크로드 메타 {len(meta):,} (오퍼레이터 관리 {managed:,}, NS opt-out {len(ns_optout):,})")
 
         step("usage", "running", None)
         ns_pod_counts = {ns: s["pods"] for ns, s in overview["per_ns"].items()}
@@ -190,8 +191,8 @@ def collect_cluster(db: Session, cluster, *, warm_snapshot: bool = True,
                 usage_source = "prometheus"
             elif err:
                 log(f"Prometheus 순간 사용량 조회 불가: {err}")
-        step("usage", "success" if pu else "skipped", f"source={usage_source}, pods_with_usage={len(pu)}")
-        log(f"사용률 소스 {usage_source} · usage 있는 Pod {len(pu)}")
+        step("usage", "success" if pu else "skipped", f"source={usage_source}, pods_with_usage={len(pu):,}")
+        log(f"사용률 소스 {usage_source} · usage 있는 Pod {len(pu):,}")
 
     # ── 워크로드 usage 귀속 ─────────────────────────────────────────────────────
     ns_use: dict[str, list[int]] = {}
@@ -249,8 +250,8 @@ def collect_cluster(db: Session, cluster, *, warm_snapshot: bool = True,
     db.bulk_save_objects(ns_rows)
     db.bulk_save_objects(wl_rows)
     db.commit()
-    step("save", "success", f"ns={len(ns_rows)}, workloads={len(wl_rows)}")
-    log(f"샘플 저장 — NS {len(ns_rows)}행, 워크로드 {len(wl_rows)}행")
+    step("save", "success", f"ns={len(ns_rows):,}, workloads={len(wl_rows):,}")
+    log(f"샘플 저장 — NS {len(ns_rows):,}행, 워크로드 {len(wl_rows):,}행")
 
     step("warm", "running", None)
     warmed = False

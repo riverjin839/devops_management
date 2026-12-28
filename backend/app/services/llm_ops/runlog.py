@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.models.llm_ops import LlmOpsRun
 from app.services import command_trace
+from app.services.number_format import fmt_num
 from app.services.sse import Emit, noop_emit, now_iso
 
 MAX_LINES = 2000
@@ -152,9 +153,9 @@ def fmt_llm_line(purpose: str, result: Any) -> str:
     meta = llm_meta(result)
     tok = ""
     if meta.get("prompt_tokens") is not None:
-        tok = f" · 입력 {meta['prompt_tokens']} / 출력 {meta.get('completion_tokens') or 0} tok"
+        tok = f" · 입력 {fmt_num(meta['prompt_tokens'])} / 출력 {fmt_num(meta.get('completion_tokens') or 0)} tok"
     base = f"{purpose} → {meta.get('profile') or '-'} / {meta.get('model') or '-'} · {meta.get('status')}"
-    base += f" · {meta.get('latency_ms') or 0}ms{tok}"
+    base += f" · {fmt_num(meta.get('latency_ms') or 0)}ms{tok}"
     if meta.get("error"):
         base += f" · {str(meta['error'])[:200]}"
     return base

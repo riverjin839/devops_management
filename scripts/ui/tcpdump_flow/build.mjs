@@ -4,7 +4,7 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { LANE, NODE_IN, POINTS, ROWS, X } from "../../../frontend/src/components/tcpdump/flow/flowModel.ts";
+import { LANE, NODE_IN, NODES, POINTS, ROWS, X } from "../../../frontend/src/components/tcpdump/flow/flowModel.ts";
 
 if (!process.env.ANATOMY_KIT) throw new Error("ANATOMY_KIT 에 anatomy 스킬의 kit 폴더를 넣으세요");
 const kit = (name) => import(pathToFileURL(resolve(process.env.ANATOMY_KIT, name)).href);
@@ -67,6 +67,8 @@ function tracks() {
   out.push(`<path data-part="turn" class="iso-line" data-tone="hi" d=""/>`);
   // 배수구 — 차단된 호출이 빠지는 곳
   out.push(`<path d="${k.ring(X.drain, 0, 5.6, TOP, P, 32)}" class="tf-hole"/>`, L(k.ring(X.drain, 0, 5.6, TOP, P, 32), { tone: "hi" }), L(k.ring(X.drain, 0, 6.6, TOP, P, 32), { tone: "lo" }));
+  out.push(`<g data-part="look" class="tf-look"><path d="${k.ring(X.drain, 0, 8.4, TOP, P, 40)}"/></g>`);
+  out.push(`<g data-part="cause" class="tf-cause"><path d="${k.ring(X.drain, 0, 8.4, TOP, P, 40)}"/></g>`);
   // node-c 끝 멈춤쇠
   out.push(box(X.node + 28, LANE.c - 8, 5, 16, 0, 9), D([[X.node + 30.5, LANE.c - 4, 9], [X.node + 30.5, LANE.c + 4, 9]]));
   return out.join("");
@@ -106,7 +108,7 @@ function station(name, x, y, { withRack = false } = {}) {
   const riser = rod(x, y, 1.1, BEAM + 17 - LIFT, LIFT + 5, { crease: "none", lit: true, tone: "hi" });
   return {
     back: back.join(""),
-    front: `<g data-probe="${name}">${low}${tip}${riser}</g>` + front.join("") + beam + `<g data-probe="${name}">${cap}</g>` + (withRack ? label(x + 31, y + 9, name) : name.startsWith("api") ? "" : label(x, y + 20, name)),
+    front: `<g data-probe="${name}">${low}${tip}${riser}</g>` + front.join("") + beam + `<g data-probe="${name}">${cap}</g>` + (withRack ? label(x + 25, y + 9, name) : name.startsWith("api") ? "" : label(x, y + 20, name)),
   };
 }
 
@@ -117,6 +119,17 @@ function launcher() {
   return box(x - 5, -13, 15, 26, 0, 20, {}, 2, 0.8) + D([[x - 2, -9, 20], [x + 7, -9, 20], [x - 2, 9, 20], [x + 7, 9, 20]], { size: 0.5 })
     + rod(x + 2.5, 0, 4.4, 20, 3.4) + L(k.knurl(x + 2.5, 0, 4.4, 20, 23.4, 26, P), { tone: "lo" })
     + L(k.sideRing([x + 10, 0, TOP + R], 3, "x", P), { tone: "mid" }) + L(c.back, { tone: "lo" }) + L(c.front, { tone: "mid" });
+}
+
+/* 확대경 — 배수구를 들여다보는 커널 추적(pwru) */
+function scope() {
+  const x = X.drain, y = 24, z0 = 12.4, lens = 7.4;
+  const foot = box(x - 7, y - 5, 14, 10, 0, 3, {}, 2) + D([[x - 4.8, y + 3, 3], [x + 4.8, y + 3, 3]], { size: 0.5 });
+  const post = rod(x, y, 3, 3, 2) + rod(x, y, 2, 5, 23, { crease: "none" }) + L([11, 17].map((z) => k.sideArc(x, y, 2, z, P, 10)).join(""), { tone: "faint" });
+  const arm = box(x - 2.2, 0, 4.4, y + 3.6, 20.6, 3.2, {}, 1.4, 0.4) + rod(x, y, 3.6, 23.8, 2) + L(k.knurl(x, y, 3.6, 23.8, 25.8, 20, P), { tone: "lo" });
+  const barrel = rod(x, 0, lens, z0, 2.6, { lit: true, tone: "hi" }) + L(k.ring(x, 0, lens - 1.8, z0 + 2.6, P, 32), { tone: "mid" })
+    + rod(x, 0, 4, z0 + 2.6, 10) + rod(x, 0, 5, z0 + 12.6, 1.8) + rod(x, 0, 3, z0 + 14.4, 2, { lit: true, tone: "hi" });
+  return `<g data-part="scope">${barrel}</g>` + arm + foot + post;
 }
 
 /* 차단문 — node-b 와 api-b 사이 */
@@ -159,8 +172,29 @@ function consoleSvg() {
       faceText(x + 4, z + WIN.h - 7.6, name, { size: 6.4, tone: "hi" }), faceText(x + WIN.w - 4, z + WIN.h - 7.6, "0", { size: 6.4, tone: "hi", anchor: "end" }, `data-count="${name}"`),
       rows, `<path class="tf-frame" d="${quad(x, z, WIN.w, WIN.h)}"/></g>`);
   });
+  out.push(sheet());
   for (const x of [CON.x + 4, CON.x + CON.w - 4]) out.push(D([[x, FACE, CON_Z + 6], [x, FACE, CON_Z + CON_H - 6]], { size: 0.6 }));
   return out.join("");
+}
+
+/* 드롭 추적 시트 — 창 6개 자리에 뜬다. 값은 앱의 판정 시트와 같은 뜻이다 */
+function sheet() {
+  const x = CON.x + 8, w = 3 * WIN.w + 2 * WIN.gx, h = 2 * WIN.h + WIN.gz, z = CON_Z + CON_H - 7 - h, head = 13, row = (h - head) / NODES.length;
+  const col = { name: x + 6, syn: x + 54, cilium: x + 86, reason: x + 124, rp: x + 213 };
+  const text = (cx, cz, value, extra = "", anchor = "start") => faceText(cx, cz, value, { size: 7, tone: "hi", anchor }, extra);
+  const out = [`<path class="tf-win" d="${quad(x, z, w, h)}"/><path class="tf-bar" d="${quad(x, z + h - head, w, head)}"/>`];
+  const top = z + h - head + 4;
+  out.push(text(col.name, top, "노드"), text(col.syn, top, "SYN"), text(col.cilium, top, "Cilium"), text(col.reason, top, "드롭 사유"), text(col.rp, top, "rp_filter", "", "end"));
+  NODES.forEach((name, i) => {
+    const bottom = z + h - head - (i + 1) * row, base = bottom + row / 2 - 2.6, hit = name === "node-b", passed = !["node-a", "node-c"].includes(name);
+    if (hit) out.push(`<path class="tf-hit" d="${quad(x + 1, bottom + 0.5, w - 2, row - 1)}"/>`);
+    out.push(text(col.name, base, name), text(col.syn, base, "0/2", `data-syn="${name}"`));
+    if (!passed) return;
+    out.push(`<g data-col="cilium">${text(col.cilium, base, "없음")}</g>`,
+      `<g data-col="reason"${hit ? ' class="tf-bad"' : ""}>${text(col.reason, base, hit ? "IP_RPFILTER" : "없음")}</g>`,
+      `<g data-col="rp"${hit ? ' class="tf-bad"' : ""}>${text(col.rp, base, hit ? "1 / 1" : "0 / 0", "", "end")}</g>`);
+  });
+  return `<g data-part="sheet" class="tf-sheet">${out.join("")}<path class="tf-frame" d="${quad(x, z, w, h)}"/></g>`;
 }
 
 const st = {
@@ -174,7 +208,7 @@ const body = [
   launcher(), slot("load"), st.client.back, slot("client"), st.client.front,
   slot("g1"), st.lb.back, slot("lb"), st.lb.front,
   slot("g2"), st.a.back, slot("a"), st.a.front, st.b.back, slot("b"), st.b.front, st.c.back, st.c.front,
-  slot("g3"), gate(), st.pa.back, slot("pa"), st.pa.front, st.pb.back, st.pb.front,
+  slot("g3"), scope(), gate(), st.pa.back, slot("pa"), st.pa.front, st.pb.back, st.pb.front,
   slot("g4"), pod(LANE.a, "api-a"), pod(0, "api-b"),
 ].join("");
 const ball = `<g data-part="ball"><ellipse class="tf-shade" data-part="shade" cx="${at([0, 0, TOP])[0]}" cy="${at([0, 0, TOP])[1]}" rx="${R * 1.05 * P.scale}" ry="${R * 0.55 * P.scale}"/><g data-part="body">${S(G.sphereOf([0, 0, TOP + R], R, P), { tone: "hi", lit: true, className: "tf-ball" })}</g></g>`;
@@ -202,7 +236,10 @@ ${pick([".iso-fill", ".iso-solid", ".iso-shade", ".iso-top", ".iso-halo", ".iso-
 .iso-solid.tf-ball>.iso-top{fill:color-mix(in srgb,var(--anatomy-lit) 62%,white)!important;stroke:none!important}
 .tf-shade{fill:#000;opacity:.22}.tf-hole{fill:var(--tf-hole)}
 .tf-win{fill:var(--tf-screen)}.tf-bar{fill:var(--tf-bar)}.tf-frame{fill:none;stroke:var(--anatomy-mid);stroke-width:.8}
-[data-window] .iso-face-text{fill:#f8f8f2}
+[data-window] .iso-face-text,.tf-sheet .iso-face-text{fill:#f8f8f2}
+.tf-sheet .tf-bad .iso-face-text{fill:#ff8a80}.tf-hit{fill:none}
+[data-cause] .tf-hit{fill:rgb(255 138 128/.18);stroke:var(--anatomy-red);stroke-width:1.6}
+.tf-look path,.tf-cause path{fill:none;stroke:var(--anatomy-lit);stroke-width:2.4}.tf-cause path{stroke:var(--anatomy-red);stroke-width:3}
 .tf-pkt{stroke:#66d9ef;stroke-width:2.6;stroke-linecap:round}.tf-pkt-dim{stroke:#fd971f;opacity:.75}
 .tf-loss path{stroke-width:3}.tf-loss circle{fill:var(--anatomy-red);opacity:1}
 [data-part="lamp"]{fill:var(--anatomy-red)}[data-part="turn"]{stroke-width:1.6}

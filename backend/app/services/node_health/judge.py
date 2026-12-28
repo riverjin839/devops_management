@@ -24,6 +24,7 @@ from app.services.node_health.observe import cluster_row
 from app.services.node_health.settings import RULES, get_settings, level_of
 from app.services.node_metrics.settings import get_settings as metric_settings
 from app.services.node_param_watch.settings import get_settings as agent_settings
+from app.services.number_format import fmt_num
 from app.services.work_alarms import service_tz
 
 logger = logging.getLogger(__name__)
@@ -50,8 +51,8 @@ def fmt_value(value: float, unit: str) -> str:
         n, units = float(value), ["B", "KiB", "MiB", "GiB", "TiB"]
         while abs(n) >= 1024 and len(units) > 1:
             n, units = n / 1024, units[1:]
-        return f"{n:.1f} {units[0]}{unit[5:]}"
-    return f"{value:.1f}%" if unit == "%" else f"{value:g} {unit}".strip()
+        return f"{n:,.1f} {units[0]}{unit[5:]}"
+    return f"{value:.1f}%" if unit == "%" else f"{value:,g} {unit}".strip()
 
 
 def _heartbeat_misses(rules: dict[str, Any]) -> int:
@@ -153,7 +154,7 @@ class _Judge:
             waited = min(_minutes(k8s["created"], self.now), (self.now - self.row.watch_from).total_seconds() / 60)
             add("agent", level_of(self.rules["agent"], waited), "DaemonSet 의 toleration·이미지 받기를 확인하세요")
         if agent and self.rules["param"]["enabled"]:
-            add("param", level_of(self.rules["param"], agent.violation_count, agent.critical_count), f"{agent.violation_count}건")
+            add("param", level_of(self.rules["param"], agent.violation_count, agent.critical_count), f"{fmt_num(agent.violation_count)}건")
         if node in self.metrics:
             at, issues = self.metrics[node]
             if self.now - at > timedelta(seconds=self.interval * RULES["heartbeat"]["warn"]):
@@ -300,8 +301,8 @@ class _Judge:
         nodes = sorted({n for n, _ in rows})
         head = f"[{LEVEL_LABEL[level]}] {self.cluster.name}"
         if len(nodes) >= self.cfg["group_min"]:
-            more = f" 외 {len(nodes) - _NAMES_SHOWN}대" if len(nodes) > _NAMES_SHOWN else ""
-            messages = [(f"{head} 노드 {len(nodes)}대 {name}", ", ".join(nodes[:_NAMES_SHOWN]) + more, "")]
+            more = f" 외 {len(nodes) - _NAMES_SHOWN:,}대" if len(nodes) > _NAMES_SHOWN else ""
+            messages = [(f"{head} 노드 {len(nodes):,}대 {name}", ", ".join(nodes[:_NAMES_SHOWN]) + more, "")]
         else:
             messages = [(f"{head} {n} {name}" + (f" {p['instance']}" if p["instance"] else ""), {
                 "info": lambda p: f"{_clock(p['since'])}부터",
@@ -373,7 +374,7 @@ def watch_reception(db: Session, now: datetime) -> None:
         if missed >= (rule["crit"] or _heartbeat_misses(cfg["rules"])) and not all(M.windows_for_node(windows[a.cluster_id], a.node) for a in agents):
             last = max(a.last_seen_at for a in agents)
             send("critical" if rule["crit"] else "warning",
-                 f"마지막 보고 {_clock(last)} · {len(agents)}대 — PEP 수신 경로(backend·Ingress)와 에이전트 토큰을 확인하세요")
+                 f"마지막 보고 {_clock(last)} · {len(agents):,}대 — PEP 수신 경로(backend·Ingress)와 에이전트 토큰을 확인하세요")
             db.add(AppSetting(key=DEAF_KEY, value={"since": last.isoformat()}))
     db.commit()
 

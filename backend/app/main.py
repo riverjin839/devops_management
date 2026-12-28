@@ -535,7 +535,7 @@ def _run_migrations():
         _safe_exec("DELETE FROM reactions WHERE target_type = 'ops_note'", label="drop retired ops_note reactions")
     # v2 정리(2026-12-21, D-286) — 파드 병목 진단 삭제.
     _safe_exec("DROP TABLE IF EXISTS bottleneck_runs CASCADE", label="drop retired bottleneck_runs table")
-    # v2 정리(2026-12-28, D-335) — 배치잡·스프린트·오늘 할 일 삭제. 업무의 스프린트 칸도 지운다.
+    # v2 정리(2026-12-28, D-342) — 배치잡·스프린트·오늘 할 일 삭제. 업무의 스프린트 칸도 지운다.
     for _t in ("batch_job_runs", "batch_jobs", "sprints"):
         _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("work_items"):
@@ -2651,7 +2651,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.45.0",
+    version="2.49.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2891,7 +2891,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.45.0",
+        "version": "2.49.1",
         "status": "running"
     }
 

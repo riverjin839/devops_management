@@ -7,6 +7,8 @@ export default {
   ],
   theme: {
     extend: {
+      // 굵기는 400·600 두 단계(D-339) — 기존 font-medium 표기는 보통 굵기로 그린다.
+      fontWeight: { medium: "400" },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

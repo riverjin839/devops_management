@@ -6,6 +6,7 @@ import asyncio
 
 from app.config import settings
 from app.services import command_trace
+from app.services.number_format import fmt_num
 
 # 실행 명령 추적 — 워커 안 subprocess(kubectl·ansible …)도 실행 로그 sink 가 꽂혀 있으면 기록된다.
 command_trace.install()
@@ -1081,7 +1082,7 @@ def collect_k8s_efficiency_one(self, cluster_id: str, run_id: str | None = None,
                 rl.step("automation", "failed", str(e)[:300])
 
             state = "succeeded" if "recommendations" in result else "partial"
-            rl.log(f"완료 — NS {result.get('namespaces')} / 워크로드 {result.get('workloads')} / {result.get('elapsed_ms')}ms")
+            rl.log(f"완료 — NS {fmt_num(result.get('namespaces'))} / 워크로드 {fmt_num(result.get('workloads'))} / {fmt_num(result.get('elapsed_ms'))}ms")
             rl.finish(state, summary=result)
             audit_logger.record(db, action="k8s.efficiency.collect.run", actor_username=triggered_by or "scheduler",
                                 status="success" if state == "succeeded" else "failure", target_type="cluster",

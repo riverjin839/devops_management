@@ -104,7 +104,7 @@ def _parse_changelog(text: str) -> list[dict]:
         first_bullet = next(iter(next(iter(subsections.values()), [])), None)
         summary = (first_bullet or {}).get("summary") if first_bullet else None
         if not summary:
-            summary = f"{total_items}건 변경" if total_items else "세부 변경 없음"
+            summary = f"{total_items:,}건 변경" if total_items else "세부 변경 없음"
 
         entries.append({
             "version": version,

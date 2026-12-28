@@ -882,7 +882,7 @@ def _verify_step_kubectl_nodes(cluster, kc_path: str | None, kc_reason: str) -> 
         mismatch = endpoint_mismatch(cluster, kc_path)
         if res.returncode == 0:
             node_lines = [l for l in res.stdout.strip().split("\n") if l]
-            detail = f"{len(node_lines)}개 노드 조회 성공"
+            detail = f"{len(node_lines):,}개 노드 조회 성공"
             return {"check": "kubectl_nodes", "ok": True, "detail": f"{detail} — 주의: {mismatch}" if mismatch else detail}
         return {"check": "kubectl_nodes", "ok": False, "detail": _kubectl_error_detail(res.stderr, mismatch)}
     except Exception as e:  # noqa: BLE001
@@ -1424,7 +1424,7 @@ def auto_update_cluster(
                 updated["lastHost"] = last_h
         elif all_ips:
             warnings.append(
-                f"Node CIDR 추정 실패 — 노드 IP {len(all_ips)}개가 너무 분산되어 있거나 "
+                f"Node CIDR 추정 실패 — 노드 IP {len(all_ips):,}개가 너무 분산되어 있거나 "
                 "IPv4 가 아닙니다 (최소 공통 subnet 이 /16 보다 넓음)."
             )
 

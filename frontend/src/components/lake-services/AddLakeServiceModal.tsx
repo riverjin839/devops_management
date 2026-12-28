@@ -93,7 +93,7 @@ export function AddLakeServiceModal({
       <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
       <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-container-high">
-          <h2 className="text-sm font-semibold">LAKE 서비스 등록</h2>
+          <h2 className="text-base font-semibold">LAKE 서비스 등록</h2>
           <button
             type="button"
             onClick={onClose}

@@ -238,7 +238,7 @@ def _send_code_mail(db, user, code: str, ttl_minutes: int) -> tuple[bool, str | 
     body = (
         f"{user.display_name or user.username} 님,\n\n"
         f"PEP 계정({user.username})의 잠금 해제 인증번호는 {code} 입니다.\n"
-        f"{ttl_minutes}분 안에 로그인 화면에 입력하세요.\n\n"
+        f"{ttl_minutes:,}분 안에 로그인 화면에 입력하세요.\n\n"
         "본인이 요청하지 않았다면 이 메일을 무시하고 관리자에게 알려 주세요."
     )
     try:

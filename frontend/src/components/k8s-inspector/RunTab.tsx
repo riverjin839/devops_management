@@ -10,7 +10,7 @@ import { useUrlParams } from '@/hooks/useUrlParams';
 import { useInspectorCluster, useInspectorDefs, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
-import { LoadingState, MorphText, SegTabs, useToast } from '@/components/common';
+import { LoadingState, MorphText, RunProgress, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
@@ -287,6 +287,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
               <button type="button" className="h-6 text-primary hover:underline" onClick={() => onGroups(selGroups[0])}>그룹 탭에서 입력</button>
             </p>
           )}
+          {running && <RunProgress since={following ? null : lastRun?.startedAt} />}
           <button type="button" className={cn(BTN_PRIMARY, 'h-9 w-full justify-center')} onClick={() => void (running ? stop() : execute())}
             disabled={!canOperate || (running ? stopping || (following && !live.runId) : !pool.length)}
             title={!canOperate ? withHint('실행') : running ? '서버 실행 중지 — 끝난 EXECUTOR 결과만 남습니다' : !pool.length ? '실행할 항목이 없습니다' : '조회 전용 명령만 보냅니다'}>

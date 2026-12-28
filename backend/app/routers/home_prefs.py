@@ -94,7 +94,7 @@ def patch_local_prefs(
     user: User = Depends(get_current_user),
 ):
     if len(payload.set) > local_prefs.MAX_KEYS:
-        raise HTTPException(status_code=413, detail=f"한 번에 {local_prefs.MAX_KEYS}개까지 저장할 수 있다")
+        raise HTTPException(status_code=413, detail=f"한 번에 {local_prefs.MAX_KEYS:,}개까지 저장할 수 있다")
     try:
         return local_prefs.apply_delta(db, user.id, payload.set, payload.remove)
     except local_prefs.LocalPrefsTooLarge as e:

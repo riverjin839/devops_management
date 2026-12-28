@@ -68,7 +68,7 @@ async def draft_page(db: Session, page: LlmWikiPage, rl: RunLog, *, reason: str 
     query = page.topic or page.title
     with rl.stage("retrieve", "관련 문서 찾기"):
         hits = await search_chunks(db, query, k)
-        rl.info(f"'{query}' 관련 조각 {len(hits)}개")
+        rl.info(f"'{query}' 관련 조각 {len(hits):,}개")
         for i, h in enumerate(hits, 1):
             rl.info(f"[{i}] {h['path']}:{h['line_from']}-{h['line_to']} · {h['heading_path'][:120]}")
     if not hits:

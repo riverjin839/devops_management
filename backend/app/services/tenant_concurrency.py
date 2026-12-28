@@ -275,22 +275,22 @@ def acquire_run_slot(
         return RunSlot()
     if got:
         if retries and on_wait is not None:
-            _safe(on_wait, f"테넌트 '{tenant.name}' 실행 슬롯 확보 — 대기 {retries * WAIT_INTERVAL}초 후 실행을 시작한다.")
+            _safe(on_wait, f"테넌트 '{tenant.name}' 실행 슬롯 확보 — 대기 {retries * WAIT_INTERVAL:,}초 후 실행을 시작한다.")
         return RunSlot(tenant_id=tid, tenant_name=tenant.name, token=token, slots=slots)
 
     kind_label = KIND_LABELS.get(kind, kind)
     if retries >= MAX_WAIT_RETRIES:
         slots.clear_waiting(tid, token)
         raise TenantRunLimitTimeout(
-            f"테넌트 '{tenant.name}' 의 동시 실행 상한({limit}건)이 {retries * WAIT_INTERVAL // 60}분 넘게 "
+            f"테넌트 '{tenant.name}' 의 동시 실행 상한({limit:,}건)이 {retries * WAIT_INTERVAL // 60:,}분 넘게 "
             f"차 있어 {kind_label} 실행을 포기했다. Settings ▸ 테넌트에서 상한이나 실행 중인 작업을 확인한다."
         )
     slots.mark_waiting(tid, token, meta)
     if on_wait is not None and (retries == 0 or retries % WAIT_LOG_EVERY == 0):
         _safe(on_wait, (
-            f"테넌트 '{tenant.name}' 의 동시 실행 상한({limit}건)이 차 있어 대기 중이다 "
-            f"— {WAIT_INTERVAL}초마다 다시 시도한다 (경과 {retries * WAIT_INTERVAL}초, 최대 "
-            f"{MAX_WAIT_RETRIES * WAIT_INTERVAL // 60}분)."
+            f"테넌트 '{tenant.name}' 의 동시 실행 상한({limit:,}건)이 차 있어 대기 중이다 "
+            f"— {WAIT_INTERVAL}초마다 다시 시도한다 (경과 {retries * WAIT_INTERVAL:,}초, 최대 "
+            f"{MAX_WAIT_RETRIES * WAIT_INTERVAL // 60:,}분)."
         ))
     raise task.retry(countdown=WAIT_INTERVAL, max_retries=MAX_WAIT_RETRIES + 1)
 

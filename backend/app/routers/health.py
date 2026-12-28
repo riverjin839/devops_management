@@ -20,6 +20,7 @@ from app.schemas import (
 from app.services.cluster_access import ClusterScope, require_cluster_access
 from app.services.cluster_network_mask import mask_cluster, should_mask
 from app.services.health_checker import HealthChecker
+from app.services.number_format import fmt_num
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -330,7 +331,7 @@ def _extract_addon_value(addon: Addon) -> str:
         latency = d.get("api_latency_ms")
         components = d.get("components", [])
         healthy_c = sum(1 for c in components if c.get("status") == "healthy")
-        return f"{healthy_c}/{len(components)} healthy, {latency}ms" if latency else "-"
+        return f"{healthy_c:,}/{len(components):,} healthy, {fmt_num(latency)}ms" if latency else "-"
 
     if addon_type == "system-pod":
         ready = d.get("ready_pods", 0)
@@ -359,7 +360,7 @@ def _extract_addon_value(addon: Addon) -> str:
         db = d.get("db_status", "?")
         return f"Ready, DB:{db}" if ready else f"NotReady, DB:{db}"
 
-    return f"{addon.response_time}ms" if addon.response_time else "-"
+    return f"{addon.response_time:,}ms" if addon.response_time else "-"
 
 
 def _extract_addon_note(addon: Addon) -> str:

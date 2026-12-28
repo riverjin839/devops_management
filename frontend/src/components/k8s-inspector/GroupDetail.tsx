@@ -2,6 +2,7 @@
 // 현재 DAY 그룹이면 아래에 다음 DAY 전환 줄이 붙는다.
 import { Fragment, useState } from 'react';
 import { ArrowRight, Minus, Pencil, Play, Plus, Search } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAdvanceInspector, useDeleteInspectorGroup, useInspectorRuns, useResetInspectorDef, useSaveInspectorGroup } from '@/hooks/useInspector';
 import { useUrlParams } from '@/hooks/useUrlParams';
@@ -190,8 +191,8 @@ function StageGate({ clusterId, group, detail }: { clusterId: string; group: Ins
         <label className="flex items-center gap-2" title={gate.warns.map((w) => w.title).join('\n')}><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="h-4 w-4 accent-primary" />경고 {formatNumber(warns)}건 확인</label>
       )}
       <button type="button" className={BTN} onClick={advance} disabled={!canOperate || !gate.total || fails > 0 || (warns > 0 && !ack) || advanceM.isPending}
-        title={!canOperate ? withHint(`${next} 전환`) : !gate.total ? `${group.name} 그룹에 항목 없음` : fails ? `실패 ${formatNumber(fails)}건` : warns && !ack ? `경고 ${formatNumber(warns)}건 확인 필요` : `${group.name} → ${next}`}>
-        <ArrowRight className="h-4 w-4" aria-hidden />{next} 전환
+        title={!canOperate ? withHint(`${next} 전환`) : !gate.total ? `${group.name} 그룹에 항목 없음` : fails ? `실패 ${formatNumber(fails)}건` : warns && !ack ? `경고 ${formatNumber(warns)}건 확인 필요` : `${group.name} → ${next}`} aria-busy={advanceM.isPending}>
+        <BusyLabel busy={advanceM.isPending}><ArrowRight className="h-4 w-4" aria-hidden />{next} 전환</BusyLabel>
       </button>
     </div>
   );

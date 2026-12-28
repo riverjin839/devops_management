@@ -47,7 +47,7 @@ def _decide(resource: str, hard: Optional[int], used_latest: Optional[int], used
     if new >= hard:
         return {"action": "none", "reason": "at_min_or_no_gain", "ratio": ratio}
     return {"action": "lower", "resource": resource, "from": hard, "to": new, "ratio": ratio,
-            "reason": f"{float(qp['sustain_hours']):.0f}h 동안 used/hard ≤ {float(qp['low_threshold']):.0%}"}
+            "reason": f"{float(qp['sustain_hours']):,.0f}h 동안 used/hard ≤ {float(qp['low_threshold']):.0%}"}
 
 
 def evaluate(policy, samples_desc: list, qp: dict[str, Any], now: Optional[datetime] = None) -> dict[str, Any]:

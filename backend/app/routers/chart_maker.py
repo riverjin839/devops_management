@@ -102,7 +102,7 @@ def _uses_cluster(spec: dict) -> bool:
 def _check_spec(db: Session, user: User, spec: dict) -> Optional[UUID]:
     """저장 전 최소 검사 — 형식 전체 검증은 화면(zod)이 한다. 반환: 스펙이 가리키는 클러스터 id."""
     if len(json.dumps(spec, ensure_ascii=False).encode()) > MAX_SPEC_BYTES:
-        raise HTTPException(status_code=413, detail=f"스펙이 너무 큽니다 (최대 {MAX_SPEC_BYTES // 1024}KB)")
+        raise HTTPException(status_code=413, detail=f"스펙이 너무 큽니다 (최대 {MAX_SPEC_BYTES // 1024:,}KB)")
     if spec.get("chart") not in CHART_KINDS:
         raise HTTPException(status_code=422, detail=f"알 수 없는 차트 유형: {spec.get('chart')}")
     title = spec.get("title")
@@ -257,7 +257,7 @@ def docs(source: str = Query("pep"), scope_filter: Optional[str] = Query(None, a
         q = q.filter(WorkGuide.category == scope_filter)
     rows = q.order_by(WorkGuide.updated_at.desc()).limit(MAX_DOCS + 1).all()
     if len(rows) > MAX_DOCS:
-        raise HTTPException(status_code=422, detail=f"문서가 {MAX_DOCS}건을 넘습니다 — 범위(분류)를 좁혀 주세요")
+        raise HTTPException(status_code=422, detail=f"문서가 {MAX_DOCS:,}건을 넘습니다 — 범위(분류)를 좁혀 주세요")
     return _raw({"docs": guides_to_docs(rows)})
 
 

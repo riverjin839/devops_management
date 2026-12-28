@@ -262,7 +262,7 @@ def cell_text(pkts: list[dict[str, Any]]) -> str:
         k = _flag_kind(p["flags"])
         counts[k] = counts.get(k, 0) + 1
     order = ["SYN", "SYN·ACK", "ACK", "RST"]
-    return " · ".join(f"{k} ×{counts[k]}" if counts[k] > 1 else k for k in order if k in counts)
+    return " · ".join(f"{k} ×{counts[k]:,}" if counts[k] > 1 else k for k in order if k in counts)
 
 
 def match_packets(call: dict[str, Any], pt: Point, pkts: list[dict[str, Any]],
@@ -529,7 +529,7 @@ def plan(points: list[Point], test: TestSpec, opts: Options) -> dict[str, Any]:
     if test.sender not in names:
         raise TcpdumpMultiError(f"보내는 곳 '{test.sender}' 이(가) 지점 목록에 없습니다.")
     if opts.duration < min_duration(test):
-        raise TcpdumpMultiError(f"캡처 시간이 짧습니다 — 호출 {test.count}회에 최소 {min_duration(test)}초가 필요합니다.")
+        raise TcpdumpMultiError(f"캡처 시간이 짧습니다 — 호출 {test.count:,}회에 최소 {min_duration(test):,}초가 필요합니다.")
     _host, tport = parse_target(test)
     bpf = build_filter(opts, [tport or 0, *[p.port or 0 for p in points]])
     sender = next(p for p in points if p.name == test.sender)

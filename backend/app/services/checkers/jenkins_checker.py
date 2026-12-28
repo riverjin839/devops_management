@@ -78,10 +78,10 @@ class JenkinsChecker(BaseChecker):
 
         if mode == "NORMAL" and not quieting_down:
             status = StatusEnum.healthy
-            msg = f"Jenkins Normal - Executors: {num_executors}, Queue: {queue_items}"
+            msg = f"Jenkins Normal - Executors: {num_executors}, Queue: {queue_items:,}"
             if queue_items > 20:
                 status = StatusEnum.warning
-                msg = f"Jenkins queue backed up ({queue_items} items)"
+                msg = f"Jenkins queue backed up ({queue_items:,} items)"
         elif quieting_down:
             status = StatusEnum.warning
             msg = "Jenkins quieting down (preparing shutdown)"

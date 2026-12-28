@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useToast } from '@/components/common/Toast';
 import { useRunLog } from '@/hooks/useRunLog';
+import { RunProgress } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
@@ -106,7 +107,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <ShieldCheck className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">kubeadm 인증서 만료 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">kubeadm 인증서 만료 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               컨트롤 플레인 노드에 SSH 접속 → <span className="font-mono">kubeadm certs check-expiration</span>
             </p>
@@ -270,6 +271,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
+          {collectMut.isPending && <RunProgress progress={runLog.progress} className="mr-auto min-w-40 self-center" />}
           <button onClick={onClose} disabled={collectMut.isPending}
             className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기

@@ -24,7 +24,7 @@
 | `REDIS_URL` | `redis://localhost:6379/0` | Redis connection |
 | `CELERY_BROKER_URL` | `redis://localhost:6379/0` | Celery broker |
 | `CELERY_RESULT_BACKEND` | `redis://localhost:6379/0` | Celery result store |
-| `BATCH_JOBS_TIMEZONE` | `Asia/Seoul` | 정기 실행 cron·날짜 경계 timezone (IANA) — 인스펙터 정기 실행·일일 리포트·업무 알림이 쓴다. 이름은 지운 배치잡에서 이어받았다(D-335) |
+| `BATCH_JOBS_TIMEZONE` | `Asia/Seoul` | 정기 실행 cron·날짜 경계 timezone (IANA) — 인스펙터 정기 실행·일일 리포트·업무 알림이 쓴다. 이름은 지운 배치잡에서 이어받았다(D-342) |
 
 ## 인증 (Auth)
 

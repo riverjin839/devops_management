@@ -322,7 +322,7 @@ def _check_step_line(rec: dict, prefix: str = "") -> tuple[str, str] | None:
     level = {"failed": "error", "skipped": "warn"}.get(st, "info")
     label = rec.get("label") or rec.get("id") or "?"
     detail = (rec.get("detail") or "").strip()
-    msg = f"{prefix}{label} — {st} · {int(rec.get('duration_ms') or 0)}ms"
+    msg = f"{prefix}{label} — {st} · {int(rec.get('duration_ms') or 0):,}ms"
     if detail:
         msg += f" — {detail[:300]}"
     return level, msg
@@ -452,7 +452,7 @@ def _run_verify(db: Session, node: InfraNode, cluster: Cluster, emit: Emit) -> N
     )
     db.commit()
     _log(emit, _status_level(result.status),
-         f"검증 완료 — {result.status} · {result.duration_ms}ms — {result.message}")
+         f"검증 완료 — {result.status} · {result.duration_ms:,}ms — {result.message}")
     return result
 
 
@@ -557,7 +557,7 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
     result = None
     retries = 0
     for attempt in range(_SYNC_RETRY_MAX + 1):
-        _log(emit, "info", f"kubectl get nodes 실행 (시도 {attempt + 1}/{_SYNC_RETRY_MAX + 1}, "
+        _log(emit, "info", f"kubectl get nodes 실행 (시도 {attempt + 1:,}/{_SYNC_RETRY_MAX + 1:,}, "
                            f"timeout {_KUBECTL_TIMEOUT}s)")
         t0 = time.time()
         try:
@@ -569,9 +569,9 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
             )
             ms = int((time.time() - t0) * 1000)
             if result.returncode == 0:
-                _log(emit, "info", f"응답 수신 — {ms}ms")
+                _log(emit, "info", f"응답 수신 — {ms:,}ms")
                 break
-            _log(emit, "warn", f"kubectl 오류(rc={result.returncode}, {ms}ms): {(result.stderr or '').strip()[:300]}")
+            _log(emit, "warn", f"kubectl 오류(rc={result.returncode}, {ms:,}ms): {(result.stderr or '').strip()[:300]}")
         except subprocess.TimeoutExpired:
             result = None
             _log(emit, "warn", f"kubectl 시간 초과({_KUBECTL_TIMEOUT}s)")
@@ -582,12 +582,12 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
         retries = attempt + 1
         if attempt < _SYNC_RETRY_MAX:
             delay = 1.0 * (attempt + 1)
-            _log(emit, "info", f"{delay:.0f}초 후 재시도")
+            _log(emit, "info", f"{delay:,.0f}초 후 재시도")
             time.sleep(delay)
 
     if result is None or result.returncode != 0:
         reason = "kubectl timed out" if result is None else f"kubectl error: {result.stderr[:200]}"
-        _log(emit, "error", f"kubectl get nodes 실패 — 재시도 {retries}회 모두 실패")
+        _log(emit, "error", f"kubectl get nodes 실패 — 재시도 {retries:,}회 모두 실패")
         _step(emit, "kubectl", "kubectl get nodes", "failed")
         fail(reason, status.HTTP_502_BAD_GATEWAY if result else status.HTTP_504_GATEWAY_TIMEOUT)
 
@@ -598,7 +598,7 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
         _step(emit, "kubectl", "kubectl get nodes", "failed")
         raise _RunFailure(status.HTTP_502_BAD_GATEWAY, "Invalid kubectl output")
     items = k8s_data.get("items", [])
-    _log(emit, "info", f"노드 {len(items)}개 수신")
+    _log(emit, "info", f"노드 {len(items):,}개 수신")
     _step(emit, "kubectl", "kubectl get nodes", "done")
 
     # ── 2) 노드별 upsert ──────────────────────────────────────────
@@ -704,7 +704,7 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
     )
     db.commit()
     _log(emit, "warn" if partial_failure else "info",
-         f"반영 완료 — 신규 {created_count} · 갱신 {updated_count} · 실패 {failed_count}")
+         f"반영 완료 — 신규 {created_count:,} · 갱신 {updated_count:,} · 실패 {failed_count:,}")
     _step(emit, "upsert", "노드 반영", "failed" if partial_failure else "done")
 
     # ── 3) 신규 노드 자동 검증 (best-effort — 실패해도 sync 결과/semantics 불변) ──
@@ -716,9 +716,9 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
             targets = created_hostnames[:_SYNC_VERIFY_MAX]
             verified_truncated = len(created_hostnames) > _SYNC_VERIFY_MAX
             if verified_truncated:
-                _log(emit, "warn", f"신규 노드 {len(created_hostnames)}대 중 {_SYNC_VERIFY_MAX}대만 자동 검증합니다.")
+                _log(emit, "warn", f"신규 노드 {len(created_hostnames):,}대 중 {_SYNC_VERIFY_MAX}대만 자동 검증합니다.")
             for i, h in enumerate(targets, 1):
-                _log(emit, "info", f"[{h}] 검증 시작 ({i}/{len(targets)})")
+                _log(emit, "info", f"[{h}] 검증 시작 ({i}/{len(targets):,})")
 
                 def on_step(rec: dict, _h: str = h) -> None:
                     line = _check_step_line(rec, prefix=f"[{_h}] ")
@@ -727,7 +727,7 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
 
                 v = _verify_node_health(db, cluster, h, on_step=on_step)
                 verifications.append(v)
-                _log(emit, _status_level(v.status), f"[{h}] 검증 {v.status} · {v.duration_ms}ms — {v.message}")
+                _log(emit, _status_level(v.status), f"[{h}] 검증 {v.status} · {v.duration_ms:,}ms — {v.message}")
             bad = sum(1 for v in verifications if not v.ok)
             _step(emit, "verify", "신규 노드 검증", "failed" if bad else "done")
         except Exception as e:  # noqa: BLE001
@@ -739,7 +739,7 @@ def _run_sync(db: Session, cluster: Cluster, emit: Emit) -> SyncResult:
         _log(emit, "info", "신규 노드가 없어 자동 검증을 생략합니다.")
 
     _log(emit, "warn" if partial_failure else "info",
-         f"동기화 완료 — 신규 {created_count} · 갱신 {updated_count} · 실패 {failed_count} · 재시도 {retries}회")
+         f"동기화 완료 — 신규 {created_count:,} · 갱신 {updated_count:,} · 실패 {failed_count:,} · 재시도 {retries:,}회")
     return SyncResult(
         success=not partial_failure,
         created=created_count,

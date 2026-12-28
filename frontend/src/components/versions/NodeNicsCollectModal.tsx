@@ -9,7 +9,7 @@ import type { NodeNicsCollectRequest, NodeNicsCollectResponse } from '@/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useToast, DoubleScrollX } from '@/components/common';
+import { DoubleScrollX, RunProgress, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
@@ -137,7 +137,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Network className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">노드 NIC / IP 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">노드 NIC / IP 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               SSH → <span className="font-mono">ip -j addr show</span> 결과를 파싱해 bond0/bond1 등 모든 인터페이스와
               public/private IP 를 분류 저장. 변경시 히스토리 누적.
@@ -371,6 +371,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
+          {collectMut.isPending && <RunProgress progress={runLog.progress} className="mr-auto min-w-40 self-center" />}
           <button onClick={onClose} disabled={collectMut.isPending}
             className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기
