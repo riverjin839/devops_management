@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>K8S 구축 매뉴얼 목업</title>
-<meta name="claude:search" content="PEP 에서 K8S 를 구축하는 순서를 홈 화면부터 따라 눌러 보는 매뉴얼 목업. 신규 구축, 노드 추가, 업그레이드, 노드 삭제 네 가지를 왼쪽 단계와 오른쪽 화면으로 보여 준다. 화면만 자유롭게 볼 수도 있다. 데이터는 모두 예시다.">
+<meta name="claude:search" content="홈의 K8S 구축 메뉴에서 시작해 K8S 를 구축하는 순서를 따라 눌러 보는 매뉴얼 목업. 신규 구축, 노드 추가, 업그레이드, 노드 삭제 네 가지를 왼쪽 단계와 오른쪽 화면으로 보여 준다. 화면만 자유롭게 볼 수도 있다. 데이터는 모두 예시다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -45,7 +45,9 @@ body.manual .man{z-index:6}
 .home{max-width:760px;margin:36px auto;text-align:center}
 .home h1{font-size:44px;font-weight:400;color:var(--pri);line-height:1.15}:root[data-theme=dark] .home h1{color:#9d95ee}
 .home p{color:var(--mut);font-size:17px;margin:6px 0 24px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;text-align:left}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;text-align:left;margin-bottom:14px}
+.tiles.sm{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.tiles.sm>*{min-height:104px;padding:14px 16px}.tiles.sm svg{width:24px;height:24px}.tiles.sm b{font-size:14px}
+.top .seg{margin-left:6px}
 .tiles>*{background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--s2);padding:20px;min-height:140px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;text-align:left}
 .tiles button:hover{border-color:var(--pri)}.tiles b{font-size:16px;font-weight:600}.tiles span{color:var(--mut);font-size:13px}.tiles svg{width:36px;height:36px;margin-bottom:auto}
 .gl{background:var(--card);border:1px dashed var(--inp);border-radius:8px;padding:18px;margin-top:14px}
@@ -149,6 +151,7 @@ dialog h2{font-size:17px}dialog .act{justify-content:flex-end;margin-top:18px}di
     <button type="button" data-a="page:home" aria-label="홈"><span class="home" style="margin:0"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span></button>
     <button type="button" data-a="page:ops" id="rk" aria-label="K8S 운영"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg></button>
     <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 13l2 2 4-4"/></svg>
+    <button type="button" data-a="page:build" id="rb" aria-label="K8S 구축"><svg viewBox="0 0 24 24"><path d="M14 6l4 4M12.500 7.500L4 16a2.100 2.100 0 0 0 3 3l8.500-8.500M11 4c3-2 6-1 8 1l2 2-3 3-6-6z"/></svg></button>
     <svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
     <svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 13h6M9 17h6"/></svg>
   </nav>
@@ -187,7 +190,7 @@ const J={
   blk:[{i:'로컬 볼륨',t:'stage-b-w02',why:'log/kafka-2 데이터가 이 서버에만 있음 — 삭제하면 사라짐',c:['stage-b-w02','로컬 볼륨','1개']}],
   fail:{h:'stage-b-w02',task:'remove_node/pre_remove : Drain node except daemonsets resource',why:'360초 안에 비우지 못함 — log/kafka-2'}}};
 const COLS=()=>S.kind==='del'?['Ready','역할','비우기','로컬 볼륨','남는 자원']:S.kind==='up'?['Ready','etcd','비우기','자원','디스크','시간','인증서','이미지']:COL;
-let S={kind:'new',state:'blocked',tab:'run',page:'home',ops:'st',man:true,i:0,reg:true,mrg:false,gone:new Set(),pick:null,sub:'diff',cmp:'',conf:'hosts',fold:false};
+let S={kind:'new',state:'blocked',tab:'run',page:'home',bt:'list',man:true,i:0,reg:true,mrg:false,gone:new Set(),pick:null,sub:'diff',cmp:'',conf:'hosts',fold:false};
 const j=()=>J[S.kind];
 const blockers=()=>S.state==='blocked'?j().blk.filter((_,i)=>!S.gone.has(i)):[];
 const st=()=>S.state==='blocked'&&!blockers().length?'ready':S.state;
@@ -268,8 +271,11 @@ function all(){
  const R=[['new','dev-b','v2.32.0','1.35.0','—',6,'—'],['add','stage-a','v2.31.0','1.34.3','일치',6,'11. 12. 10:05'],['up','prod-a','v2.29.0','1.33.5',S.kind!=='up'||blockers().some(x=>x.git)||S.state==='idle'?'다름 1':'일치',8,'12. 2. 14:10'],['del','stage-b','v2.31.0','1.34.3','일치',7,'11. 19. 13:30']].filter(x=>S.reg||x[0]!=='new');
  return card('클러스터',tbl(['클러스터','Kubespray','K8S',['구성 대조','','Git 구성과 실제 클러스터의 차이'],'작업','상태',['노드','r'],'마지막 작업'],R.map(x=>{const c=x[0]===S.kind?cur:x[0]==='new'?'점검 막힘':'—';return `<tr class="go" data-a="open:${x[0]}"><td><button class="lk" type="button">${x[1]}</button></td><td class="mono">${x[2]}</td><td class="mono">${x[3]}</td><td class="${x[4][0]==='다'?'w':'m'}">${x[4]}</td><td>${c==='—'?'<span class="m">—</span>':OPS[x[0]]}</td><td class="${c==='점검 막힘'||c==='실패'?'e':c==='완료'||c==='—'?'m':''}">${c}</td><td class="r">${x[5]}</td><td class="m">${x[6]}</td></tr>`})),btn('구축 등록','reg','p'),R.length+'개');
 }
-const ops=()=>`<div class="hub">${[['st','상태'],['','구성'],['','NIC'],['build','구축'],['set','구축 설정']].map(t=>t[0]?`<button type="button" class="${S.ops===t[0]?'on':''}" data-a="ops:${t[0]}">${t[1]}</button>`:`<span>${t[1]}</span>`).join('')}</div>`+(S.ops==='build'?all():S.ops==='set'?set():card('클러스터',tbl(['클러스터','K8S','노드 OS','앱','점검','버전',['노드','r']],[['prod-a','1.33.5',8],['stage-a','1.34.3',6],['stage-b','1.34.3',7]].map(x=>`<tr><td><b>${x[0]}</b></td><td class="m">정상</td><td class="m">정상</td><td class="m">정상</td><td class="m">정상</td><td class="mono">${x[1]}</td><td class="r">${x[2]}</td></tr>`)),'','3'));
-const home=()=>`<div class="home"><h1>DEVOPS MANAGER</h1><p>운영 · 점검 · 배포 · 저장소 · 인증 · 문서</p><div class="tiles"><button type="button" data-a="page:ops" id="tk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg><b>K8S 운영</b><span>클러스터 상태·자원·콘솔</span></button>${[['K8S 점검','인스펙터·AI 진단·장애 분석','M7 4h10v17H7zM9 4V2h6v2M10 13l2 2 3-4'],['CICD','Jenkins·ArgoCD 빌드와 배포','M6 3v12M6 15a3 3 0 1 0 .1 0M18 9a3 3 0 1 0-.1 0M18 9a9 9 0 0 1-9 9'],['NEXUS','이미지·패키지 저장소','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'],['KEYCLOAK','인증·SSO 계정 관리','M15 3a6 6 0 1 0 .1 0M10.500 13L3 20v2h4v-3h3v-3'],['DOCUMENT','운영 문서·가이드','M6 2h8l5 5v15H6zM14 2v5h5M9 13h6M9 17h6']].map(t=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t[2]}"/></svg><b>${t[0]}</b><span>${t[1]}</span></div>`).join('')}</div></div>`;
+const hub=(o,on)=>`<div class="hub">${o.map(t=>t[0]?`<button type="button" class="${on===t[0]?'on':''}" data-a="${t[0]}">${t[1]}</button>`:`<span>${t[1]}</span>`).join('')}</div>`;
+const ops=()=>hub([['page:ops','상태'],['','구성'],['','NIC']],'page:ops')+card('클러스터',tbl(['클러스터','K8S','노드 OS','앱','점검','버전',['노드','r']],[['up','1.33.5',8],['add','1.34.3',6],['del','1.34.3',7]].map(x=>`<tr class="go" data-a="onode:${x[0]}"><td><button class="lk" type="button">${J[x[0]].name}</button></td><td class="m">정상</td><td class="m">정상</td><td class="m">정상</td><td class="m">정상</td><td class="mono">${x[1]}</td><td class="r">${x[2]}</td></tr>`)),'','3');
+const onode=()=>{const J0=j(),v=S.kind==='up'?'1.33.5':J0.k8s,hs=J0.hosts.filter(h=>S.kind!=='add'||!J0.target(h));return hub([['','상태'],['page:onode','노드'],['','메트릭'],['','상세 관리'],['','변경'],['','자원'],['','구성'],['','콘솔']],'page:onode')+card('노드',tbl(['노드','역할','상태','버전'],hs.map(h=>`<tr><td class="mono">${h.n}</td><td>${h.role}</td><td class="m">Ready</td><td class="mono">${v}</td></tr>`)),btn('노드 추가 · 삭제','tobuild','','title="K8S 구축으로 이동"')+btn('업그레이드','tobuild','','title="K8S 구축으로 이동"'),hs.length+'대')};
+const build=()=>hub([['bt:list','클러스터'],['bt:set','설정']],'bt:'+S.bt)+(S.bt==='set'?set():all());
+const home=()=>`<div class="home"><h1>DEVOPS MANAGER</h1><p>운영 · 점검 · 구축 · 배포 · 저장소 · 인증 · 문서</p><div class="tiles"><button type="button" data-a="page:ops" id="tk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg><b>K8S 운영</b><span>클러스터 상태·자원·콘솔</span></button><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v17H7zM9 4V2h6v2M10 13l2 2 3-4"/></svg><b>K8S 점검</b><span>인스펙터·AI 진단·장애 분석</span></div><button type="button" data-a="page:build" id="tb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l4 4M12.500 7.500L4 16a2.100 2.100 0 0 0 3 3l8.500-8.500M11 4c3-2 6-1 8 1l2 2-3 3-6-6z"/></svg><b>K8S 구축</b><span>신규 구축·업그레이드·노드</span></button></div><div class="tiles sm">${[['CICD','빌드와 배포','M6 3v12M6 15a3 3 0 1 0 .1 0M18 9a3 3 0 1 0-.1 0M18 9a9 9 0 0 1-9 9'],['NEXUS','이미지·패키지 저장소','M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10'],['KEYCLOAK','인증·SSO 계정 관리','M15 3a6 6 0 1 0 .1 0M10.500 13L3 20v2h4v-3h3v-3'],['DOCUMENT','운영 문서·가이드','M6 2h8l5 5v15H6zM14 2v5h5M9 13h6M9 17h6']].map(t=>`<div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t[2]}"/></svg><b>${t[0]}</b><span>${t[1]}</span></div>`).join('')}</div></div>`;
 const D={
  new:[['inventory/dev-b/inventory.ini',['+[kube_control_plane]','+dev-b-m01 ansible_host=192.0.2.11 etcd_member_name=etcd1','+dev-b-m02 ansible_host=192.0.2.12 etcd_member_name=etcd2','+dev-b-m03 ansible_host=192.0.2.13 etcd_member_name=etcd3','+','+[etcd:children]','+kube_control_plane','+','+[kube_node]','+dev-b-w01 ansible_host=192.0.2.21','+dev-b-w02 ansible_host=192.0.2.22','+dev-b-w03 ansible_host=192.0.2.23']],['inventory/dev-b/extravars.yml',['+kube_version: 1.35.0','+kube_network_plugin: cilium','+kube_pods_subnet: 10.40.0.0/16','+kube_service_addresses: 10.41.0.0/18']]],
  add:[['inventory/stage-a/inventory.ini',[' [kube_node]',' stage-a-w01 ansible_host=198.51.100.21',' stage-a-w02 ansible_host=198.51.100.22',' stage-a-w03 ansible_host=198.51.100.23','+stage-a-w04 ansible_host=198.51.100.24']]],
@@ -285,15 +291,16 @@ function set(){fld.n=0;
 const STS=[['idle','작업 없음'],['empty','구성 파일 없음'],['check','점검 전'],['blocked','점검에서 막힘'],['ready','시작 가능'],['running','실행 중'],['failed','실패'],['done','완료']];
 const V={run,conf,hist};
 const segs=(a,o,v)=>o.map(t=>`<button type="button" role="tab" aria-selected="${v===t[0]}" data-a="${a}:${t[0]}">${t[1]}</button>`).join('');
-const cluster=()=>`<div class="hub">${['상태','노드','메트릭','상세 관리','변경','자원'].map(t=>`<span>${t}</span>`).join('')}<span class="on">구성 ▸ 구축</span><span>콘솔</span></div><div class="ph"><h1>구축</h1><div class="seg" role="tablist" aria-label="구축 보기">${segs('tab',TABS,S.tab)}</div></div>${V[S.tab]()}`;
+const cluster=()=>hub(TABS.map(t=>['tab:'+t[0],t[1]]),'tab:'+S.tab)+V[S.tab]();
+const modes=on=>`<div class="seg" role="tablist" aria-label="K8S 화면">${[['page:onode','운영'],['','점검'],['page:cl','구축']].map(t=>`<button type="button" role="tab" aria-selected="${t[1]===on}" data-a="${t[0]}">${t[1]}</button>`).join('')}</div>`;
 function draw(){
  document.body.classList.toggle('manual',S.man);
  $('#mode').innerHTML=segs('mode',[['1','매뉴얼'],['0','화면만 보기']],S.man?'1':'0');
  $('#kind').value=S.kind;
  $('#state').innerHTML=STS.filter(x=>x[0]!==(S.kind==='new'?'idle':'empty')).map(x=>`<option value="${x[0]}" ${x[0]===st()?'selected':''}>${x[1]}</option>`).join('');
- $('#rk').className=S.page==='home'?'':'on';
- $('#top').innerHTML=S.page==='home'?'':S.page==='gl'?'<span>GitLab</span>':S.page==='ops'?'<span>K8S 운영</span><span class="c">전체</span>':`<span>K8S</span><span class="c">판교 / ${j().name}</span>`;
- $('#view').innerHTML={home,ops,gl,cl:cluster}[S.page]();
+ $('#rk').className=['ops','onode'].includes(S.page)?'on':'';$('#rb').className=['build','cl','gl'].includes(S.page)?'on':'';
+ $('#top').innerHTML={home:'',gl:'<span>GitLab</span>',ops:'<span>K8S 운영</span><span class="c">전체</span>',build:'<span>K8S 구축</span><span class="c">전체</span>',onode:`<span>K8S</span><span class="c">판교 / ${j().name}</span>${modes('운영')}`,cl:`<span>K8S</span><span class="c">판교 / ${j().name}</span>${modes('구축')}`}[S.page];
+ $('#view').innerHTML={home,ops,onode,build,gl,cl:cluster}[S.page]();
 }
 function ask(t,body,ok,fn,cls='p'){
  const d=$('#dlg');d.innerHTML=`<form method="dialog"><h2 id="dt">${t}</h2>${body}<div class="act"><button type="button" class="btn" id="no">취소</button><button class="btn ${cls}" id="yes">${ok}</button></div></form>`;
@@ -306,7 +313,7 @@ const F=(id,l,x)=>`<label class="f" for="${id}"><span>${l}</span>${x}</label>`;
 const A={
  tab:v=>{S.tab=v},sub:v=>{S.sub=v},pick:v=>{S.pick=+v},fold:()=>{S.fold=!S.fold},
  open:v=>{S={...S,kind:v,state:v==='new'?(S.kind==='new'?S.state:'blocked'):v===S.kind?S.state:'idle',page:'cl',tab:'run',pick:null,cmp:'',fold:false}},
- page:v=>{S.page=v;if(v==='ops')S.ops='st'},ops:v=>{S.ops=v},mode:v=>{S.man=v==='1';$('#dlg').close();if(S.man)go(S.i)},
+ page:v=>{S.page=v;if(v==='build')S.bt='list';if(v==='onode'&&S.kind==='new'){S.page='cl';say('목업: 운영 전환 뒤에 열립니다')}},bt:v=>{S.bt=v},onode:v=>{A.open(v);S.page='onode'},tobuild:()=>{S.page='cl';S.tab='run'},mode:v=>{S.man=v==='1';$('#dlg').close();if(S.man)go(S.i)},
  check:()=>{S.state='blocked';S.gone=new Set()},tpl:()=>say('목업: inventory.ini 와 extravars.yml 예시를 복사합니다'),back:()=>{S.page='cl'},merge:()=>{S.mrg=true;S.page='cl';if(S.state==='empty')S.state='check';say('목업: 병합됨')},
  job:()=>newJob(),step:v=>go(+v),guide:v=>{S.kind=v;go(0)},
  tohist:()=>{S.tab='hist';S.pick=null},cmp:()=>{S.tab='conf';S.cmp='real'},
@@ -338,17 +345,16 @@ function startDlg(fill){
  if(fill){$('#confirm').value=key;$('#yes').disabled=false}
 }
 /* 매뉴얼 — 단계마다 화면 상태(set)·눌러야 할 곳(hit)·할 일(d)·확인(ok)·막히면(bad) */
-const cl={page:'cl',tab:'run'},HOME={t:'K8S 운영 열기',set:{page:'home'},hit:'#tk',d:['로그인하면 나오는 홈에서 「K8S 운영」을 누릅니다.']},
- LIST=k=>({t:'클러스터 열기',set:{page:'ops',ops:'build'},hit:`[data-a="open:${k}"]`,d:['위 탭에서 「구축」을 누릅니다.',`목록에서 ${J[k].name} 을 누릅니다.`],ok:'「구성 대조」가 일치인지 봅니다.',bad:'목록에 없으면 「구축 등록」에서 종류를 「기존 클러스터」로 골라 먼저 등록합니다.'}),
+const cl={page:'cl',tab:'run'},HOME={t:'K8S 구축 열기',set:{page:'home'},hit:'#tb',d:['로그인하면 나오는 홈에서 「K8S 구축」을 누릅니다.']},
+ LIST=k=>({t:'클러스터 열기',set:{page:'build',bt:'list'},hit:`[data-a="open:${k}"]`,d:[`목록에서 ${J[k].name} 을 누릅니다.`,'운영 화면을 보던 중이면 위의 「구축」을 눌러 바로 올 수도 있습니다.'],ok:'「구성 대조」가 일치인지 봅니다.',bad:'목록에 없으면 「구축 등록」에서 종류를 「기존 클러스터」로 골라 먼저 등록합니다.'}),
  SHARE={t:'결과 공유',set:{...cl,tab:'hist',state:'done',sub:'chk',mrg:true},hit:'[data-a=copy]',press:'주소 복사',d:['이력에서 이번 작업을 고르고 작업 전후 점검을 비교합니다.','특이 사항은 「메모」에 적습니다.','「주소 복사」로 파트원에게 공유합니다.']},
  START={t:'시작 확인',set:{...cl,state:'ready'},dlg:()=>startDlg(1),hit:'#yes'};
 const G={
  new:[
   {t:'준비',set:{page:'home',reg:false},d:['서버에 OS 를 설치하고 PEP 가 쓸 SSH 키를 등록합니다.','파드·서비스 대역을 정합니다. 기존 클러스터와 겹치면 안 됩니다.','서버에서 사내 이미지·패키지 저장소에 접속되는지 확인합니다.'],ok:'서버 이름, IP, 역할을 적은 목록이 있으면 준비가 끝난 것입니다.'},
   {...HOME,set:{page:'home',reg:false}},
-  {t:'구축 탭 열기',set:{page:'ops',ops:'st',reg:false},hit:'[data-a="ops:build"]',d:['새 클러스터는 아직 목록에 없습니다. 위의 「구축」 탭에서 시작합니다.']},
-  {t:'구축 등록 누르기',set:{page:'ops',ops:'build',reg:false},hit:'[data-a=reg]',d:['오른쪽 위 「구축 등록」을 누릅니다.']},
-  {t:'이름과 브랜치 입력',set:{page:'ops',ops:'build',reg:false},dlg:()=>A.reg(),hit:'#yes',d:['종류는 「신규 클러스터」로 둡니다.','클러스터 이름과 GitLab 브랜치 이름을 적습니다.','Kubespray 는 최신 버전이 기본으로 골라져 있습니다.'],ok:'여기서 고른 버전은 이 클러스터에 고정됩니다.'},
+  {t:'구축 등록 누르기',set:{page:'build',bt:'list',reg:false},hit:'[data-a=reg]',d:['새 클러스터는 아직 목록에 없습니다.','오른쪽 위 「구축 등록」을 누릅니다.']},
+  {t:'이름과 브랜치 입력',set:{page:'build',bt:'list',reg:false},dlg:()=>A.reg(),hit:'#yes',d:['종류는 「신규 클러스터」로 둡니다.','클러스터 이름과 GitLab 브랜치 이름을 적습니다.','Kubespray 는 최신 버전이 기본으로 골라져 있습니다.'],ok:'여기서 고른 버전은 이 클러스터에 고정됩니다.'},
   {t:'구성 파일 확인',set:{...cl,state:'empty',reg:true},hit:'[data-a=gl]',d:['브랜치에 파일이 없으면 이 화면이 나옵니다.','「예시 복사」로 견본을 받고 「GitLab 열기」를 누릅니다.']},
   {t:'GitLab 에 구성 올리기',set:{page:'gl',state:'empty'},hit:'[data-a=merge]',press:'병합',d:['inventory.ini 에 서버 이름, IP, 역할을 적습니다. etcd 는 홀수로 둡니다.','extravars.yml 에 kube_version, CNI, 대역을 적습니다.','MR 을 만들고 다른 파트원의 승인을 받아 병합합니다.'],ok:'Kubespray 원본은 올리지 않습니다.',bad:'비밀번호와 토큰은 Vault 로 암호화한 값만 올립니다.'},
   {t:'구성 비교',set:{...cl,tab:'conf',state:'check',cmp:'prod-a'},hit:'[data-a="tab:run"]',press:'진행',d:['「구성」에서 서버 목록과 변수를 확인합니다.','「비교」에서 잘 쓰고 있는 클러스터를 고르면 다른 값만 위로 올라옵니다.'],ok:'「구성 검사」가 모두 통과인지 봅니다.'},
@@ -358,7 +364,7 @@ const G={
   {...START,d:['SSH 계정과 키를 넣습니다. 끝나면 지워지고 저장되지 않습니다.','클러스터 이름을 똑같이 입력해야 시작할 수 있습니다.']},
   {t:'진행 확인',set:{...cl,state:'running'},d:['지금 하는 단계와 서버별 결과가 보입니다.','창을 닫거나 PEP 를 재배포해도 설치는 계속됩니다.'],bad:'「중지」하면 서버가 중간 상태로 남습니다. 꼭 필요할 때만 씁니다.'},
   {t:'다시 실행',iff:'실패했을 때',set:{...cl,state:'failed'},hit:'[data-a=start]',d:['빨간 상자에서 실패한 서버와 사유를 봅니다.','원인을 고치고 「다시 실행」을 누릅니다. 처음부터 실행하지만 이미 된 작업은 그대로 둡니다.'],bad:'사유가 부족하면 「실행 기록」의 전체 출력을 봅니다.'},
-  {t:'운영 전환',set:{...cl,state:'done'},hit:'[data-a=day2]',d:['설치가 끝나면 사후 점검과 구성 대조가 자동으로 돕니다.','실패가 0 이면 「운영 전환」을 눌러 정기 점검을 켭니다.'],ok:'이때부터 「K8S 운영 ▸ 상태」 목록에 나옵니다.'},SHARE],
+  {t:'운영 전환',set:{...cl,state:'done'},hit:'[data-a=day2]',d:['설치가 끝나면 사후 점검과 구성 대조가 자동으로 돕니다.','실패가 0 이면 「운영 전환」을 눌러 정기 점검을 켭니다.'],ok:'이때부터 「K8S 운영」 목록에도 나옵니다.'},SHARE],
  add:[
   {t:'준비',set:{page:'home'},d:['새 서버에 OS 를 설치하고 SSH 키를 등록합니다.','OS 버전과 커널은 기존 워커와 맞춥니다.'],bad:'워커만 추가할 수 있습니다. 컨트롤 플레인은 절차가 달라 이 화면에서 하지 않습니다.'},HOME,LIST('add'),
   {t:'GitLab 에 노드 적기',set:{page:'gl',state:'idle'},hit:'[data-a=merge]',press:'병합',d:['inventory.ini 의 [kube_node] 맨 아래에 새 서버를 한 줄 추가합니다.','MR 승인을 받아 병합합니다.'],ok:'다른 줄이나 변수는 같이 바꾸지 않습니다.'},
