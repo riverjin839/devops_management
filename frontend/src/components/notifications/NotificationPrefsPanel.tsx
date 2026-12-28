@@ -11,6 +11,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { NotificationEventChannels, NotificationPrefsInput } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const CHANNELS = [
   ['inapp', '앱(알림 종)'],
@@ -77,7 +78,7 @@ export function NotificationPrefsPanel() {
     <MacCard
       title="알림 설정"
       icon={SlidersHorizontal}
-      description="알림 종류마다 받을 곳을 고릅니다. 앱을 끄면 알림 종에는 뜨지 않고 받은 알림 이력에만 남습니다."
+      titleExtra={<InfoHint text="알림 종류마다 받을 곳을 고릅니다. 앱을 끄면 알림 종에는 뜨지 않고 받은 알림 이력에만 남습니다." />}
       actions={
         <button
           type="button"
@@ -181,8 +182,7 @@ export function NotificationPrefsPanel() {
             title="노드 [위험] 알림은 방해 금지 시간이나 하루 요약을 기다리지 않고 메일·메신저로 바로 보냅니다." />
         </div>
         <p className="text-xs text-muted-foreground">
-          메일은 내 계정 메일 주소({data.myEmail || '없음'})로 갑니다. 메신저는 관리자가 지정한 사내 메신저 게이트웨이로
-          내 계정 정보와 함께 보내집니다. 3일 넘게 보내지 못한 알림은 버립니다.
+          받는 메일 {data.myEmail || '없음'} <InfoHint text="메신저는 관리자가 지정한 사내 메신저 게이트웨이로 내 계정 정보와 함께 보내집니다. 3일 넘게 보내지 못한 알림은 버립니다." />
         </p>
       </div>
     </MacCard>

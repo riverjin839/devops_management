@@ -25,6 +25,7 @@ import { nsMigrationApi } from '@/services/api';
 import { formatApiError, formatDateTime, cn } from '@/lib/utils';
 import type { NsMigKind, NsMigProfile, NsMigRule, NsMigSpec } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const fieldCls = cn(fieldClass, 'w-full h-8 px-2 text-sm disabled:opacity-50');
 const btnCls = 'shrink-0 whitespace-nowrap inline-flex h-8 items-center justify-center gap-1.5 px-3 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
@@ -223,10 +224,9 @@ export function NsMigrationPage() {
                 <div className="space-y-1">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={includeSecrets} onChange={(e) => setIncludeSecrets(e.target.checked)} />
-                    Secret 포함
+                    Secret 포함 <InfoHint text="기본은 제외. 포함해도 ServiceAccount 토큰·Helm release Secret 은 항상 빠지고, 로그·미리보기에서는 값이 가려진다." />
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    기본 제외. 포함해도 ServiceAccount 토큰·Helm release Secret 은 항상 제외되고, 로그·미리보기에서는 값이 가려진다.
                     YAML 번들에는 원문이 들어간다.
                   </p>
                 </div>

@@ -14,6 +14,7 @@ import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 
 const IMPACT: Record<string, string> = {
@@ -225,7 +226,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                     </label>
                     <label className="flex items-center gap-2">
                       <input type="radio" name="apply-target" checked={mode === 'nodes'} onChange={() => setMode('nodes')} />
-                      {`${unit} 선택`} <span className="text-xs text-muted-foreground">— 일부에 먼저 적용해 보고 넓힐 때. 버전은 &lsquo;저장됨·미적용&rsquo; 으로 남는다</span>
+                      {`${unit} 선택`} <InfoHint text="일부에 먼저 적용해 보고 넓힐 때 고른다. 버전은 「저장됨·미적용」으로 남는다." />
                     </label>
                     {mode === 'nodes' && (
                       <div className="flex flex-wrap gap-1.5 pl-6">
@@ -272,13 +273,12 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                     )}
                     {isNic && (
                       <>
-                        <p className="text-xs text-muted-foreground">노드 안에서는 하위 인터페이스를 항상 하나씩 바꾼다. 노드 500대면 그룹으로 나누거나 동시 노드 수를 올린다.</p>
                         <div className="flex flex-wrap items-center gap-2">
-                          <label className="flex items-center gap-1.5">하위 사이 대기 <input type="number" min={0} max={300} value={memberWait} onChange={(e) => setMemberWait(Number(e.target.value) || 0)} className={`${INPUT} w-20`} aria-label="하위 인터페이스 사이 대기(초)" /> 초</label>
+                          <label className="flex items-center gap-1.5"><span>하위 사이 대기 <InfoHint text="노드 안에서는 하위 인터페이스를 항상 하나씩 바꾼다. 노드 500대면 그룹으로 나누거나 동시 노드 수를 올린다." /></span> <input type="number" min={0} max={300} value={memberWait} onChange={(e) => setMemberWait(Number(e.target.value) || 0)} className={`${INPUT} w-20`} aria-label="하위 인터페이스 사이 대기(초)" /> 초</label>
                           <label className="flex items-center gap-1.5">재합류 대기 <input type="number" min={10} max={600} value={rejoin} onChange={(e) => setRejoin(Number(e.target.value) || 60)} className={`${INPUT} w-20`} aria-label="링크·LACP 재합류 대기 제한(초)" /> 초</label>
                           <label className="flex items-center gap-1.5">원복 타이머 <input type="number" min={30} max={900} value={rollbackTimer} onChange={(e) => setRollbackTimer(Number(e.target.value) || 120)} className={`${INPUT} w-20`} aria-label="데드맨 원복 타이머(초)" /> 초</label>
                         </div>
-                        <label className="flex items-center gap-2"><input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} /> NetworkManager 연결 설정에도 기록(재부팅 뒤 유지 — 연결을 다시 올리지는 않는다. NM 이 관리하지 않는 인터페이스는 런타임만)</label>
+                        <label className="flex items-center gap-2"><input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} /> NetworkManager 연결 설정에도 기록(재부팅 뒤 유지) <InfoHint text="연결을 다시 올리지는 않는다. NM 이 관리하지 않는 인터페이스는 런타임만 바꾼다." /></label>
                       </>
                     )}
                     {(isKubelet || isCtd) && (
@@ -296,7 +296,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                     {isCtd && restart && (
                       <>
                         <label className="flex items-center gap-2"><input type="checkbox" checked={cordon} onChange={(e) => setCordon(e.target.checked)} /> 재시작 전 cordon(새 파드 배치 막기), 노드 Ready 확인 뒤 uncordon</label>
-                        <label className="flex items-center gap-2"><input type="checkbox" checked={drain} disabled={!cordon} onChange={(e) => setDrain(e.target.checked)} /> drain — DaemonSet·미러 파드를 뺀 파드를 내보냄(PDB 를 지킨다)</label>
+                        <label className="flex items-center gap-2"><input type="checkbox" checked={drain} disabled={!cordon} onChange={(e) => setDrain(e.target.checked)} /> drain <InfoHint text="DaemonSet·미러 파드를 뺀 파드를 내보낸다. PDB 를 지킨다." /></label>
                         <div className="flex flex-wrap items-center gap-2">
                           {drain && cordon && <label className="flex items-center gap-1.5">drain 제한 <input type="number" min={30} max={1800} value={drainTimeout} onChange={(e) => setDrainTimeout(Number(e.target.value) || 300)} className={`${INPUT} w-24`} aria-label="drain 제한 시간(초)" /> 초</label>}
                           <label className="flex items-center gap-1.5">Ready 대기 <input type="number" min={30} max={1800} value={readyTimeout} onChange={(e) => setReadyTimeout(Number(e.target.value) || 300)} className={`${INPUT} w-24`} aria-label="노드 Ready 대기 제한 시간(초)" /> 초</label>

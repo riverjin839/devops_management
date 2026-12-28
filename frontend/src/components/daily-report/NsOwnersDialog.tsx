@@ -14,6 +14,7 @@ import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { dailyReportApi } from '@/services/api';
 import type { NsOwnersSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
@@ -25,9 +26,8 @@ type Rule = NsOwnersSettings['rules'][number];
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{help && <InfoHint text={help} />}</span>
       <div className="mt-0.5">{children}</div>
-      {help && <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">{help}</span>}
     </label>
   );
 }
@@ -146,8 +146,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
             <label className="flex items-start gap-2 text-sm pt-4">
               <input type="checkbox" className="accent-primary mt-0.5" checked={showContact} onChange={(e) => setShowContact(e.target.checked)} />
               <span>
-                공개 화면에 연락처 표시
-                <span className="block text-xs text-muted-foreground leading-snug">끄면 담당자 이름만 보인다.</span>
+                공개 화면에 연락처 표시 <InfoHint text="끄면 담당자 이름만 보인다." />
               </span>
             </label>
           </div>

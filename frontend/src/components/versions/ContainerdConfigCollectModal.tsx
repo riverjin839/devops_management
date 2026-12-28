@@ -19,6 +19,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -129,11 +130,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Box className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">containerd 설정 수집</h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              SSH 로 <span className="font-mono">containerd config dump</span>(기본값까지 합친 실효 설정)를 읽고,
-              실패하면 아래 설정 파일을 그대로 읽어 저장한다. 노드 설정은 바꾸지 않는다.
-            </p>
+            <h2 id={titleId} className="text-sm font-semibold">containerd 설정 수집 <InfoHint text="SSH 로 containerd config dump(기본값까지 합친 실효 설정)를 읽고, 실패하면 설정 파일을 그대로 읽어 저장한다. 노드 설정은 바꾸지 않는다." /></h2>
           </div>
           <button onClick={onClose} disabled={collectMut.isPending} title="닫기" aria-label="닫기"
             className="p-1 rounded hover:bg-secondary text-muted-foreground disabled:opacity-40">
@@ -202,14 +199,13 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
           <div className="space-y-1">
             <label className="flex items-center gap-1.5 text-sm text-foreground/80">
               <input type="checkbox" checked={collectCertsD} onChange={(e) => setCollectCertsD(e.target.checked)} />
-              certs.d 함께 수집 (레지스트리 hosts.toml·인증서)
+              certs.d 함께 수집 (레지스트리 hosts.toml·인증서) <InfoHint text="개인 키(*.key · PRIVATE KEY 가 든 파일)는 노드에서 걸러 크기·권한만 가져온다." />
             </label>
             {collectCertsD && (
               <>
                 <label htmlFor={certsDirId} className="text-xs text-foreground block font-semibold">디렉터리 (비우면 config.toml 의 registry.config_path, 없으면 /etc/containerd/certs.d)</label>
                 <input id={certsDirId} value={certsDir} onChange={(e) => setCertsDir(e.target.value)} placeholder="/etc/containerd/certs.d"
                   className={cn(fieldClass, 'w-full h-7 px-2 text-xs font-mono')} />
-                <p className="text-xs text-muted-foreground">개인 키(*.key · PRIVATE KEY 가 든 파일)는 노드에서 걸러 크기·권한만 가져옵니다.</p>
               </>
             )}
           </div>

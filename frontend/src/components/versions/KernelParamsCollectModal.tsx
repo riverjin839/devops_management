@@ -19,6 +19,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -197,16 +198,11 @@ export function KernelParamsCollectModal({ open, clusterId, onClose }: Props) {
           {/* prefix 선택 */}
           <div>
             <label className="text-xs text-foreground mb-1 block font-semibold">
-              수집 대상 prefix ({prefixes.length}개, 쉼표 구분)
+              수집 대상 prefix ({prefixes.length}개, 쉼표 구분) <InfoHint text="예: net.ipv4.tcp_*, net.bridge.bridge-nf-call-iptables, vm.swappiness. 여기에 없는 키는 수집하지 않습니다." />
             </label>
             <input value={prefixesText} onChange={(e) => setPrefixesText(e.target.value)}
               placeholder="net.ipv4, net.bridge, vm, kernel.pid_max"
               className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              예: <code className="font-mono">net.ipv4.tcp_*</code>, <code className="font-mono">net.bridge.bridge-nf-call-iptables</code>,
-              <code className="font-mono">vm.swappiness</code> 등.
-              여기에 없는 키는 수집 대상에서 제외됩니다.
-            </p>
           </div>
 
           {/* 노드 선택 */}

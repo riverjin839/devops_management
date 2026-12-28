@@ -11,6 +11,7 @@ import { fieldClass } from '@/components/ui/input';
 import { cn, formatNumber } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface RunFormProps {
   job: BatchJob;
@@ -121,7 +122,7 @@ export function RunForm({ job }: RunFormProps) {
       )}
       {!isSsh && (
         <div className="text-xs text-muted-foreground bg-secondary/30 border border-border rounded-lg px-2.5 py-2">
-          SSH 불필요 — 클러스터 kubeconfig 로 백엔드에서 직접 실행됩니다.
+          SSH 불필요 <InfoHint text="클러스터 kubeconfig 로 백엔드에서 직접 실행됩니다." />
         </div>
       )}
       {isSsh && (

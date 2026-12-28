@@ -6,6 +6,7 @@ import { useScripts, useScriptVersions } from '@/hooks/useScripts';
 import type { WizardState } from './CreateBatchJobWizard.shared';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface StepTypeProps {
   clusters: Cluster[];
@@ -156,7 +157,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
           </div>
           {state.scriptId && (
             <div>
-              <label htmlFor={f('script-version')} className="block text-sm text-muted-foreground mb-1">버전 고정</label>
+              <label htmlFor={f('script-version')} className="block text-sm text-muted-foreground mb-1">버전 고정 <InfoHint text="항상 최신을 고르면 스크립트가 수정될 때 다음 실행부터 자동 반영됩니다. 특정 버전에 고정하면 스크립트가 갱신돼도 이 잡은 계속 그 버전을 실행합니다." /></label>
               <select
                 id={f('script-version')}
                 value={state.scriptVersionId}
@@ -170,10 +171,6 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-xs text-muted-foreground">
-                항상 최신을 선택하면 스크립트가 수정될 때 다음 실행부터 자동 반영됩니다.
-                특정 버전에 고정하면 스크립트가 갱신돼도 이 잡은 계속 그 버전을 실행합니다.
-              </p>
             </div>
           )}
         </div>

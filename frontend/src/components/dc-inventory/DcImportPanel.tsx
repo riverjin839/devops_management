@@ -16,6 +16,7 @@ import { camelizeKeys, dcApi } from '@/services/api';
 import type { DcImportAction, DcImportResult } from '@/types';
 import { ImportRowDetail as RowDetail } from './ImportRowDetail';
 import { ACTION_CLS, ACTION_LABEL, BTN, BTN_PRIMARY, SHEET_LABEL, TD, TH, fmt } from './shared';
+import { InfoHint } from '@/components/common/InfoHint';
 
 export function DcImportPanel() {
   const toast = useToast();
@@ -163,8 +164,7 @@ export function DcImportPanel() {
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Excel(.xlsx) 또는 시트 하나짜리 CSV 를 올리면 먼저 검증하고, 오류가 없을 때만 한 번에 반영합니다.
-                키 열이 같은 행은 수정, 없는 행은 추가하며 파일에 없는 행은 지우지 않습니다.
+                Excel(.xlsx) 또는 시트 하나짜리 CSV <InfoHint text="먼저 검증하고, 오류가 없을 때만 한 번에 반영합니다. 키 열이 같은 행은 수정, 없는 행은 추가하며 파일에 없는 행은 지우지 않습니다." />
               </p>
             )}
           </div>

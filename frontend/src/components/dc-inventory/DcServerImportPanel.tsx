@@ -19,6 +19,7 @@ import type { DcImportAction, DcServerImportResult } from '@/types';
 import { ImportRowDetail } from './ImportRowDetail';
 import { ACTION_CLS, ACTION_LABEL, BTN, BTN_PRIMARY, TD, TH, fmt } from './shared';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type Mode = 'paste' | 'file';
 
@@ -218,7 +219,7 @@ export function DcServerImportPanel() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground min-w-0">
               {file ? <><span className="text-foreground font-medium">{file.name}</span> · {fmt(Math.ceil(file.size / 1024))}KB</>
-                : 'Excel(.xlsx) 또는 CSV. 머리글 위에 제목 줄이 있어도 됩니다 — "호스트명" 이 있는 줄을 머리글로 읽습니다.'}
+                : <>Excel(.xlsx) 또는 CSV <InfoHint text="머리글 위에 제목 줄이 있어도 됩니다 — 「호스트명」이 있는 줄을 머리글로 읽습니다." /></>}
             </p>
             <input ref={fileRef} type="file" accept=".xlsx,.csv,.tsv,.txt" className="sr-only" id="dc-srv-file"
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setApplied(false); }} />
@@ -229,7 +230,7 @@ export function DcServerImportPanel() {
         )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <p className="text-xs text-muted-foreground">
-            호스트명이 같으면 수정, 없으면 추가합니다. 없는 DC·구간·열·랙은 함께 만들어집니다. 목록에 없는 서버는 지우지 않습니다.
+            호스트명 기준 추가·수정 <InfoHint text="호스트명이 같으면 수정, 없으면 추가합니다. 없는 DC·구간·열·랙은 함께 만들어집니다. 목록에 없는 서버는 지우지 않습니다." />
           </p>
           <div className="flex gap-2">
             {(text || file || preview) && <button type="button" className={BTN} disabled={busy} onClick={() => reset()}>지우기</button>}

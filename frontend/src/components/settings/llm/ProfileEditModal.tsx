@@ -6,6 +6,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { LlmProfile } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { GatewayOptionsFields } from '@/components/settings/llm/GatewayOptionsFields';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // ── 프로필 편집 모달 ────────────────────────────────────────────────────
 
@@ -206,12 +207,8 @@ export function ProfileEditModal({
                 onChange={(e) => setGatewayOpen(e.target.checked)}
                 className="rounded"
               />
-              HTTPRoute·게이트웨이로 직접 연결
+              HTTPRoute·게이트웨이로 직접 연결 <InfoHint text="LiteLLM·사내 서비스 주소로 붙일 때는 필요 없습니다. Gateway API HTTPRoute 로 직접 붙여 Host 헤더·사내 CA·프록시·인증 헤더를 맞출 때만 켭니다(꺼도 저장된 값은 유지)." />
             </label>
-            <span className="mt-0.5 block text-xs text-faint">
-              LiteLLM·사내 서비스 주소로 붙일 때는 필요 없습니다. 모델 서버를 Gateway API HTTPRoute 로 직접 붙여
-              Host 헤더·사내 CA·프록시·인증 헤더를 맞춰야 할 때만 켭니다(꺼도 저장된 값은 유지).
-            </span>
             {gatewayOpen && (
               <GatewayOptionsFields form={form} setForm={setForm} />
             )}
