@@ -5,7 +5,7 @@ import { BusyLabel } from '@/components/ui/button';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play, Search, Square } from 'lucide-react';
-import { EmptyState, InfoHint, RunProgress, StepRail, useToast } from '@/components/common';
+import { EmptyState, InfoHint, RunProgress, StepRail, SwitchToggle, useToast } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useRunCancel } from '@/hooks/useRunCancel';
@@ -16,6 +16,7 @@ import {
 import { nodeInspectorApi } from '@/services/api';
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { NodeInspectCheck, NodeInspectGate, NodeInspectRun, PrejoinHostRow } from '@/types';
+import { CDP_GROUP } from './checkForm';
 import { SshAccessFields } from './SshAccessFields';
 import { ValidationsTable } from './ValidationsTable';
 import { sshReady, sshRequest } from './sshAccess';
@@ -60,6 +61,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   // 2단계 — 노드 추가 전 검사는 SSH 로만 읽으므로 처음부터 켜 둔다
   const { ssh, setSsh } = useSshAccess(true);
   // 3단계
+  const [withCdp, setWithCdp] = useState(false);
   const [run, setRun] = useState<NodeInspectRun | null>(null);
   const [problemsOnly, setProblemsOnly] = useState(false);
   // 4단계
@@ -76,7 +78,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const groupsQ = usePrejoinGroups(clusterId, hostNames, step === 'group');
   const chosenGroups = groupIds ?? (groupsQ.data ?? []).filter((g) => g.hosts.length > 0).map((g) => g.id);
 
-  const prejoinChecks = checks.filter((c) => c.enabled && c.modes.includes('prejoin'));
+  const prejoinChecks = checks.filter((c) => c.enabled && c.modes.includes('prejoin') && (withCdp || c.group !== CDP_GROUP));
   const sshChecks = prejoinChecks.filter((c) => c.sources.includes('ssh')).length;
 
   const reached: Record<Step, boolean> = {
@@ -127,7 +129,8 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     const res = await streamLogged<{ run: NodeInspectRun; gate: NodeInspectGate }>(runLog, {
       title: `${clusterName} 노드 추가 전 검사`,
       url: nodeInspectorApi.prejoinStreamUrl(clusterId),
-      body: { hosts: hosts.map((h) => ({ name: h.host, address: h.address })), ssh: sshRequest(ssh) },
+      body: { hosts: hosts.map((h) => ({ name: h.host, address: h.address })), ssh: sshRequest(ssh),
+        groups: withCdp ? [...new Set(prejoinChecks.map((c) => c.group))] : null },
       signal: ac.signal,
       onEvent: (evt) => { if (evt.type === 'run') setRunId(String(evt.id)); },
     });
@@ -299,6 +302,9 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
       return (
         <div className="space-y-2 text-sm">
           <p className="text-foreground">새 호스트 {formatNumber(hosts.length)}대 · 검사 {prejoinChecks.length}개</p>
+          <SwitchToggle checked={withCdp} label="CDP 검사" disabled={running} hint="검사 중"
+            onChange={(v) => { setWithCdp(v); setRun(null); setDone(null); }}
+            title="Cloudera Data Services 1.5.4 호스트 요구사항도 본다. docker 경로와 앱 도메인은 검사 관리에서 바꾼다." />
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             K8S·에이전트 검사는 해당 없음
             <InfoHint text="아직 클러스터 노드가 아니라 K8S 노드 정보·에이전트 보고가 없다. SSH 검사(이름 해석·시간·스왑·THP·디스크·필수 명령·이전 클러스터 잔여물)만 판정하고, 이름 해석은 기존 노드 이름도 풀어 본다." />

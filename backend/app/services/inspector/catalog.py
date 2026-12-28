@@ -11,7 +11,9 @@ from typing import Any, NamedTuple, Optional
 
 from sqlalchemy.orm import Session
 
+from app.services import cdp_checks as CDP
 from app.services import cluster_defs as CD
+from app.services.node_inspector.script import fill_placeholders
 
 AREAS = {"linux": "LINUX OS", "k8s": "K8S", "hw": "OS HW", "core": "코어 서비스", "ops": "운영 체계"}
 EXECUTOR_LABEL = {"bash": "Bash", "ansible": "Ansible", "python": "Python", "k8s_api": "K8S API"}
@@ -35,6 +37,7 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
     {"key": "prejoin", "name": "노드 추가 전", "stage": None, "hint": "새 노드를 붙이기 전 OS·HW 확인"},
     {"key": "regular", "name": "정기 점검", "stage": None, "hint": "운영 중 주기적으로 보는 항목"},
     {"key": "cilium", "name": "Cilium", "stage": None, "hint": "CNI — 에이전트·노드 간 연결·IP·정책"},
+    {"key": CDP.GROUP, "name": "CDP", "stage": None, "hint": "Cloudera Data Services 1.5.4 호스트 요구사항"},
 ]
 
 
@@ -262,10 +265,22 @@ def lifecycle_items() -> list[dict[str, Any]]:
     return out
 
 
+# 같은 뜻의 이름이 두 엔진에서 다르다 — 노드 인스펙터 → 인스펙터 항목.
+_CDP_PARSE = {"words": "text"}
+_CDP_OP = {"gte": "ge", "lte": "le", "nonempty": "not_empty"}
+
+
+def cdp_items() -> list[dict[str, Any]]:
+    return [{**_bash(c.key, c.title, c.area, fill_placeholders(c.command, c.params), _CDP_PARSE.get(c.extract, c.extract),
+                     _CDP_OP.get(c.op, c.op), c.expected, [CDP.GROUP], c.hint, severity=c.severity, remediation=c.remediation),
+             "enabled": c.enabled}
+            for c in CDP.CHECKS if not c.install_only]
+
+
 def all_default_items() -> list[dict[str, Any]]:
     from app.services.inspector.checks import default_items
 
-    return DEFAULT_ITEMS + lifecycle_items() + default_items() + CILIUM_ITEMS
+    return DEFAULT_ITEMS + lifecycle_items() + default_items() + CILIUM_ITEMS + cdp_items()
 
 
 def _seeded(db: Session) -> tuple[Any, set[str]]:

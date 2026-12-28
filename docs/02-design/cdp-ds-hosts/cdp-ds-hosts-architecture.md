@@ -1,6 +1,6 @@
 # Cloudera Data Services 1.5.4 호스트 아키텍처 — 정리와 PEP 비교 검토
 
-> 상태: **검토만**(원문 정리 2026-11-23, PEP 비교 2026-12-28). 코드 변경 없음. §1–§6 의 수치와 규칙은 Cloudera 1.5.4 원문(§9 출처)에서 옮겼다.
+> 상태: **구현됨**(원문 정리 2026-11-23, PEP 비교 2026-12-28). 빠진 검사는 K8S 인스펙터에 구현했다(§8-4). §1–§6 의 수치와 규칙은 Cloudera 1.5.4 원문(§9 출처)에서 옮겼다.
 > 원문에서 확인하지 못한 항목은 **원문 미확인**으로 표시했다.
 
 ## 1. 개요
@@ -22,7 +22,7 @@
 | 공통 디스크 | `/var/lib` 300GiB 이상 여유, docker 디렉터리(기본 `/docker`) 300GiB 이상 여유, `/var/lib/longhorn` 심볼릭 링크 금지 |
 | OS | ECS: RHEL 8.7–8.10 · 9.1–9.4, OEL(RHCK 커널만) 8.7–8.9 · 9.1–9.3. RHEL 7.x 는 1.5.4 부터 미지원 |
 | 네트워크 | 이더넷 인터페이스 1개(멀티호밍 미지원), 와일드카드 DNS `*.apps.<도메인>`, 정·역방향 DNS, NTP 동기, docker 기본 대역 `172.17.0.0/16` 충돌 금지 |
-| PEP 반영 | 새 화면 없이 K8S 인스펙터에 CDP 검사 21개를 추가한다(§8). 첫 ECS 설치 전 점검은 별도 과제 |
+| PEP 반영 | 새 화면 없이 K8S 인스펙터에 CDP 검사 21개를 넣었다(§8). 첫 ECS 설치 전 점검은 별도 과제 |
 
 ---
 
@@ -248,7 +248,7 @@ ECS 에서도 같은 용량을 Longhorn(블록) · Local Path(로컬) · 내장/
 
 ### 8-1. 결론
 
-- **새 화면 · 테이블 · 에이전트 변경은 필요 없다.** 빠진 것은 CDP 전용 기준값이고, 검사 정의를 화면에서 추가하면 된다.
+- **새 화면 · 테이블 · 에이전트 변경은 필요 없다.** 빠진 것은 CDP 전용 기준값이라 기본 검사로 추가했다(§8-4).
 - **설치 전 점검 = 노드 보기**, **운영 중 재점검 = 인스펙터 그룹의 정기 실행**, **용량 추세 = 노드 에이전트 메트릭**으로 나눈다.
 - 남는 문제는 **첫 ECS 설치 전**이다. 지금 마법사는 PEP 에 등록된 클러스터가 있어야 열린다(§8-5).
 
@@ -267,120 +267,72 @@ ECS 에서도 같은 용량을 Longhorn(블록) · Local Path(로컬) · 내장/
 
 | 요구사항 | 지금 있는 것 | 맡을 곳 |
 |---|---|---|
-| CPU 16코어, Cloudera AI 32코어 (§3) | `hw.cpu` — 기준 4, 역할 구분 없음 | 노드 보기에 추가 |
-| 메모리 32GB, CDW · Cloudera AI 128GB (§3) | `hw.mem` — 기준 8GiB | 노드 보기에 추가 |
+| CPU 16코어, Cloudera AI 32코어 (§3) | `hw.cpu` — 기준 4, 역할 구분 없음 | **추가함** |
+| 메모리 32GB, CDW · Cloudera AI 128GB (§3) | `hw.mem` — 기준 8GiB | **추가함** |
 | `/var/lib` · docker 경로 여유 300GiB (§6) | 여유 비율 `disk.free`, 사용률 `os.disk_varlib` — 절대량 없음 | 설치 전은 노드 보기. 운영 중 추세는 에이전트 `capacity_free`(`/` · `/var/lib/kubelet`) |
-| Longhorn 경로 심볼릭 링크 금지 (§6) | 없음 | 노드 보기에 추가 |
-| 허용 OS (§4) | `os.release_consistent` — 노드끼리 같은지만 | 노드 보기에 추가 |
-| Python 3.8 · Java · nfs-utils (§4) | 없음 | 노드 보기에 추가. Java 버전이 같은지는 따로 비교 |
-| iptables 규칙 비움 (§4-1) | `pkg.required` — 명령이 있는지만 | 노드 보기에 추가(설치 전만) |
-| `nm-cloud-setup` 끔 (§4) | 없음 | 노드 보기에 추가 |
+| Longhorn 경로 심볼릭 링크 금지 (§6) | 없음 | **추가함** |
+| 허용 OS (§4) | `os.release_consistent` — 노드끼리 같은지만 | **추가함** |
+| Python 3.8 · Java · nfs-utils (§4) | 없음 | **추가함**. Java 버전이 같은지는 따로 비교 |
+| iptables 규칙 비움 (§4-1) | `pkg.required` — 명령이 있는지만 | **추가함** — 노드 추가 전만 |
+| `nm-cloud-setup` 끔 (§4) | 없음 | **추가함** |
 | 정 · 역방향 DNS, 다른 노드 이름 해석 (§5-2) | **있음** — `name.self_fqdn` · `name.reverse` · `name.peer_resolve` | 그대로 |
-| nameserver 3개 미만 · `myhostname` · 와일드카드 DNS | 없음 | 노드 보기에 추가 |
+| nameserver 3개 미만 · `myhostname` · 와일드카드 DNS | 없음 | **추가함** |
 | NTP 동기 (§5-2) | **있음** — `time.sync_service` · `time.offset`(500ms), 에이전트 `clock_offset` | 그대로 |
-| 80 · 443 비어 있음 (§5-1) | 없음. 마법사는 SSH 포트 응답만 본다 | 노드 보기에 추가(설치 전만) |
+| 80 · 443 비어 있음 (§5-1) | 없음. 마법사는 SSH 포트 응답만 본다 | **추가함** — 노드 추가 전만 |
 | 노드 사이 포트 개방 (§5-1) | 없음 | 별도 과제 — 양쪽에서 열고 접속해 봐야 해서 조회 명령 하나로 판정할 수 없다 |
-| `172.17.0.0/16` 충돌 (§5-2) | 없음 | 노드 보기에 추가 |
+| `172.17.0.0/16` 충돌 (§5-2) | 없음 | **추가함** |
 | 네트워크 인터페이스 1개 (§5-2) | 전용 점검 없음. NIC 상태 화면에서 눈으로 확인 | 본딩 · 관리용 NIC 를 어떻게 셀지 먼저 정해야 한다 |
-| GPU 드라이버 · toolkit (§4) | 없음 | 노드 보기에 추가(GPU 노드만) |
-| 이전 설치 흔적 (§4-1) | `residue.prejoin` — kubeadm 경로만 | 노드 보기에 추가. 아래 주의 참고 |
+| GPU 드라이버 · toolkit (§4) | 없음 | **추가함** — GPU 노드만 |
+| 이전 설치 흔적 (§4-1) | `residue.prejoin` — kubeadm 경로만 | **추가함**. 아래 주의 참고 |
 
 > `residue.prejoin` 의 경로 목록에 docker 경로를 넣으면 안 된다. 이 검사는 경로가 **있기만 해도** 실패로 보는데,
 > Cloudera 는 docker 경로를 설치 전에 **미리 만들라고** 한다. 그래서 "비어 있는가"를 보는 `cdp.leftover` 를 따로 둔다.
 
-### 8-4. 추가할 검사 정의 (21개)
+### 8-4. 구현한 검사 (21개, D-341)
 
-K8S 인스펙터 ▸ 노드 ▸ 검사 관리에서 추가한다. SSH 명령은 관리자만 정할 수 있다. 범위는 모두 노드 단독이다.
-CDP 클러스터에만 필요하므로 「이 클러스터」로 저장한다.
+정의는 `backend/app/services/cdp_checks.py` 한 곳에 있고, 배포하면 기본 항목으로 들어간다. 명령과 기준은 화면에서 본다.
 
-| 검사 id | 확인 | 해석 | 판정 | 심각도 | 대상 노드 | 모드 | 근거 |
-|---|---|---|---|---|---|---|---|
-| `cdp.cpu_cores` | CPU 코어(가상) | `first_line` | ≥ 16 | 실패 | 모든 노드 | 정기 · 추가 전 | §3-1 · CPUInspection |
-| `cdp.cpu_cores_cml` | CPU 코어 — Cloudera AI | `first_line` | ≥ 32 | 실패 | Cloudera AI 노드 | 정기 · 추가 전 | §3-2 |
-| `cdp.mem_gib` | 메모리(GiB) — Control Plane | `first_line` | ≥ 30 | 실패 | ECS Server | 정기 · 추가 전 | §3-1 (32GB) |
-| `cdp.mem_gib_worker` | 메모리(GiB) — CDW · Cloudera AI | `first_line` | ≥ 120 | 실패 | CDW · Cloudera AI 노드 | 정기 · 추가 전 | §3-2 (128GB) |
-| `cdp.varlib_free` | /var/lib 여유(GiB) | `first_line` | ≥ 300 | 실패 | 모든 노드 | 추가 전 | §6 · StorageInspection |
-| `cdp.docker_free` | docker 경로 여유(GiB) | `first_line` | ≥ 300 | 실패 | 모든 노드 | 추가 전 | §6 · StorageInspection |
-| `cdp.longhorn_link` | Longhorn 경로에 심볼릭 링크 없음 | `words` | 비어 있음 | 실패 | 모든 노드 | 정기 · 추가 전 | §6 · StorageInspection |
-| `cdp.leftover` | rancher · docker 경로가 비어 있음 | `words` | 비어 있음 | 실패 | 모든 노드 | 추가 전 | §4-1 · EcsCleanUpHostInspection |
-| `cdp.os_release` | 허용 OS | `first_line` | 아래 정규식 | 실패 | 모든 노드 | 정기 · 추가 전 | §4 |
-| `cdp.python38` | Python 3.8 설치 | `first_line` | 값 있음 | 실패 | 모든 노드 | 정기 · 추가 전 | §4 |
-| `cdp.java` | Java 설치 | `first_line` | 값 있음 | 실패 | 모든 노드 | 정기 · 추가 전 | §4-1 · VersionInspection |
-| `cdp.nfs_utils` | nfs-utils 설치 | `first_line` | = nfs-utils | 실패 | 모든 노드(Cloudera AI 사용 시) | 정기 · 추가 전 | §4 |
-| `cdp.iptables_clear` | iptables 규칙 없음 | `first_line` | = 0 | 실패 | 모든 노드 | 추가 전 | §4-1 · IPTablesInspection |
-| `cdp.nm_cloud_setup` | nm-cloud-setup 꺼짐 | `first_line` | = 0 | 실패 | 모든 노드 | 정기 · 추가 전 | §4 |
-| `cdp.nameservers` | nameserver 3개 미만 | `first_line` | ≤ 2 | 실패 | 모든 노드 | 정기 · 추가 전 | §4-1 · EcsHostDnsInspection |
-| `cdp.myhostname` | nsswitch hosts 에 myhostname | `first_line` | = yes | 실패 | 모든 노드 | 정기 · 추가 전 | §4-1 · EcsHostDnsInspection |
-| `cdp.wildcard_dns` | 앱 도메인 와일드카드 해석 | `first_line` | 값 있음 | 실패 | 모든 노드 | 정기 · 추가 전 | §5-2 |
-| `cdp.ports_free` | 80 · 443 비어 있음 | `words` | 비어 있음 | 실패 | 모든 노드 | 추가 전 | §5-1 · PortsInspection |
-| `cdp.docker_subnet` | 172.17.0.0/16 미사용 | `words` | 비어 있음 | 경고 | 모든 노드 | 정기 · 추가 전 | §5-2 |
-| `cdp.gpu_driver` | GPU 드라이버 동작 | `first_line` | ≥ 1 | 실패 | GPU 노드 | 정기 · 추가 전 | §4 |
-| `cdp.gpu_toolkit` | nvidia-container-toolkit 설치 | `first_line` | 값 있음 | 실패 | GPU 노드 | 정기 · 추가 전 | §4 |
+- **그룹 「CDP」 16개** — K8S 인스펙터 ▸ 그룹. 등록된 노드를 점검한다. 수동 실행과 정기 실행 모두 된다.
+- **「노드 추가 전」 21개** — K8S 인스펙터 ▸ 노드 ▸ 노드 추가 전 ▸ 검사 단계의 「CDP 검사」를 켠다. 설치된 노드에서는 늘 어긋나는 5개가 더 있다.
 
-- 대상 노드는 이름 패턴이다. 현장 이름 규칙에 맞춰 넣는다(예: `ecs-gpu-*`). 역할이 다르면 검사를 나눈다.
-- 메모리 기준 30 · 120 은 **PEP 제안값**이다. `MemTotal` 은 커널 예약분을 뺀 값이라 32GB 장비도 32 보다 작게 나온다.
-- `cdp.docker_free` · `cdp.leftover` 의 `/docker` 는 실제 docker 경로로, `cdp.wildcard_dns` 의 도메인은 실제 앱 도메인으로 바꾼다.
+고를 때만 돈다. DAY · 정기 점검 그룹과 마법사 기본 실행에는 들어가지 않아 CDP 가 아닌 클러스터에는 영향이 없다.
+
+| 검사 | 확인 | 기준 | CDP 그룹 | 노드 추가 전 | 근거 |
+|---|---|---|---|---|---|
+| `cdp.cpu_cores` | CPU 코어 16 이상 | ≥ 16 | 켜짐 | 켜짐 | §3-1 |
+| `cdp.cpu_cores_cml` | CPU 코어 32 이상 (Cloudera AI) | ≥ 32 | **꺼짐** | **꺼짐** | §3-2 |
+| `cdp.mem_gib` | 메모리 32GB 이상 | ≥ 30 | 켜짐 | 켜짐 | §3-1 |
+| `cdp.mem_gib_worker` | 메모리 128GB 이상 (Data Warehouse · Cloudera AI) | ≥ 120 | **꺼짐** | **꺼짐** | §3-2 |
+| `cdp.varlib_free` | /var/lib 여유 300GiB 이상 | ≥ 300 | — | 켜짐 | §6 |
+| `cdp.docker_free` | docker 경로 여유 300GiB 이상 | ≥ 300 | — | 켜짐 | §6 |
+| `cdp.longhorn_link` | Longhorn 경로에 심볼릭 링크 없음 | 비어 있음 | 켜짐 | 켜짐 | §6 |
+| `cdp.leftover` | rancher · docker 경로가 비어 있음 | 비어 있음 | — | 켜짐 | §4-1 |
+| `cdp.os_release` | 지원 OS 버전 | 지원 목록 | 켜짐 | 켜짐 | §4 |
+| `cdp.python38` | Python 3.8 설치 | 값 있음 | 켜짐 | 켜짐 | §4 |
+| `cdp.java` | Java 설치 | 값 있음 | 켜짐 | 켜짐 | §4-1 |
+| `cdp.nfs_utils` | nfs-utils 설치 | = nfs-utils | 켜짐 | 켜짐 | §4 |
+| `cdp.iptables_clear` | iptables 규칙 없음 | = 0 | — | 켜짐 | §4-1 |
+| `cdp.nm_cloud_setup` | nm-cloud-setup 꺼짐 | = 0 | 켜짐 | 켜짐 | §4 |
+| `cdp.nameservers` | nameserver 3개 미만 | ≤ 2 | 켜짐 | 켜짐 | §4-1 |
+| `cdp.myhostname` | nsswitch hosts 에 myhostname | = yes | 켜짐 | 켜짐 | §4-1 |
+| `cdp.wildcard_dns` | 앱 도메인 와일드카드 해석 | 값 있음 | **꺼짐** | **꺼짐** | §5-2 |
+| `cdp.ports_free` | 80 · 443 포트 비어 있음 | 비어 있음 | — | 켜짐 | §5-1 |
+| `cdp.docker_subnet` | 172.17.0.0/16 대역 미사용 | 비어 있음 | 켜짐 | 켜짐 | §5-2 |
+| `cdp.gpu_driver` | GPU 드라이버 동작 | GPU 없으면 통과 | 켜짐 | 켜짐 | §4 |
+| `cdp.gpu_toolkit` | nvidia-container-toolkit 설치 | GPU 없으면 통과 | 켜짐 | 켜짐 | §4 |
+
+꺼진 3개는 현장 값을 넣고 켠다.
+
+- `cdp.cpu_cores_cml` · `cdp.mem_gib_worker` — 대상 노드에 해당 노드 이름 패턴을 넣는다.
+- `cdp.wildcard_dns` — `apps.ecs.example.com` 을 실제 앱 도메인으로 바꾼다. 그룹 항목은 명령에서, 노드 추가 전 검사는 params 의 `domains` 에서 바꾼다.
+
+주의할 점:
+
+- 메모리 기준 30 · 120GiB 는 **PEP 제안값**이다. `MemTotal` 은 커널 예약분을 뺀 값이라 32GB 장비도 32 보다 작게 나온다.
+- docker 경로가 `/docker` 가 아니면 `cdp.docker_free` · `cdp.leftover` 의 params `paths` 를 바꾼다.
 - `cdp.docker_subnet` 은 `172.17.0.0/16` 안의 경로만 찾는다. `172.16.0.0/12` 처럼 더 넓은 경로는 잡지 못한다.
-
-조회 명령:
-
-```bash
-# cdp.cpu_cores
-nproc
-# cdp.cpu_cores_cml
-nproc
-# cdp.mem_gib
-awk '/^MemTotal/ {printf "%d\n", $2/1048576}' /proc/meminfo
-# cdp.mem_gib_worker
-awk '/^MemTotal/ {printf "%d\n", $2/1048576}' /proc/meminfo
-# cdp.varlib_free
-df -Pk /var/lib | awk 'NR==2 {printf "%d\n", $4/1048576}'
-# cdp.docker_free
-df -Pk /docker 2>/dev/null | awk 'NR==2 {printf "%d\n", $4/1048576}'
-# cdp.longhorn_link
-p=/var/lib/longhorn; while [ "$p" != / ]; do [ -L "$p" ] && echo "$p"; p=$(dirname "$p"); done
-# cdp.leftover
-find /var/lib/rancher /docker -mindepth 1 -maxdepth 1 2>/dev/null | head -5
-# cdp.os_release
-(. /etc/os-release; k=; [ "$ID" = ol ] && case "$(uname -r)" in *uek*) k=' uek';; *) k=' rhck';; esac; echo "$ID $VERSION_ID$k")
-# cdp.python38
-command -v python3.8
-# cdp.java
-command -v java
-# cdp.nfs_utils
-rpm -q --qf '%{NAME}\n' nfs-utils
-# cdp.iptables_clear
-if ! command -v iptables >/dev/null 2>&1; then echo 0; elif r=$(iptables -S 2>&1); then printf '%s\n' "$r" | grep -vcE '^-P (INPUT|FORWARD|OUTPUT) ACCEPT$'; else echo "읽지 못함: $r"; fi
-# cdp.nm_cloud_setup
-systemctl is-enabled nm-cloud-setup.service nm-cloud-setup.timer 2>/dev/null | grep -c '^enabled'
-# cdp.nameservers
-grep -c '^nameserver' /etc/resolv.conf
-# cdp.myhostname
-awk '/^hosts:/ {print (/myhostname/ ? "yes" : "no")}' /etc/nsswitch.conf
-# cdp.wildcard_dns
-getent hosts pep-check.apps.ecs.example.com | awk 'NR==1 {print $1}'
-# cdp.ports_free
-r=$(ss -Hltn '( sport = :80 or sport = :443 )' 2>&1) || r="ss-실패"; printf '%s\n' "$r" | awk 'NF == 1 {print $1} NF != 0 && NF != 1 {print $4}'
-# cdp.docker_subnet
-ip -4 route show root 172.17.0.0/16 | grep -v ' docker0 ' | awk '{print $1}'
-# cdp.gpu_driver
-nvidia-smi -L 2>/dev/null | grep -c '^GPU '
-# cdp.gpu_toolkit
-command -v nvidia-ctk
-```
-
-`cdp.os_release` 기준값(RHEL 8.7–8.10 · 9.1–9.4, OEL 은 RHCK 커널만 8.7–8.9 · 9.1–9.3):
-
-```text
-^(rhel (8\.([789]|10)|9\.[1-4])|ol (8\.[789]|9\.[123]) rhck)$
-```
-
-**검증한 것**: 21개 모두 `main` 의 저장 검증(`checks.validate`)과 조회 전용 검사(`script.validate_command`)를 통과했다.
-실제 묶음 스크립트로 Ubuntu 컨테이너에서 실행해 출력 해석과 판정까지 확인했다.
-**검증하지 못한 것**: RHEL · OEL · GPU 노드와 실제 SSH 접속, 화면에서의 저장.
-
-운영 중에도 어긋날 수 있는 항목(OS · `nm-cloud-setup` · nameserver · 와일드카드 DNS · GPU)은 같은 명령을
-인스펙터 항목으로도 만들어 「CDP」 그룹의 정기 실행에 넣는다. 노드 보기의 SSH 검사는 정기 실행에서 돌지 않기 때문이다.
+- `cdp.java` 는 설치 여부만 본다. 노드끼리 버전이 같은지는 비교하지 않는다.
+- RHEL · OEL · GPU 노드에서는 아직 돌려 보지 않았다. 명령과 판정은 가짜 출력을 넣은 테스트로 확인했다.
 
 ### 8-5. 한계와 결정할 것
 

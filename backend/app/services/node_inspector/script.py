@@ -10,7 +10,7 @@
   명령 출력이 우연히 표식과 겹치지 않게 한다.
 
 자리표시자(검사 params 에서 채움, 각 값은 셸 인용): ``{peers}`` 대상 노드 이름 · ``{paths}`` 경로 목록 ·
-``{packages}`` 명령 이름 목록. 그 밖의 중괄호(``awk '{print $1}'``, ``${v:-x}``)는 건드리지 않는다.
+``{packages}`` 명령 이름 목록 · ``{domains}`` 도메인 목록. 그 밖의 중괄호(``awk '{print $1}'``, ``${v:-x}``)는 건드리지 않는다.
 """
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ import shlex
 from typing import Any, Iterable, Optional
 
 SECTION_TIMEOUT_DEFAULT = 30
-PLACEHOLDERS = ("peers", "paths", "packages")
+PARAM_PLACEHOLDERS = ("paths", "packages", "domains")
+PLACEHOLDERS = ("peers", *PARAM_PLACEHOLDERS)
 _PLACEHOLDER = re.compile(r"\{(" + "|".join(PLACEHOLDERS) + r")\}")
 
 # 명령 위치(줄 처음·; & | ( ` $( 뒤·공백 뒤)에 오는 단어로만 본다 — ``/var/lib/form`` 같은 경로 안 글자는 안 걸린다.
@@ -98,7 +99,7 @@ def placeholder_values(check: dict[str, Any], peers: list[str]) -> dict[str, lis
             return [p.strip() for p in v.replace("\n", ",").split(",") if p.strip()]
         return [str(p).strip() for p in v or [] if str(p).strip()]
 
-    return {"peers": list(peers), "paths": as_list(params.get("paths")), "packages": as_list(params.get("packages"))}
+    return {"peers": list(peers), **{k: as_list(params.get(k)) for k in PARAM_PLACEHOLDERS}}
 
 
 def new_token() -> str:
