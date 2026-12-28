@@ -44,6 +44,11 @@ def test_nc_test_command_uses_fixed_source_ports():
     assert "sleep 0.5" in cmd
 
 
+def test_nc_target_accepts_colon_or_space():
+    for target in ("10.0.0.10:443", "10.0.0.10 443", " 10.0.0.10  443 "):
+        assert TM.parse_target(TM.TestSpec(method="nc", sender="client", target=target)) == ("10.0.0.10", 443)
+
+
 def test_curl_target_validation():
     ok = TM.TestSpec(method="curl", sender="client", target="https://api.example.com:8443/healthz")
     assert TM.parse_target(ok) == ("api.example.com", 8443)

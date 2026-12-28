@@ -25,6 +25,7 @@ _IFACE_RE = re.compile(r"^[A-Za-z0-9_.:@-]{1,40}$")
 # 호스트명·IPv4 — IPv6 는 아직 지원하지 않는다(설계 §3.6).
 _HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$")
 _URL_RE = re.compile(r"^https?://([^/:\s]+)(?::(\d{1,5}))?(/[^\s'\"`$;|&<>]*)?$")
+_NC_RE = re.compile(r"^(\S+?)(?::|\s+)(\d+)$")
 # tcpdump 필터 추가 칸 — 셸 메타문자는 받지 않는다(shlex 로 감싸지만 이중 방어).
 _FILTER_BAD = re.compile(r"[;`$|&<>\\\n]")
 
@@ -57,7 +58,7 @@ class Point:
 class TestSpec:
     method: str          # curl | nc | custom
     sender: str          # 보내는 곳 지점 이름
-    target: str          # curl: URL, nc: "host port", custom: 명령
+    target: str          # curl: URL, nc: "host:port" 또는 "host port", custom: 명령
     count: int = 5
     gap: float = 1.0
     sport: int = 40000
@@ -94,13 +95,13 @@ def parse_target(test: TestSpec) -> tuple[str, int | None]:
         port = int(m.group(2)) if m.group(2) else (443 if test.target.startswith("https") else 80)
         return host, port
     if test.method == "nc":
-        parts = test.target.split()
-        if len(parts) != 2 or not parts[1].isdigit():
-            raise TcpdumpMultiError("nc 대상은 '주소 포트' 형식이어야 합니다 (예: 10.0.0.10 443).")
-        port = int(parts[1])
+        m = _NC_RE.match(test.target.strip())
+        if not m:
+            raise TcpdumpMultiError("nc 대상은 '주소:포트' 형식이어야 합니다 (예: 10.0.0.10:443).")
+        port = int(m.group(2))
         if not 1 <= port <= 65535:
             raise TcpdumpMultiError(f"포트 범위가 아닙니다: {port}")
-        return validate_host(parts[0], "받는 곳"), port
+        return validate_host(m.group(1), "받는 곳"), port
     if test.method == "custom":
         if not test.target.strip():
             raise TcpdumpMultiError("직접 입력 명령이 비어 있습니다.")
