@@ -11,6 +11,9 @@
 
 2.49.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **「노드 인스펙터」 남은 표기를 「노드 검사」로** — 노드 인스펙터가 K8S 인스펙터 노드 보기로 합쳐진 뒤에도 남아 있던 이름을 바꿨다: 심층 점검 종류 이름(「K8S 인스펙터 노드 검사」)·단계·실패 메시지, 노드 보기 실행 실패 알림, AI 진단 입력 소스·이슈 출처, DEVOPS AI ASSISTANT 도구 이름, DevOps Manager 노드 OS 사유, 텍스트 보고서 제목. Backend: `registered_checks/{registry,node_inspector_checker}.py`, `llm_ops/collector.py`, `assistant/{tools,executors}.py`, `manager_overview.py`, `node_inspector/{report,script}.py`. Frontend: `NodeInspectorView.tsx`, `AiDiagnosePage.tsx`, `llm-ops/FindingCard.tsx`, `manager/shared.ts`.
+
 ## [2.49.2] - 2026-12-28
 
 ### Changed

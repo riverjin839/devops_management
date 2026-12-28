@@ -451,7 +451,7 @@ def node_inspector(ctx: Ctx, args: dict) -> ToolOutcome:
     run = (ctx.db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == c.id)
            .order_by(NodeInspectRun.started_at.desc()).first())
     if run is None:
-        return ToolOutcome("empty", "실행 이력 없음", "(노드 인스펙터 실행 이력 없음)", f"{c.name} 노드 인스펙터", "")
+        return ToolOutcome("empty", "실행 이력 없음", "(노드 검사 실행 이력 없음)", f"{c.name} 노드 검사", "")
     node = (args.get("node") or "").strip()
     findings = [f for f in (run.findings or []) if f.get("status") not in ("pass", "skip")]
     if node:
@@ -459,7 +459,7 @@ def node_inspector(ctx: Ctx, args: dict) -> ToolOutcome:
     lines = [f"실행 #{run.seq} {run.started_at:%m-%d %H:%M} 상태={run.status} 요약={json.dumps(run.summary, ensure_ascii=False)}"]
     lines += [f"{f.get('status')}  {f.get('check_id')}  nodes={','.join((f.get('nodes') or [])[:10])}  {(f.get('message') or '')[:200]}"
               for f in findings[:MAX_ROWS]]
-    return ToolOutcome("ok", f"경고·실패 {len(findings)}건", _clip("\n".join(lines)), f"{c.name} 노드 인스펙터 #{run.seq}", "")
+    return ToolOutcome("ok", f"경고·실패 {len(findings)}건", _clip("\n".join(lines)), f"{c.name} 노드 검사 #{run.seq}", "")
 
 
 def changes(ctx: Ctx, args: dict) -> ToolOutcome:

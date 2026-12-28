@@ -55,7 +55,7 @@ export function collectIssues(clusters: ManagerCluster[]): IssueRow[] {
       out.push({ level: a.level, cluster: c.name, target: `${a.name} (${a.namespace})`, text: a.reasons.join(' · ') || '상태 확인 필요', to: appHref(a.id) });
     }
     if (c.hasKubeconfig && c.os.level !== 'ok') {
-      const own = c.os.reasons.filter((r) => !c.os.services.some((s) => s.reasons.includes(r)) && !r.startsWith('노드 인스펙터'));
+      const own = c.os.reasons.filter((r) => !c.os.services.some((s) => s.reasons.includes(r)) && !r.startsWith('노드 검사'));
       if (own.length) out.push({ level: c.os.level, cluster: c.name, target: '노드 OS', text: own.join(' · '), to: osHref(c.id) });
     }
     for (const s of [...(c.hasKubeconfig ? c.k8s.services : []), ...c.os.services]) {
