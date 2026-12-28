@@ -338,7 +338,7 @@ export interface AuditLogQuery {
   page?: number;
   pageSize?: number;
   action?: string;
-  /** 액션 패밀리 필터 — 'batch_job.' 이면 batch_job.* 전부 (action 과 동시 지정 시 action 우선). */
+  /** 액션 패밀리 필터 — 'work_item.' 이면 work_item.* 전부 (action 과 동시 지정 시 action 우선). */
   actionPrefix?: string;
   targetType?: string;
   actorUsername?: string;
@@ -610,9 +610,9 @@ export interface FetchFileResponse {
   size: number;
   error?: string | null;
   // 연결/파일확인/읽기 각 단계에서 무엇을 시도했는지 — 연결 실패의 "왜"를 화면에서
-  // 바로 보여주기 위함(batch_job 실행 추적과 동일 shape).
+  // 바로 보여주기 위함.
   steps?: import('@/types').DeepCheckExecStep[];
-  commands?: BatchJobCommandTrace[];
+  commands?: CommandTrace[];
 }
 
 export const bulkExecApi = {
@@ -932,7 +932,6 @@ export interface WorkItemFilters {
   startedTo?: string;
   closed?: boolean;
   allAttendees?: boolean;
-  sprintId?: string;
   /** 제목(title/content) 검색어 — ILIKE 부분 일치 */
   q?: string;
   limit?: number;
@@ -947,21 +946,6 @@ export const projectsApi = {
     api.put<import('@/types').Project>(`/projects/${id}`, data),
   delete: (id: string) =>
     api.delete(`/projects/${id}`),
-};
-
-export const sprintsApi = {
-  getAll: (status?: string) =>
-    api.get<import('@/types').SprintListResponse>('/sprints', { params: status ? { status } : undefined }),
-  getCurrent: () =>
-    api.get<import('@/types').Sprint | null>('/sprints/current'),
-  create: (data: import('@/types').SprintCreate) =>
-    api.post<import('@/types').Sprint>('/sprints', data),
-  update: (id: string, data: import('@/types').SprintUpdate) =>
-    api.put<import('@/types').Sprint>(`/sprints/${id}`, data),
-  carryOver: (id: string, to: string) =>
-    api.post<import('@/types').Sprint>(`/sprints/${id}/carry-over`, undefined, { params: { to } }),
-  delete: (id: string) =>
-    api.delete(`/sprints/${id}`),
 };
 
 export const workItemsApi = {
@@ -1935,132 +1919,8 @@ export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollec
 
 /** 인프라 K8s 동기화·노드 검증(SSE, D-089) — fetch+reader 로 소비. result 이벤트의 `result` 는 snake_case. */
 
-// Batch Jobs API
-export interface BatchJobTypeDescriptor {
-  jobType: string;
-  label: string;
-  description: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  paramSchema: Record<string, { type: string; label?: string; default?: any; help?: string }>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  defaultParams: Record<string, any>;
-  /** false = 클러스터 스코프 잡 — host/SSH 자격증명 불필요 (kubeconfig 로 실행). */
-  requiresSsh: boolean;
-  /** 정적 실행 단계 계획 — 실행 전에도 타임라인을 그린다. */
-  stepPlan?: { id: string; label: string }[];
-}
-
-export interface BatchJob {
-  id: string;
-  clusterId: string;
-  name: string;
-  description?: string | null;
-  jobType: string;
-  defaultHost?: string | null;
-  defaultPort: number;
-  defaultUsername: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any> | null;
-  cron?: string | null;
-  enabled: boolean;
-  lastStatus: string;
-  lastRunAt?: string | null;
-  lastScheduleCheckAt?: string | null;
-  lastScheduleNote?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  hasSavedPassword: boolean;
-  hasSavedPrivateKey: boolean;
-  /** false = 클러스터 스코프 잡 — host/SSH 자격증명 불필요. 구버전 응답은 undefined(=SSH 취급). */
-  requiresSsh?: boolean;
-  /** 'system'(기존 job_type 하드코딩) | 'script'(스크립트 라이브러리 참조) — Phase 2. */
-  executionMode?: string;
-  scriptId?: string | null;
-  scriptVersionId?: string | null;
-  /** 표시 편의를 위해 서버에서 join — executionMode='script' 일 때만 값이 있음. */
-  scriptName?: string | null;
-  scriptKind?: string | null;
-}
-
-export interface BatchJobCreate {
-  clusterId: string;
-  name: string;
-  description?: string;
-  jobType: string;
-  defaultHost?: string;
-  defaultPort?: number;
-  defaultUsername?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any>;
-  cron?: string;
-  enabled?: boolean;
-  // Plaintext on the way in; backend encrypts before persisting.
-  savedPassword?: string;
-  savedPrivateKey?: string;
-  /** 'system'(기본) | 'script' — 'script' 면 scriptId 가 필요하고 jobType 은 서버가 "script" 로 강제한다. */
-  executionMode?: string;
-  scriptId?: string;
-  /** 비우면 항상 최신 버전 — 특정 버전에 고정하려면 지정. */
-  scriptVersionId?: string;
-}
-
-export interface BatchJobUpdate {
-  name?: string;
-  // null = 값을 비움(clear). undefined = 변경 없음 — JSON 직렬화에서 키가 빠진다.
-  description?: string | null;
-  defaultHost?: string | null;
-  defaultPort?: number;
-  defaultUsername?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any>;
-  cron?: string | null;
-  enabled?: boolean;
-  savedPassword?: string;
-  savedPrivateKey?: string;
-  clearSavedPassword?: boolean;
-  clearSavedPrivateKey?: boolean;
-}
-
-export interface BatchJobRunRequest {
-  host?: string;
-  port?: number;
-  username?: string;
-  password?: string;
-  privateKey?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  paramOverride?: Record<string, any>;
-  timeout?: number;
-}
-
-export interface BatchJobRun {
-  id: string;
-  jobId: string;
-  status: string;
-  trigger: string;
-  /** 실행자 스냅샷 — manual/bulk 만 채워짐. schedule 실행은 null(사람이 아님). */
-  triggeredByUsername?: string | null;
-  host?: string | null;
-  executedCommand?: string | null;
-  exitCode?: number | null;
-  stdout: string;
-  stderr: string;
-  error?: string | null;
-  /** 이 실행에 실제로 사용된 merge 후 파라미터 스냅샷 (admin 감사용). */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  paramsSnapshot?: Record<string, any> | null;
-  /** 스크립트 기반 잡이 이 실행에서 실제로 사용한 버전 — job.scriptVersionId 가 null
-   *  (항상 최신)이어도 이 실행이 정확히 어느 버전을 돌렸는지 가리킨다. */
-  scriptVersionId?: string | null;
-  /** 단계별 실행 trace — DeepCheckExecStep 과 동일 shape (id/label/status/detail/metrics/startedMs/durationMs). */
-  steps?: import('@/types').DeepCheckExecStep[] | null;
-  /** 실제로 나간 명령 기록 (kind/command/exitCode/durationMs/stdout/stderr/truncated). */
-  commands?: BatchJobCommandTrace[] | null;
-  durationMs: number;
-  startedAt: string;
-  finishedAt?: string | null;
-}
-
-export interface BatchJobCommandTrace {
+/** 실제로 나간 명령 기록 1건 — 노드 원격 가져오기·스크립트 테스트 실행 공용(CommandTraceList). */
+export interface CommandTrace {
   kind: string; // kubectl | ssh
   command: string;
   exitCode?: number | null;
@@ -2069,66 +1929,6 @@ export interface BatchJobCommandTrace {
   stderr: string;
   truncated: boolean;
 }
-
-export interface BatchJobTestConnectionRequest {
-  host?: string;
-  port?: number;
-  username?: string;
-  password?: string;
-  privateKey?: string;
-  timeout?: number;
-}
-
-export interface BatchJobPreflightCheck {
-  check: string;
-  ok?: boolean | null; // null = 선행 단계 실패로 확인 불가
-  detail: string;
-}
-
-export interface BatchJobTestConnectionResponse {
-  status: 'ok' | 'auth_error' | 'connect_error' | 'timeout' | 'error';
-  latencyMs: number;
-  host: string;
-  port: number;
-  username: string;
-  usedSavedPassword: boolean;
-  usedSavedPrivateKey: boolean;
-  error?: string | null;
-  /** ssh: 단일 SSH 검증 / k8s: kubeconfig→kubectl→API→RBAC 단계별 사전 점검 */
-  mode?: 'ssh' | 'k8s';
-  checks?: BatchJobPreflightCheck[];
-}
-
-export interface BatchJobStopResponse {
-  stopped: boolean;
-  /** 실제 강제종료(SSH 채널 close / kubectl kill / celery revoke)가 시도됐는지. */
-  interrupted: boolean;
-  message: string;
-  run?: BatchJobRun | null;
-}
-
-export const batchJobsApi = {
-  listTypes: () =>
-    api.get<{ data: BatchJobTypeDescriptor[] }>('/batch-jobs/types'),
-  list: (params?: { clusterId?: string; jobType?: string }) =>
-    api.get<{ data: BatchJob[] }>('/batch-jobs', { params }),
-  create: (data: BatchJobCreate) => api.post<BatchJob>('/batch-jobs', data),
-  update: (id: string, data: BatchJobUpdate) => api.put<BatchJob>(`/batch-jobs/${id}`, data),
-  delete: (id: string) => api.delete(`/batch-jobs/${id}`),
-  run: (id: string, payload: BatchJobRunRequest, signal?: AbortSignal) =>
-    api.post<BatchJobRun>(`/batch-jobs/${id}/run`, payload, { signal, timeout: 600000 }),
-  stop: (id: string) => api.post<BatchJobStopResponse>(`/batch-jobs/${id}/stop`),
-  bulkRun: (jobIds: string[]) =>
-    api.post<{ queued: number; skipped: number; results: { jobId: string; queued: boolean; reason?: string | null }[] }>(
-      '/batch-jobs/bulk-run', { jobIds },
-    ),
-  listRuns: (id: string, limit = 50) =>
-    api.get<{ data: BatchJobRun[] }>(`/batch-jobs/${id}/runs`, { params: { limit } }),
-  testConnection: (id: string, payload: BatchJobTestConnectionRequest) =>
-    api.post<BatchJobTestConnectionResponse>(`/batch-jobs/${id}/test-connection`, payload, {
-      timeout: 60000,
-    }),
-};
 
 // ─── Notifications ────────────────────────────────────────────────────
 

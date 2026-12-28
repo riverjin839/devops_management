@@ -116,7 +116,7 @@ All routers are imported from `app/routers/__init__.py` and mounted under `/api/
 `clusters`(UUID PK, `status` = healthy/warning/critical) → `inspector_runs`(점검 실행 1회 = 1행) ·
 `inspector_results`(클러스터 × 항목 최신 판정) · `inspector_schedules`(그룹별 정기 실행, D-319) · `addons`(클러스터별 애드온 상태, 환경차는 `config` JSONB) · `metric_cards`(PromQL 카드) ·
 `playbooks`(Ansible 실행 정의 + `last_result` JSONB 는 최신 스냅샷, 전체 이력은
-`playbook_runs`(D-066, `BatchJobRun` 과 동일 철학의 append-only 실행 로그)).
+`playbook_runs`(D-066, append-only 실행 로그)).
 
 ### Additional Model Families
 

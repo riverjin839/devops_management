@@ -315,7 +315,6 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/promql/cards': promqlCards,
   'GET /api/v1/work-items': workItems,
   'GET /api/v1/projects': projects,
-  'GET /api/v1/sprints': { data: [], total: 0 },
   'GET /api/v1/jira/weekly-report/settings': weeklySettings,
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
