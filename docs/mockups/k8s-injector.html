@@ -74,11 +74,11 @@ input[type=checkbox]{width:16px;height:16px}
 <div class="scroll"><table>
 <thead><tr><th></th><th>작업명</th><th title="주의: 서비스에 영향 가능 · 위험: 되돌리기 어려움">위험</th><th class="n">대상</th></tr></thead>
 <tbody>
-<tr class="sel"><td><input type="checkbox" checked aria-label="etcd 스냅샷 선택"></td><td>etcd 스냅샷</td><td class="mut">낮음</td><td class="n">1</td></tr>
-<tr><td><input type="checkbox" aria-label="스냅샷 외부 복사 선택"></td><td>스냅샷 외부 복사</td><td class="mut">낮음</td><td class="n">1</td></tr>
-<tr><td><input type="checkbox" aria-label="Cilium 재시작 선택"></td><td>Cilium 재시작</td><td class="warn">주의</td><td class="n">12</td></tr>
-<tr><td><input type="checkbox" aria-label="kubelet 재시작 선택"></td><td>kubelet 재시작</td><td class="warn">주의</td><td class="n">12</td></tr>
-<tr><td><input type="checkbox" aria-label="인증서 갱신 선택"></td><td>인증서 갱신</td><td class="crit">위험</td><td class="n">3</td></tr>
+<tr class="sel"><td><input type="checkbox" checked aria-label="etcd 스냅샷 선택"></td><td>etcd 스냅샷</td><td class="mut">낮음</td><td class="n" title="cp-01">선택 1</td></tr>
+<tr><td><input type="checkbox" aria-label="스냅샷 외부 복사 선택"></td><td>스냅샷 외부 복사</td><td class="mut">낮음</td><td class="n" title="cp-01">선택 1</td></tr>
+<tr><td><input type="checkbox" aria-label="Cilium 재시작 선택"></td><td>Cilium 재시작</td><td class="warn">주의</td><td class="n" title="kube-system / DaemonSet cilium">워크로드</td></tr>
+<tr><td><input type="checkbox" aria-label="kubelet 재시작 선택"></td><td>kubelet 재시작</td><td class="warn">주의</td><td class="n">전체 12</td></tr>
+<tr><td><input type="checkbox" aria-label="인증서 갱신 선택"></td><td>인증서 갱신</td><td class="crit">위험</td><td class="n">컨트롤 플레인 3</td></tr>
 </tbody></table></div>
 <div class="foot"><button class="btn p" id="open">실행 · 1개</button></div>
 </div>
@@ -122,7 +122,13 @@ input[type=checkbox]{width:16px;height:16px}
 <div class="card">
 <div class="ch">etcd 스냅샷<div class="r"><button class="btn">수정</button></div></div>
 <dl>
-<dt>대상</dt><dd>노드 <code>cp-01</code></dd>
+<dt>대상</dt><dd>
+<div class="seg" role="tablist" id="scope" aria-label="대상 범위">
+<button role="tab" aria-selected="false" data-s="all">전체 노드</button>
+<button role="tab" aria-selected="false" data-s="role">역할</button>
+<button role="tab" aria-selected="true" data-s="pick">노드 선택</button></div>
+<div id="nodes" style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px"></div></dd>
+<dt title="여러 노드일 때 한 번에 실행하는 수">동시 실행</dt><dd>1대 · 실패하면 중단</dd>
 <dt>명령</dt><dd><pre>umask 077
 f={backup_dir}/etcd-$(date +%Y%m%d-%H%M).db
 ETCDCTL_API=3 etcdctl --endpoints={endpoint} \
@@ -217,6 +223,16 @@ $('#exrows').onclick=pick;$('#exrows').onkeydown=e=>e.key==='Enter'&&pick(e);
 $('#chk').onclick=()=>{const i=cur,b=$('#chk');b.disabled=true;b.textContent='확인 중';
 setTimeout(()=>{done[i]=true;b.disabled=false;b.textContent='확인';renderEx()},600)};
 renderEx();
+const NODES=[...[1,2,3].map(i=>['cp-0'+i,'cp']),...[1,2,3,4,5,6,7,8,9].map(i=>['wk-0'+i,'wk'])];
+let scope='pick',picked=new Set(['cp-01']),role='cp';
+function renderNodes(){
+document.querySelectorAll('#scope button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===scope));
+const box=(v,label,on,dis)=>`<label class="sw"><input type="checkbox" value="${v}" ${on?'checked':''} ${dis?'disabled':''}>${label}</label>`;
+$('#nodes').innerHTML=scope==='role'?['cp','wk'].map(r=>box(r,r==='cp'?'컨트롤 플레인 3':'워커 9',role===r)).join('')
+:NODES.map(n=>box(n[0],n[0],scope==='all'||picked.has(n[0]),scope==='all')).join('')}
+$('#scope').onclick=e=>{if(e.target.dataset.s){scope=e.target.dataset.s;renderNodes()}};
+$('#nodes').onchange=e=>{const v=e.target.value;if(scope==='role')role=v;else e.target.checked?picked.add(v):picked.delete(v);renderNodes()};
+renderNodes();
 if(location.hash)show(location.hash.slice(1));
 </script>
 </body>
