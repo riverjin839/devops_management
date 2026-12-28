@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>K8S 구축 화면 목업</title>
+<meta name="claude:search" content="PEP 클러스터 화면의 구성 ▸ 구축 메뉴 목업. 신규 설치, 워커 추가, 업그레이드를 상황별로 바꿔 보고 진행, 구성, 이력, 전체 클러스터, 설정 화면을 눌러 볼 수 있다. 데이터는 모두 예시다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 색·크기는 frontend/src/index.css 의 manager(라이트)·dark 토큰 값 */
+:root{color-scheme:light;--bg:hsl(240 22% 95.5%);--card:#fff;--fg:#000;--mut:#595959;--bd:hsl(0 0% 87%);--inp:hsl(240 4% 53%);--pri:#5c51d6;--prih:#342e73;--link:hsl(240 100% 47%);--sec:hsl(240 13% 91.5%);--head:hsl(240 14% 93%);--top:hsl(240 15% 92.5%);--row:#fff;--hov:hsl(262 75% 96%);--ok:hsl(118 50% 27%);--warn:hsl(30 90% 30%);--crit:hsl(2 64% 40%);--critbg:hsl(2 64% 94%);--dbg:#f7f8fd;--dbd:#d0d1d6;--dln:#e8e8e8;--s1:0 1px 2px rgb(0 0 0/.1);--s2:0 1px 2px rgb(0 0 0/.1),0 1px 4px rgb(0 0 0/.06)}
+:root[data-theme=dark]{color-scheme:dark;--bg:hsl(220 18% 7%);--card:hsl(220 17% 10%);--fg:hsl(220 10% 96%);--mut:hsl(220 8% 68%);--bd:hsl(220 14% 20%);--inp:hsl(220 12% 42%);--link:hsl(212 100% 63%);--sec:hsl(220 14% 16%);--head:hsl(220 15% 14%);--top:hsl(220 18% 7%);--row:hsl(220 17% 10%);--hov:hsl(220 14% 16%);--ok:hsl(142 71% 45%);--warn:hsl(38 92% 50%);--crit:hsl(0 84% 66%);--critbg:hsl(0 60% 16%);--dbg:hsl(220 17% 10%);--dbd:hsl(220 14% 20%);--dln:hsl(220 14% 20%);--s1:0 1px 2px rgb(0 0 0/.5);--s2:0 1px 2px rgb(0 0 0/.45),0 3px 8px -1px rgb(0 0 0/.55)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p,dl,dd{margin:0}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.mock{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:8px 24px;background:#22242b;color:#fff;font-size:13px}
+.mock label{white-space:nowrap;flex:none;display:flex;align-items:center;gap:8px}
+.mock select{height:32px;border:1px solid #6b6f7a;border-radius:6px;background:#33363f;color:#fff;padding:0 8px}
+.mock .note{color:#c9ccd4}
+.app{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:calc(100vh - 48px)}
+.rail{margin:8px;width:56px;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--s2);display:flex;flex-direction:column;align-items:center;gap:20px;padding:12px 0}
+.rail svg{width:20px;height:20px}
+.rail .home{width:36px;height:36px;border-radius:8px;background:var(--pri);color:#fff;display:grid;place-items:center}
+.rail .on{position:relative;width:100%;display:grid;place-items:center;padding:8px 0;margin:-8px 0;background:color-mix(in srgb,var(--pri) 12%,transparent)}
+.rail .on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--pri);border-radius:2px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top{height:48px;background:var(--top);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:0 24px;font-size:15px;white-space:nowrap}
+.top .c{color:var(--mut);border-left:1px solid var(--bd);padding-left:10px}
+.main{padding:12px 24px 40px;max-width:1720px}
+.hub{display:flex;gap:4px;border-bottom:1px solid var(--bd);margin-bottom:14px;overflow-x:auto}
+.hub span{flex:none;padding:9px 12px;color:var(--mut);white-space:nowrap;border-bottom:3px solid transparent}
+.hub .on{color:var(--fg);font-weight:600;border-color:var(--pri)}
+.ph{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:20px;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;padding:2px;box-shadow:var(--s1);max-width:100%;overflow-x:auto}
+.seg button{border:1px solid transparent;background:none;border-radius:6px;padding:4px 12px;color:var(--mut);white-space:nowrap}
+.seg button:hover{color:var(--fg)}
+.seg [aria-selected=true]{background:var(--card);border-color:var(--bd);color:var(--fg);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--inp);border-radius:6px;background:var(--card);box-shadow:var(--s1);white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn.p:hover:not(:disabled){background:var(--prih);color:#fff}
+.btn.d{color:var(--crit)}.btn.d:hover:not(:disabled){border-color:var(--crit);color:var(--crit)}
+.btn.d.p{background:var(--crit);border-color:var(--crit);color:#fff}
+:root[data-theme=dark] .btn.d.p{color:#1a0505}
+.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.s{height:28px;padding:0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--s2);overflow:hidden;margin-bottom:12px}
+.card>header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--head);border-bottom:1px solid var(--bd);padding:8px 16px;min-height:48px}
+h2{font-size:15px;font-weight:600}h2 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:8px}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pad{padding:14px 16px}
+.x{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 3px;background:var(--bg)}
+th{background:var(--sec);text-align:left;font-weight:600;padding:6px 12px;white-space:nowrap;border-bottom:1px solid var(--bd)}
+td{padding:6px 12px;height:36px;white-space:nowrap}
+tbody tr{background:var(--row)}tbody tr:hover{background:var(--hov)}
+tr.go{cursor:pointer}tr.sel{background:var(--hov)}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.m{color:var(--mut)}.ok{color:var(--ok)}.w{color:var(--warn);font-weight:600}.e{color:var(--crit);font-weight:600}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.wrap{white-space:normal;min-width:220px}
+.lk{color:var(--link);font-weight:600;background:none;border:0;padding:0;text-align:left}
+.lk:hover{text-decoration:underline}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:12px 16px}
+.steps li{display:flex;align-items:center;gap:6px}
+.steps li+li::before{content:"›";color:var(--mut)}
+.steps b{font-weight:400;height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:1px solid var(--bd);border-radius:6px;font-size:13px;color:var(--mut)}
+.steps .done b{border-color:color-mix(in srgb,var(--pri) 35%,transparent);background:color-mix(in srgb,var(--pri) 10%,transparent);color:var(--fg)}
+.steps .now b{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.steps .next b{border-color:var(--pri);color:var(--fg);font-weight:600}
+.steps .fail b{border-color:var(--crit);color:var(--crit);font-weight:600}
+.steps svg{width:12px;height:12px}
+.bar{height:8px;border-radius:4px;background:var(--sec);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--pri);border-radius:4px}
+.prog{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);padding:8px 20px;border:1px solid var(--dbd);border-radius:8px;background:var(--dbg)}
+dt,dd{padding:8px 0;border-top:1px solid var(--dln)}dt:first-of-type,dd:first-of-type{border-top:0}
+dt{font-size:13px;color:var(--mut);padding-right:24px}dd{font-weight:600;overflow-wrap:anywhere}
+.err{margin:12px 16px;padding:10px 14px;border:1px solid var(--crit);border-radius:8px;background:var(--critbg)}
+pre{margin:0;padding:14px 16px;overflow:auto;max-height:340px;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.fold{display:block;width:100%;text-align:left;border:0;background:var(--row);padding:9px 16px;color:var(--mut)}.fold:hover{background:var(--hov)}
+.f{display:grid;gap:4px;margin-top:12px}.f span{font-weight:600}
+input:not([type=checkbox]),select,textarea{border:1px solid var(--inp);border-radius:6px;background:var(--card);height:32px;padding:0 10px;width:100%;box-shadow:var(--s1)}
+input[type=file]{padding:3px 6px}
+textarea{height:72px;padding:8px 10px;resize:vertical}
+.act select{width:auto}
+.form{display:grid;grid-template-columns:160px minmax(0,460px);gap:10px 16px;align-items:center;padding:16px}.form label{font-weight:600}
+dialog{border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);padding:20px;width:min(480px,calc(100vw - 32px));box-shadow:0 12px 40px rgb(0 0 0/.25)}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+dialog h2{font-size:17px}dialog .act{justify-content:flex-end;margin-top:18px}dialog p{color:var(--mut);margin-top:6px}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 24px rgb(0 0 0/.2);padding:12px 16px;max-width:360px}
+.toast:empty{display:none}
+.empty{padding:36px;text-align:center;font-weight:600}
+@media(max-width:1100px){.g{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}.rail{display:none}.main{padding:10px 12px 32px}.top,.mock{padding-inline:12px}.form{grid-template-columns:minmax(0,1fr);gap:4px}.form label{margin-top:8px}input:not([type=checkbox]),select,textarea{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){.btn:active:not(:disabled){transform:scale(.97)}.btn{transition:transform .15s}}
+</style>
+</head>
+<body>
+<div class="mock">
+  <b>목업</b>
+  <label for="kind">작업 <select id="kind"><option value="new">신규 설치</option><option value="add">워커 추가</option><option value="up">업그레이드</option></select></label>
+  <label for="state">상황 <select id="state"><option value="blocked">점검에서 막힘</option><option value="ready">시작 가능</option><option value="running">실행 중</option><option value="failed">실패</option><option value="done">완료</option></select></label>
+  <span class="note">예시 데이터 · 이 줄은 실제 화면에 없습니다</span>
+</div>
+<div class="app">
+  <nav class="rail" aria-label="메인 메뉴">
+    <span class="home"><svg viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>
+    <span class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg></span>
+    <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 13l2 2 4-4"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 13h6M9 17h6"/></svg>
+  </nav>
+  <div>
+    <div class="top"><span>K8S</span><span class="c" id="cname"></span></div>
+    <main class="main">
+      <div class="hub" aria-label="클러스터 메뉴"><span>상태</span><span>노드</span><span>메트릭</span><span>상세 관리</span><span>변경</span><span>자원</span><span class="on">구성 ▸ 구축</span><span>콘솔</span></div>
+      <div class="ph"><h1>구축</h1><div class="seg" role="tablist" aria-label="구축 보기" id="tabs"></div></div>
+      <div id="view"></div>
+    </main>
+  </div>
+</div>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const CK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>';
+const TABS=[['run','진행'],['conf','구성'],['hist','이력'],['all','전체 클러스터'],['set','설정']];
+const CP='컨트롤 플레인 · etcd', W='워커';
+const mk=(p,cp,w,net)=>[...Array(cp+w)].map((_,i)=>i<cp?{n:`${p}-m0${i+1}`,ip:`${net}.${11+i}`,role:CP}:{n:`${p}-w0${i-cp+1}`,ip:`${net}.${21+i-cp}`,role:W});
+const COL=['접속','자원','디스크','시간','커널','잔여물','포트','저장소'];
+const J={
+ new:{name:'dev-b',title:'신규 설치',no:1,go:'설치',kubespray:'v2.32.0',k8s:'1.35.0',commit:'a1b2c3d',mr:'!12',by:'김OO',ok:'박OO',play:'cluster.yml',
+  hosts:mk('dev-b',3,3,'192.0.2'),target:()=>true,pre:'설치 전',post:'DAY1 · 구성 대조',
+  blk:[{i:'디스크 여유',t:'dev-b-w02',why:'/var/lib 여유 18GB, 기준 50GB',c:['dev-b-w02','디스크','18GB']},{i:'시간 동기',t:'dev-b-m03',why:'chronyd 중지, 차이 4.2초',c:['dev-b-m03','시간','4.2초']}],
+  fail:{h:'dev-b-w02',task:'container-engine/containerd : Download containerd',why:'사내 저장소 연결 시간 초과'}},
+ add:{name:'stage-a',title:'워커 추가',no:4,go:'추가',kubespray:'v2.31.0',k8s:'1.34.3',commit:'c7d8e9f',mr:'!31',by:'이OO',ok:'박OO',play:'facts.yml → scale.yml',
+  hosts:mk('stage-a',3,4,'198.51.100'),target:h=>h.n==='stage-a-w04',pre:'노드 추가 전',post:'새 노드 Ready · 구성 대조',
+  blk:[{i:'이전 설치 잔여물',t:'stage-a-w04',why:'/etc/kubernetes 남아 있음',c:['stage-a-w04','잔여물','있음']}],
+  fail:{h:'stage-a-w04',task:'kubernetes/kubeadm : Join to cluster if needed',why:'6443 연결 거부 — 방화벽 확인'}},
+ up:{name:'prod-a',title:'업그레이드',no:9,go:'업그레이드',kubespray:'v2.30.0',k8s:'1.34.3',commit:'e4f5a6b',mr:'!58',by:'최OO',ok:'박OO',play:'upgrade-cluster.yml',
+  hosts:mk('prod-a',3,5,'203.0.113'),target:()=>true,pre:'업그레이드 전',post:'DAY1 · 버전 대조',
+  path:[['v2.29.0','1.33.5','지금'],['v2.30.0','1.34.3',''],['v2.31.0','1.35.1','대기'],['v2.32.0','1.36.0','대기']],
+  blk:[{i:'구성 대조',t:'kube_proxy_mode',why:'Git iptables, 실제 ipvs — 실행하면 iptables 로 바뀜',git:1},{i:'파드 중단 예산',t:'prod-a-w03',why:'payment/api 여유 0 — 노드를 비울 수 없음',c:['prod-a-w03','비우기','불가']},{i:'유지보수 창',t:'클러스터',why:'설정 안 됨',mw:1}],
+  fail:{h:'prod-a-w03',task:'upgrade/pre-upgrade : Drain node',why:'360초 안에 비우지 못함 — payment/api'}}};
+const COLS=()=>S.kind==='up'?['Ready','etcd','비우기','자원','디스크','시간','인증서','이미지']:COL;
+let S={kind:'new',state:'blocked',tab:'run',gone:new Set(),pick:null,sub:'diff',cmp:'',conf:'hosts',fold:false};
+const j=()=>J[S.kind];
+const blockers=()=>S.state==='blocked'?j().blk.filter((_,i)=>!S.gone.has(i)):[];
+const st=()=>S.state==='blocked'&&!blockers().length?'ready':S.state;
+const say=t=>{$('#toast').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#toast').textContent='',4000)};
+const card=(t,b,a='',sub='')=>`<section class="card"><header><h2>${t}${sub?`<small>${sub}</small>`:''}</h2><div class="act">${a}</div></header>${b}</section>`;
+const tbl=(h,rows)=>`<div class="x"><table><thead><tr>${h.map(c=>Array.isArray(c)?`<th class="${c[1]||''}" title="${c[2]||''}">${c[0]}</th>`:`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const dl=r=>`<dl>${r.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+const btn=(t,a,c='',x='')=>`<button type="button" class="btn ${c}" data-a="${a}" ${x}>${t}</button>`;
+
+function steps(){
+ const n=['구성 확인',j().pre+' 점검',j().title,'사후 점검',S.kind==='new'?'운영 전환':'완료'],s=st();
+ const at={blocked:1,ready:2,running:2,failed:2,done:5}[s];
+ return `<ol class="steps" aria-label="단계">${n.map((x,i)=>{const c=i<at?'done':i===at?(s==='failed'||s==='blocked'?'fail':s==='ready'?'next':'now'):'';return `<li class="${c}" ${i===at?'aria-current="step"':''}><b>${c==='done'?CK:''}${x}${i===at?({blocked:' · 막힘',failed:S.stop?' · 중지됨':' · 실패',running:' · 진행 중',ready:' · 대기'}[s]||''):''}</b></li>`}).join('')}</ol>`;
+}
+function run(){
+ const J0=j(),s=st(),b=blockers();
+ const act={blocked:btn('다시 점검','recheck')+btn(J0.go+' 시작','','p','disabled title="막는 항목이 있음"'),ready:btn('다시 점검','recheck')+btn(J0.go+' 시작','start','p'),running:btn('중지','stop','d'),failed:btn('실행 기록','tohist')+btn('다시 실행','start','p'),done:btn('실행 기록','tohist')+(S.kind==='new'?btn('운영 전환','day2','p'):S.kind==='up'?btn('다음 버전','next','p'):'')}[s];
+ let h=card(`${J0.title} #${J0.no}`,steps()+(s==='running'?`<div class="pad"><div class="prog"><b>${S.kind==='up'?'prod-a-w02 업그레이드':S.kind==='add'?'kubeadm 조인':'컨테이너 런타임 설치'}</b><span class="m">시작 14:02 · 18분 지남 · 마지막 보고 3초 전</span></div><div class="bar" role="progressbar" aria-label="진행률" aria-valuenow="46" aria-valuemin="0" aria-valuemax="100"><i style="width:46%"></i></div></div>`:'')
+  +(s==='failed'?`<div class="err">${S.stop?'<b>중지됨</b> 다시 실행 필요':`<b>${J0.fail.h}</b> ${J0.fail.why}<br><span class="mono">${J0.fail.task}</span>`}</div>`:''),act,J0.name);
+ if(s==='blocked')h+=card('막는 항목',tbl(['점검','대상','사유',['','r']],b.map(x=>{const i=J0.blk.indexOf(x);return `<tr><td>${x.i}</td><td class="mono">${x.t}</td><td class="wrap e">${x.why}</td><td class="r">${x.mw?btn('창 설정','mw:'+i,'s'):x.git?btn('구성 비교','cmp','s')+' '+btn('덮어쓰기','over:'+i,'s','title="Git 값으로 바뀌는 것을 확인하고 통과시킴"'):btn('예외','waive:'+i,'s','title="관리자가 사유를 적고 통과시킴"')}</td></tr>`})),'',b.length+'개');
+ if(S.kind==='up')h+=card('버전 경로',tbl(['순서','Kubespray','K8S','상태'],J0.path.map((p,i)=>{const t=i===0?(s==='done'?'이전':'지금'):i===1?{done:'완료',running:'진행 중',failed:S.stop?'중지됨':'실패'}[s]||'이번 작업':'대기';return `<tr><td>${i||'—'}</td><td class="mono">${p[0]}</td><td class="mono">${p[1]}</td><td class="${t==='실패'?'e':t==='대기'||t==='이전'?'m':''}">${t}</td></tr>`})),'','한 단계씩');
+ if(['running','failed','done'].includes(s))h+=card('호스트',hostRes(s),'',`${J0.hosts.filter(J0.target).length}대`);
+ h+=checks(s);
+ const info=dl([['Kubespray',J0.kubespray],['K8S',S.kind==='up'?`1.33.5 → ${J0.k8s}`:J0.k8s],['플레이북',`<span class="mono">${J0.play}</span>`],['커밋',`<span class="mono">${J0.commit}</span> · ${J0.mr}`],['요청',J0.by],['승인',J0.ok],['대상',`${J0.hosts.filter(J0.target).length}대`],...(S.kind==='up'?[['동시 비우기','1대'],['etcd 백업','오늘 03:00'],['유지보수 창',S.gone.has(2)||s!=='blocked'?'오늘 14:00–18:00':'<span class="e">없음</span>']]:[])]);
+ return `<div class="g"><div>${h}</div><aside aria-label="작업 정보">${info}</aside></div>`;
+}
+function hostRes(s){
+ const J0=j(),hs=J0.hosts.filter(J0.target);
+ return tbl(['호스트','역할','지금',['성공','r'],['변경','r'],['실패','r']],hs.map((h,i)=>{
+  const f=s==='failed'&&!S.stop&&h.n===J0.fail.h, up=S.kind==='up', at=4;
+  let now=s==='done'?'완료':s==='failed'?(f?'실패':up?(S.stop?(i<at?'완료':i===at?'중단':'시작 안 함'):i<5?'완료':'시작 안 함'):'중단'):up?(i<at?'완료':i===at?'비우는 중':'대기'):'설치 중';
+  const z=now==='대기'||now==='시작 안 함';const ok=z?0:s==='done'||now==='완료'?642-i*7:312-i*4;
+  return `<tr><td class="mono">${h.n}</td><td>${h.role}</td><td class="${f?'e':z?'m':''}">${now}</td><td class="r">${ok||'—'}</td><td class="r">${ok?Math.round(ok/5):'—'}</td><td class="r ${f?'e':'m'}">${f?1:0}</td></tr>`}));
+}
+function checks(s){
+ const J0=j(),hs=J0.hosts.filter(J0.target),b=blockers(),bad=hs.filter(h=>b.some(x=>x.t===h.n)),good=hs.filter(h=>!bad.includes(h));
+ const row=h=>`<tr><td class="mono">${h.n}</td>${COLS().map(c=>{const x=b.find(y=>y.c&&y.c[0]===h.n&&y.c[1]===c);return x?`<td class="e" title="${x.why}">${x.c[2]}</td>`:'<td class="m">정상</td>'}).join('')}</tr>`;
+ const post=s==='done';
+ const show=S.fold||s==='ready'?[...bad,...good]:bad;
+ return card(post?'사후 점검':J0.pre+' 점검',post?tbl(['점검',['통과','r'],['실패','r'],['경고','r']],[['DAY1',S.kind==='add'?'12/12':'68/68'],['구성 대조','14/14']].map(r=>`<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td class="r m">0</td><td class="r m">0</td></tr>`)):(show.length?tbl(['호스트',...COLS()],show.map(row)):'')+(!post&&s!=='ready'?`<button class="fold" data-a="fold" type="button" aria-expanded="${S.fold}">${S.fold?'정상 접기':`정상 ${good.length}대`}</button>`:''),btn('인스펙터','insp','s'),post?'14:58':'13:40 · 유효 2시간');
+}
+const VARS={
+ new:[['kube_version','1.35.0','1.35.0'],['kube_network_plugin','cilium','calico'],['kube_pods_subnet','10.40.0.0/16','10.20.0.0/16'],['kube_service_addresses','10.41.0.0/18','10.21.0.0/18'],['container_manager','containerd','containerd'],['kube_proxy_mode','ipvs','ipvs'],['etcd_deployment_type','host','host'],['kube_encrypt_secret_data','가림','가림']],
+ add:[['kube_version','1.34.3','1.34.3'],['kube_network_plugin','calico','calico'],['kube_pods_subnet','10.30.0.0/16','10.30.0.0/16'],['container_manager','containerd','containerd'],['kube_proxy_mode','ipvs','ipvs']],
+ up:[['kube_version','1.34.3','1.33.5'],['kube_network_plugin','calico','calico'],['kube_pods_subnet','10.20.0.0/16','10.20.0.0/16'],['kube_proxy_mode','iptables','ipvs'],['container_manager','containerd','containerd'],['etcd_deployment_type','host','host']]};
+function conf(){
+ const J0=j(),opts=S.kind==='new'?[['','비교 안 함'],['prod-a','prod-a'],['prev','이전 커밋']]:[['','비교 안 함'],['real','실제 클러스터'],['prev','이전 커밋']];
+ const sel=`<label for="cmp" class="m">비교</label><select id="cmp">${opts.map(o=>`<option value="${o[0]}" ${S.cmp===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+ const c=S.cmp&&S.cmp!=='prev';const file=v=>v==='kube_version'?'extravars.yml':'group_vars/k8s_cluster/k8s-cluster.yml';
+ const vs=VARS[S.kind].map(v=>({v,o:S.cmp==='prev'?(v[0]==='kube_version'?(S.kind==='new'?'1.34.3':'1.33.5'):v[1]):v[2]})).sort((a,b)=>S.cmp?(b.o!==b.v[1])-(a.o!==a.v[1]):0);
+ const plan=x=>S.kind==='up'&&S.cmp==='real'&&x.v[0]==='kube_version',diff=S.cmp?vs.filter(x=>x.o!==x.v[1]&&!plan(x)).length:0;
+ const src=dl([['프로젝트','k8s/build-config'],['브랜치',J0.name],['폴더','<span class="mono">inventory/'+J0.name+'</span>'],['커밋',`<span class="mono">${J0.commit}</span> · ${J0.mr}`],['병합','오늘 11:20 · '+J0.ok],['구성 검사','9/9 통과']]);
+ return `<div class="g"><div>`+card('변수',tbl(['변수','Git',...(S.cmp?[opts.find(o=>o[0]===S.cmp)[1]]:[]),'파일'],vs.map(({v,o})=>`<tr><td class="mono">${v[0]}</td><td class="mono">${v[1]}</td>${S.cmp?`<td class="mono ${plan({v})?'':o!==v[1]?'w':'m'}">${o}${plan({v})?' <span class="m">· 올릴 예정</span>':''}</td>`:''}<td class="mono m">${file(v[0])}</td></tr>`)),sel,S.cmp?`다름 ${diff}`:VARS[S.kind].length+'개')
+ +card('호스트',tbl(['이름','IP','역할',...(S.kind==='new'?[]:['클러스터'])],J0.hosts.map(h=>`<tr><td class="mono">${h.n}</td><td class="mono">${h.ip}</td><td>${h.role}</td>${S.kind==='new'?'':S.kind==='add'&&J0.target(h)?'<td class="w">없음 · 추가 대상</td>':'<td class="m">있음</td>'}</tr>`)),'',J0.hosts.length+'대')
+ +`</div><aside>${src}<div class="act" style="margin-top:12px">${btn('GitLab 열기','gl')}${btn('다시 읽기','reread')}</div></aside></div>`;
+}
+const runs=()=>{const J0=j(),s=st();const cur={id:J0.no,k:J0.title,ks:J0.kubespray,v:J0.k8s,c:J0.commit,by:J0.by,t:'오늘 14:02',d:s==='done'?'56분':'18분',r:{running:'진행 중',failed:S.stop?'중지됨':'실패',done:'성공'}[s]};
+ const old={new:[],add:[{id:3,k:'업그레이드',ks:'v2.31.0',v:'1.34.3',c:'9a8b7c6',by:'이OO',t:'11. 12. 10:05',d:'1시간 48분',r:'성공'},{id:2,k:'워커 추가',ks:'v2.30.0',v:'1.33.5',c:'5d4c3b2',by:'김OO',t:'9. 3. 15:20',d:'14분',r:'성공'},{id:1,k:'신규 설치',ks:'v2.30.0',v:'1.33.5',c:'1f2e3d4',by:'김OO',t:'8. 21. 09:40',d:'52분',r:'성공'}],
+ up:[{id:8,k:'워커 추가',ks:'v2.29.0',v:'1.33.5',c:'8b7a6c5',by:'최OO',t:'12. 2. 14:10',d:'16분',r:'성공'},{id:7,k:'워커 추가',ks:'v2.29.0',v:'1.33.5',c:'8b7a6c5',by:'최OO',t:'12. 2. 13:31',d:'6분',r:'실패'},{id:1,k:'기존 등록',ks:'v2.29.0',v:'1.33.5',c:'0c1d2e3',by:'박OO',t:'10. 7. 11:00',d:'—',r:'등록'}]}[S.kind];
+ return cur.r?[cur,...old]:old};
+const rc=r=>r==='실패'?'e':r==='진행 중'||r==='중지됨'?'w':'';
+function hist(){
+ const rs=runs();if(!rs.length)return card('작업 이력','<div class="empty">작업 기록 없음</div>');
+ const p=rs.find(r=>r.id===S.pick)||rs[0],bad=p.r==='실패'||p.r==='중지됨',J0=j();
+ const body={diff:p.k==='기존 등록'||p.k==='신규 설치'?'<div class="empty">첫 기록 — 비교할 이전 구성 없음</div>':tbl(['변수 · 파일','이전','이후'],[p.k==='워커 추가'?[`inventory.ini · kube_node`,'—',S.kind==='add'?'stage-a-w04':'prod-a-w05']:['kube_version',S.kind==='up'?'1.33.5':'1.33.5',p.v],...(p.k==='업그레이드'?[['Kubespray',S.kind==='up'?'v2.29.0':'v2.30.0',p.ks]]:[])].map(r=>`<tr>${r.map((c,i)=>`<td class="mono ${i===1?'m':''}">${c}</td>`).join('')}</tr>`)),
+  chk:tbl(['점검',['작업 전','r'],['작업 후','r'],'새 문제'],p.r==='등록'?[`<tr><td>구성 대조</td><td class="r m">—</td><td class="r">13/14</td><td class="w">kube_proxy_mode</td></tr>`]:[`<tr><td>노드</td><td class="r">24/24</td><td class="r">${bad?'—':'24/24'}</td><td class="m">${bad?'점검 안 함':'없음'}</td></tr>`,`<tr><td>클러스터</td><td class="r">${p.k==='신규 설치'?'—':'67/68'}</td><td class="r">${bad?'—':'68/68'}</td><td class="m">${bad?'점검 안 함':'없음'}</td></tr>`,`<tr><td>구성 대조</td><td class="r">${p.k==='신규 설치'?'—':'14/14'}</td><td class="r">${bad?'—':'14/14'}</td><td class="m">${bad?'점검 안 함':'없음'}</td></tr>`]),
+  out:p.r==='등록'?'<div class="empty">PEP 밖에서 설치 — 출력 없음</div>':`<pre>PLAY [${p.k==='업그레이드'?'Handle upgrades to control plane components':'Install etcd and Kubernetes'}] ***\n\nTASK [kubernetes/preinstall : Stop if unknown network plugin] ***\nok: [${J0.hosts[0].n}]\n\nTASK [download : Download_file] ***\nchanged: [${J0.hosts[0].n}]\nchanged: [${J0.hosts[1].n}]\n${p.r==='실패'?`fatal: [${J0.fail.h}]: FAILED! => ${J0.fail.why}\n`:''}\nPLAY RECAP ***\n${J0.hosts[0].n} : ok=642 changed=128 unreachable=0 failed=0\n${p.r==='실패'?`${J0.fail.h} : ok=312 changed=62 unreachable=0 failed=1`:''}</pre>`}[S.sub];
+ return card('작업 이력',tbl(['번호','종류','Kubespray','K8S','커밋','요청','시작',['걸린 시간','r'],'결과'],rs.map(r=>`<tr class="go ${r===p?'sel':''}" data-a="pick:${r.id}"><td><button class="lk" type="button" aria-label="${r.id}번 열기">#${r.id}</button></td><td>${r.k}</td><td class="mono">${r.ks}</td><td class="mono">${r.v}</td><td class="mono">${r.c}</td><td>${r.by}</td><td>${r.t}</td><td class="r">${r.d}</td><td class="${rc(r.r)}">${r.r}</td></tr>`)),'',rs.length+'건')
+ +`<div class="g"><div>`+card(`#${p.id} ${p.k}`,body,`<div class="seg" role="tablist" aria-label="기록 보기">${[['diff','구성 변경'],['chk','점검 비교'],['out','전체 출력']].map(t=>`<button type="button" role="tab" aria-selected="${S.sub===t[0]}" data-a="sub:${t[0]}">${t[1]}</button>`).join('')}</div>`)
+ +`</div><aside>${dl([['결과',`<span class="${rc(p.r)}">${p.r}</span>`],...(p.r==='실패'?[['실패 호스트',J0.fail.h],['사유',J0.fail.why]]:[]),['요청',p.by],['승인',J0.ok],['예외','없음'],['메모',bad?'—':p.r==='등록'?'기존 브랜치에서 등록':'특이 사항 없음']])}<div class="act" style="margin-top:12px">${btn('주소 복사','copy')}${btn('메모','memo')}</div></aside></div>`;
+}
+function all(){
+ const cur={blocked:'점검 막힘',ready:'시작 대기',running:'진행 중',failed:S.stop?'중지됨':'실패',done:'완료'}[st()];
+ const R=[['new','dev-b','v2.32.0','1.35.0','신규 설치','—'],['add','stage-a','v2.31.0','1.34.3','워커 추가','일치'],['up','prod-a','v2.29.0','1.33.5','업그레이드',S.kind!=='up'||blockers().some(x=>x.git)?'다름 1':'일치'],[null,'prod-b','v2.31.0','1.34.3','워커 추가','일치']];
+ const s0={new:'점검 막힘',add:'시작 대기',up:'점검 막힘'};
+ return card('전체 클러스터',tbl(['클러스터','Kubespray','K8S',['구성 대조','','Git 구성과 실제 클러스터의 차이'],'작업','상태',['노드','r'],'마지막 작업'],R.map((r,i)=>{const s=!r[0]?'완료':r[0]===S.kind?cur:s0[r[0]];return `<tr class="${r[0]?'go':''}" ${r[0]?`data-a="open:${r[0]}"`:''}><td>${r[0]?`<button class="lk" type="button">${r[1]}</button>`:r[1]}</td><td class="mono">${r[2]}</td><td class="mono">${r[3]}</td><td class="${r[5][0]==='다'?'w':'m'}">${r[5]}</td><td>${r[4]}</td><td class="${s==='점검 막힘'||s==='실패'?'e':s==='완료'?'m':''}">${s}</td><td class="r">${[6,7,8,12][i]}</td><td class="m">${['—','11. 12. 10:05','12. 2. 14:10','11. 28. 16:42'][i]}</td></tr>`})),btn('구축 등록','reg','p'),'4개');
+}
+const fld=(l,v,t='')=>{const id='f'+(fld.n=(fld.n||0)+1);return `<label for="${id}" title="${t}">${l}</label><input id="${id}" value="${v}">`};
+function set(){fld.n=0;
+ return card('GitLab',`<div class="form">${fld('주소','https://gitlab.example.com')+fld('프로젝트','k8s/build-config','메트릭·점검 정의를 맞추는 GitLab 프로젝트와 다른 프로젝트')+fld('폴더','inventory/{cluster}','{cluster} 는 클러스터 이름으로 바뀜')+fld('변수 파일','extravars.yml')}</div>`,btn('연결 확인','conn')+btn('저장','save','p'))
+ +card('실행',`<div class="form">${fld('이미지','registry.example.com/kubespray/kubespray:{version}','Kubespray 버전별 공식 이미지를 옮겨 둔 사내 주소')+fld('네임스페이스','pep-build')+fld('실행 노드','node-role=build','작업 컨테이너를 띄울 노드 라벨')+fld('동시 작업','1')+fld('CPU · 메모리 한도','2 · 4Gi')}</div>`)
+ +card('점검',`<div class="form">${fld('유효 시간','2시간','지나면 다시 점검해야 시작할 수 있음')+fld('막는 기준','실패')+fld('예외 허용','관리자')+fld('출력 보관','180일')}</div>`);
+}
+const V={run,conf,hist,all,set};
+function draw(){
+ $('#cname').textContent='판교 / '+j().name;$('#kind').value=S.kind;$('#state').value=st();
+ $('#tabs').innerHTML=TABS.map(t=>`<button type="button" role="tab" aria-selected="${S.tab===t[0]}" data-a="tab:${t[0]}">${t[1]}</button>`).join('');
+ $('#view').innerHTML=V[S.tab]();
+}
+function ask(t,body,ok,fn,cls='p'){
+ const d=$('#dlg');d.innerHTML=`<form method="dialog"><h2 id="dt">${t}</h2>${body}<div class="act"><button type="button" class="btn" id="no">취소</button><button class="btn ${cls}" id="yes">${ok}</button></div></form>`;
+ $('#no').onclick=()=>d.close();
+ d.querySelector('form').onsubmit=e=>{e.preventDefault();d.close();fn()};
+ const c=d.querySelector('#confirm');if(c){$('#yes').disabled=true;c.oninput=()=>$('#yes').disabled=c.value!==j().name}
+ d.showModal();
+}
+const F=(id,l,x)=>`<label class="f" for="${id}"><span>${l}</span>${x}</label>`;
+const A={
+ tab:v=>{S.tab=v},sub:v=>{S.sub=v},pick:v=>{S.pick=+v},fold:()=>{S.fold=!S.fold},
+ open:v=>{S={...S,kind:v,state:v==='add'?'ready':'blocked',gone:new Set(),tab:'run',pick:null,cmp:'',fold:false}},
+ tohist:()=>{S.tab='hist';S.pick=null},cmp:()=>{S.tab='conf';S.cmp='real'},
+ recheck:()=>say('목업: K8S 인스펙터 점검을 다시 실행합니다'),insp:()=>say('목업: K8S 인스펙터 실행 결과로 이동합니다'),
+ gl:()=>say('목업: GitLab 브랜치를 엽니다'),reread:()=>say('목업: 최신 커밋을 읽습니다'),copy:()=>say('목업: 이 기록의 주소를 복사합니다'),conn:()=>say('목업: 연결됨'),save:()=>say('목업: 저장됨'),
+ day2:()=>say('목업: 정기 점검을 켜고 DAY2 로 넘깁니다'),next:()=>say('목업: v2.31.0 작업을 새로 만들고 점검부터 시작합니다'),
+ memo:()=>ask('메모',F('mm','내용','<textarea id="mm"></textarea>'),'저장',()=>say('목업: 저장됨')),
+ waive:i=>ask('예외 허용',`<p>${j().blk[i].i} · ${j().blk[i].t}</p>`+F('why','사유','<textarea id="why" required></textarea>'),'허용',()=>{S.gone.add(+i);draw()}),
+ over:i=>ask('덮어쓰기 허용',`<p>${j().blk[i].t} — ${j().blk[i].why}</p>`+F('why','사유','<textarea id="why" required></textarea>'),'허용',()=>{S.gone.add(+i);draw()}),
+ mw:i=>ask('유지보수 창',F('f1','시작','<input id="f1" type="time" value="14:00">')+F('f2','끝','<input id="f2" type="time" value="18:00">'),'설정',()=>{S.gone.add(+i);draw()}),
+ start:()=>ask(`${j().title} 시작`,`<p>${j().name} · ${j().hosts.filter(j().target).length}대 · Kubespray ${j().kubespray}</p>`+F('u','SSH 계정','<input id="u" value="root" autocomplete="off">')+F('k','SSH 키','<input id="k" type="file">')+(S.kind==='up'?F('n','동시 비우기','<select id="n"><option>1대</option><option>2대</option><option>20%</option></select>')+F('sc','범위','<select id="sc"><option>전체</option><option>컨트롤 플레인 · etcd 먼저</option><option>고른 워커</option></select>'):'')+F('confirm','클러스터 이름 입력',`<input id="confirm" placeholder="${j().name}" autocomplete="off">`),j().go+' 시작',()=>{S.stop=0;S.state='running';draw()}),
+ stop:()=>ask('작업 중지','<p>서버가 중간 상태로 남습니다. 다시 실행해 마쳐야 합니다.</p>','중지',()=>{S.stop=1;S.state='failed';draw()},'p d'),
+ reg:()=>ask('구축 등록',F('r0','종류','<select id="r0"><option>신규 클러스터</option><option>기존 클러스터</option></select>')+F('r1','클러스터 이름','<input id="r1" required>')+F('r2','브랜치','<input id="r2" required>')+F('r3','폴더','<input id="r3" value="inventory/{cluster}">')+F('r4','Kubespray','<select id="r4"><option>v2.32.0 (최신)</option><option>v2.31.0</option><option>v2.30.0</option><option>v2.29.0</option></select>'),'등록',()=>say('목업: 등록하고 구성을 읽습니다'))};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled||!t.dataset.a)return;const [a,v]=t.dataset.a.split(':');A[a](v);draw()});
+document.addEventListener('change',e=>{if(e.target.id==='cmp'){S.cmp=e.target.value;draw()}});
+$('#kind').onchange=e=>{S={...S,kind:e.target.value,gone:new Set(),pick:null,cmp:'',fold:false};draw()};
+$('#state').onchange=e=>{S.state=e.target.value;S.stop=0;S.gone=new Set();S.pick=null;draw()};
+draw();
+}
+</script>
+</body>
+</html>
