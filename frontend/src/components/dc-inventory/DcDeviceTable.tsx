@@ -76,7 +76,7 @@ export function DcDeviceTable({ onGoImport }: { onGoImport: () => void }) {
             </thead>
             <tbody>
               {items.map((d) => (
-                <tr key={d.id} className="hover:bg-secondary/40">
+                <tr key={d.id} className="hover:bg-row-hover">
                   <td className={`${TD} font-medium whitespace-nowrap`}>{d.hostname}</td>
                   <td className={`${TD} whitespace-nowrap`}>{ROLE_LABEL[d.role] ?? d.role}</td>
                   <td className={`${TD} whitespace-nowrap`}>{d.deviceTypeModel ?? <span className="text-muted-foreground">—</span>}</td>

@@ -11,10 +11,12 @@ import {
 } from 'lucide-react';
 import { ViewModeBar, SidePane, EmptyState, ErrorState, LoadingState, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { stripHtml, toLocalDateKey } from '@/lib/utils';
+import { stripHtml, toLocalDateKey, cn, formatNumber } from '@/lib/utils';
 import { useProjects } from '@/hooks/useProjects';
 import { ProjectHeader } from '@/components/wbs/ProjectHeader';
 import { ProjectFormModal } from '@/components/wbs/ProjectFormModal';
+import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -100,11 +102,11 @@ interface AssigneeRow {
 function StatusIcon({ status, type }: { status: string; type: 'task' | 'issue' }) {
   if (type === 'issue') {
     return status === 'resolved'
-      ? <CheckCircle2 className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-      : <AlertCircle className="w-3 h-3 text-status-critical flex-shrink-0" />;
+      ? <CIRCLE_ICON.healthy className="w-3 h-3" />
+      : <CIRCLE_ICON.critical className="w-3 h-3" />;
   }
   const icons: Record<string, JSX.Element> = {
-    done:        <CheckCircle2 className="w-3 h-3 text-muted-foreground flex-shrink-0" />,
+    done:        <CIRCLE_ICON.healthy className="w-3 h-3" />,
     in_progress: <Clock className="w-3 h-3 text-chart-3-text flex-shrink-0" />,
     review_test: <Clock className="w-3 h-3 text-chart-4-text flex-shrink-0" />,
     todo:        <Circle className="w-3 h-3 text-muted-foreground flex-shrink-0" />,
@@ -115,19 +117,11 @@ function StatusIcon({ status, type }: { status: string; type: 'task' | 'issue' }
 
 function ItemCard({ item, onClick }: { item: DayItem; onClick: () => void }) {
   const isIssue = item.type === 'issue';
-  const base = isIssue
-    ? (item.resolved
-        ? 'border-l-border'
-        : 'border-l-chart-7')
-    : item.isSubTask
-      ? 'border-l-chart-4 opacity-90'
-      : 'border-l-chart-1';
-
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`w-full border-l-[3px] ${base} rounded-r-md px-2 py-1 cursor-pointer hover:bg-secondary/40 transition-colors text-left ${item.isSubTask ? 'ml-2' : ''}`}
+      className={`w-full rounded-xl px-2 py-1 cursor-pointer hover:bg-secondary/40 transition-colors text-left ${item.isSubTask ? 'ml-2 opacity-90' : ''}`}
     >
       <div className="flex items-center gap-1 min-w-0">
         <StatusIcon status={isIssue ? (item.resolved ? 'resolved' : 'open') : item.status} type={item.type} />
@@ -138,17 +132,17 @@ function ItemCard({ item, onClick }: { item: DayItem; onClick: () => void }) {
       )}
       <div className="flex items-center gap-1 mt-0.5 pl-4 flex-wrap">
         {item.module && (
-          <span className={`text-xs px-1 rounded-md ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
+          <span className={`text-xs px-1 rounded-xl ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
             {item.module}
           </span>
         )}
         {item.priority && (
-          <span className={`text-xs px-1 rounded-md border ${PRIORITY_COLOR[item.priority] ?? ''}`}>
+          <span className={`text-xs px-1 rounded-xl border ${PRIORITY_COLOR[item.priority] ?? ''}`}>
             {PRIORITY_LABEL[item.priority] ?? item.priority}
           </span>
         )}
         {isIssue && (
-          <span className={`text-xs px-1 rounded-md ${item.resolved ? 'bg-secondary text-muted-foreground' : 'bg-status-warning/15 text-status-warning'}`}>
+          <span className={`text-xs px-1 rounded-xl ${item.resolved ? 'bg-secondary text-muted-foreground' : 'bg-status-warning/15 text-status-warning'}`}>
             {item.resolved ? '해결' : '미해결'}
           </span>
         )}
@@ -163,16 +157,16 @@ function DetailModal({ item, onClose }: { item: DayItem; onClose: () => void }) 
   const isIssue = item.type === 'issue';
   const title = (
     <div className="flex items-center gap-2 flex-wrap min-w-0">
-      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold flex-shrink-0 ${isIssue ? 'bg-chart-7/15 text-chart-7-text' : 'bg-chart-1/15 text-chart-1-text'}`}>
+      <span className={`text-xs px-2 py-0.5 rounded font-semibold flex-shrink-0 ${isIssue ? 'bg-chart-7/15 text-chart-7-text' : 'bg-chart-1/15 text-chart-1-text'}`}>
         {isIssue ? '이슈' : '작업'}
       </span>
       {item.module && (
-        <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
+        <span className={`text-xs px-2 py-0.5 rounded flex-shrink-0 ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
           {item.module}
         </span>
       )}
       {item.priority && (
-        <span className={`text-xs px-2 py-0.5 rounded-full border flex-shrink-0 ${PRIORITY_COLOR[item.priority] ?? ''}`}>
+        <span className={`text-xs px-2 py-0.5 rounded border flex-shrink-0 ${PRIORITY_COLOR[item.priority] ?? ''}`}>
           우선순위 {PRIORITY_LABEL[item.priority] ?? item.priority}
         </span>
       )}
@@ -231,9 +225,9 @@ function SummaryBar({ tasks, issues }: { tasks: WorkItem[]; issues: WorkItem[] }
     <StatTileRow>
       <StatTile icon={ListChecks} label="작업" value={taskCounts.total}>
         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-          <Chip color="emerald">완료 {taskCounts.done}</Chip>
-          <Chip color="sky">진행 {taskCounts.in_progress}</Chip>
-          <Chip color="slate">대기 {taskCounts.todo + taskCounts.backlog}</Chip>
+          <Chip color="emerald">완료 {formatNumber(taskCounts.done)}</Chip>
+          <Chip color="sky">진행 {formatNumber(taskCounts.in_progress)}</Chip>
+          <Chip color="slate">대기 {formatNumber(taskCounts.todo + taskCounts.backlog)}</Chip>
         </div>
       </StatTile>
       <StatTile icon={BarChart3} label="작업 진행률" value={`${taskProgress}%`}>
@@ -241,8 +235,8 @@ function SummaryBar({ tasks, issues }: { tasks: WorkItem[]; issues: WorkItem[] }
       </StatTile>
       <StatTile icon={Activity} label="이슈" value={issueCounts.total} tone={issueCounts.open > 0 ? 'warning' : undefined}>
         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-          <Chip color="emerald">해결 {issueCounts.resolved}</Chip>
-          <Chip color={issueCounts.open > 0 ? 'red' : 'slate'}>미해결 {issueCounts.open}</Chip>
+          <Chip color="emerald">해결 {formatNumber(issueCounts.resolved)}</Chip>
+          <Chip color={issueCounts.open > 0 ? 'red' : 'slate'}>미해결 {formatNumber(issueCounts.open)}</Chip>
         </div>
       </StatTile>
       <StatTile icon={CheckCircle2} label="이슈 해결률" value={`${issueProgress}%`}>
@@ -269,7 +263,7 @@ const CHIP_COLOR: Record<string, string> = {
 
 function Chip({ color, children }: { color: keyof typeof CHIP_COLOR | string; children: React.ReactNode }) {
   return (
-    <span className={`text-xs font-medium px-1.5 py-0.5 rounded-md ${CHIP_COLOR[color] ?? CHIP_COLOR.slate}`}>
+    <span className={`text-xs font-medium px-1.5 py-0.5 rounded-xl ${CHIP_COLOR[color] ?? CHIP_COLOR.slate}`}>
       {children}
     </span>
   );
@@ -375,15 +369,15 @@ function PersonalGanttView({
       <table className="border-collapse min-w-full text-sm">
         <thead className="sticky top-0 z-20 bg-card">
           <tr>
-            <th className="sticky left-0 z-30 bg-card border-b border-r border-border px-3 py-2 text-left min-w-[240px]">
-              <span className="text-sm font-semibold text-muted-foreground">작업 / 이슈</span>
+            <th className="sticky left-0 z-30 bg-surface-container-high border-b border-r border-border px-3 py-2 text-center min-w-[240px]">
+              <span className="text-sm font-semibold text-foreground">작업 / 이슈</span>
             </th>
             {dates.map(d => {
               const ds = fmtDate(d);
               const isTd = ds === todayStr;
               const isWE = isWeekend(d);
               return (
-                <th key={ds} className={`border-b border-r border-border px-1 py-2 text-center font-medium ${isTd ? 'bg-primary/10 text-primary' : isWE ? 'text-muted-foreground bg-secondary/30' : 'text-muted-foreground'}`}
+                <th key={ds} className={`border-b border-r border-border px-1 py-2 text-center font-medium ${isTd ? 'bg-primary/10 text-primary' : isWE ? 'bg-surface-container-high text-muted-foreground' : 'bg-surface-container-high text-foreground'}`}
                   style={{ minWidth: COL_W, width: COL_W }}>
                   <div className="text-xs font-semibold">{dayLabel(d)}</div>
                   {isTd && <div className="text-xs text-primary font-semibold">오늘</div>}
@@ -457,7 +451,7 @@ function PersonalGanttView({
                 <tr key={iss.id} className={bgClass}>
                   <td className={`sticky left-0 z-10 border-b border-r border-border px-3 py-1.5 align-middle ${stickyBg}`}>
                     <div className="flex items-center gap-1.5">
-                      <AlertCircle className={`w-3 h-3 flex-shrink-0 ${iss.closedAt ? 'text-muted-foreground' : 'text-status-critical'}`} />
+                      {iss.closedAt ? <CIRCLE_ICON.healthy className="w-3 h-3" /> : <CIRCLE_ICON.critical className="w-3 h-3" />}
                       <span className="truncate max-w-[180px] font-medium leading-tight">{stripHtml(iss.content)}</span>
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5 ml-4">{iss.category}</div>
@@ -668,7 +662,7 @@ export function WbsFlowPage() {
       <PageShell density="console" sidebar={false} className="space-y-4">
         {/* ── Page header ─────────────────────────────────────────────── */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <PageHeader icon={BarChart3} title="WBS 작업 흐름" description="담당자별 역할 · 날짜별 업무 현황" className="flex-1 min-w-0" />
+          <PageHeader icon={BarChart3} title="WBS 작업 흐름" hint="담당자별 역할 · 날짜별 업무 현황" className="flex-1 min-w-0" />
           <div className="flex items-center gap-2">
             {/* 보기 모드 토글 */}
             <div className="flex items-center gap-0.5 bg-secondary rounded-xl p-0.5 text-sm" role="group" aria-label="보기 방식">
@@ -699,7 +693,7 @@ export function WbsFlowPage() {
             </div>
             <button
               onClick={() => setShowNewProjectModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card"
+              className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card"
             >
               <Plus className="w-3.5 h-3.5" /> 프로젝트
             </button>
@@ -756,7 +750,7 @@ export function WbsFlowPage() {
                 aria-label="프로젝트 선택"
                 value={selectedProjectId}
                 onChange={e => setSelectedProjectId(e.target.value)}
-                className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'h-8 text-sm px-2.5')}
               >
                 <option value="">전체 프로젝트</option>
                 {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -771,7 +765,7 @@ export function WbsFlowPage() {
                 aria-label="간트 담당자 선택"
                 value={personalAssignee}
                 onChange={e => setPersonalAssignee(e.target.value)}
-                className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'h-8 text-sm px-2.5')}
               >
                 <option value="">담당자 선택…</option>
                 {allAssignees.map(a => <option key={a} value={a}>{a}</option>)}
@@ -785,7 +779,7 @@ export function WbsFlowPage() {
               aria-label="담당자 필터"
               value={filterAssignee}
               onChange={e => setFilterAssignee(e.target.value)}
-              className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'h-8 text-sm px-2.5')}
             >
               <option value="">전체 담당자</option>
               {allAssignees.map(a => <option key={a} value={a}>{a}</option>)}
@@ -804,9 +798,9 @@ export function WbsFlowPage() {
 
           <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
             <Users className="w-3.5 h-3.5" />
-            <span className="tabular-nums">{filteredRows.length}명</span>
+            <span className="tabular-nums">{formatNumber(filteredRows.length)}명</span>
             <span>·</span>
-            <span className="tabular-nums">{totalItems}건</span>
+            <span className="tabular-nums">{formatNumber(totalItems)}건</span>
           </div>
         </div>
 
@@ -836,7 +830,7 @@ export function WbsFlowPage() {
                       <MacCard
                         title="간트"
                         icon={BarChart3}
-                        titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{pTasks.length + pIssues.length}건</span>}
+                        titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(pTasks.length + pIssues.length)}건</span>}
                         bodyPadding="p-0"
                         className="overflow-hidden"
                       >
@@ -867,7 +861,7 @@ export function WbsFlowPage() {
                 <div className="space-y-2">
                   <MacCard
                     title="미분류"
-                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{unclassified.length}건</span>}
+                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(unclassified.length)}건</span>}
                     description="프로젝트에 소속되지 않은 업무"
                     bodyPadding="p-0"
                     className="overflow-hidden"
@@ -927,8 +921,8 @@ export function WbsFlowPage() {
             <thead className="sticky top-0 z-20 bg-card">
               <tr>
                 {/* Assignee header */}
-                <th className="sticky left-0 z-30 bg-card border-b border-r border-border px-3 py-2 text-left w-40 min-w-[160px]">
-                  <span className="text-sm font-semibold text-muted-foreground">담당자 / 역할</span>
+                <th className="sticky left-0 z-30 bg-surface-container-high border-b border-r border-border px-3 py-2 text-center w-40 min-w-[160px]">
+                  <span className="text-sm font-semibold text-foreground">담당자 / 역할</span>
                 </th>
                 {dates.map(d => {
                   const ds = fmtDate(d);
@@ -937,7 +931,7 @@ export function WbsFlowPage() {
                   return (
                     <th key={ds}
                       className={`border-b border-r border-border px-1 py-2 text-center font-medium transition-colors
-                        ${isTodayCol ? 'bg-primary/10 text-primary' : isWE ? 'text-muted-foreground bg-secondary/30' : 'text-muted-foreground'}`}
+                        ${isTodayCol ? 'bg-primary/10 text-primary' : isWE ? 'bg-surface-container-high text-muted-foreground' : 'bg-surface-container-high text-foreground'}`}
                       style={{ minWidth: COL_W, width: COL_W }}>
                       <div className="leading-tight">
                         <div className={`text-xs font-semibold ${isTodayCol ? 'text-primary' : ''}`}>
@@ -964,7 +958,7 @@ export function WbsFlowPage() {
                       <div className="flex flex-wrap gap-1">
                         {row.roles.slice(0, 4).map(role => (
                           <span key={role}
-                            className={`text-xs px-1.5 py-0.5 rounded-full ${MODULE_COLOR[role] ?? 'bg-secondary text-muted-foreground'}`}>
+                            className={`text-xs px-1.5 py-0.5 rounded ${MODULE_COLOR[role] ?? 'bg-secondary text-muted-foreground'}`}>
                             {role}
                           </span>
                         ))}
@@ -972,7 +966,7 @@ export function WbsFlowPage() {
                           <span className="text-xs text-muted-foreground">+{row.roles.length - 4}</span>
                         )}
                       </div>
-                      <div className="mt-1 text-xs text-muted-foreground">{totalItemsInRow}건</div>
+                      <div className="mt-1 text-xs text-muted-foreground">{formatNumber(totalItemsInRow)}건</div>
                     </td>
                     {dates.map(d => {
                       const ds = fmtDate(d);
@@ -1013,11 +1007,11 @@ export function WbsFlowPage() {
         {/* ── Legend ──────────────────────────────────────────────────── */}
         <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap px-1">
           <span className="font-medium">범례:</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-1/30 inline-block" /> 작업</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-7/30 inline-block" /> 이슈</span>
-          <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-muted-foreground" /> 완료/해결</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-chart-1/30 inline-block" /> 작업</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-chart-7/30 inline-block" /> 이슈</span>
+          <span className="flex items-center gap-1"><CIRCLE_ICON.healthy className="w-3 h-3" /> 완료/해결</span>
           <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-chart-3-text" /> 진행중</span>
-          <span className="flex items-center gap-1"><AlertCircle className="w-3 h-3 text-status-critical" /> 미해결</span>
+          <span className="flex items-center gap-1"><CIRCLE_ICON.critical className="w-3 h-3" /> 미해결</span>
           <span className="ml-auto text-xs">클릭 시 상세 정보</span>
         </div>
       </PageShell>

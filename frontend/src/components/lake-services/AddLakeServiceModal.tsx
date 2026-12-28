@@ -8,6 +8,9 @@ import {
 } from '@/hooks/useLakeServices';
 import { ServiceTypeIcon } from './ServiceTypeIcon';
 import type { LakeServiceType } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface AddLakeServiceModalProps {
   open: boolean;
@@ -87,9 +90,9 @@ export function AddLakeServiceModal({
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="LAKE 서비스 등록">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/30">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-container-high">
           <h2 className="text-sm font-semibold">LAKE 서비스 등록</h2>
           <button
             type="button"
@@ -109,7 +112,7 @@ export function AddLakeServiceModal({
               value={clusterId}
               onChange={(e) => setClusterId(e.target.value)}
               aria-label="클러스터 선택"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             >
               <option value="">— 선택 —</option>
               {clusters.map((c) => (
@@ -128,7 +131,7 @@ export function AddLakeServiceModal({
                 setServiceType(v);
               }}
               aria-label="서비스 타입 선택"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             >
               <option value="">— 선택 —</option>
               {types.map((t) => (
@@ -156,7 +159,7 @@ export function AddLakeServiceModal({
               placeholder="예: Prod Airflow"
               maxLength={100}
               aria-label="인스턴스 이름"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
 
@@ -169,10 +172,10 @@ export function AddLakeServiceModal({
               onChange={(e) => setEndpointUrl(e.target.value)}
               placeholder="https://airflow.prod.example.local"
               aria-label="endpoint URL"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
             />
             <p className="text-xs text-muted-foreground mt-1">
-              인스턴스의 root URL. 헬스체크 경로(예: <span className="font-mono">{selectedType?.defaultPath ?? '/health'}</span>)는 자동으로 붙임.
+              인스턴스의 root URL. 헬스 점검 경로(예: <span className="font-mono">{selectedType?.defaultPath ?? '/health'}</span>)는 자동으로 붙임.
             </p>
           </label>
 
@@ -186,7 +189,7 @@ export function AddLakeServiceModal({
               placeholder="lake-prod"
               maxLength={100}
               aria-label="namespace"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
             />
           </label>
 
@@ -213,7 +216,7 @@ export function AddLakeServiceModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
           >
             취소
           </button>
@@ -222,7 +225,7 @@ export function AddLakeServiceModal({
             onClick={handleSubmit}
             disabled={create.isPending}
             autoFocus
-            className="px-4 py-1.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className={buttonVariants()}
           >
             {create.isPending ? '등록 중…' : '등록'}
           </button>

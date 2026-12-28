@@ -11,10 +11,11 @@ import { ChangesCard, CollectPanel, ExternalServicesTable, KIND_OPTIONS, domainO
 import { PublicPageLinks, SHARE_TITLES, shareDenied } from '@/components/public-pages';
 import { useExternalServiceClusters, useExternalServices } from '@/hooks/useExternalServices';
 import { useAuthStore } from '@/stores/authStore';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { ExternalServiceKind } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const ICON_BTN = 'inline-flex items-center justify-center w-8 h-8 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const CHIP = 'text-sm px-3 py-1 rounded-xl border transition-colors';
 const CHIP_ON = 'border-primary bg-primary text-primary-foreground';
@@ -98,7 +99,7 @@ export function ExternalServicesPage() {
     <PageHeader
       icon={Globe}
       title="외부 서비스"
-      description="클러스터가 외부로 노출한 도메인 · IP:Port 목록 — Ingress · LoadBalancer · ExternalIP · NodePort"
+      hint="클러스터가 외부로 노출한 도메인 · IP:Port 목록 — Ingress · LoadBalancer · ExternalIP · NodePort"
       actions={<PublicPageLinks />}
     />
   );
@@ -145,7 +146,7 @@ export function ExternalServicesPage() {
                 <Search className="absolute left-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
                 <input type="search" value={qInput} onChange={(e) => setQInput(e.target.value)}
                   placeholder="도메인 · IP · 포트 · 네임스페이스 · 담당자 검색" aria-label="도메인·IP·포트·네임스페이스·담당자 검색"
-                  className="w-72 max-w-full text-sm pl-8 pr-8 py-1.5 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                  className={cn(fieldClass, 'w-72 h-8 max-w-full text-sm pl-8 pr-8')} />
                 {qInput && (
                   <button type="button" className="absolute right-2 text-muted-foreground hover:text-foreground"
                     onClick={() => setQInput('')} title="검색어 지우기" aria-label="검색어 지우기">
@@ -175,17 +176,17 @@ export function ExternalServicesPage() {
                 description="정기 수집(기본 매시)이 돌면 채워진다. 운영자는 로그인 후 이 화면의 '지금 수집'으로 바로 채울 수 있다." />
             ) : (
               <MacCard
-                title={`${data.cluster.name} · ${rows.length}/${entries.length}건`}
+                title={`${data.cluster.name} · ${rows.length}/${formatNumber(entries.length)}건`}
                 description={`${new Date(`${data.collectedAt}Z`).toLocaleString()} ${data.collectedBy ?? ''} · 도메인 확인 ${data.summary?.resolved ?? 0}/${data.summary?.ips ?? 0} IP`}
                 actions={(
                   <div className="flex flex-wrap items-center gap-1">
                     <button type="button" aria-pressed={!kind} className={cn(CHIP, 'text-xs px-2.5', !kind ? CHIP_ON : CHIP_OFF)}
-                      onClick={() => update({ k: '' })}>전체 {entries.length}</button>
+                      onClick={() => update({ k: '' })}>전체 {formatNumber(entries.length)}</button>
                     {KIND_OPTIONS.map((o) => (
                       <button key={o.value} type="button" title={o.help} aria-pressed={kind === o.value}
                         className={cn(CHIP, 'text-xs px-2.5', kind === o.value ? CHIP_ON : CHIP_OFF)}
                         onClick={() => update({ k: o.value })}>
-                        {o.label} {counts[o.value] ?? 0}
+                        {o.label} {formatNumber(counts[o.value] ?? 0)}
                       </button>
                     ))}
                     <button type="button" aria-pressed={issuesOnly}
@@ -193,7 +194,7 @@ export function ExternalServicesPage() {
                       className={cn(CHIP, 'text-xs px-2.5', issuesOnly ? CHIP_ON : CHIP_OFF,
                         !issuesOnly && (counts.issues ?? 0) > 0 && 'text-status-warning')}
                       onClick={() => update({ i: issuesOnly ? '' : '1' })}>
-                      문제 있음 {counts.issues ?? 0}
+                      문제 있음 {formatNumber(counts.issues ?? 0)}
                     </button>
                     <button type="button" className={cn(BTN, 'text-xs px-2.5 py-1')} onClick={downloadCsv} disabled={rows.length === 0}>
                       <Download className="w-3.5 h-3.5" /> CSV

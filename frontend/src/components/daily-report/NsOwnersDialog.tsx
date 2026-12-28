@@ -4,21 +4,21 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { RunLogPanel, useToast } from '@/components/common';
+import { useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useClusters } from '@/hooks/useCluster';
 import { useNsOwners, useSaveNsOwners } from '@/hooks/useDailyReport';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { dailyReportApi } from '@/services/api';
 import type { NsOwnersSettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full text-sm px-2 py-1 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const ICON_BTN = 'inline-flex items-center justify-center w-7 h-7 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40';
-const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
+const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
 type Rule = NsOwnersSettings['rules'][number];
 
@@ -38,7 +38,6 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
   const { data: clusters = [] } = useClusters();
   const save = useSaveNsOwners();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('ns-owners-refresh');
   const [rules, setRules] = useState<Rule[]>([]);
   const [keysText, setKeysText] = useState('');
   const [showContact, setShowContact] = useState(true);
@@ -107,7 +106,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
         <div className="space-y-4 max-h-[60vh] overflow-y-auto px-5 pb-3">
           <section className="space-y-2" aria-label="담당자 규칙">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">규칙 {rules.length}개 — 패턴은 glob(`pay-*`, `team-?-api`)</span>
+              <span className="text-xs text-muted-foreground">규칙 {formatNumber(rules.length)}개 — 패턴은 glob(`pay-*`, `team-?-api`)</span>
               <button type="button" className={BTN} onClick={() => setRules([...rules, { pattern: '', owner: '', contact: '', clusterId: null }])}>
                 <Plus className="w-4 h-4" /> 규칙 추가
               </button>
@@ -158,12 +157,12 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
                 <RefreshCw className={runLog.running ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> 라벨 다시 읽기
               </button>
               <span className="text-xs text-muted-foreground">
-                읽어 둔 담당자 라벨 {cacheCount}개
+                읽어 둔 담당자 라벨 {formatNumber(cacheCount)}개
                 {Object.entries(data?.labelCache ?? {}).map(([cid, v]) => ` · ${clusterName(cid)} ${v.count}`).join('')}
                 {' '}— 저장한 라벨 키로 읽으려면 먼저 저장한다
               </span>
             </div>
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-48" />
+
           </section>
         </div>
         <DialogFooter>

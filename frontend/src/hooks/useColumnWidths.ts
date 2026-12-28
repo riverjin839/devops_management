@@ -21,6 +21,10 @@ export interface UseColumnWidthsOpts {
   /** 최소 / 최대 너비 (px) */
   min?: number;
   max?: number;
+  /** 자동맞춤 측정 방식. `scroll`(기본) — 셀 `scrollWidth`(현재 폭보다 줄지 않아 늘리기만 한다).
+   *  `intrinsic` — 표를 잠시 auto 레이아웃·max-content 로 바꿔 셀이 실제로 필요로 하는 폭을 잰다
+   *  (기본폭보다 좁게도 맞춘다). 줄바꿈되는 긴 글 컬럼은 맞춤 대상에서 빼고 쓴다. */
+  measure?: 'scroll' | 'intrinsic';
 }
 
 /** `[data-col="col"]` 로 마크된 모든 셀(헤더 포함) 중 가장 넓은 실제 콘텐츠 폭(px).
@@ -32,6 +36,35 @@ function measureContentWidth(col: string, root: ParentNode): number {
   let max = 0;
   nodes.forEach((el) => { if (el.scrollWidth > max) max = el.scrollWidth; });
   return max;
+}
+
+/** `intrinsic` 측정 — 컬럼들이 속한 표를 한 번만 auto 레이아웃(width: max-content, `<col>` 폭 해제)으로
+ *  바꿔 각 컬럼 셀의 폭을 읽고 즉시 되돌린다(같은 동기 구간이라 화면에 그려지지 않는다). */
+function measureIntrinsicWidths(cols: string[], root: ParentNode): Record<string, number> {
+  const out: Record<string, number> = {};
+  const table = root.querySelector<HTMLElement>('[data-col]')?.closest('table');
+  if (!table) return out;
+  const colEls = Array.from(table.querySelectorAll<HTMLElement>('colgroup > col'));
+  const saved = {
+    layout: table.style.tableLayout, width: table.style.width, minWidth: table.style.minWidth,
+    cols: colEls.map((c) => c.style.width),
+  };
+  table.style.tableLayout = 'auto';
+  table.style.width = 'max-content';
+  table.style.minWidth = '0';
+  colEls.forEach((c) => { c.style.width = ''; });
+  for (const col of cols) {
+    let w = 0;
+    table.querySelectorAll<HTMLElement>(`[data-col="${col}"]`).forEach((el) => {
+      w = Math.max(w, el.getBoundingClientRect().width);
+    });
+    if (w > 0) out[col] = Math.ceil(w);
+  }
+  table.style.tableLayout = saved.layout;
+  table.style.width = saved.width;
+  table.style.minWidth = saved.minWidth;
+  colEls.forEach((c, i) => { c.style.width = saved.cols[i]; });
+  return out;
 }
 
 export function useColumnWidths(storageKey: string, opts: UseColumnWidthsOpts) {
@@ -50,7 +83,8 @@ export function useColumnWidths(storageKey: string, opts: UseColumnWidthsOpts) {
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, number>;
         if (parsed && typeof parsed === 'object') {
-          knownKeysRef.current = new Set(Object.keys(parsed));
+          // 기본폭과 똑같은 값은 손댄 게 아니라 예전 저장 방식이 기본폭까지 써 둔 것 — 자동맞춤 대상으로 둔다.
+          knownKeysRef.current = new Set(Object.keys(parsed).filter((k) => parsed[k] !== opts.defaults[k]));
           // defaults + saved 머지 (새 컬럼 추가됐을 때 기본값 적용)
           return { ...opts.defaults, ...parsed };
         }
@@ -63,8 +97,12 @@ export function useColumnWidths(storageKey: string, opts: UseColumnWidthsOpts) {
   const saveRef = useRef<number | null>(null);
   useEffect(() => {
     if (saveRef.current !== null) cancelAnimationFrame(saveRef.current);
+    // 손댄(known) 컬럼만 저장한다 — 기본폭까지 저장하면 다음 방문에 전 컬럼이 "손댄" 것으로 읽혀
+    // 자동맞춤(autoFitMissing)이 영영 돌지 않는다(기본 뷰가 표가 아닌 화면에서 흔했다).
     saveRef.current = requestAnimationFrame(() => {
-      try { localStorage.setItem(fullKey, JSON.stringify(widths)); } catch { /* ignore */ }
+      const known: Record<string, number> = {};
+      for (const k of knownKeysRef.current) if (widths[k] !== undefined) known[k] = widths[k];
+      try { localStorage.setItem(fullKey, JSON.stringify(known)); } catch { /* ignore */ }
     });
     return () => {
       if (saveRef.current !== null) cancelAnimationFrame(saveRef.current);
@@ -92,12 +130,13 @@ export function useColumnWidths(storageKey: string, opts: UseColumnWidthsOpts) {
     try { localStorage.removeItem(fullKey); } catch { /* ignore */ }
   }, [opts.defaults, fullKey]);
 
-  /** mousedown 핸들러 — 드래그 시작. ResizeGrip 의 onMouseDown 에 직접 연결. */
-  const beginResize = useCallback((col: string, e: React.MouseEvent) => {
+  /** mousedown 핸들러 — 드래그 시작. ResizeGrip 의 onMouseDown 에 직접 연결.
+   *  `fromWidth` — 화면에 그려진 폭이 저장 폭과 다를 때(남는 폭을 채우는 컬럼) 그 폭에서 시작한다. */
+  const beginResize = useCallback((col: string, e: React.MouseEvent, fromWidth?: number) => {
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX;
-    const startW = widths[col] ?? opts.defaults[col] ?? 120;
+    const startW = fromWidth ?? widths[col] ?? opts.defaults[col] ?? 120;
 
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
@@ -119,8 +158,11 @@ export function useColumnWidths(storageKey: string, opts: UseColumnWidthsOpts) {
   /** double-click(리사이즈 그립) → 지금 렌더된 실제 콘텐츠 폭에 맞춰 다시 재고 그 값으로
    *  고정·저장한다. 측정 대상이 화면에 없으면(컬럼이 숨겨졌거나 행이 0개) 안전하게
    *  하드코딩 기본값으로 되돌린다. */
+  const intrinsic = opts.measure === 'intrinsic';
   const autoFit = useCallback((col: string, root?: ParentNode | null) => {
-    const measured = measureContentWidth(col, root ?? document);
+    const measured = intrinsic
+      ? (measureIntrinsicWidths([col], root ?? document)[col] ?? 0)
+      : measureContentWidth(col, root ?? document);
     if (measured > 0) {
       setWidth(col, measured + 2);
       return;
@@ -133,7 +175,7 @@ export function useColumnWidths(storageKey: string, opts: UseColumnWidthsOpts) {
       if (def !== undefined) next[col] = def;
       return next;
     });
-  }, [opts.defaults, setWidth]);
+  }, [opts.defaults, setWidth, intrinsic]);
 
   /** 아직 한 번도 (드래그로든 자동맞춤으로든) 손대지 않은 컬럼만 골라 내용 기준 폭으로
    *  맞추고 저장한다 — 데이터가 처음 로드된 직후 한 번 호출하면, 하드코딩 defaults 대신
@@ -141,12 +183,14 @@ export function useColumnWidths(storageKey: string, opts: UseColumnWidthsOpts) {
    *  건드리지 않으므로 반복 호출해도 사용자가 맞춰둔 폭을 덮어쓰지 않는다. */
   const autoFitMissing = useCallback((cols: string[], root?: ParentNode | null) => {
     const scope = root ?? document;
-    for (const col of cols) {
-      if (knownKeysRef.current.has(col)) continue;
-      const measured = measureContentWidth(col, scope);
+    const todo = cols.filter((c) => !knownKeysRef.current.has(c));
+    if (todo.length === 0) return;
+    const fitted = intrinsic ? measureIntrinsicWidths(todo, scope) : null;
+    for (const col of todo) {
+      const measured = fitted ? (fitted[col] ?? 0) : measureContentWidth(col, scope);
       if (measured > 0) setWidth(col, measured + 2);
     }
-  }, [setWidth]);
+  }, [setWidth, intrinsic]);
 
   return { widths, getWidth, setWidth, beginResize, autoFit, autoFitMissing, reset, saveNow };
 }

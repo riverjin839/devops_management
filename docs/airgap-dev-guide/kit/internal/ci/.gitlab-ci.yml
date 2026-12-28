@@ -1,0 +1,43 @@
+# GitLab ▸ Settings ▸ CI/CD ▸ General ▸ CI/CD configuration file = internal/ci/.gitlab-ci.yml
+stages: [boundary, test]
+
+default:
+  tags: [pep]  # docker·kubectl 이 있는 사내 러너
+
+variables:
+  REGISTRY: registry.corp.example
+  UPSTREAM: "2.11.0"  # internal/UPSTREAM_VERSION 과 같아야 한다(boundary 가 검사)
+  GIT_DEPTH: "0"  # 경계 검사가 upstream 태그까지의 이력을 본다
+
+boundary:
+  stage: boundary
+  script:
+    - internal/scripts/check-boundary.sh
+
+backend:
+  stage: test
+  image: $REGISTRY/upstream/backend-test:$UPSTREAM
+  services:
+    - {name: "$REGISTRY/pep/postgres-pgvector:pg15", alias: postgres}
+    - {name: "$REGISTRY/library/redis:7-alpine", alias: redis}
+  variables:
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_DB: k8s_monitor_test
+    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/k8s_monitor_test
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/0
+  script:
+    - cd backend
+    - pytest internal/tests -q
+    - pytest -q
+
+frontend:
+  stage: test
+  image: $REGISTRY/upstream/frontend-deps:$UPSTREAM
+  script:
+    - cd frontend
+    - ln -s /app/node_modules node_modules
+    - npm run lint
+    - npx tsc --noEmit
+    - npm run build

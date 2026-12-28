@@ -1,7 +1,8 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Plus, Pencil, Trash2, Lock, AlertCircle, X, Loader2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { ConfirmDialog, useModalA11y } from '@/components/common';
+import { ConfirmDialog, InfoHint, useModalA11y } from '@/components/common';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import {
   useLakeServiceTypeRows,
@@ -14,6 +15,9 @@ import { useServiceCategories } from '@/hooks/useServiceCategories';
 import type {
   LakeServiceTypeInput, LakeServiceTypeRow, LakeServiceTypeUpdate, ServiceDomain,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const CATEGORIES = ['catalog', 'runtime', 'analytics', 'other'] as const;
 const COLOR_OPTIONS = [
@@ -60,27 +64,30 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
     <MacCard
       title="서비스 타입"
       className="space-y-4"
+      titleExtra={
+        <InfoHint
+          label="서비스 타입"
+          text={domain === 'app'
+            ? '8 builtin(airflow·spark 등)은 비활성화만 가능, 커스텀 타입은 자유 추가·삭제'
+            : '커스텀 타입 자유 추가·삭제 — 아이콘·색상은 /services 지식 카탈로그·업무 태그에도 쓰인다'}
+        />
+      }
       actions={
         <button
           type="button"
           onClick={() => setAdding(true)}
           aria-label="커스텀 타입 추가"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-semibold hover:opacity-90"
         >
           <Plus className="w-3.5 h-3.5" />
           커스텀 추가
         </button>
       }
     >
-      <p className="text-sm text-muted-foreground">
-        {domain === 'app'
-          ? '8 builtin (airflow/spark/...) 은 비활성화만 가능, 커스텀 타입은 자유 추가/삭제'
-          : '커스텀 타입 자유 추가/삭제 — 아이콘/색상은 /services 지식 카탈로그·업무 태그에도 사용된다.'}
-      </p>
 
       {/* Error/loading/empty */}
       {error && (
-        <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
+        <div className="rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <div>
             <div className="font-medium">서비스 타입 조회 실패</div>
@@ -91,7 +98,7 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-md border border-status-warning/40 bg-status-warning/5 p-3 flex items-start gap-2 text-sm text-status-warning">
+        <div className="rounded-xl border border-status-warning/40 bg-status-warning/5 p-3 flex items-start gap-2 text-sm text-status-warning">
           <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
           <div className="flex-1">{errorMsg}</div>
           <button type="button" onClick={() => setErrorMsg(null)} aria-label="알림 닫기">
@@ -102,31 +109,31 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
       {isLoading && (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-12 rounded-md bg-muted/30 animate-pulse" />
+            <div key={i} className="h-12 rounded-xl bg-muted/30 animate-pulse" />
           ))}
         </div>
       )}
 
       {/* Table */}
       {!isLoading && rows.length > 0 && (
-        <div className="border border-border rounded-md overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="text-sm text-muted-foreground bg-muted/40">
+            <thead>
               <tr>
-                <th className="px-3 py-2 text-left font-medium">아이콘</th>
-                <th className="px-3 py-2 text-left font-medium">slug</th>
-                <th className="px-3 py-2 text-left font-medium">label</th>
-                <th className="px-3 py-2 text-left font-medium">카테고리</th>
-                <th className="px-3 py-2 text-left font-medium">default_path</th>
-                <th className="px-3 py-2 text-center font-medium">유형</th>
-                <th className="px-3 py-2 text-center font-medium">활성</th>
-                <th className="px-3 py-2 text-center font-medium">정렬</th>
-                <th className="px-3 py-2 text-center font-medium">액션</th>
+                <th className={SHEET_TH}>아이콘</th>
+                <th className={SHEET_TH}>slug</th>
+                <th className={SHEET_TH}>label</th>
+                <th className={SHEET_TH}>카테고리</th>
+                <th className={SHEET_TH}>default_path</th>
+                <th className={cn(SHEET_TH, 'text-center')}>유형</th>
+                <th className={cn(SHEET_TH, 'text-center')}>활성</th>
+                <th className={cn(SHEET_TH, 'text-center')}>정렬</th>
+                <th className={cn(SHEET_TH, 'text-center')}>액션</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
-                <tr key={r.id} className="text-sm hover:bg-secondary/40">
+                <tr key={r.id} className="text-sm hover:bg-row-hover">
                   <td className="px-3 py-2">
                     <TypeIcon icon={r.icon} />
                   </td>
@@ -138,12 +145,12 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
                   <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.defaultPath}</td>
                   <td className="px-3 py-2 text-center">
                     {r.isBuiltin ? (
-                      <span className="inline-flex items-center gap-1 text-xs rounded-full px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
+                      <span className="inline-flex items-center gap-1 text-xs rounded px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
                         <Lock className="w-2.5 h-2.5" />
                         builtin
                       </span>
                     ) : (
-                      <span className="text-xs rounded-full px-2 py-0.5 bg-secondary text-muted-foreground border border-border">
+                      <span className="text-xs rounded px-2 py-0.5 bg-secondary text-muted-foreground border border-border">
                         custom
                       </span>
                     )}
@@ -315,14 +322,14 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="서비스 타입 폼">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/30">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-container-high">
           <h2 className="text-sm font-semibold">
             {mode === 'create'
               ? `커스텀 서비스 타입 추가 (${domain === 'app' ? 'APP' : 'PEP'} 서비스)`
               : `서비스 타입 편집 — ${row?.serviceType}`}
-            {isBuiltin && <span className="ml-2 text-xs text-primary">builtin (일부 readonly)</span>}
+            {isBuiltin && <span className="ml-2 text-xs text-muted-foreground">기본 제공 (일부만 수정)</span>}
           </h2>
           <button type="button" onClick={onClose} aria-label="닫기"
                   className="p-1 rounded hover:bg-secondary text-muted-foreground">
@@ -331,18 +338,15 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
         </div>
 
         <div className="px-5 py-4 space-y-3">
-          <Field label="service_type slug *" disabled={isEdit}>
+          <Field label="service_type slug *" disabled={isEdit} hint="영문 소문자·숫자·하이픈 1-32자. 등록 후 변경 불가">
             <input
               type="text" value={serviceType}
               onChange={(e) => setServiceType(e.target.value)}
               placeholder="my-custom-svc"
               aria-label="service type slug"
               disabled={isEdit}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono disabled:opacity-50')}
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              영문 소문자/숫자/하이픈 1-32자. 등록 후 변경 불가
-            </p>
           </Field>
 
           <Field label="Label *">
@@ -351,7 +355,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="My Custom Service"
               aria-label="label"
               disabled={isBuiltin}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm disabled:opacity-50"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm disabled:opacity-50')}
             />
           </Field>
 
@@ -361,7 +365,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 value={category} onChange={(e) => setCategory(e.target.value)}
                 aria-label="category"
                 disabled={isBuiltin}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm disabled:opacity-50"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm disabled:opacity-50')}
               >
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -371,37 +375,31 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 type="number" value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
                 aria-label="sort order"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
               />
             </Field>
           </div>
 
-          <Field label="상위 카테고리">
+          <Field label="상위 카테고리" hint={`${domain === 'app' ? 'APP 서비스' : 'PEP 서비스'} 사이드바에서 이 타입이 속할 상위 카테고리(카테고리 섹션에서 추가)`}>
             <select
               value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               aria-label="상위 카테고리"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             >
               <option value="">— 미분류 —</option>
               {domainCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
-            <p className="text-xs text-muted-foreground mt-1">
-              {domain === 'app' ? 'APP 서비스' : 'PEP 서비스'} 사이드바에서 이 타입이 속할 상위 카테고리 (위 "카테고리" 섹션에서 추가)
-            </p>
           </Field>
 
-          <Field label="Health endpoint path">
+          <Field label="Health endpoint path" hint="custom 타입의 GenericHealthzChecker 가 GET probe 할 경로 (예: /health, /healthz, /api/v1/status)">
             <input
               type="text" value={defaultPath}
               onChange={(e) => setDefaultPath(e.target.value)}
               placeholder="/health"
               aria-label="default path"
               disabled={isBuiltin}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono disabled:opacity-50')}
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              custom 타입의 GenericHealthzChecker 가 GET probe 할 경로 (예: /health, /healthz, /api/v1/status)
-            </p>
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
@@ -410,14 +408,14 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 type="text" value={icon} onChange={(e) => setIcon(e.target.value)}
                 placeholder="Database, Workflow, ..."
                 aria-label="icon"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
               />
             </Field>
             <Field label="색상 (뱃지)">
               <select
                 value={color || 'slate'} onChange={(e) => setColor(e.target.value)}
                 aria-label="색상"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
               >
                 {COLOR_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -430,7 +428,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="서비스 간략 설명"
               aria-label="description"
               rows={2}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm resize-y"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm resize-y')}
             />
           </Field>
 
@@ -453,12 +451,12 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button type="button" onClick={onClose}
-                  className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
+                  className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
             취소
           </button>
           <button
             type="button" onClick={handleSubmit} disabled={pending} autoFocus
-            className="px-4 py-1.5 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5"
+            className={buttonVariants()}
           >
             {pending && <Loader2 className="w-3 h-3 animate-spin" />}
             {mode === 'create' ? '추가' : '저장'}
@@ -469,7 +467,19 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
   );
 }
 
-function Field({ label, children, disabled }: { label: string; children: React.ReactNode; disabled?: boolean }) {
+function Field({ label, children, disabled, hint }: { label: string; children: React.ReactNode; disabled?: boolean; hint?: string }) {
+  // 설명이 있으면 ⓘ(버튼)를 label 밖에 둔다 — label 안에 인터랙티브 요소를 넣지 않는다. 입력은 aria-label 로 이름을 가진다.
+  if (hint) {
+    return (
+      <div className={`block ${disabled ? 'opacity-70' : ''}`}>
+        <div className="flex items-center gap-1">
+          <span className="text-sm font-semibold text-muted-foreground">{label}</span>
+          <InfoHint label={label} text={hint} />
+        </div>
+        {children}
+      </div>
+    );
+  }
   return (
     <label className={`block ${disabled ? 'opacity-70' : ''}`}>
       <span className="text-sm font-semibold text-muted-foreground">{label}</span>

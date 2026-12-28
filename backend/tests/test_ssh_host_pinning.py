@@ -431,7 +431,7 @@ def test_bulk_exec_fetch_file_pins(world, fake_dns, client_as, monkeypatch):
 
 
 def test_tcpdump_and_interfaces_pin(world, fake_dns, client_as, monkeypatch):
-    import app.routers.topology_trace as mod
+    import app.routers.tcpdump as mod
     from app.services.tcpdump_runner import CaptureResult
     seen = []
 
@@ -445,9 +445,9 @@ def test_tcpdump_and_interfaces_pin(world, fake_dns, client_as, monkeypatch):
     monkeypatch.setattr(mod, "tcpdump_capture", _capture)
     monkeypatch.setattr(mod, "list_remote_interfaces", _ifaces)
     c = client_as(world["op_outsider"])
-    assert c.post("/api/v1/topology-trace/tcpdump",
+    assert c.post("/api/v1/tcpdump",
                   json={"host": ALIAS, "interface": "eth0", **SSH_CRED}).status_code == 200
-    assert c.post("/api/v1/topology-trace/tcpdump/interfaces",
+    assert c.post("/api/v1/tcpdump/interfaces",
                   json={"host": MULTI, **SSH_CRED}).status_code == 200
     assert [(t.host, t.connect_ip) for t in seen] == [(ALIAS, OPEN_HOST), (MULTI, OPEN_HOST_2)]
 
@@ -487,7 +487,7 @@ def ssh_must_not_run(monkeypatch):
     import app.routers.etcdctl as etcd
     import app.routers.mc_client as mc
     import app.routers.node_ssh as nssh
-    import app.routers.topology_trace as tt
+    import app.routers.tcpdump as tt
 
     def _fail(*a, **k):
         pytest.fail("SSH must not be attempted")
@@ -512,8 +512,8 @@ def _unresolved_requests(world, host):
         ("/api/v1/bulk-exec/run", {"action": "ssh", "command": "uptime",
                                    "targets": [{"host": OUTSIDE_HOST}, {"host": host}], **SSH_CRED}),
         ("/api/v1/bulk-exec/fetch-file", {"host": host, "remote_path": "/etc/hosts", **SSH_CRED}),
-        ("/api/v1/topology-trace/tcpdump", {"host": host, "interface": "eth0", **SSH_CRED}),
-        ("/api/v1/topology-trace/tcpdump/interfaces", {"host": host, **SSH_CRED}),
+        ("/api/v1/tcpdump", {"host": host, "interface": "eth0", **SSH_CRED}),
+        ("/api/v1/tcpdump/interfaces", {"host": host, **SSH_CRED}),
         ("/api/v1/node-ssh/test", {"host": host, **SSH_CRED}),
     ]
 

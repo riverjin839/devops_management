@@ -1,17 +1,17 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ViewModeBar, DoubleScrollX, ConfirmDialog, useToast, EmptyState, PageHeader, Skeleton } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
-import { Plus, Download, ListTodo, X, CalendarDays, List, ChevronUp, ChevronDown, ArrowUpDown, Kanban, ListTree, AlertCircle, AlertTriangle, GripVertical, ListFilter, DownloadCloud, CalendarRange, UserRound, Search, Save, Settings } from 'lucide-react';
+import { formatApiError, formatNumber } from '@/lib/utils';
+import { Plus, Download, ListTodo, CalendarDays, List, ChevronUp, ChevronDown, ArrowUpDown, Kanban, ListTree, AlertCircle, AlertTriangle, GripVertical, DownloadCloud, Settings } from 'lucide-react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { WorkItemCalendar, WorkItemKanban, WorkItemTableRow, WorkItemEpicView, ColumnSettingsMenu, JiraProvisionModal, JiraLinkDialog, ServiceNowRegisterDialog } from '@/components/work-items';
+import { WorkItemFilterBar, WorkItemCalendar, WorkItemKanban, WorkItemTableRow, WorkItemEpicView, ColumnSettingsMenu, JiraProvisionModal, JiraLinkDialog, ServiceNowRegisterDialog } from '@/components/work-items';
 import { WORK_ITEM_COLUMNS, DEFAULT_COLUMN_ORDER, DEFAULT_VISIBLE_COLUMNS, ALWAYS_VISIBLE_COLUMNS, COLUMN_WIDTH_DEFAULTS, type WorkItemColumnKey, type WorkItemSortKey } from '@/components/work-items';
-import { ResizeGrip, PageShell, RunLogPanel } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { ResizeGrip, PageShell } from '@/components/common';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { useColumnLayout } from '@/hooks/useColumnLayout';
 import { JiraImportModal } from '@/components/work-items/JiraImportModal';
@@ -19,7 +19,7 @@ import { ConfluenceLinkModal } from '@/components/work-items/ConfluenceLinkModal
 import { WorkItemBoardSettingsModal } from '@/components/work-items/WorkItemBoardSettingsModal';
 import { QuickAddTaskModal } from '@/components/dashboard/QuickAddTaskModal';
 import { useJiraConfig, useJiraRefreshItem, useJiraPush, useConfluenceSync } from '@/hooks/useJira';
-import { MODULE_CONFIG, WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER, KANBAN_COLUMNS } from '@/components/work-items/workItemKanbanUtils';
+import { MODULE_CONFIG, KANBAN_COLUMNS } from '@/components/work-items/workItemKanbanUtils';
 import { useWorkItems, useDeleteWorkItem } from '@/hooks/useWorkItems';
 import { useClusters } from '@/hooks/useCluster';
 import { useProjects } from '@/hooks/useProjects';
@@ -28,9 +28,12 @@ import { useClusterStore } from '@/stores/clusterStore';
 import { workItemsApi } from '@/services/api';
 import { useLocalOrder } from '@/hooks/useLocalOrder';
 import { useAuthStore, hasRole } from '@/stores/authStore';
+import { useCanOperate } from '@/hooks/useCanOperate';
 import { useWorkItemBoardSettings } from '@/hooks/useUiSettings';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { WorkItem, WorkItemModule, WorkItemType, JiraFieldChange, KanbanStatus } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type ViewMode = 'table' | 'calendar' | 'kanban' | 'epic';
 
@@ -101,122 +104,6 @@ function loadFilterPrefs(username: string): WorkItemFilterPrefs {
 }
 
 /** 컬럼 헤더 — 드래그 핸들(순서 변경) + 정렬 토글 + 우측 리사이즈 그립. */
-/** 업무 분류(유형) 필터 — 4개 탭(이슈 대응/회의/운영 대응/기타)을 버튼 하나 + 드롭다운으로 접어 한 줄에 들어오게. */
-function TypeFilterDropdown({
-  value, onChange,
-}: {
-  value: WorkItemType | 'all';
-  onChange: (v: WorkItemType | 'all') => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const current = value === 'all' ? null : WORK_ITEM_TYPE_CONFIG[value];
-  const active = value !== 'all';
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
-          active ? `${current!.cls} border-current` : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-        }`}
-      >
-        {current ? <current.Icon className="w-3.5 h-3.5" /> : <ListFilter className="w-3.5 h-3.5" />}
-        {current ? current.label : '업무 분류'}
-        <ChevronDown className="w-3 h-3 opacity-60" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1 z-40 bg-card border border-border rounded-md shadow-card p-1 min-w-[140px]" role="listbox">
-            <button
-              type="button"
-              onClick={() => { onChange('all'); setOpen(false); }}
-              className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                value === 'all' ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-              }`}
-            >
-              <ListFilter className="w-3.5 h-3.5" /> 전체 유형
-            </button>
-            {WORK_ITEM_TYPE_ORDER.map((key) => {
-              const cfg = WORK_ITEM_TYPE_CONFIG[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => { onChange(key); setOpen(false); }}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                    value === key ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-                  }`}
-                >
-                  <cfg.Icon className="w-3.5 h-3.5" /> {cfg.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** 상태(칸반) 필터 — TypeFilterDropdown 과 동일한 패턴, KANBAN_COLUMNS 기준. */
-function StatusFilterDropdown({
-  value, onChange,
-}: {
-  value: KanbanStatus | 'all';
-  onChange: (v: KanbanStatus | 'all') => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const current = value === 'all' ? null : KANBAN_COLUMNS.find((c) => c.key === value) ?? null;
-  const active = value !== 'all';
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
-          active ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-        }`}
-      >
-        {current ? <span className={`w-2 h-2 rounded-full ${current.dotCls}`} /> : <ListFilter className="w-3.5 h-3.5" />}
-        {current ? current.label : '상태'}
-        <ChevronDown className="w-3 h-3 opacity-60" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1 z-40 bg-card border border-border rounded-md shadow-card p-1 min-w-[140px]" role="listbox">
-            <button
-              type="button"
-              onClick={() => { onChange('all'); setOpen(false); }}
-              className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                value === 'all' ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-              }`}
-            >
-              <ListFilter className="w-3.5 h-3.5" /> 전체 상태
-            </button>
-            {KANBAN_COLUMNS.map((col) => (
-              <button
-                key={col.key}
-                type="button"
-                onClick={() => { onChange(col.key); setOpen(false); }}
-                className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                  value === col.key ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-                }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${col.dotCls}`} /> {col.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 function DraggableSortHeader({
   colKey,
@@ -225,6 +112,7 @@ function DraggableSortHeader({
   onSort,
   colW,
   tableRef,
+  renderedWidth,
 }: {
   colKey: WorkItemColumnKey;
   sortKey: WorkItemSortKey | '';
@@ -232,6 +120,8 @@ function DraggableSortHeader({
   onSort: (col: WorkItemSortKey) => void;
   colW: ReturnType<typeof useColumnWidths>;
   tableRef: RefObject<HTMLTableElement>;
+  /** 화면에 그려진 폭 — 제목처럼 남는 폭을 채우는 컬럼은 저장 폭보다 넓을 수 있다. */
+  renderedWidth: number;
 }) {
   const meta = WORK_ITEM_COLUMNS[colKey];
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: colKey });
@@ -243,9 +133,7 @@ function DraggableSortHeader({
       ref={setNodeRef}
       data-col={colKey}
       style={style}
-      className={`relative py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap select-none bg-muted/30 group ${
-        meta.tightRight ? 'pl-4 pr-1' : 'px-4'
-      }`}
+      className={cn(SHEET_TH, 'relative select-none group last:overflow-hidden', meta.tightRight ? 'pl-4 pr-1' : 'px-4')}
     >
       <span className={`inline-flex items-center gap-1 ${meta.headerAlign === 'center' ? 'w-full justify-center' : ''}`}>
         <button
@@ -275,7 +163,7 @@ function DraggableSortHeader({
           <span>{meta.label}</span>
         )}
       </span>
-      <ResizeGrip onMouseDown={(e) => colW.beginResize(colKey, e)} onDoubleClick={() => colW.autoFit(colKey, tableRef.current)} />
+      <ResizeGrip onMouseDown={(e) => colW.beginResize(colKey, e, renderedWidth)} onDoubleClick={() => colW.autoFit(colKey, tableRef.current)} />
     </th>
   );
 }
@@ -311,6 +199,8 @@ export function WorkItemBoardPage() {
   // 업무 관리 게시판 공통 설정(admin 전용) — 뷰 노출/기본 뷰, 헤더 배지 노출.
   const { data: boardSettings } = useWorkItemBoardSettings();
   const isAdmin = hasRole(currentUser, 'admin');
+  // 서버가 operator 이상을 요구하는 가져오기·등록 버튼은 viewer 에게 숨기지 않고 disabled + 사유.
+  const { canOperate, withHint, ariaWithHint } = useCanOperate();
   // `?view=` 가 없으면 서버 기본 뷰(로드 전엔 목록) — 사용자가 고른 뷰는 쿼리에 남는다.
   const viewMode: ViewMode = pickParam(p.view, VIEW_MODES, boardSettings?.defaultView ?? 'table');
   const setViewMode = (v: ViewMode) => setP({ view: v });
@@ -357,6 +247,8 @@ export function WorkItemBoardPage() {
   const colW = useColumnWidths(colStorageKey, {
     defaults: COLUMN_WIDTH_DEFAULTS,
     min: 60, max: 800,
+    // 내용이 실제로 필요한 폭으로 맞춘다(기본폭보다 좁게도) — 남는 폭은 '작업 제목' 이 가져간다.
+    measure: 'intrinsic',
   });
   // 목록 테이블 DOM — 컬럼 자동맞춤(autoFit/autoFitMissing)이 실제 렌더된 셀(data-col)을
   // 찾는 범위를 이 테이블로 한정한다(문서 전체를 뒤지지 않게).
@@ -485,9 +377,11 @@ export function WorkItemBoardPage() {
   // `[data-col]` 셀을 찾을 수 있으므로 viewMode 가 'table' 일 때만 실행 — 기본 뷰가 에픽뷰라
   // 데이터 로드 시점엔 아직 목록 뷰가 DOM 에 없는 경우가 흔해, viewMode 를 의존성에 넣어
   // 이후 목록 뷰로 전환되는 순간에도 다시 시도하게 한다.
+  // 제목은 남는 폭을 채우는 컬럼이라(아래 tableWidths) 내용 기준 자동맞춤에서 뺀다 — 늘어난 폭을
+  // 재서 저장하면 창을 좁혔을 때 가로 스크롤이 생긴다.
   useEffect(() => {
     if (viewMode !== 'table' || sortedTasks.length === 0) return;
-    colW.autoFitMissing(visibleCols, tableRef.current);
+    colW.autoFitMissing(visibleCols.filter((k) => k !== 'title'), tableRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode, sortedTasks.length, visibleCols.join(',')]);
 
@@ -547,32 +441,12 @@ export function WorkItemBoardPage() {
 
   // 행 메뉴 연동 작업(Jira 재가져오기·보내기·Confluence 반영)의 실행 로그 — 화면당 하나를 공유한다(D-136).
   const integrationLog = useRunLog();
-  const [showIntegrationLog, setShowIntegrationLog] = useLogPref('work-items-integration');
-
-  const itemLabel = (item: WorkItem) => item.jiraIssueKey || item.title?.trim() || '업무';
 
   const handleJiraRefresh = async (item: WorkItem) => {
     setJiraBusyId(item.id);
-    const key = itemLabel(item);
     const r = await runLogged(integrationLog, {
       title: 'Jira 재가져오기',
-      first: `${key} — Jira 에서 최신 내용 가져오기 요청`,
-      fn: async () => (await jiraRefresh.mutateAsync(item.id)).data,
-      summarize: (data): RunLogEntry[] => {
-        if (data.status === 'missing') {
-          return [['warn', `Jira 에 이슈 없음 — ${data.detail || '삭제됐거나 권한 없음'} · 연결 관리 창을 엽니다`]];
-        }
-        if (data.status !== 'ok') return [['error', `재가져오기 실패(${data.status}) — ${data.detail}`]];
-        const out: RunLogEntry[] = [];
-        if (data.appliedJql) out.push(['info', `JQL ${data.appliedJql}`]);
-        const changed = data.items[0]?.changes ?? [];
-        for (const c of changed) {
-          out.push(['info', `${c.label || c.field}: ${c.old || '(비어 있음)'} → ${c.new || '(비어 있음)'}`]);
-        }
-        for (const e of data.errors ?? []) out.push(['error', e]);
-        out.push(['info', changed.length ? `${key} 갱신 완료 · 변경 필드 ${changed.length}` : `${key} 변경 없음${data.detail ? ` — ${data.detail}` : ''}`]);
-        return out;
-      },
+      fn: async () => (await jiraRefresh.mutateAsync(item.id)).data
     });
     setJiraBusyId(null);
     if (!r.ok) {
@@ -599,31 +473,9 @@ export function WorkItemBoardPage() {
 
   const handleJiraPush = async (item: WorkItem) => {
     setJiraBusyId(item.id);
-    const key = itemLabel(item);
     const r = await runLogged(integrationLog, {
       title: 'Jira 보내기',
-      first: `${key} — 수정 내용(필드·상태) Jira 반영 요청`,
-      fn: async () => (await jiraPush.mutateAsync({ itemId: item.id, data: { pushFields: true } })).data,
-      summarize: (data): RunLogEntry[] => {
-        const out: RunLogEntry[] = [];
-        if (data.status === 'conflict') {
-          out.push(['warn', `충돌 — Jira 쪽이 더 최신입니다: ${data.detail} · 다시 가져온 뒤 보내세요`]);
-          return out;
-        }
-        if (data.status !== 'ok') {
-          out.push(['error', `반영 실패(${data.status}) — ${data.detail}`]);
-        }
-        for (const f of data.fieldsUpdated ?? []) out.push(['info', `필드 반영 · ${f}`]);
-        for (const fe of data.fieldErrors ?? []) out.push(['error', `필드 반영 실패 — ${fe}`]);
-        if (data.transitioned) out.push(['info', `상태 전이 완료${data.jiraStatus ? ` → ${data.jiraStatus}` : ''}`]);
-        else if (data.jiraStatus) out.push(['info', `Jira 상태 ${data.jiraStatus}(전이 없음)`]);
-        if (data.commentAdded) out.push(['info', '코멘트 추가']);
-        if (data.status === 'ok') {
-          const errs = data.fieldErrors?.length ?? 0;
-          out.push([errs ? 'warn' : 'info', `${key} 반영 ${errs ? '일부 완료' : '완료'} · 필드 ${data.fieldsUpdated?.length ?? 0}${errs ? ` · 실패 ${errs}` : ''}${data.detail ? ` — ${data.detail}` : ''}`]);
-        }
-        return out;
-      },
+      fn: async () => (await jiraPush.mutateAsync({ itemId: item.id, data: { pushFields: true } })).data
     });
     setJiraBusyId(null);
     if (!r.ok) {
@@ -645,7 +497,7 @@ export function WorkItemBoardPage() {
       return;
     }
     if (data.fieldErrors?.length) {
-      toast.error(`${item.jiraIssueKey} 일부 필드 반영 실패`, '실행 로그에서 필드별 사유를 확인하세요.');
+      toast.error(`${item.jiraIssueKey} 일부 필드 반영 실패`, summarizeLines(data.fieldErrors));
       return;
     }
     const parts = [
@@ -657,22 +509,9 @@ export function WorkItemBoardPage() {
 
   const handleConfluenceSync = async (item: WorkItem) => {
     setConfluenceBusyId(item.id);
-    const label = item.title?.trim() || item.jiraIssueKey || '업무';
     const r = await runLogged(integrationLog, {
       title: 'Confluence 반영',
-      first: `${label} — 연결된 Confluence 문서에 업무 내용 반영 요청`,
-      fn: async () => (await confluenceSync.mutateAsync(item.id)).data,
-      summarize: (data): RunLogEntry[] => {
-        if (data.status !== 'ok') return [['error', `반영 실패(${data.status}) — ${data.detail}`]];
-        const out: RunLogEntry[] = [];
-        if (data.confluenceUrl) out.push(['info', `문서 ${data.confluenceUrl}`]);
-        if (data.syncedAt) {
-          const t = new Date(data.syncedAt);
-          out.push(['info', `반영 시각 ${Number.isNaN(t.getTime()) ? data.syncedAt : t.toLocaleString('ko-KR', { hour12: false })}`]);
-        }
-        out.push(['info', `반영 완료${data.detail ? ` — ${data.detail}` : ''}`]);
-        return out;
-      },
+      fn: async () => (await confluenceSync.mutateAsync(item.id)).data
     });
     setConfluenceBusyId(null);
     if (!r.ok) {
@@ -811,6 +650,26 @@ export function WorkItemBoardPage() {
   const overdueCount = items.filter(
     (t) => !!t.dueDate && t.kanbanStatus !== 'done' && t.dueDate.slice(0, 10) < todayStr,
   ).length;
+  // 목록 표 폭 — 저장된 컬럼 폭의 합이 화면보다 좁으면 남는 폭을 전부 '작업 제목' 이 가져간다
+  // (저장 폭은 최소 폭). 예전엔 표가 100% 로 늘면서 남는 폭이 상태·날짜 같은 짧은 컬럼에 고루
+  // 나뉘고, 정작 제목은 두 줄로 접혀 행 높이가 들쭉날쭉했다.
+  const [tableWrapW, setTableWrapW] = useState(0);
+  const hasItems = items.length > 0;
+  const tableWrapRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = tableWrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setTableWrapW(Math.floor(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewMode, isLoading, hasItems]);
+  const tableWidths: Record<string, number> = { drag: colW.getWidth('drag') };
+  for (const k of visibleCols) tableWidths[k] = colW.getWidth(k);
+  if (visibleCols.includes('title') && tableWrapW > 0) {
+    const others = Object.entries(tableWidths).reduce((sum, [k, v]) => (k === 'title' ? sum : sum + v), 0);
+    tableWidths.title = Math.max(tableWidths.title, tableWrapW - others);
+  }
+
   const focusOverdue = () => {
     setP({ view: 'table', sort: 'dueDate', dir: 'asc' });
   };
@@ -819,454 +678,365 @@ export function WorkItemBoardPage() {
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" sidebar={false}>
         <div className="min-w-0">
-        {/* Page Header */}
-        <PageHeader
-          className="mb-4"
-          icon={ListTodo}
-          title="업무 관리 게시판"
-          titleExtra={<>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setBoardSettingsOpen(true)}
-                title="업무 관리 게시판 설정"
-                aria-label="업무 관리 게시판 설정"
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
-            )}
-            {items.length > 0 && (
-              <div className="flex items-center gap-2 ml-2">
-                {boardSettings?.badgeVisibility.total && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
-                    전체 {items.length}
-                  </span>
-                )}
-                {boardSettings?.badgeVisibility.wip && inProgressCount > 0 && (
-                  <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border ${
-                    inProgressCount > wipLimit
-                      ? 'bg-status-critical/15 text-status-critical border-status-critical/30'
-                      : 'bg-status-warning/15 text-status-warning border-status-warning/30'
-                  }`}>
-                    WIP {inProgressCount}/{wipLimit}
-                    {inProgressCount > wipLimit && (
-                      <AlertTriangle className="w-3.5 h-3.5" aria-label="WIP 권장 한도 초과" />
-                    )}
-                  </span>
-                )}
-                {boardSettings?.badgeVisibility.done && doneCount > 0 && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
-                    Done {doneCount}
-                  </span>
-                )}
-                {boardSettings?.badgeVisibility.overdue && overdueCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={focusOverdue}
-                    title="지연된 업무만 마감일순으로 보기"
-                    className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                    지연 {overdueCount}
-                  </button>
-                )}
-              </div>
-            )}
-          </>}
-          actions={<>
-            {/* View mode toggle */}
-            <ViewModeBar
-              modes={[
-                { id: 'table',    label: '목록',   icon: <List        className="w-3.5 h-3.5" /> },
-                { id: 'calendar', label: '달력',   icon: <CalendarDays className="w-3.5 h-3.5" /> },
-                { id: 'kanban',   label: '칸반',   icon: <Kanban      className="w-3.5 h-3.5" /> },
-                { id: 'epic',     label: '에픽뷰', icon: <ListTree    className="w-3.5 h-3.5" /> },
-              ].filter((m) => !boardSettings || boardSettings.viewVisibility[m.id as ViewMode])}
-              active={viewMode}
-              onChange={(v) => setViewMode(v as ViewMode)}
-              showStylePanel={false}
-            />
+          {/* Page Header */}
+          <PageHeader
+            className="mb-4"
+            icon={ListTodo}
+            title="업무 관리 게시판"
+            titleExtra={<>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setBoardSettingsOpen(true)}
+                  title="업무 관리 게시판 설정"
+                  aria-label="업무 관리 게시판 설정"
+                  className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                >
+                  <Settings className="w-4 h-4" />
+                </button>
+              )}
+              {items.length > 0 && (
+                <div className="flex items-center gap-2 ml-2">
+                  {boardSettings?.badgeVisibility.total && (
+                    <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
+                      전체 {formatNumber(items.length)}
+                    </span>
+                  )}
+                  {boardSettings?.badgeVisibility.wip && inProgressCount > 0 && (
+                    <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border ${
+                      inProgressCount > wipLimit
+                        ? 'bg-status-critical/15 text-status-critical border-status-critical/30'
+                        : 'bg-status-warning/15 text-status-warning border-status-warning/30'
+                    }`}>
+                      WIP {formatNumber(inProgressCount)}/{wipLimit}
+                      {inProgressCount > wipLimit && (
+                        <AlertTriangle className="w-3.5 h-3.5" aria-label="WIP 권장 한도 초과" />
+                      )}
+                    </span>
+                  )}
+                  {boardSettings?.badgeVisibility.done && doneCount > 0 && (
+                    <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
+                      Done {formatNumber(doneCount)}
+                    </span>
+                  )}
+                  {boardSettings?.badgeVisibility.overdue && overdueCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={focusOverdue}
+                      title="지연된 업무만 마감일순으로 보기"
+                      className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+                      지연 {formatNumber(overdueCount)}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>}
+            actions={<>
+              {/* View mode toggle */}
+              <ViewModeBar
+                modes={[
+                  { id: 'table',    label: '목록',   icon: <List        className="w-3.5 h-3.5" /> },
+                  { id: 'calendar', label: '달력',   icon: <CalendarDays className="w-3.5 h-3.5" /> },
+                  { id: 'kanban',   label: '칸반',   icon: <Kanban      className="w-3.5 h-3.5" /> },
+                  { id: 'epic',     label: '에픽뷰', icon: <ListTree    className="w-3.5 h-3.5" /> },
+                ].filter((m) => !boardSettings || boardSettings.viewVisibility[m.id as ViewMode])}
+                active={viewMode}
+                onChange={(v) => setViewMode(v as ViewMode)}
+                showStylePanel={false}
+              />
 
-            {jiraConfig?.enabled && (
+              {jiraConfig?.enabled && (
+                <button
+                  onClick={() => setJiraOpen(true)}
+                  disabled={!canOperate}
+                  className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                  title={withHint('Jira 이슈를 work item 으로 가져오기')}
+                  aria-label={ariaWithHint('Jira 가져오기')}
+                >
+                  <Download className="w-4 h-4" />
+                  JIRA
+                </button>
+              )}
+              {jiraConfig?.confluenceBaseUrl && (
+                <button
+                  onClick={() => setConfluenceOpen(true)}
+                  disabled={!canOperate}
+                  className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                  title={withHint('Confluence 문서를 work item 으로 가져오기')}
+                  aria-label={ariaWithHint('Confluence 가져오기')}
+                >
+                  <DownloadCloud className="w-4 h-4" />
+                  Confluence
+                </button>
+              )}
+              {viewMode !== 'calendar' && items.length > 0 && (
+                <button
+                  onClick={handleExportCsv}
+                  className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                  title="현재 목록을 CSV 로 추출"
+                >
+                  <Download className="w-4 h-4" />
+                  CSV
+                </button>
+              )}
               <button
-                onClick={() => setJiraOpen(true)}
-                className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors flex items-center gap-2"
-                title="Jira 이슈를 work item 으로 가져오기"
+                onClick={handleCreateNew}
+                disabled={!canOperate}
+                title={withHint('업무 추가')}
+                aria-label={ariaWithHint('업무 추가')}
+                className={cn(buttonVariants(), 'flex gap-2')}
               >
-                <Download className="w-4 h-4" />
-                JIRA
+                <Plus className="w-4 h-4" />
+                업무 추가
               </button>
-            )}
-            {jiraConfig?.confluenceBaseUrl && (
-              <button
-                onClick={() => setConfluenceOpen(true)}
-                className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors flex items-center gap-2"
-                title="Confluence 문서를 work item 으로 가져오기"
-              >
-                <DownloadCloud className="w-4 h-4" />
-                Confluence
-              </button>
-            )}
-            {viewMode !== 'calendar' && items.length > 0 && (
-              <button
-                onClick={handleExportCsv}
-                className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors flex items-center gap-2"
-                title="현재 목록을 CSV 로 추출"
-              >
-                <Download className="w-4 h-4" />
-                CSV
-              </button>
-            )}
-            <button
-              onClick={handleCreateNew}
-              className="px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              업무 추가
-            </button>
-          </>}
-        />
-
-        {/* 필터 바 — 모든 조건을 한 줄에 인라인으로 노출한다("필터 더보기" 팝오버로 묶지
-            않음). 기본 필터링은 항상 비어 있고(EMPTY_FILTER_PREFS), "필터 저장" 을 눌러야
-            지금 조합이 다음 방문에도 그대로 복원된다. */}
-        <div className="flex items-center gap-1.5 flex-wrap mb-3">
-          <TypeFilterDropdown value={typeFilter} onChange={setTypeFilter} />
-          <StatusFilterDropdown value={filterKanbanStatus} onChange={setFilterKanbanStatus} />
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              value={searchTitle}
-              onChange={(e) => setP({ q: e.target.value })}
-              placeholder="제목 검색"
-              aria-label="제목 검색"
-              className="w-32 pl-8 pr-3 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-            />
-          </div>
-          {myName && (
-            <button
-              type="button"
-              onClick={toggleOnlyMine}
-              aria-pressed={onlyMine}
-              title={onlyMine ? `내 업무(${myName})만 보는 중 — 눌러서 전체 보기` : '내 업무만 보기'}
-              className={`px-2.5 py-1.5 text-sm rounded-lg border transition-colors inline-flex items-center gap-1 ${
-                onlyMine ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <UserRound className="w-3.5 h-3.5" /> 내 업무
-            </button>
-          )}
-          <input
-            type="text"
-            value={filterAssignee}
-            onChange={(e) => setP({ assignee: e.target.value })}
-            placeholder={onlyMine && myName ? myName : '담당자'}
-            aria-label="담당자"
-            className="w-24 px-2.5 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
+            </>}
           />
-          <select
-            value={filterPriority}
-            onChange={(e) => setP({ priority: e.target.value })}
-            aria-label="우선순위"
-            className="px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-          >
-            <option value="">전체 우선순위</option>
-            <option value="high">높음</option>
-            <option value="medium">보통</option>
-            <option value="low">낮음</option>
-          </select>
-          {seenJiraTypes.length > 0 && (
-            <select
-              value={filterJiraType}
-              onChange={(e) => setP({ jiraType: e.target.value })}
-              aria-label="등록 타입"
-              className="px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-            >
-              <option value="">전체 등록 타입</option>
-              {seenJiraTypes.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          )}
-          <select
-            value={filterModule}
-            onChange={(e) => setP({ module: e.target.value })}
-            aria-label="모듈"
-            className="px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-          >
-            <option value="">전체 모듈</option>
-            {(Object.entries(MODULE_CONFIG) as [WorkItemModule, { label: string; cls: string }][]).map(([key, cfg]) => (
-              <option key={key} value={key}>{cfg.label}</option>
-            ))}
-          </select>
-          {sprintList.length > 0 && (
-            <select
-              value={filterSprintId}
-              onChange={(e) => setP({ sprint: e.target.value })}
-              aria-label="스프린트"
-              className="max-w-[140px] px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-            >
-              <option value="">전체 스프린트</option>
-              {sprintList.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}{s.status === 'active' ? ' (진행중)' : ''}</option>
-              ))}
-            </select>
-          )}
-          <button
-            type="button"
-            onClick={cycleDateFilter}
-            aria-pressed={dateFilterMode !== null}
-            title={
+
+          {/* 필터 바 — 모든 조건을 한 줄에 인라인으로 노출한다("필터 더보기" 팝오버로 묶지 않음).
+              기본 필터링은 항상 비어 있고(EMPTY_FILTER_PREFS), "필터 저장" 을 눌러야 지금 조합이
+              다음 방문에도 복원된다. 컨트롤 모양은 WorkItemFilterBar/FilterSelect 가 책임진다. */}
+          <WorkItemFilterBar
+            typeFilter={typeFilter}
+            onTypeChange={(v) => setTypeFilter(v as WorkItemType | 'all')}
+            statusFilter={filterKanbanStatus}
+            onStatusChange={(v) => setFilterKanbanStatus(v as KanbanStatus | 'all')}
+            searchTitle={searchTitle}
+            onSearchChange={(v) => setP({ q: v })}
+            myName={myName}
+            onlyMine={onlyMine}
+            onToggleOnlyMine={toggleOnlyMine}
+            assignee={filterAssignee}
+            onAssigneeChange={(v) => setP({ assignee: v })}
+            priority={filterPriority}
+            onPriorityChange={(v) => setP({ priority: v })}
+            jiraTypes={seenJiraTypes}
+            jiraType={filterJiraType}
+            onJiraTypeChange={(v) => setP({ jiraType: v })}
+            moduleFilter={filterModule}
+            onModuleChange={(v) => setP({ module: v })}
+            sprints={sprintList}
+            sprintId={filterSprintId}
+            onSprintChange={(v) => setP({ sprint: v })}
+            dateModeActive={dateFilterMode !== null}
+            dateModeLabel={dateFilterMode !== null ? DATE_FILTER_LABELS[dateFilterMode] : '이번주'}
+            dateModeTitle={
               dateFilterMode === null ? '이번주(월~일) 시작 업무만 보기 — 다시 누르면 2주, 이번달 순으로 넓어지고 그다음엔 해제됩니다.'
                 : dateFilterMode === 'week' ? '2주(이번주+다음주)로 넓히기'
                 : dateFilterMode === 'twoWeek' ? '이번달로 넓히기'
                 : '날짜 필터 해제'
             }
-            className={`px-2.5 py-1.5 text-sm rounded-lg border transition-colors inline-flex items-center gap-1 flex-shrink-0 ${
-              dateFilterMode !== null ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <CalendarRange className="w-3.5 h-3.5" /> {dateFilterMode !== null ? DATE_FILTER_LABELS[dateFilterMode] : '이번주'}
-          </button>
-          <input
-            type="date"
-            value={filterFrom}
-            onChange={(e) => setP({ from: e.target.value })}
-            aria-label="시작일 (이후)"
-            title="시작일 (이후)"
-            className="w-[130px] px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50 font-mono"
+            onCycleDate={cycleDateFilter}
+            from={filterFrom}
+            to={filterTo}
+            onFromChange={(v) => setP({ from: v })}
+            onToChange={(v) => setP({ to: v })}
+            hasFilters={hasFilters}
+            onClear={clearFilters}
+            onSave={saveFilterPrefs}
+            trailing={
+              <ColumnSettingsMenu
+                order={colLayout.order}
+                isVisible={colLayout.isVisible}
+                onToggle={colLayout.toggleVisible}
+                onReset={resetColumnPrefs}
+                onSave={saveColumnPrefs}
+              />
+            }
           />
-          <span className="text-muted-foreground text-sm">~</span>
-          <input
-            type="date"
-            value={filterTo}
-            onChange={(e) => setP({ to: e.target.value })}
-            aria-label="시작일 (이전)"
-            title="시작일 (이전)"
-            className="w-[130px] px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50 font-mono"
-          />
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              aria-label="필터 초기화"
-              className="px-2 py-1.5 text-sm rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
-            >
-              <X className="w-3 h-3" />
-              초기화
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={saveFilterPrefs}
-            title="지금 설정한 필터를 다음 방문에도 그대로 사용"
-            className="px-2.5 py-1.5 text-sm rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors inline-flex items-center gap-1"
-          >
-            <Save className="w-3.5 h-3.5" /> 필터 저장
-          </button>
-          <div className="ml-auto flex items-center gap-1.5 flex-wrap border-l border-border pl-2">
-            <ColumnSettingsMenu
-              order={colLayout.order}
-              isVisible={colLayout.isVisible}
-              onToggle={colLayout.toggleVisible}
-              onReset={resetColumnPrefs}
-              onSave={saveColumnPrefs}
-            />
-          </div>
-        </div>
 
-        <div className="mb-3 empty:hidden">
-          <RunLogPanel run={integrationLog} show={showIntegrationLog} onShowChange={setShowIntegrationLog} maxHeight="max-h-56" />
-        </div>
 
-        {/* G-U2: error state 분기 — 이전엔 isLoading 만 있고 error 는 empty 로 흡수됐음 */}
-        {error && (
-          <div className="mb-4 rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
-            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-            <div>
-              <div className="font-medium">업무 목록 조회 실패</div>
-              <div className="text-sm text-muted-foreground mt-0.5">
-                {error instanceof Error ? error.message : 'API 호출 중 오류'} — 페이지를 새로고침하거나 잠시 후 다시 시도하세요.
+
+          {/* G-U2: error state 분기 — 이전엔 isLoading 만 있고 error 는 empty 로 흡수됐음 */}
+          {error && (
+            <div className="mb-4 rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <div>
+                <div className="font-medium">업무 목록 조회 실패</div>
+                <div className="text-sm text-muted-foreground mt-0.5">
+                  {error instanceof Error ? error.message : 'API 호출 중 오류'} — 페이지를 새로고침하거나 잠시 후 다시 시도하세요.
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Kanban view */}
-        {viewMode === 'kanban' && (
-          isLoading ? (
-            // 실제 칸반 컬럼 구조(헤더 + 카드 스택)를 반영한 skeleton — 로드 시 컬럼 수/레이아웃 시프트 방지
-            <div className="flex gap-3 overflow-x-auto pb-2" aria-busy="true" aria-label="칸반 보드 불러오는 중">
-              {KANBAN_COLUMNS.map((col) => (
-                <div key={col.key} className="flex-1 min-w-[240px] flex flex-col gap-2">
-                  <div className={`flex items-center gap-2 px-3 py-2 rounded-md border ${col.headerCls}`}>
-                    <span className={`w-2.5 h-2.5 rounded-full ${col.dotCls}`} />
-                    <span className="text-sm font-semibold">{col.label}</span>
+          {/* Kanban view */}
+          {viewMode === 'kanban' && (
+            isLoading ? (
+              // 실제 칸반 컬럼 구조(헤더 + 카드 스택)를 반영한 skeleton — 로드 시 컬럼 수/레이아웃 시프트 방지
+              <div className="flex gap-3 overflow-x-auto pb-2" aria-busy="true" aria-label="칸반 보드 불러오는 중">
+                {KANBAN_COLUMNS.map((col) => (
+                  <div key={col.key} className="flex-1 min-w-[240px] flex flex-col gap-2">
+                    <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${col.headerCls}`}>
+                      <span className={`w-2.5 h-2.5 rounded-full ${col.dotCls}`} />
+                      <span className="text-sm font-semibold">{col.label}</span>
+                    </div>
+                    {[...Array(3)].map((_, i) => (
+                      <Skeleton key={i} className="block h-24 w-full rounded-xl" />
+                    ))}
                   </div>
-                  {[...Array(3)].map((_, i) => (
-                    <Skeleton key={i} className="block h-24 w-full rounded-md" />
-                  ))}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <WorkItemKanban
-              items={sortedTasks}
-              onItemClick={openTaskDetail}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-            />
-          )
-        )}
-
-        {/* Calendar view */}
-        {viewMode === 'calendar' && (
-          <MacCard bodyPadding="p-6">
-            {isLoading ? (
-              <div className="grid grid-cols-7 gap-0">
-                {[...Array(35)].map((_, i) => (
-                  <div key={i} className="h-[88px] border border-border p-1"><Skeleton className="block h-full w-full" /></div>
                 ))}
               </div>
             ) : (
-              <WorkItemCalendar items={items} onItemClick={openTaskDetail} />
-            )}
-          </MacCard>
-        )}
-
-        {/* Epic view — Epic → Task → Sub-task 계층 (기본 펼침, 접기/펼치기 가능) */}
-        {viewMode === 'epic' && (
-          isLoading ? (
-            <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-14 px-4 flex items-center border-b border-border last:border-b-0"><Skeleton className="h-4 w-full" /></div>
-              ))}
-            </MacCard>
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={ListTodo}
-              title={onlyMine && myName && !hasFilters
-                ? `${myName} 담당 업무가 없습니다.`
-                : isFilteredView ? '검색 조건에 해당하는 업무가 없습니다.' : '등록된 업무가 없습니다.'}
-              description={onlyMine && myName && !hasFilters
-                ? '"내 업무" 를 끄면 전체 업무를 볼 수 있습니다.'
-                : isFilteredView ? '검색어나 필터를 바꿔 보세요.' : '첫 업무를 등록하면 보드와 표에 나타납니다.'}
-              action={!isFilteredView ? { label: '첫 번째 업무 추가', onClick: handleCreateNew } : undefined}
-            />
-          ) : (
-            <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
-              <WorkItemEpicView
-                items={items}
+              <WorkItemKanban
+                items={sortedTasks}
                 onItemClick={openTaskDetail}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
-                onAddSubItem={handleAddSubItem}
-                onJiraRefresh={handleJiraRefresh}
-                onJiraPush={handleJiraPush}
-                jiraBusyId={jiraBusyId}
-                onJiraProvision={jiraConfig?.enabled ? setProvisionItem : undefined}
-                onJiraLink={(t) => openJiraLink(t)}
-                onServiceNowRegister={(t) => setServiceNowItem(t)}
-                onConfluenceSync={handleConfluenceSync}
-                confluenceBusyId={confluenceBusyId}
               />
-            </MacCard>
-          )
-        )}
+            )
+          )}
 
-        {/* Table view */}
-        {viewMode === 'table' && (
-          isLoading ? (
-            <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-14 px-4 flex items-center border-b border-border last:border-b-0"><Skeleton className="h-4 w-full" /></div>
-              ))}
+          {/* Calendar view */}
+          {viewMode === 'calendar' && (
+            <MacCard bodyPadding="p-6">
+              {isLoading ? (
+                <div className="grid grid-cols-7 gap-0">
+                  {[...Array(35)].map((_, i) => (
+                    <div key={i} className="h-[88px] border border-border p-1"><Skeleton className="block h-full w-full" /></div>
+                  ))}
+                </div>
+              ) : (
+                <WorkItemCalendar items={items} onItemClick={openTaskDetail} />
+              )}
             </MacCard>
-          ) : items.length === 0 ? (
-            <EmptyState
-              icon={ListTodo}
-              title={onlyMine && myName && !hasFilters
-                ? `${myName} 담당 업무가 없습니다.`
-                : isFilteredView ? '검색 조건에 해당하는 업무가 없습니다.' : '등록된 업무가 없습니다.'}
-              description={onlyMine && myName && !hasFilters
-                ? '"내 업무" 를 끄면 전체 업무를 볼 수 있습니다.'
-                : isFilteredView ? '검색어나 필터를 바꿔 보세요.' : '첫 업무를 등록하면 보드와 표에 나타납니다.'}
-              action={!isFilteredView ? { label: '첫 번째 업무 추가', onClick: handleCreateNew } : undefined}
-            />
-          ) : (
-            <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
-              <DoubleScrollX>
-                <table ref={tableRef} className="text-sm" style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}>
-                  <colgroup>
-                    <col style={{ width: `${colW.getWidth('drag')}px` }} />
-                    {visibleCols.map((k) => (
-                      <col key={k} style={{ width: `${colW.getWidth(k)}px` }} />
-                    ))}
-                  </colgroup>
-                  <thead>
-                    <DndContext
-                      sensors={headerSensors}
-                      collisionDetection={closestCenter}
-                      onDragEnd={(e: DragEndEvent) => {
-                        if (e.over && e.active.id !== e.over.id) {
-                          colLayout.reorder(e.active.id as WorkItemColumnKey, e.over.id as WorkItemColumnKey);
-                        }
-                      }}
-                    >
-                      <SortableContext items={visibleCols} strategy={horizontalListSortingStrategy}>
-                        <tr className="border-b border-border bg-muted/30">
-                          <th><span className="sr-only">정렬</span></th>
-                          {visibleCols.map((k) => (
-                            <DraggableSortHeader
-                              key={k}
-                              colKey={k}
-                              sortKey={sortKey}
-                              sortDir={sortDir}
-                              onSort={handleSort}
-                              colW={colW}
-                              tableRef={tableRef}
-                            />
-                          ))}
-                        </tr>
-                      </SortableContext>
+          )}
+
+          {/* Epic view — Epic → Task → Sub-task 계층 (기본 펼침, 접기/펼치기 가능) */}
+          {viewMode === 'epic' && (
+            isLoading ? (
+              <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="h-14 px-4 flex items-center border-b border-border last:border-b-0"><Skeleton className="h-4 w-full" /></div>
+                ))}
+              </MacCard>
+            ) : items.length === 0 ? (
+              <EmptyState
+                icon={ListTodo}
+                title={onlyMine && myName && !hasFilters
+                  ? `${myName} 담당 업무가 없습니다.`
+                  : isFilteredView ? '검색 조건에 해당하는 업무가 없습니다.' : '등록된 업무가 없습니다.'}
+                description={onlyMine && myName && !hasFilters
+                  ? '"내 업무" 를 끄면 전체 업무를 볼 수 있습니다.'
+                  : isFilteredView ? '검색어나 필터를 바꿔 보세요.' : '첫 업무를 등록하면 보드와 표에 나타납니다.'}
+                action={!isFilteredView ? { label: '첫 번째 업무 추가', onClick: handleCreateNew } : undefined}
+              />
+            ) : (
+              <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
+                <WorkItemEpicView
+                  items={items}
+                  onItemClick={openTaskDetail}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                  onAddSubItem={handleAddSubItem}
+                  onJiraRefresh={handleJiraRefresh}
+                  onJiraPush={handleJiraPush}
+                  jiraBusyId={jiraBusyId}
+                  onJiraProvision={jiraConfig?.enabled ? setProvisionItem : undefined}
+                  onJiraLink={(t) => openJiraLink(t)}
+                  onServiceNowRegister={(t) => setServiceNowItem(t)}
+                  onConfluenceSync={handleConfluenceSync}
+                  confluenceBusyId={confluenceBusyId}
+                />
+              </MacCard>
+            )
+          )}
+
+          {/* Table view */}
+          {viewMode === 'table' && (
+            isLoading ? (
+              <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
+                {[...Array(5)].map((_, i) => (
+                  <div key={i} className="h-14 px-4 flex items-center border-b border-border last:border-b-0"><Skeleton className="h-4 w-full" /></div>
+                ))}
+              </MacCard>
+            ) : items.length === 0 ? (
+              <EmptyState
+                icon={ListTodo}
+                title={onlyMine && myName && !hasFilters
+                  ? `${myName} 담당 업무가 없습니다.`
+                  : isFilteredView ? '검색 조건에 해당하는 업무가 없습니다.' : '등록된 업무가 없습니다.'}
+                description={onlyMine && myName && !hasFilters
+                  ? '"내 업무" 를 끄면 전체 업무를 볼 수 있습니다.'
+                  : isFilteredView ? '검색어나 필터를 바꿔 보세요.' : '첫 업무를 등록하면 보드와 표에 나타납니다.'}
+                action={!isFilteredView ? { label: '첫 번째 업무 추가', onClick: handleCreateNew } : undefined}
+              />
+            ) : (
+              <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
+                <div ref={tableWrapRef}>
+                <DoubleScrollX>
+                  <table ref={tableRef} className="text-sm" style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}>
+                    <colgroup>
+                      <col style={{ width: `${tableWidths.drag}px` }} />
+                      {visibleCols.map((k) => (
+                        <col key={k} style={{ width: `${tableWidths[k]}px` }} />
+                      ))}
+                    </colgroup>
+                    <thead>
+                      <DndContext
+                        sensors={headerSensors}
+                        collisionDetection={closestCenter}
+                        onDragEnd={(e: DragEndEvent) => {
+                          if (e.over && e.active.id !== e.over.id) {
+                            colLayout.reorder(e.active.id as WorkItemColumnKey, e.over.id as WorkItemColumnKey);
+                          }
+                        }}
+                      >
+                        <SortableContext items={visibleCols} strategy={horizontalListSortingStrategy}>
+                          <tr>
+                            <th className={cn(SHEET_TH, 'px-0')}><span className="sr-only">정렬</span></th>
+                            {visibleCols.map((k) => (
+                              <DraggableSortHeader
+                                key={k}
+                                colKey={k}
+                                sortKey={sortKey}
+                                sortDir={sortDir}
+                                onSort={handleSort}
+                                colW={colW}
+                                tableRef={tableRef}
+                                renderedWidth={tableWidths[k]}
+                              />
+                            ))}
+                          </tr>
+                        </SortableContext>
+                      </DndContext>
+                    </thead>
+                    <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={(e: DragEndEvent) => { if (e.over) dndHandleDragEnd(String(e.active.id), String(e.over.id)); }}>
+                      <SortableContext items={sortedTasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
+                      <tbody>
+                      {sortedTasks.map((item) => (
+                        <WorkItemTableRow
+                          key={item.id}
+                          item={item}
+                          clusters={clusters}
+                          columns={visibleCols}
+                          projectNameById={projectNameById}
+                          sprintNameById={sprintNameById}
+                          isDragDisabled={!!sortKey}
+                          onEdit={handleEdit}
+                          onDelete={handleDelete}
+                          onAddSubItem={handleAddSubItem}
+                          onOpenDetail={openTaskDetail}
+                          onJiraRefresh={handleJiraRefresh}
+                          onJiraPush={handleJiraPush}
+                          jiraBusy={jiraBusyId === item.id}
+                          onJiraProvision={jiraConfig?.enabled ? setProvisionItem : undefined}
+                          onJiraLink={(t) => openJiraLink(t)}
+                          onServiceNowRegister={(t) => setServiceNowItem(t)}
+                          onConfluenceSync={handleConfluenceSync}
+                          confluenceBusy={confluenceBusyId === item.id}
+                        />
+                      ))}
+                    </tbody>
+                    </SortableContext>
                     </DndContext>
-                  </thead>
-                  <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={(e: DragEndEvent) => { if (e.over) dndHandleDragEnd(String(e.active.id), String(e.over.id)); }}>
-                    <SortableContext items={sortedTasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-                    <tbody>
-                    {sortedTasks.map((item) => (
-                      <WorkItemTableRow
-                        key={item.id}
-                        item={item}
-                        clusters={clusters}
-                        columns={visibleCols}
-                        projectNameById={projectNameById}
-                        sprintNameById={sprintNameById}
-                        isDragDisabled={!!sortKey}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        onAddSubItem={handleAddSubItem}
-                        onOpenDetail={openTaskDetail}
-                        onJiraRefresh={handleJiraRefresh}
-                        onJiraPush={handleJiraPush}
-                        jiraBusy={jiraBusyId === item.id}
-                        onJiraProvision={jiraConfig?.enabled ? setProvisionItem : undefined}
-                        onJiraLink={(t) => openJiraLink(t)}
-                        onServiceNowRegister={(t) => setServiceNowItem(t)}
-                        onConfluenceSync={handleConfluenceSync}
-                        confluenceBusy={confluenceBusyId === item.id}
-                      />
-                    ))}
-                  </tbody>
-                  </SortableContext>
-                  </DndContext>
-                </table>
-              </DoubleScrollX>
-            </MacCard>
-          )
-        )}
+                  </table>
+                </DoubleScrollX>
+                </div>
+              </MacCard>
+            )
+          )}
         </div>
       </PageShell>
 

@@ -1,8 +1,9 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { X, Terminal, AlertTriangle, XCircle, CheckCircle, History } from 'lucide-react';
 import type { Playbook } from '@/types';
 import { DoubleScrollX, LogViewer, useModalA11y } from '@/components/common';
 import { StatusBadge, statusToVariant } from '@/components/common';
-import { parseUTC } from '@/lib/utils';
+import { parseUTC, cn, formatNumber } from '@/lib/utils';
 import { usePlaybookRuns } from '@/hooks/usePlaybook';
 
 interface PlaybookLogDialogProps {
@@ -54,7 +55,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden
       />
@@ -63,7 +64,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
         role="dialog"
         aria-modal="true"
         aria-label={`${playbook.name} 실행 로그`}
-        className="fixed inset-4 sm:inset-10 z-50 bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
+        className="fixed inset-4 sm:inset-10 z-50 bg-card border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-border flex-shrink-0">
@@ -80,7 +81,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground"
+            className="p-1.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground"
             title="닫기"
             aria-label="닫기"
           >
@@ -114,25 +115,25 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
               <SectionTitle title="호스트별 결과" />
               <DoubleScrollX className="rounded-lg border border-border">
                 <table className="w-full text-sm">
-                  <thead className="bg-secondary/50">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-1.5 text-left font-medium">호스트</th>
-                      <th className="px-3 py-1.5 text-right font-medium">정상</th>
-                      <th className="px-3 py-1.5 text-right font-medium">변경</th>
-                      <th className="px-3 py-1.5 text-right font-medium">실패</th>
-                      <th className="px-3 py-1.5 text-right font-medium">접속 불가</th>
-                      <th className="px-3 py-1.5 text-right font-medium">건너뜀</th>
+                      <th className={SHEET_TH}>호스트</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>정상</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>변경</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>실패</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>접속 불가</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>건너뜀</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono">
                     {Object.entries(hosts).map(([host, h]) => (
                       <tr key={host} className="border-t border-border">
                         <td className="px-3 py-1.5 truncate">{host}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.ok ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.changed ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.failures ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.unreachable ?? 0}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">{h.skipped ?? 0}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.ok ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.changed ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.failures ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.unreachable ?? 0)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(h.skipped ?? 0)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -172,14 +173,14 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
               <SectionTitle icon={History} title={`이전 실행 이력 (${runHistory.length}건)`} />
               <DoubleScrollX className="rounded-lg border border-border">
                 <table className="w-full text-sm">
-                  <thead className="bg-secondary/50">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-1.5 text-left font-medium">시각</th>
-                      <th className="px-3 py-1.5 text-left font-medium">상태</th>
-                      <th className="px-3 py-1.5 text-left font-medium">트리거</th>
-                      <th className="px-3 py-1.5 text-left font-medium">실행자</th>
-                      <th className="px-3 py-1.5 text-right font-medium">소요시간</th>
-                      <th className="px-3 py-1.5 text-left font-medium">메시지</th>
+                      <th className={SHEET_TH}>시각</th>
+                      <th className={SHEET_TH}>상태</th>
+                      <th className={SHEET_TH}>트리거</th>
+                      <th className={SHEET_TH}>실행자</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>소요시간</th>
+                      <th className={SHEET_TH}>메시지</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -216,7 +217,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
 
           {/* Raw output */}
           <section>
-            <SectionTitle title="원본 출력 (stdout / stderr · 최대 5000자)" />
+            <SectionTitle title="원본 출력 (stdout / stderr · 최대 5,000자)" />
             {rawOutput ? (
               <LogViewer text={rawOutput} maxHeight="max-h-[40vh]" />
             ) : (
@@ -265,7 +266,7 @@ function SummaryCell({
   return (
     <div className="bg-secondary/50 border border-border rounded-lg px-3 py-2">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${cls}`}>{value}</p>
+      <p className={`text-lg font-semibold tabular-nums ${cls}`}>{value}</p>
     </div>
   );
 }

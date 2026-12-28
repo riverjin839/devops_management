@@ -2,12 +2,13 @@ import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Loader2, PlugZap, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { RunLogPanel, useToast } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { InfoHint, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 type LdapSettings = Awaited<ReturnType<typeof authApi.ldapSettings>>['data'];
 type LdapTestResult = Awaited<ReturnType<typeof authApi.testLdapSettings>>['data'];
 
@@ -85,19 +86,8 @@ function connectionPayload(d: Draft) {
   };
 }
 
-const STEP_LABELS: Record<string, string> = {
-  module: 'ldap3 모듈',
-  config: '설정 값',
-  connect: '서버 연결',
-  service_bind: '서비스 바인드',
-  user_search: '사용자 검색',
-  group: '허용 그룹',
-  error: '오류',
-};
-
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
-const hintCls = 'mt-1 text-xs text-muted-foreground';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
 /** Settings ▸ 접근 제어 — 사내 디렉터리(LDAP/AD) 비밀번호 로그인 (R-7).
  *  로그인 화면은 그대로 두고 `/auth/login` 이 우선순위에 따라 로컬 비밀번호와 LDAP 바인드를 시도한다.
@@ -133,31 +123,15 @@ export function LdapSettingsPanel() {
   });
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-ldap');
   const [testing, setTesting] = useState(false);
 
   const runTest = async () => {
     if (!draft || testing) return;
     setTesting(true);
     const payload = { ...connectionPayload(draft), testUsername: testUsername.trim() };
-    const target = payload.serverUrls.join(', ') || '(서버 주소 없음)';
     const r = await runLogged<LdapTestResult>(runLog, {
       title: 'LDAP 연결 확인',
-      first: `${target} — 연결 → 서비스 바인드${payload.testUsername ? ` → 사용자 검색(${payload.testUsername})` : ''}`,
-      fn: async () => (await authApi.testLdapSettings(payload)).data,
-      summarize: (res): RunLogEntry[] => {
-        const out: RunLogEntry[] = (res.warnings ?? []).map((w) => ['warn', `주의 — ${w}`]);
-        for (const s of res.steps) {
-          out.push([s.ok ? 'info' : 'error', `${STEP_LABELS[s.name] ?? s.name} ${s.ok ? '확인' : '실패'} — ${s.detail}`]);
-        }
-        if (res.user) {
-          if (res.user.displayName) out.push(['info', `표시 이름: ${res.user.displayName}`]);
-          if (res.user.email) out.push(['info', `이메일: ${res.user.email}`]);
-          if (res.user.groups) out.push(['info', `그룹 ${res.user.groups.length}개${res.user.groups.length ? ` — ${res.user.groups.slice(0, 5).join(' | ')}` : ''}`]);
-        }
-        out.push(res.ok ? ['info', '연결 확인 완료'] : ['error', '연결 확인 실패']);
-        return out;
-      },
+      fn: async () => (await authApi.testLdapSettings(payload)).data
     });
     if (r.ok) {
       if (r.data.ok) toast.success('LDAP 연결 확인 완료');
@@ -176,11 +150,11 @@ export function LdapSettingsPanel() {
     <MacCard
       title="사내 디렉터리 로그인 (LDAP/AD)"
       icon={KeyRound}
-      description="로그인 화면은 그대로 두고, 같은 아이디·비밀번호 입력으로 사내 디렉터리 계정을 확인합니다."
+      titleExtra={<InfoHint label="사내 디렉터리 로그인" text="로그인 화면은 그대로 두고, 같은 아이디·비밀번호 입력으로 사내 디렉터리 계정을 확인한다." />}
     >
       {isLoading || !draft ? (
         error ? (
-          <p role="alert" className="text-sm text-destructive">{formatApiError(error, 'LDAP 설정을 불러오지 못했습니다.')}</p>
+          <p role="alert" className="text-sm text-status-critical">{formatApiError(error, 'LDAP 설정을 불러오지 못했습니다.')}</p>
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> 불러오는 중…
@@ -197,30 +171,35 @@ export function LdapSettingsPanel() {
 
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={draft.enabled} onChange={(e) => set('enabled', e.target.checked)} />
-            <span>LDAP 로그인 사용 <span className="text-muted-foreground">(서버 주소와 바인드 설정이 있어야 켤 수 있음)</span></span>
+            <span>LDAP 로그인 사용</span>
+            <InfoHint label="LDAP 로그인 사용" text="서버 주소와 바인드 설정이 있어야 켤 수 있다" />
           </label>
 
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-1 text-xs font-medium">서버</legend>
             <div>
-              <label htmlFor={f('urls')} className="block text-xs text-muted-foreground mb-1">서버 주소</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('urls')} className="block text-xs text-foreground font-semibold">서버 주소</label>
+                <InfoHint label="서버 주소" text={'한 줄에 하나. 앞 서버에 연결되지 않을 때만 다음 서버를 시도한다'} />
+              </div>
               <textarea id={f('urls')} rows={2} value={draft.serverUrls}
                 onChange={(e) => set('serverUrls', e.target.value)}
                 placeholder={'ldaps://dc1.corp.example:636\nldaps://dc2.corp.example:636'}
-                className={`${inputCls} font-mono`} />
-              <p className={hintCls}>한 줄에 하나. 앞 서버에 연결되지 않을 때만 다음 서버를 시도합니다</p>
+                className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
             </div>
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={draft.startTls} onChange={(e) => set('startTls', e.target.checked)} />
-                <span>StartTLS <span className="text-muted-foreground">(ldap:// 연결을 TLS 로 올림 — ldaps:// 에는 쓰지 않음)</span></span>
+                <span>StartTLS</span>
+                <InfoHint label="StartTLS" text="ldap:// 연결을 TLS 로 올린다 — ldaps:// 에는 쓰지 않는다" />
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={draft.tlsVerify} onChange={(e) => set('tlsVerify', e.target.checked)} />
-                <span>TLS 인증서 검증 <span className="text-muted-foreground">(끄면 중간자 공격에 노출됨)</span></span>
+                <span>TLS 인증서 검증</span>
+                <InfoHint label="TLS 인증서 검증" text="끄면 중간자 공격에 노출된다" />
               </label>
               <div>
-                <label htmlFor={f('timeout')} className="block text-xs text-muted-foreground mb-1">타임아웃(초, 서버당)</label>
+                <label htmlFor={f('timeout')} className="block text-xs text-foreground mb-1 font-semibold">타임아웃(초, 서버당)</label>
                 <input id={f('timeout')} type="number" min={1} max={60} value={draft.timeoutSeconds}
                   onChange={(e) => set('timeoutSeconds', e.target.value)} className={`${inputCls} w-24`} />
               </div>
@@ -231,11 +210,13 @@ export function LdapSettingsPanel() {
               )}
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor={f('ca')} className="block text-xs text-muted-foreground mb-1">사설 CA 인증서 PEM (선택)</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('ca')} className="block text-xs text-foreground font-semibold">사설 CA 인증서 PEM (선택)</label>
+                <InfoHint label="사설 CA 인증서 PEM (선택)" text={'사내 CA 가 서명한 디렉터리 인증서를 검증할 때. 비우면 시스템 신뢰 저장소를 쓴다'} />
+              </div>
               <textarea id={f('ca')} rows={2} value={draft.caCertPem}
                 onChange={(e) => set('caCertPem', e.target.value)}
-                placeholder="-----BEGIN CERTIFICATE-----" className={`${inputCls} font-mono text-xs`} />
-              <p className={hintCls}>사내 CA 가 서명한 디렉터리 인증서를 검증할 때. 비우면 시스템 신뢰 저장소를 씁니다</p>
+                placeholder="-----BEGIN CERTIFICATE-----" className={cn(inputCls, 'h-auto py-2', 'font-mono text-xs')} />
             </div>
           </fieldset>
 
@@ -256,32 +237,33 @@ export function LdapSettingsPanel() {
             <div className="grid gap-3 sm:grid-cols-2">
               {draft.bindMode === 'direct' ? (
                 <div className="sm:col-span-2">
-                  <label htmlFor={f('tpl')} className="block text-xs text-muted-foreground mb-1">바인드 DN 템플릿</label>
+                  <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('tpl')} className="block text-xs text-foreground font-semibold">바인드 DN 템플릿</label>
+                <InfoHint label="바인드 DN 템플릿" text={'{username} 자리에 로그인 아이디가 들어간다. DN 형식이면 특수 문자를 escape 하고, UPN 형식이면 @·\\ 등이 든 아이디를 거절한다'} />
+              </div>
                   <input id={f('tpl')} className={`${inputCls} font-mono`} value={draft.bindDnTemplate}
                     onChange={(e) => set('bindDnTemplate', e.target.value)}
                     placeholder="{username}@corp.example  또는  uid={username},ou=people,dc=corp,dc=example" />
-                  <p className={hintCls}>
-                    <code>{'{username}'}</code> 자리에 로그인 아이디가 들어갑니다. DN 형식이면 특수 문자를 escape 하고,
-                    UPN 형식이면 @·\ 등이 든 아이디를 거절합니다
-                  </p>
                 </div>
               ) : (
                 <>
                   <div>
-                    <label htmlFor={f('svc')} className="block text-xs text-muted-foreground mb-1">서비스 계정 DN</label>
+                    <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('svc')} className="block text-xs text-foreground font-semibold">서비스 계정 DN</label>
+                <InfoHint label="서비스 계정 DN" text={'비우면 익명 바인드로 검색한다(디렉터리가 허용할 때만)'} />
+              </div>
                     <input id={f('svc')} className={`${inputCls} font-mono`} value={draft.serviceBindDn}
                       onChange={(e) => set('serviceBindDn', e.target.value)}
                       placeholder="cn=svc-pep,ou=service,dc=corp,dc=example" />
-                    <p className={hintCls}>비우면 익명 바인드로 검색합니다(디렉터리가 허용할 때만)</p>
                   </div>
                   <div>
-                    <label htmlFor={f('svcpw')} className="block text-xs text-muted-foreground mb-1">서비스 계정 비밀번호</label>
+                    <label htmlFor={f('svcpw')} className="block text-xs text-foreground mb-1 font-semibold">서비스 계정 비밀번호</label>
                     <input id={f('svcpw')} type="password" autoComplete="new-password" className={`${inputCls} font-mono`}
                       value={draft.bindPassword} disabled={draft.clearBindPassword}
                       onChange={(e) => set('bindPassword', e.target.value)}
                       placeholder={data?.hasBindPassword ? '저장됨 — 바꿀 때만 입력' : '입력'} />
                     {data?.hasBindPassword && (
-                      <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                      <label className="mt-1 flex items-center gap-2 text-xs text-foreground font-semibold">
                         <input type="checkbox" checked={draft.clearBindPassword}
                           onChange={(e) => set('clearBindPassword', e.target.checked)} />
                         저장된 비밀번호 삭제
@@ -291,18 +273,17 @@ export function LdapSettingsPanel() {
                 </>
               )}
               <div>
-                <label htmlFor={f('base')} className="block text-xs text-muted-foreground mb-1">사용자 검색 base</label>
+                <label htmlFor={f('base')} className="block text-xs text-foreground mb-1 font-semibold">사용자 검색 base</label>
                 <input id={f('base')} className={`${inputCls} font-mono`} value={draft.userSearchBase}
                   onChange={(e) => set('userSearchBase', e.target.value)} placeholder="ou=people,dc=corp,dc=example" />
               </div>
               <div>
-                <label htmlFor={f('filter')} className="block text-xs text-muted-foreground mb-1">사용자 검색 필터</label>
+                <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('filter')} className="block text-xs text-foreground font-semibold">사용자 검색 필터</label>
+                <InfoHint label="사용자 검색 필터" text={`아이디는 escape 해서 넣는다.${draft.bindMode === 'direct' ? ' 직접 바인드에서는 UPN 템플릿일 때 속성·그룹을 읽는 데만 쓴다' : ''}`} />
+              </div>
                 <input id={f('filter')} className={`${inputCls} font-mono`} value={draft.userSearchFilter}
                   onChange={(e) => set('userSearchFilter', e.target.value)} placeholder="(sAMAccountName={username})" />
-                <p className={hintCls}>
-                  아이디는 escape 해서 넣습니다.
-                  {draft.bindMode === 'direct' && ' 직접 바인드에서는 UPN 템플릿일 때 속성·그룹을 읽는 데만 씁니다'}
-                </p>
               </div>
             </div>
           </fieldset>
@@ -310,26 +291,28 @@ export function LdapSettingsPanel() {
           <fieldset className="grid gap-3 sm:grid-cols-3">
             <legend className="mb-1 text-xs font-medium">속성 매핑</legend>
             <div>
-              <label htmlFor={f('dname')} className="block text-xs text-muted-foreground mb-1">표시 이름</label>
+              <label htmlFor={f('dname')} className="block text-xs text-foreground mb-1 font-semibold">표시 이름</label>
               <input id={f('dname')} className={`${inputCls} font-mono`} value={draft.displayNameAttribute}
                 onChange={(e) => set('displayNameAttribute', e.target.value)} placeholder="displayName" />
             </div>
             <div>
-              <label htmlFor={f('mail')} className="block text-xs text-muted-foreground mb-1">이메일</label>
+              <label htmlFor={f('mail')} className="block text-xs text-foreground mb-1 font-semibold">이메일</label>
               <input id={f('mail')} className={`${inputCls} font-mono`} value={draft.emailAttribute}
                 onChange={(e) => set('emailAttribute', e.target.value)} placeholder="mail" />
             </div>
             <div>
-              <label htmlFor={f('gattr')} className="block text-xs text-muted-foreground mb-1">그룹 속성</label>
+              <label htmlFor={f('gattr')} className="block text-xs text-foreground mb-1 font-semibold">그룹 속성</label>
               <input id={f('gattr')} className={`${inputCls} font-mono`} value={draft.groupAttribute}
                 onChange={(e) => set('groupAttribute', e.target.value)} placeholder="memberOf" />
             </div>
             <div className="sm:col-span-3">
-              <label htmlFor={f('groups')} className="block text-xs text-muted-foreground mb-1">허용 그룹 DN (선택)</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('groups')} className="block text-xs text-foreground font-semibold">허용 그룹 DN (선택)</label>
+                <InfoHint label="허용 그룹 DN (선택)" text={'한 줄에 하나. 비우면 제한 없음. 사용자 항목의 그룹 속성(직접 소속)과 대소문자 무시로 비교한다'} />
+              </div>
               <textarea id={f('groups')} rows={2} value={draft.allowedGroups}
                 onChange={(e) => set('allowedGroups', e.target.value)}
-                placeholder="CN=PEP-Users,OU=Groups,DC=corp,DC=example" className={`${inputCls} font-mono`} />
-              <p className={hintCls}>한 줄에 하나. 비우면 제한 없음. 사용자 항목의 그룹 속성(직접 소속)과 대소문자 무시로 비교합니다</p>
+                placeholder="CN=PEP-Users,OU=Groups,DC=corp,DC=example" className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
             </div>
           </fieldset>
 
@@ -339,48 +322,43 @@ export function LdapSettingsPanel() {
                 <input type="checkbox" checked={draft.autoProvision}
                   onChange={(e) => set('autoProvision', e.target.checked)} />
                 <span>처음 로그인한 사용자 계정 자동 생성</span>
+                <InfoHint label="계정 자동 생성" text="끄면 PEP 에 같은 아이디(대소문자 무시)가 이미 있어야 로그인된다. 자동 생성 계정은 PEP 비밀번호가 없어 LDAP 로만 로그인하고, 비밀번호는 사내 디렉터리에서 바꾼다." />
               </label>
               <div>
                 <label htmlFor={f('role')} className="block text-xs font-medium mb-1">자동 생성 계정 역할</label>
                 <select id={f('role')} value={draft.defaultRole} disabled={!draft.autoProvision}
                   onChange={(e) => set('defaultRole', e.target.value === 'operator' ? 'operator' : 'viewer')}
-                  className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm disabled:opacity-60">
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-60')}>
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
                 </select>
               </div>
-              <p className="text-xs text-muted-foreground">
-                끄면 PEP 에 같은 아이디(대소문자 무시)가 이미 있어야 로그인됩니다. 자동 생성 계정은 PEP 비밀번호가 없어
-                LDAP 로만 로그인하고, 비밀번호는 사내 디렉터리에서 바꿉니다.
-              </p>
             </div>
             <div className="space-y-2">
               <div>
-                <label htmlFor={f('prio')} className="block text-xs font-medium mb-1">우선순위</label>
+                <div className="flex items-center gap-1 mb-1">
+                  <label htmlFor={f('prio')} className="block text-xs font-medium">우선순위</label>
+                  <InfoHint label="우선순위" text="PEP 비밀번호가 없는 계정(SSO·LDAP 생성)은 순서와 관계없이 LDAP 만 시도한다" />
+                </div>
                 <select id={f('prio')} value={draft.priority}
                   onChange={(e) => set('priority', e.target.value === 'ldap_first' ? 'ldap_first' : 'local_first')}
-                  className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm">
+                  className={cn(fieldClass, 'h-8 px-2 text-sm')}>
                   <option value="local_first">로컬 비밀번호 먼저 → LDAP</option>
                   <option value="ldap_first">LDAP 먼저 → 로컬 비밀번호</option>
                 </select>
-                <p className={hintCls}>PEP 비밀번호가 없는 계정(SSO·LDAP 생성)은 순서와 관계없이 LDAP 만 시도합니다</p>
               </div>
               <label className="flex items-start gap-2 text-xs">
                 <input type="checkbox" className="mt-0.5" checked={draft.protectLocalAdmins}
                   onChange={(e) => set('protectLocalAdmins', e.target.checked)} />
-                <span>
-                  로컬 비밀번호가 있는 admin 계정은 LDAP 로 로그인하지 않음
-                  <span className="block text-xs text-muted-foreground">
-                    디렉터리에 같은 이름(admin 등)의 계정이 있어도 PEP 관리자 권한을 얻지 못하게 합니다
-                  </span>
-                </span>
+                <span>로컬 비밀번호가 있는 admin 계정은 LDAP 로 로그인하지 않음</span>
+                <InfoHint label="admin 보호" text="디렉터리에 같은 이름(admin 등)의 계정이 있어도 PEP 관리자 권한을 얻지 못하게 한다" />
               </label>
             </div>
           </div>
 
           <div className="flex flex-wrap items-end justify-end gap-2">
             <div className="mr-auto">
-              <label htmlFor={f('tuser')} className="block text-xs text-muted-foreground mb-1">테스트 사용자명 (선택)</label>
+              <label htmlFor={f('tuser')} className="block text-xs text-foreground mb-1 font-semibold">테스트 사용자명 (선택)</label>
               <input id={f('tuser')} className={`${inputCls} w-48 font-mono`} value={testUsername}
                 onChange={(e) => setTestUsername(e.target.value)} placeholder="비밀번호 없이 검색만" />
             </div>
@@ -388,7 +366,7 @@ export function LdapSettingsPanel() {
               type="button"
               onClick={runTest}
               disabled={testing || !draft.serverUrls.trim()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
             >
               {testing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PlugZap className="w-4 h-4" aria-hidden />}
               연결 확인
@@ -397,14 +375,14 @@ export function LdapSettingsPanel() {
               type="button"
               onClick={() => save.mutate(draft)}
               disabled={!dirty || save.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Save className="w-4 h-4" aria-hidden />}
               저장
             </button>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
         </div>
       )}
     </MacCard>

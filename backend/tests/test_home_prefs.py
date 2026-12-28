@@ -8,9 +8,11 @@
 import uuid
 
 import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
 
 from app.routers import home_prefs as home_prefs_router
-from app.schemas.home_prefs import HomePrefsUpdate
+from app.schemas.home_prefs import MAX_HOME_LINKS, HomePrefsUpdate
 
 
 @pytest.fixture
@@ -84,7 +86,7 @@ def test_put_then_get_roundtrips(db, me, cleanup):
 def test_put_is_partial_and_preserves_unset_fields(db, me, cleanup):
     cleanup.append(me.id)
     home_prefs_router.update_home_prefs(
-        # 허브에 흡수되지 않는 경로를 쓴다 — `/etcdctl` 같은 흡수 경로는 읽을 때 `/k8s` 로 접힌다(D-240, 별도 테스트).
+        # 허브에 흡수되지 않는 경로를 쓴다 — `/etcdctl` 같은 흡수 경로는 읽을 때 버린다(별도 테스트).
         payload=HomePrefsUpdate(default_home_tab="work", pinned_paths=["/bulk-exec"]),
         db=db, user=me,
     )
@@ -127,12 +129,12 @@ def test_installed_apps_partial_update_preserves_other_fields(db, me, cleanup):
     assert updated.locale == "en"
 
 
-def test_installed_apps_defaults_to_task_board_only(db, me, cleanup):
-    """신규 계정 기본값은 사이드바는 완전히 비어있고, 상단바는 "업무 관리"(`/tasks-mgmt`)
-    하나만 미리 설치된 상태다 — 나머지는 전부 사용자가 `+` 로 직접 추가해야 한다."""
+def test_installed_apps_defaults_to_empty_rail(db, me, cleanup):
+    """신규 계정 기본값은 빈 레일이다 — 첫 화면(`/`)이 DevOps Manager 이고 클러스터 화면은 그 안에서 연다.
+    나머지는 전부 사용자가 `+` 로 직접 추가해야 한다."""
     cleanup.append(me.id)
     prefs = home_prefs_router.get_home_prefs(db=db, user=me)
-    assert prefs.installed_apps == ["/tasks-mgmt"]
+    assert prefs.installed_apps == []
     assert prefs.installed_apps_customized is False
 
 
@@ -172,7 +174,7 @@ def test_new_account_follows_org_default_until_it_customizes(db, me, cleanup, or
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(locale="en"), db=db, user=me)
     prefs = home_prefs_router.get_home_prefs(db=db, user=me)
     assert prefs.installed_apps_customized is False
-    assert prefs.installed_apps == ["/tasks-mgmt"]
+    assert prefs.installed_apps == []
 
     # admin 이 조직 기본값을 바꾸면 개인화 안 한 계정에 즉시 반영된다.
     set_default_installed_apps(db, ["/tasks-mgmt", "/bulk-exec"])
@@ -201,7 +203,7 @@ def test_concurrent_style_deltas_do_not_overwrite_each_other(db, me, cleanup, or
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(installed_apps_add=["/a"]), db=db, user=me)
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(installed_apps_add=["/b"]), db=db, user=me)
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(installed_apps_add=["/a"]), db=db, user=me)
-    assert home_prefs_router.get_home_prefs(db=db, user=me).installed_apps == ["/tasks-mgmt", "/a", "/b"]
+    assert home_prefs_router.get_home_prefs(db=db, user=me).installed_apps == ["/a", "/b"]
 
 
 def test_reset_returns_to_org_default(db, me, cleanup, org_defaults):
@@ -211,7 +213,7 @@ def test_reset_returns_to_org_default(db, me, cleanup, org_defaults):
         payload=HomePrefsUpdate(installed_apps_reset=True), db=db, user=me,
     )
     assert updated.installed_apps_customized is False
-    assert updated.installed_apps == ["/tasks-mgmt"]
+    assert updated.installed_apps == []
     assert updated.locale == "en"
 
 
@@ -234,7 +236,7 @@ def test_org_default_update_is_admin_audited(db, cleanup, org_defaults):
         .filter(AuditLog.action == "settings.home_prefs_defaults.update", AuditLog.actor_username == admin.username)
         .first()
     )
-    assert log is not None and log.details["added"] == ["/bulk-exec"]
+    assert log is not None and log.details["added"] == ["/tasks-mgmt", "/bulk-exec"]
     db.query(AuditLog).filter(AuditLog.actor_username == admin.username).delete(synchronize_session=False)
     db.commit()
 
@@ -278,73 +280,6 @@ def test_move_reorders_one_item(db, me, cleanup, org_defaults):
     assert same.installed_apps == ["/a", "/b", "/c"]
 
 
-# ── 개인 설정 내보내기 / 가져오기 ──────────────────────────────────────────────
-
-def _user_row(db, cleanup, prefix: str):
-    from app.models.user import User
-
-    u = User(id=f"u-{prefix}-{uuid.uuid4().hex[:8]}", username=f"{prefix}-{uuid.uuid4().hex[:8]}", role="operator")
-    cleanup.append(u.id)
-    db.add(u)
-    db.commit()
-    return u
-
-
-def test_export_then_import_moves_settings_to_another_account(db, cleanup):
-    import json
-
-    from app.services.user_settings import get_user_setting, set_user_setting
-
-    src = _user_row(db, cleanup, "exp-src")
-    dst = _user_row(db, cleanup, "exp-dst")
-    set_user_setting(db, src.id, "home_prefs", {"installed_apps": ["/bulk-exec"], "pinned_paths": ["/wbs"], "layout_version": 3})
-    set_user_setting(db, src.id, "mc_presets", {"presets": [{"alias": "x", "password": "secret"}]})
-
-    doc = home_prefs_router.export_personal_settings(db=db, user=src)["document"]
-    parsed = json.loads(doc)
-    assert parsed["format"] == "pep-personal-settings"
-    assert "mc_presets" not in parsed["server"]  # 비밀이 섞인 키는 내보내지 않는다
-    assert "secret" not in doc
-
-    result = home_prefs_router.import_personal_settings(
-        payload=home_prefs_router.SettingsImportRequest(document=doc), request=None, db=db, user=dst,
-    )
-    assert "home_prefs" in result["applied"]
-    value = get_user_setting(db, dst.id, "home_prefs", None)
-    assert value["installed_apps"] == ["/bulk-exec"] and value["pinned_paths"] == ["/wbs"]
-
-
-def test_import_ignores_unknown_keys_and_rejects_foreign_format(db, cleanup):
-    import json
-
-    from fastapi import HTTPException
-
-    from app.services.user_settings import get_user_setting
-
-    u = _user_row(db, cleanup, "imp")
-    doc = json.dumps({"format": "pep-personal-settings", "version": 1, "server": {
-        "mc_presets": {"presets": []}, "home_prefs": {"pinned_paths": ["/bulk-exec"]},
-    }})
-    result = home_prefs_router.import_personal_settings(
-        payload=home_prefs_router.SettingsImportRequest(document=doc), request=None, db=db, user=u,
-    )
-    assert result["applied"] == ["home_prefs"] and result["skipped"] == ["mc_presets"]
-    assert get_user_setting(db, u.id, "mc_presets", None) is None
-    # 버전 표식 없는 파일은 0 으로 저장돼 다음 부팅 이관 대상이 된다.
-    assert get_user_setting(db, u.id, "home_prefs", None)["layout_version"] == 0
-
-    with pytest.raises(HTTPException) as exc:
-        home_prefs_router.import_personal_settings(
-            payload=home_prefs_router.SettingsImportRequest(document=json.dumps({"format": "other"})),
-            request=None, db=db, user=u,
-        )
-    assert exc.value.status_code == 400
-    with pytest.raises(HTTPException):
-        home_prefs_router.import_personal_settings(
-            payload=home_prefs_router.SettingsImportRequest(document="not json"), request=None, db=db, user=u,
-        )
-
-
 # ── 테마·강조색 ──────────────────────────────────────────────────────────────
 
 def test_theme_and_accent_roundtrip_and_partial(db, me, cleanup):
@@ -375,7 +310,7 @@ def test_corrupt_stored_theme_does_not_break_read(db, me, cleanup):
 
 
 def test_retired_cluster_overview_path_is_aliased_on_read():
-    """화면이 없어진 `/cluster-overview` 와 허브에 흡수된 화면은 읽을 때 `/k8s` 로 치환되고 중복은 하나로 합친다."""
+    """화면이 없어진 `/cluster-overview` 와 허브에 흡수된 화면은 읽을 때 버린다."""
     from app.services.home_prefs import _clean_ids, load_prefs
 
     prefs = load_prefs({
@@ -383,16 +318,16 @@ def test_retired_cluster_overview_path_is_aliased_on_read():
         "pinned_paths": ["/cluster-overview"],
         "layout_version": 3,
     })
-    assert prefs.installed_apps == ["/k8s", "/bulk-exec"]
-    assert prefs.pinned_paths == ["/k8s"]
-    assert _clean_ids(["/tasks-mgmt", "/cluster-overview"]) == ["/tasks-mgmt", "/k8s"]
+    assert prefs.installed_apps == ["/bulk-exec"]
+    assert prefs.pinned_paths == []
+    assert _clean_ids(["/tasks-mgmt", "/cluster-overview"]) == ["/tasks-mgmt"]
     # 조직 기본값을 따르는(None) 행은 그대로 None 이다.
     assert load_prefs({"installed_apps": None, "layout_version": 3}).installed_apps is None
 
 
-def test_hub_absorbed_paths_fold_into_k8s_hub():
-    """K8s 클러스터 허브(D-240)에 흡수된 옛 화면은 레일·즐겨찾기에서 `/k8s` 하나로 접히고, 허브 밖 화면은 그대로다.
-    노드 라벨·k9s·노드 SSH 도 D-243 부터 허브 뷰라 접힌다."""
+def test_manager_k8s_island_and_hub_paths_are_dropped():
+    """DevOps Manager 가 첫 화면이 되며(2026-12-09) `/manager`·`/k8s` 앱, 허브에 흡수된 옛 화면, 지운 나의 아일랜드는
+    레일·즐겨찾기에서 빠진다. 허브 밖 화면은 그대로다."""
     from app.services.home_prefs import _clean_ids, load_prefs
 
     prefs = load_prefs({
@@ -400,6 +335,41 @@ def test_hub_absorbed_paths_fold_into_k8s_hub():
         "pinned_paths": ["/pod-bottleneck", "/ops-checks", "/observability"],
         "layout_version": 3,
     })
-    assert prefs.installed_apps == ["/k8s", "/tasks-mgmt", "/bulk-exec"]
-    assert prefs.pinned_paths == ["/k8s"]
-    assert _clean_ids(["/k8s", "/versions", "/cilium-trace"]) == ["/k8s"]
+    assert prefs.installed_apps == ["/tasks-mgmt", "/bulk-exec"]
+    assert prefs.pinned_paths == []
+    assert _clean_ids(["/k8s", "/manager", "island", "/island", "/versions", "/wbs"]) == ["/wbs"]
+
+
+def _put(db, me, **kw):
+    return home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(**kw), db=db, user=me)
+
+
+def test_link_save_adds_edits_and_removes_one_link(db, me, cleanup):
+    cleanup.append(me.id)
+    _put(db, me, link_save={"name": " Grafana ", "url": "https://grafana.example.local"})
+    links = _put(db, me, link_save={"name": "Jira", "url": "http://jira.example.local/x", "open_in": "window"}).links
+    assert [(link.name, link.open_in) for link in links] == [("Grafana", "tab"), ("Jira", "window")]
+
+    # 같은 id 로 저장하면 자리를 지킨 채 고친다. 다른 설정만 바꾸는 저장은 링크를 건드리지 않는다.
+    _put(db, me, link_save={"id": links[0].id, "name": "대시보드", "url": "https://grafana.example.local"})
+    _put(db, me, theme="dark")
+    assert [link.name for link in home_prefs_router.get_home_prefs(db=db, user=me).links] == ["대시보드", "Jira"]
+
+    assert [link.name for link in _put(db, me, link_remove=links[0].id).links] == ["Jira"]
+
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "grafana.example.local", "https://", "https://a b"])
+def test_link_url_must_be_http(url):
+    with pytest.raises(ValidationError):
+        HomePrefsUpdate(link_save={"name": "x", "url": url})
+
+
+def test_link_limit(db, me, cleanup):
+    cleanup.append(me.id)
+    for i in range(MAX_HOME_LINKS):
+        last = _put(db, me, link_save={"name": f"l{i}", "url": "https://example.local"})
+    with pytest.raises(HTTPException) as e:
+        _put(db, me, link_save={"name": "넘침", "url": "https://example.local"})
+    assert e.value.status_code == 409
+    # 가득 차도 고치기는 된다.
+    assert _put(db, me, link_save={"id": last.links[0].id, "name": "수정", "url": "https://example.local"}).links[0].name == "수정"

@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Loader2, ServerCog } from 'lucide-react';
 
 import { etcdctlApi, type EtcdMasterCandidate } from '@/services/api';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface MasterHostPickerProps {
   clusterId: string;
@@ -106,7 +108,7 @@ export function MasterHostPicker({
         value={selectedName}
         onChange={(e) => handleSelect(e.target.value)}
         disabled={!clusterId || candidates.length === 0}
-        className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl disabled:opacity-50"
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50')}
       >
         {candidates.length === 0 && (
           <option value="">
@@ -127,7 +129,7 @@ export function MasterHostPicker({
         value={customHost}
         onChange={(e) => handleCustom(e.target.value)}
         placeholder="직접 입력 (선택). 비우면 위 드롭다운 사용 — 예: 192.168.10.11"
-        className="w-full px-3 py-2 text-sm font-mono bg-background border border-border rounded-xl"
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
       />
 
       {effectiveHost && (

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, String, DateTime, Boolean
+from sqlalchemy import Column, String, DateTime, Boolean, Integer
 
 from app.database import Base
 
@@ -35,13 +35,26 @@ class User(Base):
     password_changed_at = Column(DateTime, nullable=True)
     editor_white_bg = Column(Boolean, nullable=True, default=False)
 
+    # ── 계정 잠금 (로컬 비밀번호 계정, services/account_lockout.py) ──────────────────
+    # 연속 비밀번호 실패 횟수 — 성공 로그인·잠금 해제 때 0. 등록 IP(``ip``)에서 온 실패는 세지 않는다.
+    failed_login_count = Column(Integer, nullable=False, default=0, server_default="0")
+    # 잠긴 시각(naive UTC) — NULL 이면 잠기지 않음. Redis 15분 임시 차단과 달리 풀어 줄 때까지 유지.
+    locked_at = Column(DateTime, nullable=True)
+    locked_ip = Column(String(64), nullable=True)  # 잠금을 일으킨 요청 IP
+    # 메일 6자리 잠금 해제 인증번호 — 번호 자체는 저장하지 않고 해시만(백업 마스킹 대상).
+    unlock_code_hash = Column(String(128), nullable=True)
+    unlock_code_expires_at = Column(DateTime, nullable=True)
+    unlock_code_sent_at = Column(DateTime, nullable=True)
+    unlock_code_attempts = Column(Integer, nullable=False, default=0, server_default="0")
+
     # ── 담당자 명부 필드 (구 app_settings.assignees JSON) ──────────────────────
     employee_id = Column(String(64), nullable=True, unique=True, index=True)  # 사번
     email = Column(String(255), nullable=True)
     ip = Column(String(64), nullable=True)
     seat_location = Column(String(64), nullable=True)
-    primary_role = Column(String(64), nullable=True)    # 정 담당역할 (업무 직무, auth role 과 무관)
-    secondary_role = Column(String(64), nullable=True)  # 부담당 역할
+    # 담당 업무 (업무 직무, auth role 과 무관). 예전의 정/부 담당역할(primary_role/secondary_role)
+    # 두 칸을 하나로 합친 필드 — 옛 두 컬럼은 DB 에 남아 있지만 더 이상 읽고 쓰지 않는다(main.py 백필).
+    duty = Column(String(255), nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

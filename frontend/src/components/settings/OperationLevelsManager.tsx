@@ -1,5 +1,6 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, Save, Loader2, Layers, ChevronDown, Palette, X, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Save, Loader2, Layers, ChevronDown, Palette, X } from 'lucide-react';
 import type { OperationLevelItem } from '@/types';
 import {
   COLOR_OPTIONS,
@@ -12,9 +13,11 @@ import {
 } from '@/hooks/useOperationLevels';
 import { deriveToneSet, isValidHex } from '@/lib/colorTone';
 import { COLOR_PATTERNS } from '@/lib/colorPatterns';
-import { useToast } from '@/components/common';
+import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 큐레이션 배색 프리셋(Burnt Sienna 등)에서 커스텀 hex 를 고르는 팝오버. */
 function PatternColorPicker({ onPick }: { onPick: (hex: string) => void }) {
@@ -39,10 +42,10 @@ function PatternColorPicker({ onPick }: { onPick: (hex: string) => void }) {
         aria-label="배색 패턴에서 선택"
         className="flex items-center justify-center w-6 h-6 rounded border border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
       >
-        <Sparkles className="w-3 h-3" />
+        <Palette className="w-3 h-3" />
       </button>
       {open && (
-        <div className="absolute z-20 mt-1 left-0 w-64 p-2 bg-card border border-border rounded-md shadow-lg space-y-2">
+        <div className="absolute z-20 mt-1 left-0 w-64 p-2 bg-card border border-border rounded-xl shadow-lg space-y-2">
           {COLOR_PATTERNS.map((pattern) => (
             <div key={pattern.key}>
               <p className="text-xs text-muted-foreground mb-1">{pattern.label}</p>
@@ -96,7 +99,7 @@ function EmojiPicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 px-2 py-1 text-sm bg-background border border-border rounded hover:border-primary/40 transition-colors"
+        className="h-7 flex items-center gap-1 px-2 text-sm bg-background border border-border rounded hover:border-primary/40 transition-colors"
         title={isAuto ? `자동(${fallback}) — 클릭하여 변경` : `${shown} — 클릭하여 변경`}
       >
         <span className="text-base leading-none">{shown}</span>
@@ -104,7 +107,7 @@ function EmojiPicker({
         <ChevronDown className="w-3 h-3 text-muted-foreground" />
       </button>
       {open && (
-        <div className="absolute z-20 mt-1 left-0 w-56 p-2 bg-card border border-border rounded-md shadow-lg">
+        <div className="absolute z-20 mt-1 left-0 w-56 p-2 bg-card border border-border rounded-xl shadow-lg">
           <div className="grid grid-cols-5 gap-1">
             {EMOJI_OPTIONS.map((opt) => (
               <button
@@ -193,7 +196,8 @@ export function OperationLevelsManager() {
       if (!value || seen.has(value)) continue;
       seen.add(value);
       cleaned.push({
-        value, label, color: l.color || 'slate', icon: l.icon || undefined,
+        value, label, shortLabel: l.shortLabel?.trim() || undefined,
+        color: l.color || 'slate', icon: l.icon || undefined,
         customHex: isValidHex(l.customHex) ? l.customHex : undefined,
         // 미지정(구버전 항목)이면 서버와 같은 기본 규칙(production·dr)으로 채워 저장한다.
         guarded: typeof l.guarded === 'boolean' ? l.guarded : defaultGuarded(value),
@@ -216,35 +220,36 @@ export function OperationLevelsManager() {
   };
 
   return (
-    <MacCard title="운영레벨 관리" icon={Layers} className="space-y-4">
-      <p className="text-sm text-muted-foreground leading-relaxed">
-        클러스터 운영 단계 라벨/색상/이모지를 자유롭게 정의합니다. 여기서 정의한 항목은 클러스터 관리 페이지의
-        "운영레벨" 컬럼/필터/모달과 클러스터 카드 이모지, 클러스터 아이콘 빌더의 테두리·배경 색에
-        즉시 반영됩니다. <strong>value</strong> 는 저장된 식별자(라벨이 비어 있으면 자동 생성),
-        <strong> label</strong> 은 화면 표시 이름, <strong>이모지</strong>는 클러스터 카드 앞에
-        표시됩니다(자동 = 운영레벨 이름으로 추론). <Sparkles className="w-3 h-3 inline -mt-0.5" /> 아이콘을
-        누르면 큐레이션 배색 패턴(Burnt Sienna 등)에서 커스텀 색을 바로 고를 수 있습니다.
-        <strong> 보호</strong>로 표시한 레벨의 클러스터는 k9s·노드 SSH 터미널에 접속하기 전에 대상·계정을
-        한 번 더 확인하고, k9s 는 읽기 전용(<code className="font-mono">--readonly</code>)이 기본으로 켜집니다.
-      </p>
+    <MacCard
+      title="운영레벨 관리"
+      icon={Layers}
+      className="space-y-4"
+      titleExtra={
+        <InfoHint
+          label="운영레벨 관리"
+          text={'클러스터 운영 단계 라벨·색상·이모지를 정의한다. 클러스터 관리의 운영레벨 컬럼·필터·모달, 클러스터 카드 이모지, 아이콘 빌더 색에 즉시 반영된다.\nvalue = 저장 식별자(라벨이 비면 자동 생성) · label = 표시 이름 · 약칭 = 목록 그룹 머리글(예: PROD) · 이모지 = 카드 앞 표시(자동 = 이름으로 추론). 팔레트 아이콘으로 큐레이션 배색에서 색을 고른다.\n보호 레벨 클러스터는 k9s·노드 SSH 접속 전에 한 번 더 확인하고 k9s 는 --readonly 가 기본이다.'}
+        />
+      }
+    >
 
       <div className="border border-border rounded-xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-muted/30 text-left">
-            <tr className="text-xs font-medium text-muted-foreground">
-              <th className="px-2 py-1.5 w-8"><span className="sr-only">순서</span></th>
-              <th className="px-2 py-1.5">표시 라벨</th>
-              <th className="px-2 py-1.5">value (식별자)</th>
-              <th className="px-2 py-1.5">색상</th>
-              <th className="px-2 py-1.5 w-24">이모지</th>
-              <th className="px-2 py-1.5 w-20">보호</th>
-              <th className="px-2 py-1.5">미리보기</th>
-              <th className="px-2 py-1.5 w-10"><span className="sr-only">작업</span></th>
+          <thead>
+            <tr>
+              <th className={cn(SHEET_TH, 'px-2 w-8')}><span className="sr-only">순서</span></th>
+              <th className={cn(SHEET_TH, 'px-2')}>표시 라벨</th>
+              <th className={cn(SHEET_TH, 'px-2 w-24')}>약칭</th>
+              <th className={cn(SHEET_TH, 'px-2')}>value (식별자)</th>
+              <th className={cn(SHEET_TH, 'px-2')}>색상</th>
+              <th className={cn(SHEET_TH, 'px-2 w-24')}>이모지</th>
+              <th className={cn(SHEET_TH, 'px-2 w-20')}>보호</th>
+              <th className={cn(SHEET_TH, 'px-2')}>미리보기</th>
+              <th className={cn(SHEET_TH, 'px-2 w-10')}><span className="sr-only">작업</span></th>
             </tr>
           </thead>
           <tbody>
             {isLoading && (
-              <tr><td colSpan={8} className="text-center py-6 text-sm text-muted-foreground">
+              <tr><td colSpan={9} className="text-center py-6 text-sm text-muted-foreground">
                 <Loader2 className="w-3 h-3 inline animate-spin mr-1" /> 불러오는 중…
               </td></tr>
             )}
@@ -274,16 +279,25 @@ export function OperationLevelsManager() {
                     className="w-full px-2 py-1 text-sm bg-background border border-border rounded" />
                 </td>
                 <td className="px-2 py-1">
+                  <input value={l.shortLabel ?? ''}
+                    onChange={(e) => update(idx, { shortLabel: e.target.value })}
+                    maxLength={16}
+                    placeholder="PROD"
+                    title="클러스터 목록 그룹 머리글에 쓰는 짧은 이름 — 비우면 표시 라벨"
+                    aria-label="약칭 입력"
+                    className={cn(fieldClass, 'w-full h-7 px-2 text-sm')} />
+                </td>
+                <td className="px-2 py-1">
                   <input value={l.value}
                     onChange={(e) => { setValueTouched((s) => new Set(s).add(idx)); update(idx, { value: e.target.value }); }}
                     placeholder="production"
                     aria-label="value 입력"
-                    className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded" />
+                    className={cn(fieldClass, 'w-full h-7 px-2 text-xs font-mono')} />
                 </td>
                 <td className="px-2 py-1">
                   <select value={l.color}
                     onChange={(e) => update(idx, { color: e.target.value })}
-                    className="w-full px-1 py-1 text-sm bg-background border border-border rounded">
+                    className={cn(fieldClass, 'w-full h-7 px-1 text-sm')}>
                     {COLOR_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   <div className="flex items-center gap-1 mt-1">
@@ -337,7 +351,7 @@ export function OperationLevelsManager() {
                 </td>
                 <td className="px-2 py-1">
                   <span
-                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${levelBadgeClass(l.color)}`}
+                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${levelBadgeClass(l.color)}`}
                     style={isValidHex(l.customHex) ? (() => {
                       const { bg, ring, text } = deriveToneSet(l.customHex);
                       return { backgroundColor: bg, color: text, borderColor: ring };
@@ -359,7 +373,7 @@ export function OperationLevelsManager() {
               </tr>
             ))}
             {!isLoading && draft.length === 0 && (
-              <tr><td colSpan={8} className="text-center py-6 text-sm text-muted-foreground">
+              <tr><td colSpan={9} className="text-center py-6 text-sm text-muted-foreground">
                 운영레벨이 비어있습니다. "항목 추가" 로 시작하세요.
               </td></tr>
             )}
@@ -369,19 +383,19 @@ export function OperationLevelsManager() {
 
       <div className="flex items-center justify-between gap-2">
         <button onClick={add}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg">
+          className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg">
           <Plus className="w-3 h-3" /> 항목 추가
         </button>
         <div className="flex items-center gap-2">
           {dirty && (
             <button onClick={handleReset}
-              className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
               되돌리기
             </button>
           )}
           <button onClick={handleSave}
             disabled={!dirty || updateMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+            className={cn(buttonVariants(), 'flex')}>
             {updateMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             저장
           </button>

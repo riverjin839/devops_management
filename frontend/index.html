@@ -6,23 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PEP — Platform Engineering Portal</title>
     <script>
-      // D-070 — 테마 플래시(FOUC) 방지. React/themeStore 가 뜨기 전에 저장된 테마 클래스를
-      // <html> 에 먼저 붙인다. 판정 규칙은 src/stores/themeStore.ts 의 applyTheme·resolveInitial 과
-      // 같아야 한다(독립 테마 14종은 그대로 클래스, light/dark, system 은 OS 설정, P2 에서 없앤 옛 테마는
-      // LEGACY_THEME_MAP 의 바탕으로). 저장값이 없거나 이상하면 기본 테마 'light'.
+      // D-070 — 테마 플래시(FOUC) 방지. 규칙은 src/stores/themeStore.ts toTheme 과 같다: 다크 계열 저장값 → dark, 그 외 → manager.
       (function () {
-        var STANDALONE = ['comfort', 'high-contrast', 'umber', 'umber-light', 'plaster', 'journal',
-          'relief', 'harlequin', 'ozenfant', 'whanki', 'picasso-girl', 'picasso-portrait',
-          'picasso-violin', 'gris-guitar'];
         var t = null;
         try { t = localStorage.getItem('k8s:theme'); } catch (e) { /* storage 차단 환경 */ }
-        var cls;
-        if (t && STANDALONE.indexOf(t) >= 0) cls = t;
-        else if (t === 'light' || t === 'dark') cls = t;
-        else if (t === 'system') cls = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-        else if (t === 'electropop') cls = 'dark';
-        else cls = 'light';
-        document.documentElement.classList.add(cls);
+        var dark = ['dark', 'umber', 'journal', 'picasso-portrait', 'electropop'].indexOf(t) >= 0;
+        document.documentElement.classList.add(dark ? 'dark' : 'manager');
       })();
     </script>
     <style>
@@ -30,20 +19,7 @@
          로드되지 않은 시점이라 여기서 클래스별로 직접 준다. 테마 값을 바꾸면 여기도 맞춘다. */
       body { margin: 0; background: hsl(210 40% 98%); color: hsl(222 47% 11%); font-family: system-ui, -apple-system, sans-serif; }
       html.dark body { background: hsl(220 18% 7%); color: hsl(220 10% 96%); }
-      html.comfort body { background: hsl(60 15% 98%); color: hsl(160 20% 12%); }
-      html.high-contrast body { background: hsl(0 0% 100%); color: hsl(0 0% 0%); }
-      html.umber body { background: hsl(8 14% 11%); color: hsl(40 28% 90%); }
-      html.umber-light body { background: hsl(40 28% 95%); color: hsl(10 22% 13%); }
-      html.plaster body { background: hsl(42 32% 94%); color: hsl(20 15% 15%); }
-      html.journal body { background: hsl(230 14% 8%); color: hsl(38 22% 88%); }
-      html.relief body { background: hsl(36 16% 91%); color: hsl(30 18% 15%); }
-      html.harlequin body { background: hsl(30 2% 88%); color: hsl(220 16% 7%); }
-      html.ozenfant body { background: hsl(210 12% 92%); color: hsl(215 22% 15%); }
-      html.whanki body { background: hsl(170 10% 90%); color: hsl(168 25% 10%); }
-      html.picasso-girl body { background: hsl(38 8% 89%); color: hsl(30 10% 10%); }
-      html.picasso-portrait body { background: hsl(155 26% 11%); color: hsl(40 20% 91%); }
-      html.picasso-violin body { background: hsl(40 10% 91%); color: hsl(20 15% 10%); }
-      html.gris-guitar body { background: hsl(150 16% 91%); color: hsl(214 30% 12%); }
+      html.manager body { background: hsl(0 0% 97%); color: #000; }
       #app-loader { display: flex; align-items: center; justify-content: center; min-height: 100vh; flex-direction: column; gap: 12px; padding: 0 16px; text-align: center; }
       #app-loader .spinner { width: 32px; height: 32px; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; opacity: 0.55; animation: spin 0.8s linear infinite; }
       #app-loader p { font-size: 14px; margin: 0; }
@@ -70,7 +46,7 @@
           loader.setAttribute('role', 'alert');
           loader.innerHTML = '<p class="loader-error">애플리케이션을 불러오지 못했습니다</p>' +
             '<p>새로고침해도 같으면 브라우저 개발자 도구(F12) ▸ 콘솔에서 오류를 확인하세요.</p>' +
-            '<p>백엔드 상태: <a href="/api/v1/health/summary">/api/v1/health/summary</a></p>';
+            '<p>백엔드 상태: <a href="/health">/health</a></p>';
         }
       }, 10000);
     </script>

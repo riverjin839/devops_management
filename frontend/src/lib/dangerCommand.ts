@@ -114,6 +114,7 @@ const MC_ADMIN_GROUPS = new Set(['user', 'group', 'policy', 'config', 'bucket', 
 /** 셸 조회 명령 — 값은 "금지 인자 판정" 함수(true 면 위험). 목록에 없는 명령은 전부 위험. */
 const SHELL_READ_ONLY: Record<string, (args: string[]) => boolean> = {
   sysctl: (a) => a.some((x) => /^(-w|--write|-p|--load|--system|-f)$/.test(x) || /^-[a-zA-Z]*[wpf]/.test(x) || x.includes('=')),
+  tcpdump: (a) => a.some((x) => /^-[a-zA-Z]*[wzWG]/.test(x) || x === '--postrotate-command'), // -w 파일 쓰기 · -z 외부 명령
   cat: () => false,
   head: () => false,
   tail: () => false,

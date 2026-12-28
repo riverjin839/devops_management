@@ -10,7 +10,8 @@
   ``kernel.shm*``/``kernel.msg*`` 는 IPC 네임스페이스별 값이라 파드 자신의 값을 읽게 되기 때문.
 - 호스트 경로는 sysctl 설정 파일 위치와, 서비스 구성 변경 감지용 설정 파일 디렉터리(containerd·kubelet — 적용 설정의 경로)만
   읽기 전용으로 마운트한다(``/etc`` 전체를 마운트하지 않는다). 비 root 라 권한 600 파일(키 등)은 읽지 못한다.
-- 쿠버네티스 API 를 쓰지 않으므로 서비스어카운트 토큰을 마운트하지 않는다.
+- 쿠버네티스 권한은 파드 메트릭을 읽을 때만(``pod_access``) 준다 — 파드 목록과 kubelet 사용량 조회 둘뿐이고, 컨테이너 실행까지
+  열리는 ``nodes/proxy`` 는 쓰지 않는다. 파드 메트릭을 모두 끄면 서비스어카운트 토큰도 마운트하지 않는다.
 """
 from __future__ import annotations
 
@@ -44,33 +45,55 @@ def DEFAULT_CONFIG_DIRS_ORDER(d: str) -> tuple[int, str]:  # noqa: N802 — 정�
     return (DEFAULT_CONFIG_DIRS.index(d) if d in DEFAULT_CONFIG_DIRS else len(DEFAULT_CONFIG_DIRS), d)
 
 
-def is_python_agent_image(image: str) -> bool:
-    """이미지가 PEP backend 이미지(Python 에이전트, ``python -m app.node_param_agent``)인가.
-
-    전용 Rust 에이전트 이미지(``…/node-agent``)는 ENTRYPOINT 가 바이너리라 ``command`` 가 없다. 예전 설치가
-    ``agent_image`` 를 backend 이미지로 두고 있으면 그대로 Python 실행 방식으로 렌더해, 설정을 안 바꾼 곳이
-    backend 이미지를 command 없이(= uvicorn 으로) 띄우는 사고를 막는다. 이미지 이름에 ``backend`` 가 있으면 Python 이다.
-    """
-    name = image.split("@", 1)[0].rsplit("/", 1)[-1].split(":", 1)[0].lower()
-    return "backend" in name
+def _rbac(ns: str) -> str:
+    return f"""apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {AGENT_NAME}
+  namespace: {ns}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {AGENT_NAME}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [nodes/stats]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {AGENT_NAME}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {AGENT_NAME}
+subjects:
+  - kind: ServiceAccount
+    name: {AGENT_NAME}
+    namespace: {ns}
+---
+"""
 
 
 def render_manifest(*, cluster_id: str, cluster_name: str, api_base_url: str, image: str,
-                    namespace: str, tls_verify: bool, config_dirs: list[str] | None = None) -> str:
+                    namespace: str, tls_verify: bool, config_dirs: list[str] | None = None,
+                    pod_access: bool = False) -> str:
     ns = _q(namespace)
     cfg_mounts, cfg_vols = _config_dir_volumes(DEFAULT_CONFIG_DIRS if config_dirs is None else config_dirs)
-    if is_python_agent_image(image):
-        command = '\n          command: ["python", "-m", "app.node_param_agent"]'
-        env_extra = '\n            - name: PYTHONDONTWRITEBYTECODE\n              value: "1"'
-        resources = "cpu: 10m\n              memory: 48Mi", "cpu: 100m\n              memory: 128Mi"
-    else:  # Rust 정적 바이너리 — ENTRYPOINT 가 에이전트라 command 없음, 상주 메모리가 한 자릿수 MiB
-        command, env_extra = "", ""
-        resources = "cpu: 5m\n              memory: 8Mi", "cpu: 100m\n              memory: 64Mi"
-    req, lim = resources
+    account, kubelet_env, rbac = "automountServiceAccountToken: false", "", ""
+    if pod_access:
+        account, rbac = f"serviceAccountName: {AGENT_NAME}", _rbac(ns)
+        kubelet_env = '\n            - name: KUBELET_URL\n              value: "https://127.0.0.1:10250"'
     return f"""# PEP 노드 OS 파라미터 에이전트 — 클러스터: {cluster_name}
-# 1) 아래 Secret 의 NODE_PARAM_INGEST_TOKEN 을 PEP backend 의 NODE_PARAM_INGEST_TOKEN 값으로 바꾼다.
+# 1) 아래 Secret 의 NODE_PARAM_INGEST_TOKEN 을 PEP backend 앱 Secret 의 NODE_PARAM_INGEST_TOKEN 값으로 바꾼다.
+#    앱 Secret 에 그 키가 없으면 먼저 만들어 넣는다 — docs/NODE_AGENT_GUIDE.md.
 # 2) kubectl apply -f <이 파일>
-# 3) PEP ▸ K8s 허브 ▸ 점검 ▸ OS 파라미터 감시 에서 노드가 '보고 중' 으로 바뀌는지 확인한다.
+# 3) PEP ▸ K8S 허브 ▸ 메트릭 ▸ 현황 에 노드가 보이는지 확인한다.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -88,7 +111,7 @@ stringData:
   NODE_PARAM_INGEST_TOKEN: {_q(TOKEN_PLACEHOLDER)}
   PEP_TLS_VERIFY: {_q("true" if tls_verify else "false")}
 ---
-apiVersion: apps/v1
+{rbac}apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: {AGENT_NAME}
@@ -107,7 +130,7 @@ spec:
       labels:
         app.kubernetes.io/name: {AGENT_NAME}
     spec:
-      automountServiceAccountToken: false
+      {account}
       hostNetwork: true
       hostIPC: true
       dnsPolicy: ClusterFirstWithHostNet
@@ -122,7 +145,7 @@ spec:
       containers:
         - name: agent
           image: {_q(image)}
-          imagePullPolicy: IfNotPresent{command}
+          imagePullPolicy: IfNotPresent
           env:
             - name: NODE_NAME
               valueFrom:
@@ -133,7 +156,7 @@ spec:
                 fieldRef:
                   fieldPath: status.hostIP
             - name: HOST_ROOT
-              value: /host{env_extra}
+              value: /host{kubelet_env}
           envFrom:
             - secretRef:
                 name: {SECRET_NAME}
@@ -144,9 +167,11 @@ spec:
               drop: ["ALL"]
           resources:
             requests:
-              {req}
+              cpu: 5m
+              memory: 8Mi
             limits:
-              {lim}
+              cpu: 100m
+              memory: 64Mi
           volumeMounts:
             - name: etc-sysctl-conf
               mountPath: /host/etc/sysctl.conf

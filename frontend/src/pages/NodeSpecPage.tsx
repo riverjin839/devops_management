@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,23 +8,38 @@ import {
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import {
-  ClusterSidebar, DebugLogPanel, ConfirmDialog, GridCell, InlineTextCell, useToast,
-  SkeletonTable, EmptyState, ErrorState, ResizeGrip, DoubleScrollX, useModalA11y, PageHeader, PageShell, RunLogPanel } from '@/components/common';
+  ClusterSidebar,
+  DebugLogPanel,
+  ConfirmDialog,
+  GridCell,
+  InlineTextCell,
+  useToast,
+  SkeletonTable,
+  EmptyState,
+  ErrorState,
+  ResizeGrip,
+  DoubleScrollX,
+  useModalA11y,
+  PageHeader,
+  PageShell,
+} from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { MacCard } from '@/components/ui/MacCard';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useGridSelection } from '@/hooks/useGridSelection';
 import { nodeSpecsApi } from '@/services/api';
-import type { NodeServerSpec, NodeSpecStatus, NodeSpecHostFactsCollectResponse, NodeSpecHostFactsItem, NodeSpecImportResult } from '@/types';
+import type { NodeServerSpec, NodeSpecStatus } from '@/types';
 import { NodeSpecEditModal } from '@/components/node-specs/NodeSpecEditModal';
 import { NodeSpecCsvUploadModal } from '@/components/node-specs/NodeSpecCsvUploadModal';
 import { NodeSpecPasteModal } from '@/components/node-specs/NodeSpecPasteModal';
 import { EXPORT_COLUMNS, NODE_SPEC_COLUMNS, serializeCellValue } from '@/components/node-specs/columns';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 // 토큰 기반 — 테마 7종에서 깨지지 않도록 emerald/sky/amber/slate 고정 팔레트 대신
 // --status-* 토큰을 쓴다. dot 색을 배지 클래스 문자열에서 split(' ')[0] 으로 뽑아내던
@@ -44,7 +60,7 @@ const STATUS_LABEL: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   const tone = STATUS_TONE[status] ?? DEFAULT_STATUS_TONE;
   return (
-    <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-full border ${tone.badge}`}>
+    <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded border ${tone.badge}`}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -72,7 +88,7 @@ function HeaderMenu({ label, icon: Icon, items }: { label: string; icon: typeof 
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="px-2.5 py-1 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg flex items-center gap-1"
+        className="h-7 px-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl flex items-center gap-1"
       >
         <Icon className="w-3 h-3" /> {label}
         {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -84,7 +100,7 @@ function HeaderMenu({ label, icon: Icon, items }: { label: string; icon: typeof 
             ref={popRef}
             role="menu"
             aria-label={label}
-            className="absolute z-50 top-full mt-1 left-0 min-w-[200px] bg-card border border-border rounded-md shadow-xl py-1"
+            className="absolute z-50 top-full mt-1 left-0 min-w-[200px] bg-card border border-border rounded-xl shadow-xl py-1"
           >
             {items.map((it, i) => (
               <button
@@ -186,7 +202,7 @@ function EditableText({
   onSave: (v: string | null) => Promise<void> | void;
 }) {
   if (canEdit) return <InlineTextCell value={value} placeholder={placeholder} onSave={onSave} />;
-  return <span className="px-0.5" title={hint}>{value || '-'}</span>;
+  return <span className="px-0.5" title={hint}>{value || '—'}</span>;
 }
 
 export function NodeSpecPage() {
@@ -217,8 +233,7 @@ export function NodeSpecPage() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [hostFactsOpen, setHostFactsOpen] = useState(false);
   const [collectingFacts, setCollectingFacts] = useState(false);
-  const [sshUser, setSshUser] = useState('root');
-  const [sshPassword, setSshPassword] = useState('');
+  const { username: sshUser, setUsername: setSshUser, password: sshPassword, setPassword: setSshPassword } = useSshLogin();
   const [sshPrivateKey, setSshPrivateKey] = useState('');
   const [hostList, setHostList] = useState('');
   const [useSudo, setUseSudo] = useState(false);
@@ -227,13 +242,10 @@ export function NodeSpecPage() {
   // 실행 로그(D-089/D-135) — Host Facts 수집은 모달 안 실행 로그(호스트별 줄 + 합계),
   // 클러스터 임포트는 페이지 실행 로그. 펼침 여부는 사용자가 "로그 보기" 로 정한다.
   const hostFactsLog = useRunLog();
-  const [showHostFactsLog, setShowHostFactsLog] = useLogPref('node-specs-host-facts');
   const pageLog = useRunLog();
-  const [showPageLog, setShowPageLog] = useLogPref('node-specs-import');
   // Host Facts 수집 모달 접근성 (Escape·포커스 트랩·초점 복원). 수집 중엔 닫기 무시.
   const closeHostFacts = () => {
     setHostFactsOpen(false);
-    hostFactsLog.clear();
   };
   const hostFactsRef = useModalA11y(hostFactsOpen, () => { if (!collectingFacts) closeHostFacts(); });
 
@@ -380,7 +392,7 @@ export function NodeSpecPage() {
     return { cpu, memGb };
   }, [rows]);
   const memLabel = totals.memGb >= 1024
-    ? `${(totals.memGb / 1024).toFixed(1)} TB`
+    ? `${formatNumber(totals.memGb / 1024, 1)} TB`
     : `${totals.memGb.toLocaleString()} GB`;
 
   const importMut = useAbortableMutation({
@@ -392,8 +404,8 @@ export function NodeSpecPage() {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
       toast.success(
         '클러스터 임포트됨',
-        `신규 ${data.inserted} · 업데이트 ${data.updated} · 변경없음 ${data.skipped}` +
-        (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''),
+        `추가 ${formatNumber(data.inserted)} · 갱신 ${formatNumber(data.updated)} · 변경 없음 ${formatNumber(data.skipped)}` +
+        (data.errors.length ? ` · 오류 ${formatNumber(data.errors.length)}건` : ''),
       );
     },
     onError: (e: unknown) => {
@@ -402,15 +414,9 @@ export function NodeSpecPage() {
   });
 
   const handleImport = async () => {
-    const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? clusterId ?? '';
     await runLogged(pageLog, {
       title: '클러스터 임포트',
-      first: `${clusterName} — kubeconfig 로 노드 메타데이터 임포트 요청 (upsert)`,
-      fn: () => importMut.mutateAsync(),
-      summarize: (d: NodeSpecImportResult): RunLogEntry[] => [
-        ...d.errors.map((e): RunLogEntry => ['error', `오류 — ${e}`]),
-        [d.errors.length ? 'warn' : 'info', `신규 ${d.inserted} · 업데이트 ${d.updated} · 변경없음 ${d.skipped} · 오류 ${d.errors.length}`],
-      ],
+      fn: () => importMut.mutateAsync()
     });
   };
 
@@ -451,7 +457,6 @@ export function NodeSpecPage() {
     // 성공/실패와 무관하게 모달은 열어둔다 — 자동으로 닫히면 방금 뭐가 실패했는지 볼 기회가 없다.
     const r = await runLogged(hostFactsLog, {
       title: 'Host Facts 수집',
-      first: `호스트 ${hosts.length}대에 SSH(${sshUser || 'root'}${useSudo ? ', sudo' : ''}) 접속해 bond/disk/vm 수집 요청`,
       fn: async () => (await nodeSpecsApi.collectHostFacts(clusterId, {
         hosts,
         username: sshUser || 'root',
@@ -459,48 +464,19 @@ export function NodeSpecPage() {
         privateKey: sshPrivateKey.trim() || undefined,
         useSudo,
         upsert: true,
-      })).data,
-      summarize: hostFactsLines,
+      })).data
     });
     setCollectingFacts(false);
     if (r.ok) {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
-      toast.success('Host Facts 수집됨', `신규 ${r.data.inserted} · 업데이트 ${r.data.updated} · 스킵 ${r.data.skipped}`);
+      toast.success('Host Facts 수집됨', `추가 ${formatNumber(r.data.inserted)} · 갱신 ${formatNumber(r.data.updated)} · 건너뜀 ${formatNumber(r.data.skipped)}`);
       if (r.data.errors.length > 0) {
-        toast.warning('일부 오류', `${r.data.errors.length}건 — 실행 로그를 확인하세요.`);
+        toast.warning(`일부 오류 ${formatNumber(r.data.errors.length)}건`, summarizeLines(r.data.errors));
       }
     } else if (!r.aborted) {
       toast.error('Host Facts 수집 실패', formatApiError(r.error));
     }
   };
-
-  // 호스트별 상세 — "실행" 버튼의 결과를 건수 토스트 하나로 뭉개지 않고 실행 로그 줄로 남긴다.
-  function hostFactsItemLine(it: NodeSpecHostFactsItem): RunLogEntry {
-    const parts = [it.host, it.status];
-    if (it.status === 'updated') {
-      const facts: string[] = [];
-      if (it.bond0Ip) facts.push(`bond0=${it.bond0Ip}`);
-      if (it.bond1Ip) facts.push(`bond1=${it.bond1Ip}`);
-      if (it.diskCount != null) facts.push(`disk ${it.diskCount}개`);
-      if (it.diskTotalGb != null) facts.push(`disk=${it.diskTotalGb}GB`);
-      if (it.diskType) facts.push(`type=${it.diskType}`);
-      if (it.isSsd != null) facts.push(`ssd=${it.isSsd ? 'O' : 'X'}`);
-      if (it.isVm != null) facts.push(`vm=${it.isVm ? 'O' : 'X'}`);
-      if (facts.length) parts.push(facts.join(', '));
-    }
-    if (it.message) parts.push(`${it.status === 'error' ? '오류 — ' : ''}${it.message}`);
-    const st = it.status.toLowerCase();
-    const level = st === 'error' || st === 'failed' ? 'error' : st === 'skipped' ? 'warn' : 'info';
-    return [level, parts.join(' · ')];
-  }
-
-  function hostFactsLines(res: NodeSpecHostFactsCollectResponse): RunLogEntry[] {
-    // errors[] 는 items 의 error 행과 같은 내용(host: 사유)이라 items 기준으로만 줄을 만든다.
-    const out: RunLogEntry[] = res.items.map(hostFactsItemLine);
-    out.push([res.errors.length ? 'warn' : 'info',
-      `합계 · 호스트 ${res.items.length} · 신규 ${res.inserted} · 업데이트 ${res.updated} · 스킵 ${res.skipped} · 오류 ${res.errors.length}`]);
-    return out;
-  }
 
   const clusterNodeCandidates = useMemo(() => {
     const c = clusters.find((x) => x.id === clusterId);
@@ -535,8 +511,8 @@ export function NodeSpecPage() {
             icon={ClipboardCheck}
             title="노드 서버스펙 관리 대장"
             titleExtra={
-              <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
-                {stats.total} 건
+              <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
+                {formatNumber(stats.total)} 건
               </span>
             }
             actions={<>
@@ -549,7 +525,9 @@ export function NodeSpecPage() {
                 { icon: ClipboardPaste, label: '엑셀 붙여넣기', onClick: () => setPasteOpen(true), disabled: !canOperate, title: withHint('엑셀/구글시트에서 복사한 블록 붙여넣기') },
                 ...(clusterId ? [{
                   icon: Terminal, label: 'Host Facts 수집 (SSH)',
-                  onClick: () => { setSelectedHosts(clusterNodeCandidates); hostFactsLog.clear(); setHostFactsOpen(true); },
+                  onClick: () => {
+                    setSelectedHosts(clusterNodeCandidates);setHostFactsOpen(true);
+                  },
                   disabled: !clusterOp.canOperate, title: clusterOp.withHint('SSH 로 bond/disk/vm 정보 수집'),
                 }] : []),
                 ...(clusterId ? [{
@@ -560,24 +538,20 @@ export function NodeSpecPage() {
               ]} />
               {clusterId && importMut.isPending && (
                 <button onClick={importMut.abort}
-                  className="px-2.5 py-1 text-sm font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-lg flex items-center gap-1">
+                  className={cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'flex h-7 gap-1')}>
                   <Square className="w-3 h-3 fill-current" /> 중지
                 </button>
               )}
               <button onClick={() => setCreating(true)} disabled={!canOperate}
                 title={withHint('노드 추가')} aria-label={ariaWithHint('노드 추가')}
-                className="px-3 py-1 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+                className="px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex h-7 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" /> 노드 추가
               </button>
             </>}
           />
 
           {/* 클러스터 임포트 실행 로그 — 실행 전엔 렌더되지 않는다. */}
-          {(pageLog.running || pageLog.lines.length > 0) && (
-            <div className="mb-3">
-              <RunLogPanel run={pageLog} show={showPageLog} onShowChange={setShowPageLog} maxHeight="max-h-56" />
-            </div>
-          )}
+
 
           {/* 통계 pills + 필터 + 전체 합계 — 한 줄로 통합 (pills 클릭 시 상태 필터 연동) */}
           <div className="flex flex-wrap items-center gap-1.5 mb-3">
@@ -589,7 +563,7 @@ export function NodeSpecPage() {
                   key={k}
                   onClick={() => setStatusFilter(k === 'total' ? '' : k as NodeSpecStatus)}
                   aria-pressed={isActive}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border text-xs transition-colors ${
                     isActive
                       ? 'bg-primary/10 border-primary/50 text-primary'
                       : 'bg-card border-border hover:border-primary/40 text-muted-foreground hover:text-foreground'
@@ -599,7 +573,7 @@ export function NodeSpecPage() {
                     <span className={`w-1.5 h-1.5 rounded-full inline-block ${dotCls}`} aria-hidden="true" />
                   )}
                   <span>{k === 'total' ? '전체' : STATUS_LABEL[k]}</span>
-                  <span className="font-bold tabular-nums text-foreground">{stats[k] ?? 0}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{formatNumber(stats[k] ?? 0)}</span>
                 </button>
               );
             })}
@@ -611,11 +585,11 @@ export function NodeSpecPage() {
                 value={search} onChange={(e) => setSearch(e.target.value)}
                 aria-label="서버 검색 (hostname / serial / IP / model)"
                 placeholder="hostname / serial / IP / model"
-                className="w-full pl-7 pr-2 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full h-7 pl-7 pr-2 text-sm')}
               />
             </div>
             <select aria-label="상태 필터" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as NodeSpecStatus | '')}
-              className="px-1.5 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'h-7 px-1.5 text-sm')}>
               <option value="">상태 전체</option>
               <option value="active">운영중</option>
               <option value="spare">예비</option>
@@ -623,7 +597,7 @@ export function NodeSpecPage() {
               <option value="decommission">폐기</option>
             </select>
             <select aria-label="역할 필터" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-1.5 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'h-7 px-1.5 text-sm')}>
               <option value="">역할 전체</option>
               <option value="control-plane">control-plane</option>
               <option value="worker">worker</option>
@@ -635,16 +609,16 @@ export function NodeSpecPage() {
 
             {/* 전체 서버 기준 CPU·MEM 총합 — 맨 우측 */}
             <div className="ml-auto flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary border border-border tabular-nums"
                 title="전체 서버 논리 CPU(스레드) 합계">
                 <Cpu className="w-3 h-3 text-muted-foreground" />
-                <span className="font-bold text-foreground">{totals.cpu.toLocaleString()}</span>
+                <span className="font-semibold text-foreground">{totals.cpu.toLocaleString()}</span>
                 <span className="text-muted-foreground">vCPU</span>
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary border border-border tabular-nums"
                 title="전체 서버 메모리 합계">
                 <HardDrive className="w-3 h-3 text-muted-foreground" />
-                <span className="font-bold text-foreground">{memLabel}</span>
+                <span className="font-semibold text-foreground">{memLabel}</span>
               </span>
             </div>
           </div>
@@ -653,7 +627,7 @@ export function NodeSpecPage() {
           {selection.rangeSize > 0 && (
             <div className="flex items-center gap-2 px-3 py-1.5 mb-2 bg-primary/5 border border-primary/30 rounded-lg text-xs">
               <Copy className="w-3 h-3 text-primary" />
-              <span className="text-primary font-medium">{selection.rangeSize}개 셀 선택됨</span>
+              <span className="text-primary font-medium">{formatNumber(selection.rangeSize)}개 셀 선택됨</span>
               <span className="text-muted-foreground">
                 · Ctrl+C (Cmd+C) 로 TSV 복사 · Esc 로 해제
               </span>
@@ -673,12 +647,12 @@ export function NodeSpecPage() {
                   {GRID_COLS.map((k) => <col key={k} style={{ width: `${colW.getWidth(k)}px` }} />)}
                   <col style={{ width: `${colW.getWidth('actions')}px` }} />
                 </colgroup>
-                <thead className="bg-muted/30 text-left sticky top-0">
-                  <tr className="border-b border-border">
+                <thead className="sticky top-0 bg-card">
+                  <tr>
                     {GRID_COLS.map((k) => (
                       <th key={k}
                         title={COL_TIPS[k] ?? COL_LABELS[k]}
-                        className={`relative px-2 py-2 text-xs font-semibold text-muted-foreground ${k === 'ssd' || k === 'vm' ? 'text-center' : ''}`}>
+                        className={cn(SHEET_TH, 'relative px-2', (k === 'ssd' || k === 'vm') && 'text-center')}>
                         <span className="truncate inline-flex items-center gap-1 max-w-full align-middle cursor-help">
                           {COL_LABELS[k]}
                           <span className="text-xs text-muted-foreground">ⓘ</span>
@@ -686,7 +660,7 @@ export function NodeSpecPage() {
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(k, e)} onDoubleClick={() => colW.autoFit(k)} />
                       </th>
                     ))}
-                    <th className="relative px-2 py-2 text-xs font-semibold text-muted-foreground">
+                    <th className={cn(SHEET_TH, 'relative px-2')}>
                       <ResizeGrip onMouseDown={(e) => colW.beginResize('actions', e)} onDoubleClick={() => colW.autoFit('actions')} />
                     </th>
                   </tr>
@@ -718,7 +692,7 @@ export function NodeSpecPage() {
                     </td></tr>
                   )}
                   {!listQ.isError && rows.map((r) => (
-                    <tr key={r.id} className="border-b border-border hover:bg-muted/10">
+                    <tr key={r.id} className="border-b border-border hover:bg-row-hover">
                       <GridCell row={r.id} col="hostname" selection={selection}
                         className="px-2 py-2 font-mono text-sm text-foreground align-top">
                         <p className="font-semibold">{r.hostname}</p>
@@ -778,7 +752,7 @@ export function NodeSpecPage() {
                       <GridCell row={r.id} col="ram" selection={selection}
                         className="px-2 py-2 align-top text-sm">
                         <p className="font-mono">
-                          {r.memoryGb ? `${r.memoryGb}GB` : '—'}
+                          {r.memoryGb ? `${formatNumber(r.memoryGb)}GB` : '—'}
                         </p>
                         {r.memoryModules && (
                           <p className="text-xs text-muted-foreground truncate max-w-[160px]" title={r.memoryModules}>
@@ -790,11 +764,11 @@ export function NodeSpecPage() {
                         className="px-2 py-2 align-top text-sm">
                         <p className="font-mono">
                           <HardDrive className="w-3 h-3 inline mr-0.5 text-muted-foreground" />
-                          {r.diskTotalGb ? `총 ${r.diskTotalGb}GB` : '—'}
+                          {r.diskTotalGb ? `총 ${formatNumber(r.diskTotalGb)}GB` : '—'}
                           {r.diskCount ? ` ×${r.diskCount}` : ''}
                         </p>
                         <p className="text-xs text-muted-foreground" title="OS 디스크 제외한 사용 가능 디스크 합계 (lsblk 자동수집 또는 수기)">
-                          OS 제외 {r.nonOsDiskGb != null ? `${r.nonOsDiskGb}GB` : '—'}
+                          OS 제외 {r.nonOsDiskGb != null ? `${formatNumber(r.nonOsDiskGb)}GB` : '—'}
                         </p>
                         {r.diskType && (
                           <p className="text-xs font-mono text-status-info/80 truncate max-w-[180px]" title={r.diskType}>
@@ -829,7 +803,7 @@ export function NodeSpecPage() {
                               saveField(r.id, { isSsd: next });
                             }}
                             className={`px-1 rounded hover:bg-primary/10 disabled:opacity-40 ${
-                              r.isSsd === true ? 'text-foreground font-bold'
+                              r.isSsd === true ? 'text-foreground font-semibold'
                               : r.isSsd === false ? 'text-muted-foreground'
                               : 'text-faint'
                             }`}
@@ -856,7 +830,7 @@ export function NodeSpecPage() {
                             saveField(r.id, { isVm: next });
                           }}
                           className={`px-1 rounded text-sm font-mono hover:bg-primary/10 disabled:opacity-40 ${
-                            r.isVm === true ? 'text-foreground font-bold'
+                            r.isVm === true ? 'text-foreground font-semibold'
                             : r.isVm === false ? 'text-muted-foreground'
                             : 'text-faint'
                           }`}
@@ -878,7 +852,7 @@ export function NodeSpecPage() {
                             <MapPin className="w-3 h-3 inline mr-0.5 text-muted-foreground" />
                             {[r.datacenter, r.room, r.rack, r.rackUnit].filter(Boolean).join('/')}
                           </p>
-                        ) : <span className="text-muted-foreground">-</span>}
+                        ) : <span className="text-muted-foreground">—</span>}
                       </GridCell>
                       <td className="px-2 py-2 align-top">
                         <div className="flex items-center gap-1">
@@ -928,7 +902,7 @@ export function NodeSpecPage() {
       <ConfirmDialog
         open={confirmImport}
         title="클러스터 노드 임포트"
-        description="kubeconfig 로 노드 메타데이터를 가져와 신규 등록 또는 자동수집 필드만 갱신합니다 (벤더/자산태그 등은 보존)."
+        description="kubeconfig 로 노드 메타데이터를 가져와 새로 추가하거나 자동수집 필드만 갱신합니다 (벤더/자산태그 등은 보존)."
         onCancel={() => setConfirmImport(false)}
         onConfirm={() => { setConfirmImport(false); void handleImport(); }}
       >
@@ -970,16 +944,16 @@ export function NodeSpecPage() {
       {hostFactsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => !collectingFacts && closeHostFacts()} />
-          <div ref={hostFactsRef} role="dialog" aria-modal="true" aria-label="Host Facts 수집" className="relative w-full max-w-2xl bg-card border border-border rounded-md p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div ref={hostFactsRef} role="dialog" aria-modal="true" aria-label="Host Facts 수집" className="relative w-full max-w-2xl bg-card border border-border rounded-xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-base font-semibold mb-3">Host Facts 수집 (bond/disk/vm)</h3>
             <div className="grid grid-cols-2 gap-3">
               <input value={sshUser} onChange={(e) => setSshUser(e.target.value)} placeholder="SSH user (root)"
-                className="px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'h-8 px-3 text-sm')} />
               <input type="password" value={sshPassword} onChange={(e) => setSshPassword(e.target.value)} placeholder="SSH password (선택)"
-                className="px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'h-8 px-3 text-sm')} />
             </div>
             <textarea value={sshPrivateKey} onChange={(e) => setSshPrivateKey(e.target.value)} placeholder="Private Key (선택, PEM)"
-              className="mt-3 w-full h-24 px-3 py-2 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-3 w-full h-24 px-3 py-2 text-sm font-mono')} />
             <div className="mt-3 border border-border rounded-lg p-2 bg-background/60">
               <p className="text-sm text-muted-foreground mb-2">노드 일괄 실행 기준 노드 선택 (자동 로딩)</p>
               {clusterNodeCandidates.length === 0 ? (
@@ -1000,24 +974,19 @@ export function NodeSpecPage() {
               )}
             </div>
             <textarea value={hostList} onChange={(e) => setHostList(e.target.value)} placeholder={'호스트 목록 (공백/콤마/줄바꿈 구분)\n10.0.0.11\n10.0.0.12'}
-              className="mt-3 w-full h-28 px-3 py-2 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-3 w-full h-28 px-3 py-2 text-sm font-mono')} />
             <label className="mt-2 flex items-center gap-2 text-sm">
               <input type="checkbox" checked={useSudo} onChange={(e) => setUseSudo(e.target.checked)} />
               sudo -n 사용
             </label>
 
-            {/* 실행 로그 — 요청·대기·호스트별 결과·합계(사용자가 켜고 끄는 "로그 보기"). */}
-            <div className="mt-4">
-              <RunLogPanel run={hostFactsLog} show={showHostFactsLog} onShowChange={setShowHostFactsLog} maxHeight="max-h-64" />
-            </div>
-
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={closeHostFacts} disabled={collectingFacts} className="px-3 py-1.5 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80">
-                {hostFactsLog.lines.length > 0 ? '닫기' : '취소'}
+              <button onClick={closeHostFacts} disabled={collectingFacts} className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-secondary hover:bg-secondary/80">
+                닫기
               </button>
               <button onClick={() => setConfirmHostFacts(true)} disabled={!clusterOp.canOperate || collectingFacts}
                 title={clusterOp.withHint('선택한 호스트에 SSH 로 접속해 수집')} aria-label={clusterOp.ariaWithHint('수집 실행')}
-                className="px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
+                className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
                 {collectingFacts ? '수집 중…' : '수집 실행'}
               </button>
             </div>
@@ -1028,7 +997,7 @@ export function NodeSpecPage() {
       <ConfirmDialog
         open={confirmHostFacts}
         title="Host Facts 수집 실행"
-        description={`${hostFactsHosts.length}개 호스트에 SSH(${sshUser || 'root'})로 접속해 bond/disk/vm 정보를 읽고 기존 서버스펙을 덮어씁니다. 실제 운영 호스트에 접속이 나갑니다.`}
+        description={`${formatNumber(hostFactsHosts.length)}개 호스트에 SSH(${sshUser || 'root'})로 접속해 bond/disk/vm 정보를 읽고 기존 서버스펙을 덮어씁니다. 실제 운영 호스트에 접속이 나갑니다.`}
         danger
         confirmLabel="실행"
         onConfirm={() => { setConfirmHostFacts(false); handleCollectHostFacts(); }}

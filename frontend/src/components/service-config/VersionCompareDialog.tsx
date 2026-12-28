@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { useServiceConfigCompare } from '@/hooks/useServiceConfig';
 import type { ServiceConfigVersionInfo } from '@/types';
+import { nameOf, versionName } from './versionName';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
-const TD = 'px-2 py-1.5 border-b border-border align-top';
 const SELECT = 'px-2 py-1 text-sm rounded-xl border border-border bg-card text-foreground';
 const CHANGE: Record<string, string> = { changed: '변경', added: '추가', removed: '삭제' };
 const STATUS: Record<string, string> = { imported: '가져옴', saved: '저장됨·미적용', applied: '적용됨', superseded: '대체됨' };
@@ -35,7 +35,8 @@ export function VersionCompareDialog({
     if (open) { setA(initialA); setB(initialB); }
   }, [open, initialA, initialB]);
   const q = useServiceConfigCompare(clusterId, service, a, b, groupId, open);
-  const label = (v: ServiceConfigVersionInfo) => `V${v.versionNo} · ${STATUS[v.status] ?? v.status}${v.createdBy ? ` · ${v.createdBy}` : ''}`;
+  const nameNo = (no: number | null) => versionName(no, versions.find((v) => v.versionNo === no)?.versionLabel);
+  const label = (v: ServiceConfigVersionInfo) => `${nameOf(v)} · ${STATUS[v.status] ?? v.status}${v.createdBy ? ` · ${v.createdBy}` : ''}`;
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -59,7 +60,7 @@ export function VersionCompareDialog({
               <EmptyState compact title="두 버전의 값이 같습니다" />
             ) : (
               <table className="w-full text-sm">
-                <thead><tr><th className={TH}>키</th><th className={TH}>V{a}</th><th className={TH}>V{b}</th><th className={TH}>구분</th></tr></thead>
+                <thead><tr><th className={TH}>키</th><th className={TH}>{nameNo(a)}</th><th className={TH}>{nameNo(b)}</th><th className={TH}>구분</th></tr></thead>
                 <tbody>
                   {q.data.rows.map((r) => (
                     <tr key={r.key}>
@@ -78,9 +79,9 @@ export function VersionCompareDialog({
           <Button variant="outline" onClick={onClose}>닫기</Button>
           {a != null && versions[0] && a !== versions[0].versionNo && (
             <Button variant="outline" disabled={!canRevert} title={canRevert ? undefined : revertHint}
-              aria-label={canRevert ? `V${a} 값으로 되돌리기` : `V${a} 값으로 되돌리기 — ${revertHint ?? ''}`}
+              aria-label={canRevert ? `${nameNo(a)} 값으로 되돌리기` : `${nameNo(a)} 값으로 되돌리기 — ${revertHint ?? ''}`}
               onClick={() => onRevert(a)}>
-              V{a} 값으로 되돌리기 (새 버전)
+              {nameNo(a)} 값으로 되돌리기 (새 버전)
             </Button>
           )}
         </DialogFooter>

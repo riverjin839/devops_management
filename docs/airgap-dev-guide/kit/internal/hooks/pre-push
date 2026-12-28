@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# 사내 Git 호스트가 아니면 푸시를 거부한다.  설치: git config core.hooksPath internal/hooks
+ALLOWED="${PEP_INTERNAL_GIT_HOST:-gitlab.corp.example}"
+host="$(sed -E 's#^[a-z+]+://##; s#^[^@/]*@##; s#[:/].*$##' <<<"$2")"
+[ "$host" = "$ALLOWED" ] || { echo "거부: '$2' 는 사내 Git($ALLOWED)이 아니다" >&2; exit 1; }

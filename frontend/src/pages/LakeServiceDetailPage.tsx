@@ -5,10 +5,9 @@ import {
   Play, Trash2, AlertCircle, History,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { ConfirmDialog, EmptyState, PageShell, RunLogPanel, Skeleton } from '@/components/common';
+import { ConfirmDialog, EmptyState, PageShell, Skeleton } from '@/components/common';
 import { HealthBadge, ServiceTypeIcon, runLakeCheckLogged } from '@/components/lake-services';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import {
   useLakeService,
   useLakeServiceTypes,
@@ -17,6 +16,7 @@ import {
   useDeleteLakeService,
 } from '@/hooks/useLakeServices';
 import { parseUTC } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface TimelineItem {
   source: 'check';
@@ -54,12 +54,10 @@ export function LakeServiceDetailPage() {
 
   // "지금 점검" 실행 로그(D-128) — 비활성 서비스(409)는 warn 줄.
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('lake-service-detail-check');
   const handleRunCheck = async () => {
     if (!svc) return;
     await runLakeCheckLogged(runLog, {
       name: svc.name,
-      endpoint: svc.endpointUrl,
       call: async () => (await runCheck.mutateAsync(id)).data,
     });
   };
@@ -74,7 +72,7 @@ export function LakeServiceDetailPage() {
       <div className="app-min-h-screen bg-background">
         <PageShell density="hub" className="space-y-3">
           <Skeleton className="block h-8 w-48 rounded" />
-          <Skeleton className="block h-48 w-full rounded-md" />
+          <Skeleton className="block h-48 w-full rounded-xl" />
         </PageShell>
       </div>
     );
@@ -84,7 +82,7 @@ export function LakeServiceDetailPage() {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="hub">
-          <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-4 flex items-start gap-2 text-sm text-status-critical">
+          <div className="rounded-xl border border-status-critical/40 bg-status-critical/5 p-4 flex items-start gap-2 text-sm text-status-critical">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <div>
               <div className="font-medium">LAKE 서비스 조회 실패</div>
@@ -119,7 +117,7 @@ export function LakeServiceDetailPage() {
             onClick={handleRunCheck}
             disabled={runCheck.isPending}
             aria-label="지금 점검"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+            className={buttonVariants({ variant: 'outline' })}
           >
             <Play className="w-3.5 h-3.5" />
             {runCheck.isPending ? '실행 중…' : '지금 점검'}
@@ -128,14 +126,14 @@ export function LakeServiceDetailPage() {
             type="button"
             onClick={() => setConfirmDelete(true)}
             aria-label="서비스 삭제"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm text-status-critical hover:bg-status-critical/10"
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-status-critical hover:bg-status-critical/10"
           >
             <Trash2 className="w-3.5 h-3.5" />
             삭제
           </button>
         </div>
 
-        <RunLogPanel run={runLog} show={showRunLog} onShowChange={setShowRunLog} />
+
 
         {/* Health summary */}
         <MacCard title="현재 상태">
@@ -171,7 +169,7 @@ export function LakeServiceDetailPage() {
               compact
               icon={History}
               title="점검 기록 없음"
-              description="상단의 「지금 점검」으로 첫 헬스체크를 실행하면 결과가 이 이력에 쌓입니다."
+              description="상단의 「지금 점검」으로 첫 헬스 점검을 실행하면 결과가 이 이력에 쌓입니다."
             />
           ) : (
             <ul className="space-y-1.5">
@@ -202,7 +200,7 @@ export function LakeServiceDetailPage() {
       <ConfirmDialog
         open={confirmDelete}
         title="LAKE 서비스 삭제"
-        description={`"${svc.name}" 인스턴스를 삭제하시겠습니까? 헬스체크 history 도 함께 삭제됩니다.`}
+        description={`"${svc.name}" 인스턴스를 삭제하시겠습니까? 헬스 점검 이력도 함께 삭제됩니다.`}
         confirmLabel="삭제"
         cancelLabel="취소"
         danger

@@ -29,12 +29,6 @@ export function dateKeyOf(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Date → "YYYY-MM-DD (요일)" 한국어 표기. 상단바/홈 인사말 스트립에서 공용으로 쓴다. */
-export function fmtKoreanDate(d: Date): string {
-  const week = ['일', '월', '화', '수', '목', '금', '토'];
-  return `${dateKeyOf(d)} (${week[d.getDay()]})`;
-}
-
 /**
  * ISO 문자열 → 로컬(KST) 날짜 키(YYYY-MM-DD).
  * 저장은 UTC canonical 이므로 `parseUTC` 로 UTC 해석 후 로컬로 변환한 "그 날" 을 반환한다.
@@ -113,6 +107,15 @@ export function parseUTC(dateString: string): Date {
   }
   // timezone 없으면 UTC로 해석
   return new Date(dateString + 'Z');
+}
+
+/**
+ * 화면에 보이는 수량의 표준 표기 — 세 자리마다 쉼표(D-334). 값이 없으면 「—」.
+ * `digits` 를 주면 소수 자릿수를 고정한다. 포트·버전·PID·행 번호 같은 식별자에는 쓰지 않는다.
+ */
+export function formatNumber(n: number | null | undefined, digits?: number): string {
+  if (n == null) return '—';
+  return n.toLocaleString('ko-KR', { minimumFractionDigits: digits, maximumFractionDigits: digits ?? 3 });
 }
 
 export function formatDateTime(dateString: string): string {

@@ -3,7 +3,9 @@ import { MessageSquare, Send, Trash2, Loader2 } from 'lucide-react';
 import { useWorkItemComments, useAddWorkItemComment, useDeleteWorkItemComment } from '@/hooks/useWorkItems';
 import { useAuthStore } from '@/stores/authStore';
 import { useToast, ReactionBar } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 function fmt(t: string): string {
   const d = new Date(t.endsWith('Z') || t.includes('+') ? t : t + 'Z');
@@ -40,7 +42,7 @@ export function CommentThread({ workItemId }: { workItemId: string }) {
     <div className="border-t border-border pt-4">
       <p className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-1.5">
         <MessageSquare className="w-3.5 h-3.5" />
-        댓글 {comments.length > 0 && <span className="text-primary">{comments.length}</span>}
+        댓글 {comments.length > 0 && <span className="text-primary">{formatNumber(comments.length)}</span>}
       </p>
 
       {isLoading ? (
@@ -61,7 +63,7 @@ export function CommentThread({ workItemId }: { workItemId: string }) {
                     type="button"
                     onClick={() => remove(c.id)}
                     title="댓글 삭제"
-                    className="ml-auto opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-status-critical"
+                    className="ml-auto opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity text-muted-foreground hover:text-status-critical"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
@@ -83,13 +85,13 @@ export function CommentThread({ workItemId }: { workItemId: string }) {
           }}
           placeholder="댓글을 입력하세요 (Ctrl+Enter 등록)"
           rows={2}
-          className="flex-1 px-3 py-2 bg-background border border-border rounded-lg text-sm resize-y focus:outline-none focus:ring-1 focus:ring-primary/40"
+          className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm resize-y')}
         />
         <button
           type="button"
           onClick={submit}
           disabled={!body.trim() || add.isPending}
-          className="px-3 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+          className={buttonVariants()}
         >
           {add.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           등록

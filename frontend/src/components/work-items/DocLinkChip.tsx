@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { FileText, Plus, X } from 'lucide-react';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface DocLinkChipProps {
   /** 현재 링크. 비어 있으면 "추가" 점선 버튼을 보여준다. */
@@ -51,7 +53,7 @@ export function DocLinkChip({ url, onSave, label = '문서', className = '' }: D
         onBlur={commit}
         placeholder="Confluence 문서 URL (비우면 해제)"
         aria-label="Confluence 문서 URL"
-        className={`min-w-[200px] flex-1 px-2 py-0.5 text-xs bg-background border border-primary/40 rounded focus:outline-none focus:border-primary ${className}`}
+        className={cn(fieldClass, 'min-w-[200px] flex-1 px-2 py-0.5 text-xs border-primary/40', className)}
       />
     );
   }

@@ -1,6 +1,9 @@
 // 치환 규칙 편집기 — 개발 → 운영 사이에 달라지는 값(레지스트리·문자열·replicas·라벨)을 화면에서 정한다(UI-First).
 import { Plus, Trash2 } from 'lucide-react';
 import type { NsMigRule, NsMigRuleType } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const RULE_META: Record<NsMigRuleType, { label: string; from: string; to: string; help: string }> = {
   image_registry: { label: '이미지 레지스트리', from: 'dev-registry.local/', to: 'prod-registry.local/',
@@ -11,7 +14,7 @@ const RULE_META: Record<NsMigRuleType, { label: string; from: string; to: string
   label: { label: '라벨 추가', from: 'env', to: 'prod', help: 'metadata.labels 에 키=값 추가' },
 };
 
-const inputCls = 'min-w-0 px-2 py-1 text-sm rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring';
+const inputCls = cn(fieldClass, 'h-7 min-w-0 px-2 text-sm');
 
 export function RuleEditor({ rules, onChange, kinds, disabled }: {
   rules: NsMigRule[];
@@ -35,7 +38,7 @@ export function RuleEditor({ rules, onChange, kinds, disabled }: {
       {rules.map((r, i) => {
         const meta = RULE_META[r.type];
         return (
-          <div key={i} className="rounded-md border border-border p-2 space-y-1.5">
+          <div key={i} className="rounded-xl border border-border p-2 space-y-1.5">
             <div className="flex items-center gap-2">
               <select value={r.type} disabled={disabled} aria-label={`규칙 ${i + 1} 종류`}
                 onChange={(e) => update(i, { type: e.target.value as NsMigRuleType })}
@@ -77,7 +80,7 @@ export function RuleEditor({ rules, onChange, kinds, disabled }: {
         );
       })}
       <button type="button" onClick={add} disabled={disabled}
-        className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
+        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-7 gap-1')}>
         <Plus className="w-3.5 h-3.5" /> 규칙 추가
       </button>
     </div>

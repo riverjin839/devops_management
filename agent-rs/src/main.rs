@@ -1,17 +1,20 @@
 //! PEP 노드 에이전트 — DaemonSet 으로 노드마다 떠서 sysctl·서비스 설정 파일 상태를 PEP 로 보고한다.
-//! Python `app.node_param_agent` 와 같은 환경 변수·보고 프로토콜·로그 포맷을 쓴다(서버 무변경).
 //!
 //! 한 주기: ① 감시 파라미터 런타임 값(`/proc/sys`) ② 영구 설정 값(sysctl.d 우선순위) ③ 서비스 구성 파일 해시(+변경분 내용)
-//! ④ `POST {PEP_API_URL}/node-params/agent/report` — 응답의 `params`·`files`·`interval_sec` 로 다음 주기를 정한다.
+//! ④ 노드 메트릭 원문(`metrics.rs`) ⑤ `POST {PEP_API_URL}/node-params/agent/report` — 응답의 `params`·`files`·`metric_sources`·`interval_sec` 로 다음 주기를 정한다.
 //!
 //! 환경 변수: PEP_API_URL · NODE_PARAM_INGEST_TOKEN · PEP_CLUSTER · NODE_NAME · HOST_IP · HOST_ROOT(기본 /host) ·
-//! PEP_TLS_VERIFY(기본 true) · PEP_CA_FILE · PROC_SYS(기본 /proc/sys)
+//! PEP_TLS_VERIFY(기본 true) · PEP_CA_FILE · PROC_SYS(기본 /proc/sys) ·
+//! KUBELET_URL(기본 https://127.0.0.1:10250)
 //!
 //! 점검용: `pep-node-agent --dry-run --param net.core.somaxconn` — 보내지 않고 읽은 값만 출력.
 mod files;
+mod kube;
+mod metrics;
 mod nic;
 mod report;
 mod sysctl;
+mod tcp;
 mod util;
 mod watch;
 
@@ -20,13 +23,17 @@ use files::Target;
 use report::{ReportError, AGENT_VERSION};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use util::{jitter, log};
 
+/// 바뀐 파일을 읽기 전에 쓰기가 끝나기를 기다리는 시간(초) — 비워 놓고 다시 쓰는 중간을 읽지 않는다.
+const SETTLE_SECS: f64 = 1.0;
 /// 변경 감지로 앞당긴 보고 사이의 최소 간격(초).
 const MIN_CHANGE_GAP_SECS: f64 = 5.0;
+/// 이만큼 떠 있은 뒤에만 스스로 다시 시작한다 — 쿠버네티스가 재시작 대기(CrashLoopBackOff)를 늘리지 않는 간격.
+const MIN_UPTIME: Duration = Duration::from_secs(600);
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
@@ -63,6 +70,10 @@ fn sleep(seconds: f64) {
 
 fn env(name: &str) -> String {
     std::env::var(name).unwrap_or_default().trim().to_string()
+}
+
+fn wall_seconds() -> f64 {
+    Utc::now().timestamp_micros() as f64 / 1e6
 }
 
 fn host_root() -> PathBuf {
@@ -112,7 +123,7 @@ fn run(once: bool) -> i32 {
         return 2;
     }
     let ca = env("PEP_CA_FILE");
-    let agent = match report::build_agent(verify, Some(&ca)) {
+    let agent = match report::build_agent(verify, Some(&ca), Duration::from_secs(15)) {
         Ok(a) => a,
         Err(e) => {
             log("ERROR", &e);
@@ -140,11 +151,21 @@ fn run(once: bool) -> i32 {
     if let Some(w) = watcher.as_mut() {
         w.set_targets(&host_root, &file_targets);
     }
+    let mut metric_sources: Vec<metrics::Source> = Vec::new();
+    let mut stats = metrics::SendStats::default();
     let mut last_report: Instant;
     let mut interval: u64 = 60;
     let mut failures: u32 = 0;
+    let started_at = Instant::now();
 
     while !STOP.load(Ordering::SeqCst) {
+        if started_at.elapsed() >= MIN_UPTIME && sysctl::conf_replaced(&host_root) {
+            log(
+                "INFO",
+                "/etc/sysctl.conf 가 새 파일로 바뀌었습니다 — 다시 연결하려고 재시작합니다",
+            );
+            return 0;
+        }
         last_report = Instant::now();
         let (runtime, errors) = sysctl::read_runtime(&params, &proc_sys);
         let persistent = if params.is_empty() {
@@ -173,9 +194,32 @@ fn run(once: bool) -> i32 {
         if let Some(n) = &nic_report {
             payload["nic"] = n.clone();
         }
+        if !metric_sources.is_empty() {
+            payload["metrics"] = metrics::collect(
+                &metric_sources,
+                &metrics::Env {
+                    root: Path::new("/"),
+                    host_root: &host_root,
+                    proc_sys: &proc_sys,
+                    node: &node,
+                    host_ip: &host_ip,
+                    kube: &kube::Reader::from_env(&node),
+                    stats: &stats,
+                },
+            );
+        }
+        let body = payload.to_string();
         let mut first_list = false;
-        match report::post_report(&agent, &url, &token, &payload) {
+        let (sent_at, started) = (wall_seconds(), Instant::now());
+        match report::post_report(&agent, &url, &token, &body) {
             Ok(resp) => {
+                stats.succeed(
+                    body.len(),
+                    sent_at,
+                    wall_seconds(),
+                    started.elapsed(),
+                    &resp,
+                );
                 failures = 0;
                 let new_params: Vec<String> = resp
                     .get("params")
@@ -224,6 +268,14 @@ fn run(once: bool) -> i32 {
                     first_list = true; // NIC 설정을 막 받았다 — 바로 NIC 상태까지 보고
                 }
                 nic_cfg = new_nic;
+                // 서버가 메트릭 처리에 실패하면 목록이 빠진다 — 하던 대로 읽는다
+                if let Some(list) = resp.get("metric_sources") {
+                    let new_sources = metrics::parse_sources(Some(list));
+                    if new_sources != metric_sources {
+                        first_list = first_list || !new_sources.is_empty(); // 읽을 것이 바뀌었다 — 바로 읽어 보고
+                        metric_sources = new_sources;
+                    }
+                }
                 interval = resp
                     .get("interval_sec")
                     .and_then(|v| v.as_u64())
@@ -235,10 +287,11 @@ fn run(once: bool) -> i32 {
                     .and_then(|v| v.as_array())
                     .map_or(0, |a| a.len());
                 log("INFO", &format!(
-                    "보고 완료 파라미터 {}개 · 영구 설정 {}개 · 변경 {}건 · 기준 위반 {} · 영구 설정 불일치 {} · 알람 열림 {}/닫힘 {} · 설정 파일 {}개(저장 {}) · NIC {}개 · 다음 {}초 뒤",
+                    "보고 완료 파라미터 {}개 · 영구 설정 {}개 · 변경 {}건 · 기준 위반 {} · 영구 설정 불일치 {} · 설정 파일 {}개(저장 {}) · NIC {}개 · 메트릭 읽기 {}개 · 다음 {}초 뒤",
                     runtime.len(), persistent.len(), n("changes"), n("violations"), n("mismatches"),
-                    n("alerts_opened"), n("alerts_resolved"), files.len(), stored,
-                    nic_report.as_ref().map_or("-".to_string(), |r| r["interfaces"].as_array().map_or(0, |a| a.len()).to_string()), interval
+                    files.len(), stored,
+                    nic_report.as_ref().map_or("-".to_string(), |r| r["interfaces"].as_array().map_or(0, |a| a.len()).to_string()),
+                    metric_sources.len(), interval
                 ));
                 for e in &errors {
                     log("WARN", &format!("읽기 오류 {e}"));
@@ -268,6 +321,7 @@ fn run(once: bool) -> i32 {
             }
             Err(ReportError::Http(code, body)) => {
                 failures += 1;
+                stats.failed += 1;
                 let hint = match code {
                     401 => "토큰 불일치",
                     503 => "PEP 에 NODE_PARAM_INGEST_TOKEN 미설정",
@@ -281,6 +335,7 @@ fn run(once: bool) -> i32 {
             }
             Err(ReportError::Other(e)) => {
                 failures += 1;
+                stats.failed += 1;
                 log("ERROR", &format!("보고 실패 {e}"));
             }
         }
@@ -309,7 +364,7 @@ fn run(once: bool) -> i32 {
                 "설정 파일 변경 감지 — 주기를 기다리지 않고 바로 보고합니다",
             );
             // 연속 변경(편집기 저장 직후 재저장 등)이 보고를 폭주시키지 않게 최소 간격을 둔다.
-            sleep(MIN_CHANGE_GAP_SECS - last_report.elapsed().as_secs_f64());
+            sleep((MIN_CHANGE_GAP_SECS - last_report.elapsed().as_secs_f64()).max(SETTLE_SECS));
         }
     }
     log("INFO", "종료 신호 수신 — 종료합니다");

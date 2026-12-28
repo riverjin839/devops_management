@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ListTodo, Plus, Trash2, UploadCloud, Ticket } from 'lucide-react';
-import { WorkItemForm, WorkItemReadView, JiraPushDialog, ServiceNowRegisterDialog } from '@/components/work-items';
+import { WorkItemForm, WorkItemReadView, JiraPushDialog, ServiceNowRegisterDialog, WatchButton } from '@/components/work-items';
 import { ConfirmDialog, useToast, EmptyState, PageHeader, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useWorkItem, useDeleteWorkItem } from '@/hooks/useWorkItems';
@@ -75,7 +75,7 @@ export function WorkItemDetailPage() {
               {!isEditing && item.jiraIssueKey && (
                 <button
                   onClick={() => setPushOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-brand-jira/10 text-brand-jira hover:bg-brand-jira/20 border border-brand-jira/20 rounded-lg transition-colors disabled:opacity-50"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-brand-jira/10 text-brand-jira hover:bg-brand-jira/20 border border-brand-jira/20 rounded-lg transition-colors disabled:opacity-50"
                   title={`편집 내용을 Jira ${item.jiraIssueKey} 에 반영`}
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
@@ -85,7 +85,7 @@ export function WorkItemDetailPage() {
               {!isEditing && item.jiraIssueKey && (
                 <button
                   onClick={() => setServiceNowOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-brand-servicenow/10 text-brand-servicenow hover:bg-brand-servicenow/20 border border-brand-servicenow/20 rounded-lg transition-colors disabled:opacity-50"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-brand-servicenow/10 text-brand-servicenow hover:bg-brand-servicenow/20 border border-brand-servicenow/20 rounded-lg transition-colors disabled:opacity-50"
                   title={item.servicenowNumber
                     ? `ServiceNow ${item.servicenowNumber} 등록됨 — 다시 등록`
                     : '사내 ServiceNow ITSM 에 등록'}
@@ -96,16 +96,17 @@ export function WorkItemDetailPage() {
               )}
               {!isEditing && (
                 <>
+                  <WatchButton item={item} />
                   <button
                     onClick={() => navigate(`/tasks-mgmt/new?parentId=${item.id}`)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
                     title="하위 업무 추가"
                   >
                     <Plus className="w-3.5 h-3.5" /> 하위
                   </button>
                   <button
                     onClick={handleDelete}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-lg transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-xl transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> 삭제
                   </button>

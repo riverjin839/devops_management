@@ -20,6 +20,8 @@ import {
   KeyboardEvent,
 } from 'react';
 import { Calendar, Clock, X } from 'lucide-react';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface DateTimePickerProps {
   value: string;
@@ -227,7 +229,7 @@ export function DateTimePicker({
 
   const display = displayValue(value);
   const selectClass =
-    'h-7 px-1.5 text-sm bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary tabular-nums';
+    cn(fieldClass, 'h-7 px-1.5 text-sm tabular-nums');
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
@@ -241,7 +243,7 @@ export function DateTimePicker({
         onClick={() => setOpen((v) => !v)}
         className={`w-full flex items-center gap-2 ${
           size === 'sm' ? 'px-2 py-1' : 'px-2.5 py-1.5'
-        } bg-background border rounded-md text-sm text-left transition-colors ${
+        } bg-background paper border rounded-xl text-sm text-left transition-colors ${
           open ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-border'
         } focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed`}
       >
@@ -357,7 +359,7 @@ export function DateTimePicker({
           {/* Time */}
           <div className="flex-shrink-0 w-[116px] border-l border-border pl-3 flex flex-col">
             {/* 시간 포함 토글 */}
-            <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground mb-2 cursor-pointer select-none">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground mb-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={withTime}

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Star, X } from 'lucide-react';
-import { NAV_WIDTH } from '@/stores/sidebarStore';
+import { NAV_GAP, useNavMetrics } from '@/stores/sidebarStore';
 
 /**
  * 그룹 하위 메뉴 popover — 사이드바(우측 anchor)와 상단바(하단 anchor)가 공유한다.
@@ -27,15 +27,18 @@ interface FlyoutProps {
    *  않는다(마우스 사용자의 포커스가 뜬금없이 튀지 않게). */
   autoFocus?: boolean;
   returnFocusTo?: HTMLElement | null;
+  /** 넓은 목록용(클러스터 목록 등) — 폭 320px 고정. 기본은 내용 폭(180~260px). */
+  wide?: boolean;
 }
 
 const MENU_ITEM_SELECTOR = '[role="menuitem"]:not([disabled]),[role="menuitemradio"]:not([disabled]),[role="menuitemcheckbox"]:not([disabled])';
 
 export function FlyoutShell({
   title, anchorRect, placement = 'right', children, onClose, onMouseEnter, onMouseLeave,
-  autoFocus = false, returnFocusTo = null,
+  autoFocus = false, returnFocusTo = null, wide = false,
 }: FlyoutProps) {
   const { t } = useTranslation();
+  const { width: navWidth } = useNavMetrics();
   const ref = useRef<HTMLDivElement>(null);
   // 최신 콜백/트리거를 effect 재실행 없이 참조 — flyout 은 열려 있는 동안 anchor 가 바뀌지 않는다.
   const onCloseRef = useRef(onClose);
@@ -108,12 +111,12 @@ export function FlyoutShell({
   const style = placement === 'bottom'
     ? {
         top: anchorRect.bottom + 6,
-        left: Math.min(anchorRect.left, window.innerWidth - 280),
+        left: Math.min(anchorRect.left, window.innerWidth - (wide ? 328 : 280)),
         maxHeight: window.innerHeight - (anchorRect.bottom + 6) - 8,
       }
     : {
         top: measuredTop ?? anchorRect.top,
-        left: NAV_WIDTH,
+        left: NAV_GAP + navWidth + 6,
         maxHeight: window.innerHeight - 16,
       };
 
@@ -125,11 +128,11 @@ export function FlyoutShell({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onKeyDown={handleKeyDown}
-      className="fixed z-50 bg-popover text-popover-foreground border border-border rounded-md shadow-xl flex flex-col overflow-hidden min-w-[180px] max-w-[260px] outline-none"
+      className={`fixed z-50 bg-popover text-popover-foreground border border-border rounded-xl shadow-xl flex flex-col overflow-hidden outline-none ${wide ? 'w-[320px]' : 'min-w-[180px] max-w-[260px]'}`}
       role="menu"
       aria-label={title}
     >
-      <div className="px-3 py-1.5 border-b border-border flex items-center justify-between bg-muted/40">
+      <div className="px-3 py-1.5 border-b border-border flex items-center justify-between bg-surface-container-high">
         <span className="text-xs font-medium text-muted-foreground truncate">{title}</span>
         <button
           type="button"
@@ -148,7 +151,7 @@ export function FlyoutShell({
 }
 
 // flyout 내부에서 항목 한 줄을 그릴 때 쓰는 공통 스타일.
-const FLYOUT_LINK_BASE = 'flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] transition-colors';
+const FLYOUT_LINK_BASE = 'flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-xs transition-colors';
 const FLYOUT_LINK_INACTIVE = 'text-foreground hover:bg-secondary';
 const FLYOUT_LINK_ACTIVE = 'bg-primary/10 text-primary font-semibold';
 

@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/common';
 import { Layers, Tag } from 'lucide-react';
 import type { NodeImagesInfo } from '@/hooks/useNodeImages';
 import { formatBytes } from './utils';
+import { formatNumber } from '@/lib/utils';
 
 interface Props {
   nodes: NodeImagesInfo[];
@@ -93,7 +94,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
         <button
           type="button"
           onClick={() => setGroupKey('role')}
-          className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors ${
+          className={`inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border transition-colors ${
             groupKey === 'role'
               ? 'bg-primary/10 text-primary border-primary/30'
               : 'bg-secondary/40 text-muted-foreground border-border hover:bg-secondary'
@@ -106,7 +107,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
             key={k}
             type="button"
             onClick={() => setGroupKey(k)}
-            className={`px-2 py-1 text-xs font-mono rounded-md border transition-colors ${
+            className={`inline-flex items-center h-7 px-2 text-xs font-mono rounded-xl border transition-colors ${
               groupKey === k
                 ? 'bg-primary/10 text-primary border-primary/30'
                 : 'bg-secondary/40 text-muted-foreground border-border hover:bg-secondary'
@@ -126,9 +127,9 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
       {/* 그룹 카드 그리드 */}
       <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
         {groups.map((g) => (
-          <div key={g.value} className="bg-card border border-border rounded-md overflow-hidden flex flex-col">
+          <div key={g.value} className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
             {/* 카드 헤더 */}
-            <div className="px-4 py-3 bg-muted/20 border-b border-border">
+            <div className="px-4 py-3 bg-surface-container-high border-b border-border">
               <div className="flex items-baseline justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="text-xs font-mono text-muted-foreground truncate">
@@ -139,7 +140,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground tabular-nums flex-shrink-0">
-                  {g.nodes.length}개 노드
+                  {formatNumber(g.nodes.length)}개 노드
                 </span>
               </div>
               <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">

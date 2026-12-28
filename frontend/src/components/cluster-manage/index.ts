@@ -1,5 +1,4 @@
 export { CiliumConfigModal } from './CiliumConfigModal';
-export { ClusterCard } from './ClusterCard';
 export { ClusterTableRow } from './ClusterTableRow';
 export { CidrRow } from './CidrRow';
 export { InternalIpRow } from './InternalIpRow';
@@ -13,3 +12,4 @@ export { ClusterCustomCell } from './ClusterCustomCell';
 export * from './constants';
 export { verifyClusterLogged, VERIFY_CHECK_LABEL } from './verifyLogged';
 export type { ClusterVerifyCheck, ClusterVerifyResult } from './verifyLogged';
+export { ClusterLevelCell } from './ClusterLevelCell';

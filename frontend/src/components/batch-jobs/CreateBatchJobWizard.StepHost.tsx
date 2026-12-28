@@ -3,6 +3,8 @@ import { useId } from 'react';
 import type { BatchJobTypeDescriptor } from '@/services/api';
 import { MasterHostPicker } from '@/components/common';
 import type { WizardState } from './CreateBatchJobWizard.shared';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface StepHostProps {
   types: BatchJobTypeDescriptor[];
@@ -42,7 +44,7 @@ export function StepHost({ types, state, onChange, requiresSsh = true }: StepHos
                 type="number"
                 value={state.defaultPort}
                 onChange={(e) => onChange({ defaultPort: Number(e.target.value) || 22 })}
-                className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -51,7 +53,7 @@ export function StepHost({ types, state, onChange, requiresSsh = true }: StepHos
                 id={f('username')}
                 value={state.defaultUsername}
                 onChange={(e) => onChange({ defaultUsername: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl font-mono"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
               />
             </div>
           </div>
@@ -70,7 +72,7 @@ export function StepHost({ types, state, onChange, requiresSsh = true }: StepHos
           value={state.paramsJson}
           onChange={(e) => onChange({ paramsJson: e.target.value })}
           rows={6}
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl font-mono"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
         />
         {selectedType && Object.keys(selectedType.paramSchema).length > 0 && (
           <details className="mt-2 text-xs text-muted-foreground">

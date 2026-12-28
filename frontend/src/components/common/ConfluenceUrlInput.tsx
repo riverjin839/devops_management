@@ -1,4 +1,6 @@
 import { ExternalLink, Link2 } from 'lucide-react';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface ConfluenceUrlInputProps {
   /** 현재 값 — 비어있으면 빈 문자열. 부모에서 trim 후 undefined 변환 권장. */
@@ -61,9 +63,7 @@ export function ConfluenceUrlInput({
             disabled={disabled}
             placeholder={placeholder}
             inputMode="url"
-            className={`w-full pl-3 pr-9 py-1.5 bg-background border ${
-              isValid ? 'border-border' : 'border-status-critical/60'
-            } rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 ${className}`}
+            className={cn(fieldClass, 'w-full pl-3 pr-9 py-1.5', !isValid && 'border-status-critical/60', className)}
           />
           {showOpen && (
             <a
@@ -71,7 +71,7 @@ export function ConfluenceUrlInput({
               target="_blank"
               rel="noopener noreferrer"
               title="새 창에서 열기"
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
@@ -96,9 +96,7 @@ export function ConfluenceUrlInput({
           disabled={disabled}
           placeholder={placeholder}
           inputMode="url"
-          className={`w-full pl-3 pr-9 py-2 bg-background border ${
-            isValid ? 'border-border' : 'border-status-critical/60'
-          } rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 ${className}`}
+          className={cn(fieldClass, 'w-full pl-3 pr-9 py-2', !isValid && 'border-status-critical/60', className)}
         />
         {showOpen && (
           <a
@@ -106,7 +104,7 @@ export function ConfluenceUrlInput({
             target="_blank"
             rel="noopener noreferrer"
             title="새 창에서 열기"
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </a>

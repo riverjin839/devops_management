@@ -1,0 +1,32 @@
+# 파드 메트릭용 조회 권한 — 파드 목록과 kubelet 사용량뿐이다. 컨테이너 실행까지 열리는 nodes/proxy 는 쓰지 않는다.
+# 파드 메트릭을 쓰지 않으면 이 파일을 빼고 daemonset.yaml 의 serviceAccountName 을 automountServiceAccountToken: false 로 바꾼다.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: node-param-agent
+  namespace: k8s-monitor-agent
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: node-param-agent
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [nodes/stats]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: node-param-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: node-param-agent
+subjects:
+  - kind: ServiceAccount
+    name: node-param-agent
+    namespace: k8s-monitor-agent

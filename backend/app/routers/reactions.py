@@ -1,4 +1,4 @@
-"""범용 이모지 공감(리액션) API — ops_note / work_item_comment / work_guide 공통.
+"""범용 이모지 공감(리액션) API — work_item_comment / work_guide 등 공통.
 
 (target_type, target_id, emoji, username) 조합당 1건. 같은 이모지를 다시 누르면 토글로 해제.
 응답은 snake_case(프런트 인터셉터가 camelCase 로 자동 변환)."""

@@ -11,13 +11,16 @@ import {
 import { useToast, ConfirmDialog } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   server?: IsilonServer | null; // null/undefined = 신규
   onClose: () => void;
 }
 
-const INP = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function errMessage(e: unknown, fallback: string): string {
   const resp = (e as { response?: { data?: { detail?: string } } })?.response;
@@ -125,13 +128,13 @@ export function IsilonServerModal({ server, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card rounded-md border border-border shadow-card w-full max-w-lg max-h-[90vh] overflow-y-auto"
+        className="bg-card rounded-xl border border-border shadow-card w-full max-w-lg max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
@@ -175,7 +178,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
                 withHint={withHint} ariaWithHint={ariaWithHint} onClick={() => handleClearCred('privateKey')} />
             ) : undefined}
           >
-            <textarea className={`${INP} font-mono text-xs h-20`} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
+            <textarea className={cn(INP, 'h-auto py-2', 'font-mono text-xs h-20')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
               placeholder={isEdit && hasPrivateKey ? '저장됨 — 변경하려면 입력' : '-----BEGIN ...'} />
           </Field>
           <Field label="설명">
@@ -197,7 +200,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
               disabled={!isEdit || !canOperate || testMut.isPending}
               title={withHint(isEdit ? '저장된 자격증명으로 SSH 연결만 확인' : '먼저 저장한 뒤 연결 테스트하세요')}
               aria-label={ariaWithHint('연결 테스트')}
-              className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-xl border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-8 inline-flex items-center gap-1.5 text-sm px-3 rounded-xl border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {testMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Plug className="w-4 h-4" aria-hidden="true" />}
               연결 테스트
@@ -208,7 +211,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
                 disabled={!canOperate || deleteMut.isPending}
                 title={withHint('서버 삭제')}
                 aria-label={ariaWithHint('서버 삭제')}
-                className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-8 items-center gap-1.5 text-sm px-3 rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
                 서버 삭제
@@ -216,13 +219,13 @@ export function IsilonServerModal({ server, onClose }: Props) {
             )}
           </div>
           <div className="flex gap-2">
-            <button onClick={onClose} className="text-sm px-3 py-1.5 rounded-xl border border-border hover:bg-muted">취소</button>
+            <button onClick={onClose} className="inline-flex items-center h-8 text-sm px-3 rounded-xl border border-border hover:bg-muted">취소</button>
             <button
               onClick={handleSave}
               disabled={!canOperate || saving}
               title={withHint('저장')}
               aria-label={ariaWithHint('저장')}
-              className="inline-flex items-center gap-1.5 text-sm px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={buttonVariants()}
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장

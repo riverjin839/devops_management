@@ -9,4 +9,4 @@
 # 생성물 / vendored — GitHub diff·언어 통계에서 접어 둔다
 frontend/package-lock.json linguist-generated
 docs/reports/ai-dev-report.html linguist-generated
-.claude/skills/impeccable/scripts/** linguist-vendored
+.claude/skills-archive/impeccable/scripts/** linguist-vendored

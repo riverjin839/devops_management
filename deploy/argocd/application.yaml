@@ -36,7 +36,7 @@ spec:
       # Jenkins CI에서 이미지 태그를 동적으로 주입
       parameters:
         - name: global.imageRegistry
-          value: "10.61.162.101:5000"
+          value: "registry.company.internal:5000"
         - name: backend.image.tag
           value: "latest"
         - name: frontend.image.tag

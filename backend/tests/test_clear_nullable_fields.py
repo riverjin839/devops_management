@@ -20,8 +20,6 @@ os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0"
 from app.database import SessionLocal, Base, engine  # noqa: E402
 from app.main import _ensure_pgvector_extension  # noqa: E402
 from app.models.user import User  # noqa: E402
-from app.models.ops_note import OpsNote  # noqa: E402
-from app.models.command_entry import CommandEntry  # noqa: E402
 from app.models.sprint import Sprint  # noqa: E402
 
 
@@ -74,61 +72,6 @@ def cleanup_overrides():
     from app.main import app
     from app.auth.deps import get_current_user
     app.dependency_overrides.pop(get_current_user, None)
-
-
-def test_ops_note_put_null_clears_optional_fields(db, operator_user, cleanup_overrides):
-    client = _client_as(operator_user)
-    r = client.post("/api/v1/ops-notes", json={
-        "service": "k8s", "title": f"q-{uuid.uuid4().hex[:6]}", "content": "<p>답</p>",
-        "back_content": "<p>히스토리</p>", "author": "홍길동",
-        "confluence_url": "https://c.example/x", "dl_url": "https://dl.example/y",
-    })
-    assert r.status_code == 201, r.text
-    note_id = r.json()["id"]
-    try:
-        r = client.put(f"/api/v1/ops-notes/{note_id}", json={
-            "content": None, "back_content": None, "author": None,
-            "confluence_url": None, "dl_url": None,
-        })
-        assert r.status_code == 200, r.text
-        body = r.json()
-        for k in ("content", "back_content", "author", "confluence_url", "dl_url"):
-            assert body[k] is None, k
-        assert body["title"].startswith("q-")  # 안 보낸 필드는 유지
-
-        # 필수 필드는 null 로 비울 수 없다 — 500 이 아니라 422.
-        r = client.put(f"/api/v1/ops-notes/{note_id}", json={"title": None})
-        assert r.status_code == 422, r.text
-    finally:
-        db.query(OpsNote).filter(OpsNote.id == note_id).delete()
-        db.commit()
-
-
-def test_command_put_null_clears_optional_fields(db, operator_user, cleanup_overrides):
-    client = _client_as(operator_user)
-    r = client.post("/api/v1/commands", json={
-        "command": "kubectl get pods -A", "category": "kubectl", "description": "의미",
-        "caution": "주의", "examples": "예시", "tags": "a,b",
-        "confluence_url": "https://c.example/x",
-    })
-    assert r.status_code == 201, r.text
-    entry_id = r.json()["id"]
-    try:
-        r = client.put(f"/api/v1/commands/{entry_id}", json={
-            "category": None, "description": None, "caution": None,
-            "examples": None, "tags": None, "confluence_url": None,
-        })
-        assert r.status_code == 200, r.text
-        body = r.json()
-        for k in ("category", "description", "caution", "examples", "tags", "confluence_url"):
-            assert body[k] is None, k
-        assert body["command"] == "kubectl get pods -A"
-
-        r = client.put(f"/api/v1/commands/{entry_id}", json={"command": None})
-        assert r.status_code == 422, r.text
-    finally:
-        db.query(CommandEntry).filter(CommandEntry.id == entry_id).delete()
-        db.commit()
 
 
 def test_sprint_put_null_clears_optional_fields(db, operator_user, cleanup_overrides):

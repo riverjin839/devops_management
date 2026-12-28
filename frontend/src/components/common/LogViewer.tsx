@@ -4,6 +4,8 @@ import { useLogTheme } from '@/hooks/useTerminalAppearance';
 import { LogThemeButton } from './LogThemeButton';
 import { PopoutWindow } from './PopoutWindow';
 import { classifyLine, stripAnsi, tokenize } from './logLine';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
 
 type LogFormat = 'json' | 'journal' | 'table' | 'plain';
 
@@ -226,21 +228,21 @@ export function LogViewer({
 
   if (isEmpty) {
     return (
-      <div className={`rounded-md border border-border bg-background p-3 text-sm text-muted-foreground ${className}`}>
+      <div className={`rounded-xl border border-border bg-background paper p-3 text-sm text-muted-foreground ${className}`}>
         (empty)
       </div>
     );
   }
 
   return (
-    <div className={`rounded-md border border-border bg-background overflow-hidden ${className}`}>
+    <div className={`rounded-xl border border-border bg-background paper overflow-hidden ${className}`}>
       {/* 툴바 */}
       {!hideToolbar && (
-      <div className="flex items-center gap-2 px-2 py-1.5 border-b border-border bg-muted/30 text-xs">
+      <div className="flex items-center gap-2 px-2 py-1.5 border-b border-border bg-surface-container-high text-xs">
         <span className="px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
           {formatLabel}
         </span>
-        <span className="text-muted-foreground">{lineCount} lines · {text.length}B</span>
+        <span className="text-muted-foreground">{formatNumber(lineCount)} lines · {formatNumber(text.length)}B</span>
         {filterOverride !== undefined && filterOverride.trim() && (
           <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/30">
             global filter: "{filterOverride}"
@@ -253,8 +255,8 @@ export function LogViewer({
               <input
                 value={localFilter}
                 onChange={(e) => setLocalFilter(e.target.value)}
-                placeholder="필터..."
-                className="pl-6 pr-2 py-0.5 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary w-32"
+                placeholder="필터…"
+                className={cn(fieldClass, 'pl-6 pr-2 py-0.5 text-xs w-32')}
               />
             </div>
           )}

@@ -1,27 +1,34 @@
-import { Fragment, useId, useMemo, useRef, useState } from 'react';
+import { SHEET_TH } from '@/components/ui/sheet';
+import { Fragment, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ViewModeBar, DebugLogPanel, useToast, DoubleScrollX, ConfirmDialog, Skeleton, SkeletonTable, EmptyState, PageHeader, RunLogPanel } from '@/components/common';
+import {
+  DebugLogPanel,
+  useToast,
+  DoubleScrollX,
+  ConfirmDialog,
+  Skeleton,
+  SkeletonTable,
+  EmptyState,
+  PageHeader,
+} from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { MacCard } from '@/components/ui/MacCard';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
-  Server, AlertTriangle, Search, ChevronDown,
-  LayoutList, LayoutGrid, Network, Loader2, GripVertical, Globe, Tag,
-  Wrench, HelpCircle, ArrowDown,
+  Server, AlertTriangle, Search, ChevronRight,
+  Network, Loader2, MoreHorizontal, ArrowDown,
 } from 'lucide-react';
 import type { Cluster } from '@/types';
 import { useClusters } from '@/hooks/useCluster';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore, hasRole } from '@/stores/authStore';
 import { clustersApi } from '@/services/api';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CiliumConfigModal,
-  ClusterCard,
   ClusterTableRow,
   ClusterUpdateDiffDialog,
   ClusterCustomFieldsManager,
@@ -38,8 +45,11 @@ import { useClusterCustomFields, sortedFields } from '@/hooks/useClusterCustomFi
 import { EyeOff, Settings2, Wand2 } from 'lucide-react';
 import { StandardizeClusterNamesModal } from '@/components/cluster-manage/StandardizeClusterNamesModal';
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, rectSortingStrategy, verticalListSortingStrategy, sortableKeyboardCoordinates, useSortable, arrayMove } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import { SortableContext, verticalListSortingStrategy, sortableKeyboardCoordinates, arrayMove } from '@dnd-kit/sortable';
+import { useManagerClusterMap } from '@/hooks/useManager';
+import { BTN, LEVEL_RANK } from '@/components/manager/shared';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { fieldClass } from '@/components/ui/input';
 
 type GroupByMode = 'none' | 'region' | 'level';
 
@@ -67,46 +77,12 @@ function cidrsOverlap(a: string, b: string): boolean {
   return !!ra && !!rb && ra.start <= rb.end && rb.start <= ra.end;
 }
 
-const STATUS_ORDER: Record<string, number> = { critical: 0, warning: 1, healthy: 2, pending: 3 };
+const clip = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n)}…` : s);
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 type SortKey = 'name' | 'status' | 'level' | 'manual';
 // 헤더 클릭 정렬이 가능한 컬럼 → 정렬 키
 const HEADER_SORT: Record<string, SortKey> = { name: 'name', status: 'status', level: 'level' };
-
-// 실행 로그 한 줄에 담을 값 — 긴 값(ciliumConfig·nodeIps)은 줄여 쓴다. 전체 값은 행·카드에서 본다.
-const clip = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n)}…` : s);
-const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-// ── 드래그 가능한 ClusterCard 래퍼 ────────────────────────────────────────────
-// sortEnabled=false(수동 정렬 아님)면 useSortable 을 비활성하고 핸들을 숨긴다 —
-// 이름/상태순에서는 드롭 직후 재정렬돼 되돌아간 것처럼 보이기 때문 (D-045).
-function SortableClusterCard(
-  { sortEnabled, ...props }: Parameters<typeof ClusterCard>[0] & { sortEnabled: boolean },
-) {
-  const canDrag = sortEnabled && (props.canEdit ?? true);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: props.cluster.id, disabled: !canDrag });
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-  return (
-    <div ref={setNodeRef} style={style} className="relative group/card">
-      {canDrag && (
-        <button
-          {...attributes} {...listeners}
-          className="absolute top-2 left-2 z-10 cursor-grab active:cursor-grabbing p-1 rounded text-faint opacity-0 group-hover/card:opacity-100 focus-visible:opacity-100 hover:text-muted-foreground hover:bg-secondary transition-colors"
-          title="드래그하여 순서 변경 (정렬: 수동 모드)"
-          aria-label="순서 변경 핸들"
-        >
-          <GripVertical className="w-4 h-4" />
-        </button>
-      )}
-      <ClusterCard {...props} />
-    </div>
-  );
-}
 
 // ── 메인 페이지 ───────────────────────────────────────────────────────────────
 export function ClusterManagePage() {
@@ -150,14 +126,23 @@ export function ClusterManagePage() {
   //  필터 조작이 히스토리에 쌓이지 않아 전역 뒤로가기를 되짚지 않는다). (D-053)
   // useUrlParams 는 다른 쿼리와 hash(모달 뒤로가기 기록)를 보존한다. Your Island 패널에
   // 임베드되면 훅이 로컬 state 로 동작한다.
-  const [listParams, setListParams] = useUrlParams({ q: '', level: '', sort: 'manual', group: 'none', view: 'table', problems: '' });
+  const [listParams, setListParams] = useUrlParams({ q: '', level: '', sort: 'status', group: 'none', problems: '' });
   const search      = listParams.q;
   const filterLevel = listParams.level;
-  const sortBy: SortKey = pickParam(listParams.sort, ['name', 'status', 'level', 'manual'] as const, 'manual');
+  const sortBy: SortKey = pickParam(listParams.sort, ['name', 'status', 'level', 'manual'] as const, 'status');
   const groupBy: GroupByMode = pickParam(listParams.group, ['region', 'level', 'none'] as const, 'none');
-  const viewMode = pickParam(listParams.view, ['table', 'card'] as const, 'table');
-  // 「문제만」 — 경고·위험·미연결 상태이거나 CIDR 이 겹치는 클러스터만. 장애 대응 중 가장 먼저 찾는 목록.
+  // 「문제만」 — Manager 판정이 정상이 아니거나(위험·경고·알 수 없음) CIDR 이 겹치는 클러스터만.
   const problemsOnly = listParams.problems === '1';
+  // 상태(아이콘·정렬·「문제만」)는 DevOps Manager 판정이 원천 — `cluster.status` 가 아니다. 집계 전이면 판정하지 않는다.
+  const managerById = useManagerClusterMap();
+  const levelRank = useCallback((c: Cluster) => {
+    const lv = managerById.get(c.id)?.level;
+    return lv ? LEVEL_RANK[lv] : LEVEL_RANK.ok + 1;
+  }, [managerById]);
+  const isProblemCluster = useCallback((c: Cluster) => {
+    const lv = managerById.get(c.id)?.level;
+    return !!lv && lv !== 'ok';
+  }, [managerById]);
   const setSearch      = (v: string) => setListParams({ q: v });
   const setFilterLevel = (v: string) => setListParams({ level: v });
   const setSortBy      = (v: SortKey) => setListParams({ sort: v });
@@ -165,10 +150,8 @@ export function ClusterManagePage() {
   const clearFilters = () => setListParams({ q: '', level: '', problems: '' });
   const hasFilters = !!(search || filterLevel || problemsOnly);
   const setGroupBy     = (v: GroupByMode) => setListParams({ group: v });
-  const setViewMode    = (v: 'table' | 'card') => setListParams({ view: v });
   // 필터가 URL 에 있으면 패널을 펼친 상태로 시작 (딥링크 진입 시 조건이 보이게).
   // 검색은 툴바 상시 노출로 옮겨져 패널 펼침 조건에서 빠졌다.
-  const [showFilter, setShowFilter]       = useState(() => !!filterLevel);
   const [standardizeOpen, setStandardizeOpen] = useState(false);
   const [ciliumCluster, setCiliumCluster] = useState<Cluster | null>(null);
 
@@ -203,8 +186,6 @@ export function ClusterManagePage() {
   // 연결 검증·재수집·IP 수집·일괄 수집·적용을 화면 하나의 표준 실행 로그에 남긴다 — 건수 토스트로
   // 뭉개지 않고 대상별 한 줄씩(일괄 수집은 클러스터별 단계 칩 + 실패 사유). 펼침은 "로그 보기"가 정한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('cluster-manage');
-  const [lastBulkFailedIds, setLastBulkFailedIds] = useState<string[]>([]);
 
   // ── 기본 컬럼 표시/숨김 — IP 성격 컬럼 4개가 같은 nodeIps 데이터를 반복(≈900px)하던
   // 것을 사용자가 조절할 수 있게. bond0/bond1 은 기본 숨김(상세는 노드 IP 트리·카드 뷰·
@@ -229,38 +210,40 @@ export function ClusterManagePage() {
 
   // 컬럼 너비 — drag 로 사용자 정의, localStorage 영속화
   // tip: 헤더 마우스오버 시 보여줄 의미 + 데이터 출처. (사용자 요청: 모든 항목 마우스 오버 설명)
-  const COLUMNS: { key: string; label: string; w: number; center?: boolean; tip: string }[] = [
-    { key: 'name',     label: '클러스터명',  w: 160,
+  const COLUMNS: { key: string; label: string; w: number; right?: boolean; tip: string }[] = [
+    { key: 'status',   label: '상태',         w: 64,
+      tip: 'DevOps Manager 와 같은 판정 — 원 색이 위험/경고/정상/알 수 없음, 렌치 배지는 기준과 다른 노드 수. 원을 누르면 클러스터 상태. 머리글을 누르면 상태순.' },
+    { key: 'name',     label: '클러스터',    w: 150,
       tip: '사용자가 등록 시 입력한 이름. 마스터 노드 hostname 은 자동수집 시 그 아래 작게 표시됨.' },
-    { key: 'status',   label: '상태',         w: 90,
-      tip: '마지막 헬스체크·연결 검증의 종합 판정 (정상 / 경고 / 위험 / 미연결). 행의 연결 검증 버튼으로 바로 다시 판정할 수 있습니다. 머리글을 누르면 상태순으로 정렬됩니다.' },
-    { key: 'region',   label: '지역',         w: 100,
+    { key: 'region',   label: '지역',         w: 80,
       tip: '운영 지역 라벨. 사용자가 직접 입력하며 그룹/필터 키로 사용됩니다 (예: 서울, IDC1).' },
-    { key: 'level',    label: '운영레벨',     w: 130,
+    { key: 'level',    label: '운영레벨',     w: 90,
       tip: '설정 → 운영레벨 탭에서 정의한 레벨 (예: 운영/검증/개발). 클러스터 그룹/필터 키로도 사용.' },
-    { key: 'bgp',      label: 'BGP / AS',    w: 110,
+    { key: 'bgp',      label: 'AS',          w: 100,
       tip: 'Cilium 의 cilium-config ConfigMap 에서 enable-bgp-control-plane 과 cluster-pool 의 AS 번호를 자동 추출. ConfigMap 이 없으면 비어 있음.' },
-    { key: 'cidr',     label: '내부 IP', w: 220,
+    { key: 'cidr',     label: '내부 IP',      w: 200,
       tip: '노드 InternalIP(kubectl get nodes -o wide)들을 /24 단위로 묶어 압축 표기 (예: 10.0.1.[5-7,10]). 노드 IP 를 아직 수집하지 않았으면 수동 입력 CIDR 을 대신 표시합니다.' },
     { key: 'bond0',    label: 'bond0',       w: 180,
       tip: '모든 노드의 bond0 인터페이스 IP 를 같은 압축 표기로 묶어 표시 (예: 10.0.1.[5-7,10]). 행의 NIC 수집(SSH) 후에 채워집니다.' },
     { key: 'bond1',    label: 'bond1',       w: 180,
       tip: '모든 노드의 bond1 인터페이스 IP 를 같은 압축 표기로 묶어 표시. 행의 NIC 수집(SSH) 후에 채워집니다.' },
-    { key: 'pod',      label: 'Pod CIDR',    w: 150,
-      tip: 'kube-controller-manager 정적 Pod 의 --cluster-cidr 플래그에서 추출. 관리형 K8s 라 플래그를 못 읽으면 비어 있습니다.' },
-    { key: 'svc',      label: 'Service CIDR', w: 150,
-      tip: 'kube-apiserver 정적 Pod 의 --service-cluster-ip-range 플래그에서 추출.' },
-    { key: 'maxpod',   label: '노드당 최대 Pod', w: 110, center: true,
-      tip: '마스터 노드의 할당 가능 Pod 수(allocatable.pods) — 한 노드에 띄울 수 있는 최대 Pod 수.' },
-    { key: 'k8s',      label: 'K8s / Cilium', w: 160,
-      tip: 'K8s 버전: API 서버가 보고하는 버전. Cilium 버전: cilium-config ConfigMap 또는 cilium-agent 이미지 태그. Cilium 칩을 누르면 Cilium 설정을 봅니다.' },
-    { key: 'nodeip',   label: '노드 IP',     w: 320,
-      tip: '노드별 InternalIP. NIC 상세(bond0/bond1, 공인/사설 IP)는 행의 NIC 수집(SSH) 버튼으로 채웁니다. 비어 있으면 셀의 재수집 버튼으로 바로 수집할 수 있습니다.' },
+    { key: 'pod',      label: '파드 CIDR',    w: 140,
+      tip: 'kube-controller-manager 정적 파드의 --cluster-cidr 플래그에서 추출. 관리형 K8S 라 플래그를 못 읽으면 비어 있습니다.' },
+    { key: 'svc',      label: 'Service CIDR', w: 140,
+      tip: 'kube-apiserver 정적 파드의 --service-cluster-ip-range 플래그에서 추출.' },
+    { key: 'maxpod',   label: '최대 파드',    w: 80, right: true,
+      tip: '마스터 노드의 할당 가능 파드 수(allocatable.pods) — 한 노드에 띄울 수 있는 최대 파드 수.' },
+    { key: 'k8s',      label: 'K8S',          w: 90,
+      tip: 'API 서버가 보고하는 K8S 버전.' },
+    { key: 'cilium',   label: 'Cilium',       w: 90,
+      tip: 'cilium-config ConfigMap 또는 cilium-agent 이미지 태그. 누르면 Cilium 설정.' },
+    { key: 'nodeip',   label: '노드',         w: 90, right: true,
+      tip: '노드 수와 공인 IP · 다중 IP · NIC 미수집 표식. 노드별 InternalIP·NIC(bond0/bond1, 공인/사설)는 칸에 마우스를 올리면 보입니다. NIC 상세는 행 더보기 → NIC 수집(SSH).' },
   ];
   const columnDefaults: Record<string, number> = Object.fromEntries(COLUMNS.map((c) => [c.key, c.w]));
   customFields.forEach((f) => { columnDefaults[`custom_${f.id}`] = f.width ?? 140; });
-  // 행 동작 5개(검증·재수집·NIC·수정·삭제)가 잘리지 않는 폭 — 100px 이면 수정·삭제가 셀 밖으로 잘렸다.
-  columnDefaults['actions'] = 184;
+  // 행 동작 3개(검증·재수집·더보기)가 잘리지 않는 폭.
+  columnDefaults['actions'] = 112;
   const colW = useColumnWidths('cluster-table', { defaults: columnDefaults, min: 60, max: 800 });
 
   // 클러스터명은 항상 표시 — 나머지는 도구 → 표시 컬럼에서 토글.
@@ -326,9 +309,9 @@ export function ClusterManagePage() {
       );
     }
     if (filterLevel) list = list.filter(c => c.operationLevel === filterLevel);
-    if (problemsOnly) list = list.filter(c => c.status !== 'healthy' || cidrOverlapGroups.has(c.id));
+    if (problemsOnly) list = list.filter(c => isProblemCluster(c) || cidrOverlapGroups.has(c.id));
     list.sort((a, b) => {
-      if (sortBy === 'status') return (STATUS_ORDER[a.status] ?? 3) - (STATUS_ORDER[b.status] ?? 3);
+      if (sortBy === 'status') return levelRank(a) - levelRank(b) || a.name.localeCompare(b.name);
       if (sortBy === 'level')  return (a.operationLevel ?? '').localeCompare(b.operationLevel ?? '');
       // seq 미할당 fallback 은 useClusters 의 정렬(?? 1000)과 동일하게 — 두 기준이
       // 다르면 미할당 클러스터의 위치가 화면마다 반대로 나온다 (D-045).
@@ -336,7 +319,7 @@ export function ClusterManagePage() {
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [clusters, search, filterLevel, sortBy, problemsOnly, cidrOverlapGroups]);
+  }, [clusters, search, filterLevel, sortBy, problemsOnly, cidrOverlapGroups, isProblemCluster, levelRank]);
 
   // ── 그룹화 ──────────────────────────────────────────────────────────────────
   // groupBy === 'none' 면 단일 그룹 (label 없음). 그 외는 키별로 묶고 빈 값은 "(미지정)" 으로 표시.
@@ -367,10 +350,23 @@ export function ClusterManagePage() {
     }));
   }, [filteredClusters, groupBy, opsLevels]);
 
-  // 그룹 헤더 표식 — 이모지 단독(🌐/🏷️)은 스크린리더/폰트에 따라 의미가 전달되지 않아
-  // lucide 아이콘(aria-hidden) + 텍스트 라벨 조합으로 대체 (D-052).
-  const GroupIcon = groupBy === 'region' ? Globe : Tag;
-  const groupLabelPrefix = groupBy === 'region' ? '지역' : '운영레벨';
+  // 그룹별 위험·경고 수와 정상 접기 — 상태순(문제 먼저)일 때만 정상을 접는다. 수동(드래그) 순서는 다 보여야 끌 수 있다.
+  const [openOkGroups, setOpenOkGroups] = useState<Set<string>>(() => new Set());
+  const foldOk = sortBy === 'status' && !search.trim();
+  const tableGroups = useMemo(() => groupedClusters.map((g) => {
+    const lv = (c: Cluster) => managerById.get(c.id)?.level;
+    const isOk = (c: Cluster) => lv(c) === 'ok' && !cidrOverlapGroups.has(c.id);
+    const fold = foldOk && !openOkGroups.has(g.key);
+    const shown = fold ? g.clusters.filter((c) => !isOk(c)) : g.clusters;
+    return {
+      ...g,
+      shown,
+      okFolded: g.clusters.length - shown.length,
+      critical: g.clusters.filter((c) => lv(c) === 'critical').length,
+      warning: g.clusters.filter((c) => lv(c) === 'warning').length,
+    };
+  }), [groupedClusters, managerById, cidrOverlapGroups, foldOk, openOkGroups]);
+  const colCount = visibleColumns.length + customFields.length + 1;
 
   // ── 드래그 순서 변경 ─────────────────────────────────────────────────────
   // KeyboardSensor 병행 등록 — 그립이 포커스 가능하고 "순서 변경 핸들"로 announce 되는데
@@ -414,7 +410,7 @@ export function ClusterManagePage() {
 
 
   const overlapCount = cidrOverlapGroups.size;
-  const problemCount = clusters.filter((c) => c.status !== 'healthy' || cidrOverlapGroups.has(c.id)).length;
+  const problemCount = clusters.filter((c) => isProblemCluster(c) || cidrOverlapGroups.has(c.id)).length;
 
   // 삭제 확인은 클러스터 이름 재입력으로 잠근다 — 운영 클러스터와 개발 클러스터의 삭제 마찰이
   // 같으면 엉뚱한 행에서 확인을 누르는 사고를 막지 못한다.
@@ -430,9 +426,7 @@ export function ClusterManagePage() {
       // 연쇄 삭제라 실행 로그에 흔적을 남긴다 — 토스트는 사라지면 무엇을 지웠는지 화면에 남지 않는다.
       const r = await runLogged(runLog, {
         title: `클러스터 삭제 — ${target.name}`,
-        first: `${target.name}${target.operationLevel ? ` (${levelLabel(opsLevels, target.operationLevel)})` : ''} 삭제 요청 — Addon · Playbook · 점검 이력 함께 삭제`,
-        fn: () => clustersApi.delete(target.id).then(() => true),
-        summarize: () => [['info', `${target.name} 삭제 완료`]],
+        fn: () => clustersApi.delete(target.id).then(() => true)
       });
       if (r.ok) {
         queryClient.invalidateQueries({ queryKey: ['clusters'] });
@@ -459,17 +453,7 @@ export function ClusterManagePage() {
     try {
       const r = await runLogged(runLog, {
         title: `재수집 (미리보기) — ${cluster.name}`,
-        first: `${cluster.name} kubeconfig 기반 정보 재수집 요청 — dry-run, 아직 반영하지 않음`,
-        fn: () => clustersApi.autoUpdate(cluster.id, { dryRun: true, signal: ctrl.signal }).then((res) => res.data),
-        summarize: (data) => {
-          const changed = (data.diff ?? []).filter((d) => d.changed);
-          const out: RunLogEntry[] = [[
-            'info',
-            `변경 ${changed.length}건 · 변경 없음 ${(data.diff ?? []).length - changed.length}건 미리보기${changed.length ? ` — ${changed.map((d) => diffFieldLabel(d.field)).join(', ')}` : ''}`,
-          ]];
-          for (const w of data.warnings ?? []) out.push(['warn', `경고 — ${w}`]);
-          return out;
-        },
+        fn: () => clustersApi.autoUpdate(cluster.id, { dryRun: true, signal: ctrl.signal }).then((res) => res.data)
       });
       if (r.ok) {
         const data = r.data;
@@ -511,7 +495,7 @@ export function ClusterManagePage() {
       const r = await verifyClusterLogged(runLog, cluster, ac.signal);
       if (r.ok) {
         if (r.data.ok) toast.success('연결 검증 통과', cluster.name);
-        else toast.warning('연결 검증 실패 항목 있음', `${cluster.name} — 자세한 내용은 실행 로그`);
+        else toast.warning(`연결 검증 실패 항목 있음 — ${cluster.name}`, summarizeLines(r.data.results.filter((c) => c.ok === false).map((c) => `${c.check}${c.detail ? ` — ${c.detail}` : ''}`)) || r.data.statusReason || undefined);
       } else if (r.aborted) {
         toast.info('연결 검증 중지', cluster.name);
       } else {
@@ -529,37 +513,16 @@ export function ClusterManagePage() {
     }
   };
 
-  // 바로 재수집 — 미리보기 없이 auto-update 결과를 바로 반영(실행 전 ConfirmDialog).
-  // 백엔드 auto-update 가 nodeIps + nodeCount + hostname + cidr 등을 같이 갱신하므로
-  // 추가 엔드포인트 없이 dryRun=false 호출 한 번이면 충분.
-  // ※ invalidate 만 하면 Zustand 스토어가 다음 폴링 틱(30s) 까지 stale 일 수 있어
-  //   refetchQueries 로 즉시 갱신을 보장.
-  // 반영(dryRun 없음) 응답 요약 — 필드 이름만이 아니라 실제로 쓰인 값까지 줄로 남긴다.
-  const autoUpdateLines = (data: { updated?: Record<string, unknown>; warnings?: string[] }): RunLogEntry[] => {
-    const entries = Object.entries(data.updated ?? {});
-    const out: RunLogEntry[] = [[
-      'info',
-      entries.length ? `반영된 필드 ${entries.length}개` : '반영된 필드 없음',
-    ]];
-    for (const [field, value] of entries) {
-      out.push(['info', `  ${diffFieldLabel(field)} = ${clip(renderDiffValue(value, field))}`]);
-    }
-    for (const w of data.warnings ?? []) out.push(['warn', `경고 — ${w}`]);
-    return out;
-  };
-
   const collectNodeIps = async (cluster: Cluster) => {
     setCollectingNodeIpsId(cluster.id);
     try {
       const r = await runLogged(runLog, {
         title: `재수집 (바로 반영) — ${cluster.name}`,
-        first: `${cluster.name} 재수집 요청 — 미리보기 없이 바로 반영`,
-        fn: () => clustersApi.autoUpdate(cluster.id).then((res) => res.data),
-        summarize: autoUpdateLines,
+        fn: () => clustersApi.autoUpdate(cluster.id).then((res) => res.data)
       });
       if (r.ok) {
         await queryClient.refetchQueries({ queryKey: ['clusters'] });
-        toast.success('재수집됨', `${cluster.name} 의 노드 IP · K8s 버전 등이 갱신됐습니다. 반영된 값은 실행 로그에 있습니다.`);
+        toast.success('재수집됨', `${cluster.name} 의 노드 IP · K8s 버전 등이 갱신됐습니다.`);
       } else if (!r.aborted) {
         toast.error('재수집 실패', formatApiError(r.error));
       }
@@ -605,8 +568,6 @@ export function ClusterManagePage() {
     // 전체를 멈추지 않는다. 실패를 익명 카운트로 삼키지 않고 어느 클러스터가 왜 실패했는지 남긴다.
     const r = await runLogged(runLog, {
       title: targetsOverride ? '일괄 재수집 — 실패분 재시도' : `일괄 재수집 — ${bulkScope === 'empty' ? '노드 IP 빈 클러스터' : '화면 목록'}`,
-      first: `대상 ${targets.length}개 — ${targets.slice(0, 8).map((c) => c.name).join(', ')}${targets.length > 8 ? ` 외 ${targets.length - 8}개` : ''}`,
-      heartbeatMs: 0,
       fn: async () => {
         let ok = 0;
         let fail = 0;
@@ -614,35 +575,19 @@ export function ClusterManagePage() {
         const failedIds: string[] = [];
         for (const c of targets) {
           if (bulkAbortRef.current) { aborted = true; break; }
-          const t0 = performance.now();
-          runLog.setStep(c.id, c.name, 'running');
-          runLog.log('info', `${c.name} 재수집 중`);
           try {
             const { data } = await clustersApi.autoUpdate(c.id);
             ok += 1;
-            runLog.setStep(c.id, c.name, 'done');
-            const fields = Object.keys(data.updated ?? {}).length;
-            runLog.log('info', `${c.name} 완료 · ${Math.round(performance.now() - t0)}ms · 갱신 ${fields}개 필드`);
             for (const w of data.warnings ?? []) runLog.log('warn', `${c.name} 경고 — ${w}`);
           } catch (e) {
             fail += 1;
             failedIds.push(c.id);
-            runLog.setStep(c.id, c.name, 'failed');
             runLog.log('error', `${c.name} 실패 — ${formatApiError(e)}`);
           }
           setBulkProgress({ done: ok + fail, total: targets.length });
         }
         return { ok, fail, aborted, failedIds };
-      },
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.aborted) out.push(['warn', `사용자 중단 — 남은 ${targets.length - res.ok - res.fail}개는 재수집하지 않음`]);
-        out.push([
-          res.fail ? 'warn' : 'info',
-          `성공 ${res.ok} · 실패 ${res.fail} · 대상 ${targets.length}${res.aborted ? ' · 중단됨' : ''}`,
-        ]);
-        return out;
-      },
+      }
     });
     await queryClient.refetchQueries({ queryKey: ['clusters'] });
     setBulkCollecting(false);
@@ -651,11 +596,10 @@ export function ClusterManagePage() {
       toast.error('일괄 재수집 실패', formatApiError(r.error));
       return;
     }
-    const { ok, fail, aborted, failedIds } = r.data;
-    setLastBulkFailedIds(failedIds);
+    const { ok, fail, aborted } = r.data;
     const summary = `성공 ${ok} · 실패 ${fail} · 대상 ${targets.length}${aborted ? ' · 중단됨' : ''}`;
-    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', `${summary} — 상세는 실행 로그 참조`);
-    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', `${summary} — 상세는 실행 로그 참조`);
+    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', summary);
+    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', summary);
     else if (aborted) toast.info('일괄 재수집 중단됨', summary);
     else toast.success('일괄 재수집됨', summary);
   };
@@ -663,37 +607,27 @@ export function ClusterManagePage() {
   const handleApplyDiff = async () => {
     if (!diffCluster) return;
     const target = diffCluster;
-    const changed = diffRows.filter((d) => d.changed).length;
     // 적용 API 는 미리본 값을 받지 않고 서버가 다시 수집해 쓴다 — 그 사이 클러스터가 바뀌면 검토한 diff 와
-    // 실제 반영값이 다를 수 있다. 미리보기 값과 반영값을 대조해 다른 필드를 실행 로그·토스트로 드러낸다.
+    // 실제 반영값이 다를 수 있다. 미리보기 값과 반영값을 대조해 다른 필드를 토스트로 드러낸다.
     const previewed = new Map(diffRows.map((d) => [d.field, d.proposed]));
-    let mismatched: string[] = [];
     setApplyingId(target.id);
     try {
       const r = await runLogged(runLog, {
         title: `변경 적용 — ${target.name}`,
-        first: `${target.name} 미리보기 변경 ${changed}건 적용 요청 — 서버가 다시 수집해 반영`,
-        fn: () => clustersApi.autoUpdate(target.id).then((res) => res.data),
-        summarize: (data) => {
-          const out = autoUpdateLines(data);
-          mismatched = Object.entries(data.updated ?? {})
-            .filter(([field, value]) => previewed.has(field) && !sameValue(previewed.get(field), value))
-            .map(([field]) => field);
-          const unseen = Object.keys(data.updated ?? {}).filter((field) => !previewed.has(field));
-          for (const field of mismatched) {
-            out.push(['warn', `미리보기와 다름 — ${diffFieldLabel(field)}: 미리보기 ${clip(renderDiffValue(previewed.get(field), field), 60)} → 반영 ${clip(renderDiffValue(data.updated?.[field], field), 60)}`]);
-          }
-          if (unseen.length) out.push(['info', `미리보기 표에 없던 필드도 반영 — ${unseen.map(diffFieldLabel).join(', ')}`]);
-          if (!mismatched.length) out.push(['info', '반영값이 미리보기와 같음']);
-          return out;
-        },
+        fn: () => clustersApi.autoUpdate(target.id).then((res) => res.data)
       });
       if (r.ok) {
         queryClient.invalidateQueries({ queryKey: ['clusters'] });
+        const mismatched = Object.entries(r.data.updated ?? {})
+          .filter(([field, value]) => previewed.has(field) && !sameValue(previewed.get(field), value));
         if (mismatched.length) {
-          toast.warning('적용됨 — 미리보기와 다른 값 있음', `${target.name}: ${mismatched.map(diffFieldLabel).join(', ')} — 실행 로그에서 확인하세요`);
+          toast.warning(
+            `적용됨 — ${target.name} 미리보기와 다른 값 ${mismatched.length}건`,
+            summarizeLines(mismatched.map(([field, value]) =>
+              `${diffFieldLabel(field)}: ${clip(renderDiffValue(previewed.get(field), field), 60)} → ${clip(renderDiffValue(value, field), 60)}`)),
+          );
         } else {
-          toast.success('클러스터 정보 갱신됨', `${target.name} — 반영값은 실행 로그에 있습니다`);
+          toast.success('클러스터 정보 갱신됨', target.name);
         }
         closeDiff();
       } else if (!r.aborted) {
@@ -710,31 +644,15 @@ export function ClusterManagePage() {
   // 도구 메뉴(팝오버) — 뒤로가기 기록을 남기지 않는다.
   const toolsRef = useModalA11y(toolsOpen, () => setToolsOpen(false), { historyClose: false });
 
-  const hasRunLog = runLog.running || runLog.lines.length > 0;
-  const runLogPanel = hasRunLog
-    ? <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-40" />
-    : undefined;
-  // 직전 일괄 수집에서 실패한 클러스터만 다시 — 확인 다이얼로그를 이미 거친 동일 동작이라 재확인 없음.
-  const retryFailedButton = lastBulkFailedIds.length > 0 && !bulkCollecting && canEdit ? (
-    <button
-      type="button"
-      onClick={() => executeBulkCollect(clusters.filter((c) => lastBulkFailedIds.includes(c.id)))}
-      className="px-2 py-1 text-xs font-medium rounded-xl bg-status-warning/10 text-status-warning border border-status-warning/30 hover:bg-status-warning/20 transition-colors"
-      title="직전 일괄 수집에서 실패한 클러스터만 다시 수집합니다"
-    >
-      실패 {lastBulkFailedIds.length}개 재시도
-    </button>
-  ) : undefined;
 
   return (
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" sidebar={false}>
         <DebugLogPanel pageKey="cluster-manage" extra={{ clusters: clusters.length, filtered: filteredClusters.length, autoUpdating: [...autoUpdatingIds].join(','), diffRowsCount: diffRows.length }} />
 
-        {/* 페이지 헤더 — 액션이 많아 좁은 폭에서 줄바꿈 허용 (D-051) */}
+        {/* 페이지 헤더 — 제목 · 개수 · 이상 표식만. 동작은 아래 툴바 한 줄 */}
         <PageHeader
-          className="mb-6"
-          icon={Server}
+          className="mb-3"
           title="클러스터 관리"
           titleExtra={<>
             {clusters.length > 0 && (
@@ -744,17 +662,16 @@ export function ClusterManagePage() {
             )}
             {overlapCount > 0 && (
               <span
-                className="flex items-center gap-1 text-sm px-2 py-0.5 rounded-md bg-status-warning/10 text-status-warning border border-status-warning/30"
-                title="INTERNAL_IP / Pod / Service CIDR 이 다른 클러스터와 겹치는 클러스터 수"
+                className="flex items-center gap-1 text-sm text-status-warning"
+                title="INTERNAL_IP · 파드 · 서비스 CIDR 이 다른 클러스터와 겹치는 클러스터 수"
               >
                 <AlertTriangle className="w-3 h-3" aria-hidden />
-                {/* 쌍(pair) 수가 아니라 겹침에 연루된 클러스터 수 — 문구를 실제 값에 맞춤 (D-053) */}
-                CIDR 겹침 클러스터 {overlapCount}개
+                CIDR 겹침 {overlapCount}
               </span>
             )}
             {customFieldsError && (
               <span
-                className="flex items-center gap-1 text-sm px-2 py-0.5 rounded-md bg-status-warning/10 text-status-warning border border-status-warning/30"
+                className="flex items-center gap-1 text-sm text-status-warning"
                 title="커스텀 컬럼 정의를 불러오지 못해 테이블에서 임시로 빠졌습니다 — 정의가 삭제된 것이 아닙니다. 새로고침 후에도 계속되면 서버 상태를 확인하세요."
               >
                 <AlertTriangle className="w-3 h-3" aria-hidden />
@@ -762,79 +679,84 @@ export function ClusterManagePage() {
               </span>
             )}
           </>}
-          actions={<>
-            <ViewModeBar
-              modes={[
-                { id: 'table', label: '테이블', icon: <LayoutList className="w-3.5 h-3.5" /> },
-                { id: 'card',  label: '카드',   icon: <LayoutGrid className="w-3.5 h-3.5" /> },
-              ]}
-              active={viewMode}
-              onChange={(v) => setViewMode(v as 'table' | 'card')}
-              showStylePanel={false}
+        />
+
+        {/* 툴바 한 줄 — 검색 · 문제만 · 운영레벨 · 그룹 | 숨김 표식 · 등록 · 재수집 진행 · 도구. 정렬은 표 머리글 클릭 */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="relative w-56">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" aria-hidden />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="검색"
+              title="이름 · 지역 · 호스트명 · API 주소"
+              aria-label="클러스터 검색"
+              className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
-            {/* 검색 — 대장의 최빈 동작이라 토글 뒤에 숨기지 않고 상시 노출 */}
-            <div className="relative min-w-[200px]">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="이름, 지역, 호스트명 검색"
-                aria-label="클러스터 검색"
-                className="w-full pl-8 pr-3 py-1.5 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-            </div>
-            {/* 「문제만」 — 장애 대응 중 비정상 클러스터를 한 번에 추리는 최빈 필터라 패널에 숨기지 않는다 */}
-            <button
-              type="button"
-              onClick={() => setProblemsOnly(!problemsOnly)}
-              aria-pressed={problemsOnly}
-              disabled={clusters.length === 0}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-xl transition-colors disabled:opacity-50 ${
-                problemsOnly
-                  ? 'bg-status-warning/10 border-status-warning/40 text-status-warning'
-                  : 'bg-secondary border-border text-muted-foreground hover:text-foreground hover:bg-secondary/80'
-              }`}
-              title="경고 · 위험 · 미연결 상태이거나 CIDR 이 겹치는 클러스터만 표시"
-            >
-              <AlertTriangle className="w-3.5 h-3.5" aria-hidden />
-              문제만{problemCount > 0 && <span className="tabular-nums">{problemCount}</span>}
+          </div>
+          <button
+            type="button"
+            onClick={() => setProblemsOnly(!problemsOnly)}
+            aria-pressed={problemsOnly}
+            disabled={clusters.length === 0}
+            className={cn(BTN, problemsOnly && 'border-status-warning/40 bg-status-warning/10 text-status-warning hover:bg-status-warning/15')}
+            title="위험 · 경고 · 알 수 없음 상태이거나 CIDR 이 겹치는 클러스터만"
+          >
+            문제만{problemCount > 0 && <span className="tabular-nums">{problemCount}</span>}
+          </button>
+          <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            운영레벨
+            <select value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}
+              className={cn(fieldClass, 'h-8 px-2 text-sm text-foreground')}>
+              <option value="">전체</option>
+              {opsLevels.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+            </select>
+          </label>
+          <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            그룹
+            <select value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupByMode)}
+              className={cn(fieldClass, 'h-8 px-2 text-sm text-foreground')}>
+              <option value="none">없음</option>
+              <option value="region">지역</option>
+              <option value="level">운영레벨</option>
+            </select>
+          </label>
+          {hasFilters && (
+            <button type="button" onClick={clearFilters} className={cn(BTN, 'text-muted-foreground')}>초기화</button>
+          )}
+          <div className="flex-1" />
+          {/* viewer 네트워크 정보 숨김 정책 — 빈 IP·CIDR 칸이 "미수집" 으로 오해되지 않게 표식만, 사유는 hover */}
+          {clusters.some((c) => c.networkMasked) && (
+            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground"
+              title="관리자 정책으로 IP·CIDR·MAC·호스트명·API 엔드포인트가 숨겨져 빈 칸으로 보입니다 (viewer 권한)">
+              <EyeOff className="w-3.5 h-3.5" aria-hidden />
+              네트워크 숨김
+            </span>
+          )}
+          {isAdmin && (
+            <Link to="/settings?tab=cluster" className={BTN} title="클러스터 등록과 API · kubeconfig 설정 — 설정 → 클러스터">등록</Link>
+          )}
+          {canEdit && bulkCollecting && (
+            <button type="button" onClick={handleBulkCollectNodeIps} className={BTN}
+              title="누르면 다음 클러스터로 넘어가기 전에 재수집을 중단합니다">
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+              <span className="tabular-nums">재수집 {bulkProgress?.done ?? 0}/{bulkProgress?.total ?? 0}</span> 중단
             </button>
-            {/* 일괄 재수집은 저빈도라 도구 메뉴로 옮겼다 — 실행 중일 때만 툴바에 「중단」 버튼으로 남긴다 */}
-            {canEdit && bulkCollecting && (
-              <button
-                onClick={handleBulkCollectNodeIps}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl text-muted-foreground hover:text-foreground transition-colors"
-                title="클릭하면 다음 클러스터로 넘어가기 전에 재수집을 중단합니다"
-              >
-                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
-                {`재수집 중 ${bulkProgress?.done ?? 0}/${bulkProgress?.total ?? 0} — 중단`}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowFilter(v => !v)}
-              aria-expanded={showFilter}
-              aria-controls={f('filter-panel')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors text-muted-foreground hover:text-foreground"
-            >
-              필터 · 정렬
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFilter ? 'rotate-180' : ''}`} aria-hidden />
-            </button>
+          )}
             {/* 저빈도 도구(이름 표준화·컬럼 관리·너비 리셋)와 표시 컬럼 토글을 한 팝오버로 —
                 6개 동일 비중 나열이 주는 인지 부하를 줄인다. */}
             <div className="relative inline-block">
               <button
+                type="button"
                 onClick={() => setToolsOpen((v) => !v)}
                 aria-haspopup="dialog"
                 aria-expanded={toolsOpen}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded-xl transition-colors ${
-                  toolsOpen ? 'bg-secondary text-foreground' : 'bg-secondary/60 hover:bg-secondary text-muted-foreground hover:text-foreground'
-                }`}
-                title="도구 — 이름 표준화 · 컬럼 관리 · 너비 리셋 · 표시 컬럼"
+                aria-label="도구"
+                className={cn(BTN, 'w-8 justify-center px-0', toolsOpen && 'bg-secondary')}
+                title="도구 — 일괄 재수집 · 이름 표준화 · 컬럼 관리 · 너비 리셋 · 표시 컬럼"
               >
-                <Wrench className="w-3.5 h-3.5" />
-                도구
+                <MoreHorizontal className="w-4 h-4" aria-hidden />
               </button>
               {toolsOpen && (
                 <>
@@ -843,13 +765,13 @@ export function ClusterManagePage() {
                     ref={toolsRef}
                     role="dialog"
                     aria-label="테이블 도구"
-                    className="absolute z-50 top-full mt-1 right-0 w-64 bg-card border border-border rounded-md shadow-xl p-2 space-y-1"
+                    className="absolute z-50 top-full mt-1 right-0 w-64 bg-card border border-border rounded-xl shadow-xl p-2 space-y-1"
                   >
                     {canEdit && !bulkCollecting && (
                       <button
                         onClick={() => { setToolsOpen(false); handleBulkCollectNodeIps(); }}
                         disabled={clusters.length === 0}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
                         title="여러 클러스터를 미리보기 없이 재수집합니다 — 실행 전 대상 범위(노드 IP 빈 클러스터 / 화면 목록)를 고릅니다"
                       >
                         <Network className="w-3.5 h-3.5 text-muted-foreground" /> 일괄 재수집
@@ -859,7 +781,7 @@ export function ClusterManagePage() {
                       <button
                         onClick={() => { setStandardizeOpen(true); setToolsOpen(false); }}
                         disabled={clusters.length === 0}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
                         title="기존 클러스터 이름을 [업무명]-[운영타입]-[속성] 표준으로 정리"
                       >
                         <Wand2 className="w-3.5 h-3.5 text-muted-foreground" /> 이름 표준화
@@ -868,7 +790,7 @@ export function ClusterManagePage() {
                     {canEdit && (
                       <button
                         onClick={() => { setCustomFieldsOpen(true); setToolsOpen(false); }}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2"
                         title="테이블에 커스텀 컬럼 추가/수정/삭제"
                       >
                         <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -877,15 +799,13 @@ export function ClusterManagePage() {
                     )}
                     <button
                       onClick={() => { colW.reset(); setToolsOpen(false); }}
-                      className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2"
+                      className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2"
                       title="저장된 컬럼 너비를 기본값으로 되돌립니다"
                     >
                       너비 리셋
                     </button>
                     <div className="border-t border-border/50 pt-1.5 px-2.5 pb-1">
-                      <p className="text-xs text-muted-foreground mb-1.5">
-                        표시 컬럼 — bond0/bond1 등 IP 상세 컬럼을 켜고 끕니다
-                      </p>
+                      <p className="text-xs text-muted-foreground mb-1.5">표시 컬럼</p>
                       <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                         {COLUMNS.map((c) => (
                           <label key={c.key} className={`flex items-center gap-1.5 text-xs ${c.key === 'name' ? 'opacity-50' : 'cursor-pointer'}`}>
@@ -905,64 +825,7 @@ export function ClusterManagePage() {
                 </>
               )}
             </div>
-          </>}
-        />
-
-        {/* 실행 로그 — 연결 검증/재수집/IP 수집/일괄 수집/적용의 수명주기·대상별 결과 (표준 RunLogPanel) */}
-        {hasRunLog && (
-          <div className="mb-5">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} actions={retryFailedButton} maxHeight="max-h-56" />
-          </div>
-        )}
-
-        {/* 필터 패널 — 수제 카드 div 대신 MacCard (D-050). 검색은 툴바 상시 노출로 이동. */}
-        {showFilter && (
-          <div id={f('filter-panel')}>
-          <MacCard title="필터 · 정렬" rootClassName="mb-5" className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[160px]">
-              <label htmlFor={f('level')} className="block text-sm text-muted-foreground mb-1">운영레벨</label>
-              <select id={f('level')} value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary">
-                <option value="">전체</option>
-                {opsLevels.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
-              </select>
-            </div>
-            <div className="min-w-[140px]">
-              <label htmlFor={f('sort')} className="block text-sm text-muted-foreground mb-1" title="표 머리글(이름·상태·운영레벨)을 눌러도 같은 값이 바뀝니다">정렬 (머리글 클릭과 연동)</label>
-              <select id={f('sort')} value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary">
-                <option value="manual">수동(드래그)</option>
-                <option value="name">이름순</option>
-                <option value="status">상태순</option>
-                <option value="level">운영레벨순</option>
-              </select>
-            </div>
-            <div className="min-w-[140px]">
-              <label htmlFor={f('group')} className="block text-sm text-muted-foreground mb-1">그룹</label>
-              <select id={f('group')} value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupByMode)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary">
-                <option value="none">그룹 없음</option>
-                <option value="region">지역별</option>
-                <option value="level">운영레벨별</option>
-              </select>
-            </div>
-            {hasFilters && (
-              <button type="button" onClick={clearFilters}
-                className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-xl transition-colors">
-                초기화
-              </button>
-            )}
-          </MacCard>
-          </div>
-        )}
-
-        {/* viewer 네트워크 정보 숨김 정책 — 빈 IP·CIDR 칸이 "미수집" 으로 오해되지 않게 안내 */}
-        {clusters.some((c) => c.networkMasked) && (
-          <p className="mb-5 text-sm text-muted-foreground flex items-center gap-2">
-            <EyeOff className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden />
-            관리자 정책으로 IP·CIDR·MAC·호스트명·API 엔드포인트가 숨김 처리되어 빈 칸으로 보입니다 (viewer 권한).
-          </p>
-        )}
+        </div>
 
         {/* 클러스터 목록 — 로딩/조회실패/0건 3분기 (D-043) */}
         {clusters.length === 0 && clustersLoading ? (
@@ -970,7 +833,7 @@ export function ClusterManagePage() {
             <div aria-busy="true">
               {/* 스켈레톤 형태를 실제 표(표시 컬럼 수)와 일치시킨다 — 하드코딩 8개는 컬럼이
                   바뀔 때마다 로드 전환 시 시프트를 만들었다. */}
-              <div className="px-3 py-2.5 bg-secondary border-b border-border flex gap-6 overflow-hidden">
+              <div className="px-3 py-2.5 bg-surface-container-high border-b border-border flex gap-6 overflow-hidden">
                 {visibleColumns.map((c) => <Skeleton key={c.key} width={Math.min(Math.round(c.w * 0.55), 120)} height={12} />)}
               </div>
               <table className="w-full text-sm">
@@ -1001,13 +864,13 @@ export function ClusterManagePage() {
             icon={Search}
             title="검색 결과가 없습니다."
             description={problemsOnly && !search && !filterLevel
-              ? '경고 · 위험 · 미연결 상태이거나 CIDR 이 겹치는 클러스터가 없습니다.'
+              ? '위험 · 경고 · 알 수 없음 상태이거나 CIDR 이 겹치는 클러스터가 없습니다.'
               : '검색어나 운영레벨 · 「문제만」 필터를 바꿔 보세요.'}
             action={hasFilters
               ? { label: '필터 초기화', onClick: clearFilters, variant: 'secondary' }
               : undefined}
           />
-        ) : viewMode === 'table' ? (
+        ) : (
           <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           {/* 수제 카드 div → MacCard (D-050). 본문에 max-h 를 줘 세로 스크롤을 만들고
               thead 를 sticky 로 고정 — 13열+커스텀열 표에서 헤더가 사라지지 않게 (D-051) */}
@@ -1021,7 +884,7 @@ export function ClusterManagePage() {
                 </colgroup>
                 {/* sticky 헤더 — border-collapse 에서는 sticky 셀의 border 가 사라지므로
                     구분선은 inset box-shadow 로 그린다. 배경은 반투명이면 행이 비쳐 보여 solid. */}
-                <thead className="sticky top-0 z-10 bg-secondary">
+                <thead className="sticky top-0 z-10 bg-card">
                   <tr>
                     {visibleColumns.map((c) => {
                       // 이름·상태·운영레벨은 머리글 클릭으로 정렬 — 다시 누르면 수동(드래그) 순서로 돌아간다.
@@ -1030,89 +893,56 @@ export function ClusterManagePage() {
                       return (
                       <th key={c.key}
                         aria-sort={sortKey ? (sorted ? 'ascending' : 'none') : undefined}
-                        className={`relative px-3 py-2.5 text-left text-sm font-semibold text-muted-foreground shadow-[inset_0_-1px_0_hsl(var(--border))] ${c.center ? 'text-center' : ''}`}>
-                        <span className="truncate inline-flex items-center gap-1 max-w-full align-middle">
-                          {sortKey ? (
-                            <button
-                              type="button"
-                              onClick={() => setSortBy(sorted ? 'manual' : sortKey)}
-                              className={`inline-flex items-center gap-0.5 rounded-xl px-0.5 -mx-0.5 hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary ${sorted ? 'text-foreground' : ''}`}
-                              title={sorted ? `${c.label}순 정렬 중 — 누르면 수동(드래그) 순서로` : `${c.label}순으로 정렬`}
-                            >
-                              {c.label}
-                              {sorted && <ArrowDown className="w-3 h-3" aria-hidden />}
-                            </button>
-                          ) : (
-                            <span title={c.tip} className="cursor-help">{c.label}</span>
-                          )}
-                          {/* provenance 설명이 title 전용이면 키보드/스크린리더가 화면 최고
-                              기능(데이터 출처 문서화)에 접근할 수 없다 — Tooltip 프리미티브는
-                              hover 뿐 아니라 키보드 포커스에서도 열린다. */}
-                          <Tooltip>
-                            <TooltipTrigger
-                              type="button"
-                              aria-label={`${c.label} 설명`}
-                              className="inline-flex items-center text-muted-foreground hover:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
-                            >
-                              <HelpCircle className="w-3 h-3" />
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom" className="max-w-72 whitespace-normal text-left leading-relaxed font-normal normal-case">
-                              {c.tip}
-                            </TooltipContent>
-                          </Tooltip>
-                        </span>
+                        className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))]', c.right && 'text-right')}>
+                        {/* 설명은 머리글 글자 hover·포커스(Tooltip) — 열마다 ⓘ 아이콘을 두지 않는다(§12.12.1) */}
+                        <Tooltip>
+                          <TooltipTrigger
+                            type="button"
+                            onClick={sortKey ? () => setSortBy(sorted ? 'manual' : sortKey) : undefined}
+                            className={cn('inline-flex max-w-full items-center gap-0.5 truncate rounded align-middle hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary',
+                              sortKey ? 'cursor-pointer' : 'cursor-help', sorted && 'text-foreground')}
+                          >
+                            {c.label}
+                            {sorted && <ArrowDown className="w-3 h-3" aria-hidden />}
+                          </TooltipTrigger>
+                          <TooltipContent side="bottom" className="max-w-72 whitespace-normal text-left leading-relaxed font-normal normal-case">
+                            {c.tip}
+                            {sortKey && <span className="block mt-1 text-muted-foreground">{sorted ? '다시 누르면 수동(드래그) 순서' : `누르면 ${c.label}순`}</span>}
+                          </TooltipContent>
+                        </Tooltip>
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(c.key, e)} onDoubleClick={() => colW.autoFit(c.key)} />
                       </th>
                       );
                     })}
                     {customFields.map((f) => (
                       <th key={f.id}
-                        className="relative px-3 py-2.5 text-left text-sm font-semibold text-primary/80 border-l border-primary/10 shadow-[inset_0_-1px_0_hsl(var(--border))]"
+                        className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))] border-l')}
                         // 설명이 없으면 빈 title 대신 필드명을 안내 (빈 title 은 툴팁만 깜빡임)
                         title={f.description?.trim() || `커스텀 컬럼: ${f.label}`}>
                         <span className="truncate inline-block max-w-full align-middle">{f.label}</span>
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(`custom_${f.id}`, e)} onDoubleClick={() => colW.autoFit(`custom_${f.id}`)} />
                       </th>
                     ))}
-                    <th className="relative px-3 py-2.5 text-left text-sm font-semibold text-muted-foreground shadow-[inset_0_-1px_0_hsl(var(--border))]">
-                      <span className="inline-flex items-center gap-1">
-                        <span title="행 단위 동작 — 연결 검증 · 재수집(미리보기) · NIC 수집(SSH) · 전체 수정 · 삭제. Cilium 설정은 K8s / Cilium 칸의 Cilium 칩으로 엽니다." className="cursor-help">편집</span>
-                        <Tooltip>
-                          <TooltipTrigger
-                            type="button"
-                            aria-label="편집 컬럼 설명"
-                            className="inline-flex items-center text-muted-foreground hover:text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
-                          >
-                            <HelpCircle className="w-3 h-3" />
-                          </TooltipTrigger>
-                          <TooltipContent side="bottom" className="max-w-72 whitespace-normal text-left leading-relaxed font-normal normal-case">
-                            행 단위 동작 — 연결 검증 · 재수집(미리보기) · NIC 수집(SSH) · 전체 수정 · 삭제. Cilium 설정은 K8s / Cilium 칸의 Cilium 칩으로 엽니다.
-                          </TooltipContent>
-                        </Tooltip>
-                      </span>
+                    <th className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))]')} aria-label="동작">
                       <ResizeGrip onMouseDown={(e) => colW.beginResize('actions', e)} onDoubleClick={() => colW.autoFit('actions')} />
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {groupedClusters.map((group) => (
+                  {tableGroups.map((group) => (
                     <Fragment key={group.key}>
                       {group.label && (
-                        <tr className="bg-primary/5 border-y border-primary/20">
-                          <td colSpan={visibleColumns.length + customFields.length + 1}
-                            className="px-3 py-1.5 text-xs font-semibold text-primary">
-                            <span className="inline-flex items-center gap-1.5 align-middle">
-                              <GroupIcon className="w-3 h-3" aria-hidden />
-                              {groupLabelPrefix} {group.label}
-                            </span>
-                            <span className="ml-2 text-muted-foreground font-normal">
-                              {group.clusters.length}개
-                            </span>
+                        <tr className="bg-secondary/60">
+                          <td colSpan={colCount} className="border-b border-border px-3 py-1.5 text-xs">
+                            <span className="font-medium text-foreground">{group.label}</span>
+                            <span className="ml-2 tabular-nums text-muted-foreground">{group.clusters.length}</span>
+                            {group.critical > 0 && <span className="ml-2 tabular-nums text-status-critical">위험 {group.critical}</span>}
+                            {group.warning > 0 && <span className="ml-2 tabular-nums text-status-warning">경고 {group.warning}</span>}
                           </td>
                         </tr>
                       )}
-                      <SortableContext items={group.clusters.map((c) => c.id)} strategy={verticalListSortingStrategy}>
-                        {group.clusters.map((cluster) => (
+                      <SortableContext items={group.shown.map((c) => c.id)} strategy={verticalListSortingStrategy}>
+                        {group.shown.map((cluster) => (
                           <ClusterTableRow
                             key={cluster.id}
                             cluster={cluster}
@@ -1136,6 +966,20 @@ export function ClusterManagePage() {
                           />
                         ))}
                       </SortableContext>
+                      {/* 정상은 「정상 N개」 한 줄로 접는다(Manager 패턴) — 상태순일 때만, 검색 중에는 다 보인다 */}
+                      {group.okFolded > 0 && (
+                        <tr>
+                          <td colSpan={colCount} className="border-b border-border px-3 py-1">
+                            <button type="button" aria-expanded={false}
+                              onClick={() => setOpenOkGroups((prev) => new Set(prev).add(group.key))}
+                              className="inline-flex items-center gap-1.5 rounded px-1 py-0.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <ChevronRight className="w-3.5 h-3.5" aria-hidden />
+                              <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
+                              정상 {group.okFolded}개
+                            </button>
+                          </td>
+                        </tr>
+                      )}
                     </Fragment>
                   ))}
                 </tbody>
@@ -1143,62 +987,8 @@ export function ClusterManagePage() {
             </DoubleScrollX>
           </MacCard>
           </DndContext>
-        ) : (
-          <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <div className="space-y-5">
-              {groupedClusters.map((group) => (
-                <div key={group.key}>
-                  {group.label && (
-                    <div className="flex items-baseline gap-2 mb-2 px-1 border-l-2 border-primary pl-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-                        <GroupIcon className="w-3 h-3" aria-hidden />
-                        {groupLabelPrefix} {group.label}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {group.clusters.length}개
-                      </span>
-                    </div>
-                  )}
-                  <SortableContext items={group.clusters.map((c) => c.id)} strategy={rectSortingStrategy}>
-                    {/* 좁은 폭에서 가로 오버플로가 나지 않게 min() 패턴 (D-025·D-051) */}
-                    <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))]">
-                      {group.clusters.map((cluster) => (
-                        <SortableClusterCard
-                          key={cluster.id}
-                          cluster={cluster}
-                          onEdit={c => navigate(`/cluster-manage/${c.id}/edit`)}
-                          onDelete={handleDelete}
-                          deletingId={deletingId}
-                          overlapGroupIdx={cidrOverlapGroups.get(cluster.id)}
-                          overlapPeers={overlapPeerNames.get(cluster.id)}
-                          onAutoUpdate={handleAutoUpdate}
-                          onVerify={handleVerify}
-                          verifying={verifyingIds.has(cluster.id)}
-                          autoUpdating={autoUpdatingIds.has(cluster.id)}
-                          onCollectNics={(c) => setNicsClusterId(c.id)}
-                          sortEnabled={sortEnabled}
-                          onCilium={(c) => setCiliumCluster(c)}
-                          canEdit={canEdit}
-                        />
-                      ))}
-                    </div>
-                  </SortableContext>
-                </div>
-              ))}
-            </div>
-          </DndContext>
         )}
 
-        {/* /settings 는 관리자 전용 라우트 — 들어갈 수 없는 사람에게 링크를 주지 않는다 */}
-        {clusters.length > 0 && (
-          <p className="text-sm text-muted-foreground mt-6 text-center">
-            {isAdmin ? (
-              <>클러스터 등록과 API · kubeconfig 설정은{' '}
-                <Link to="/settings?tab=cluster" className="text-primary hover:underline rounded-xl focus:outline-none focus-visible:ring-1 focus-visible:ring-primary">설정 → 클러스터</Link>
-                에서 합니다.</>
-            ) : '클러스터 등록과 API · kubeconfig 설정은 관리자가 설정 → 클러스터 탭에서 합니다.'}
-          </p>
-        )}
       </PageShell>
 
       <StandardizeClusterNamesModal
@@ -1207,8 +997,6 @@ export function ClusterManagePage() {
         onClose={() => setStandardizeOpen(false)}
         onRenamed={() => queryClient.invalidateQueries({ queryKey: ['clusters'] })}
         runLog={runLog}
-        showLog={showLog}
-        onShowLogChange={setShowLog}
       />
 
       {ciliumCluster && (
@@ -1226,7 +1014,6 @@ export function ClusterManagePage() {
         applying={applyingId === diffCluster?.id}
         onCancel={() => { if (!applyingId) closeDiff(); }}
         onConfirm={handleApplyDiff}
-        logSlot={runLogPanel}
       />
 
       <ClusterCustomFieldsManager
@@ -1263,7 +1050,7 @@ export function ClusterManagePage() {
               onChange={(e) => setDeleteConfirmName(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
             />
           </div>
         </div>
@@ -1294,7 +1081,7 @@ export function ClusterManagePage() {
           </fieldset>
           <p>
             노드 IP 외에도{' '}
-            <strong className="text-foreground">호스트명 · CIDR · K8s/Cilium 버전 · 노드당 최대 Pod</strong> 등이
+            <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 파드</strong> 등이
             함께 갱신될 수 있습니다. 클러스터별 반영 결과는 실행 로그에 남습니다.
           </p>
           {bulkTargets.length > 0 && (
@@ -1321,7 +1108,7 @@ export function ClusterManagePage() {
         onCancel={() => setCollectConfirm(null)}
       >
         <p className="text-muted-foreground">
-          노드 IP 외에도 <strong className="text-foreground">호스트명 · CIDR · K8s/Cilium 버전 · 노드당 최대 Pod</strong> 등이
+          노드 IP 외에도 <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 파드</strong> 등이
           함께 갱신될 수 있습니다. 변경분을 먼저 확인하려면 편집 칸의 재수집(미리보기) 버튼을 사용하세요.
         </p>
       </ConfirmDialog>

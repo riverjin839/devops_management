@@ -4,9 +4,9 @@ import { Loader2 } from 'lucide-react';
 import { authApi, type LoginResponse } from '@/services/api';
 import { useAuthStore, consumeReturnTo } from '@/stores/authStore';
 
-/** 사내 IdP SSO(OIDC) 콜백 — `/auth/callback?code=…` (R-7).
+/** 사내 IdP SSO(OIDC)·사내 토큰 SSO 콜백 — `/auth/callback?code=…` (R-7·D-264).
  *
- *  서버 콜백(`/api/v1/auth/oidc/callback`)이 IdP 검증을 끝내고 1회용 handoff code(60초)를 붙여
+ *  서버 콜백(`/api/v1/auth/{oidc,token-sso}/callback`)이 IdP 검증을 끝내고 1회용 handoff code(60초)를 붙여
  *  여기로 보낸다. 세션 토큰은 URL 에 실리지 않는다 — code 를 POST 로 교환해 `setSession` 한다.
  *  실패(`?error=` 또는 교환 실패)는 `/login?error=<사유코드>` 로 넘겨 로그인 화면이 사람 문구로 보여준다.
  *  미로그인 상태에서는 LoginPage 가 이 경로를 보고 이 화면을 그리고, 이미 로그인된 탭이면 App 라우트가 그린다. */
@@ -22,6 +22,8 @@ export function OidcCallbackPage() {
   const params = new URLSearchParams(location.search);
   const code = params.get('code');
   const error = params.get('error');
+  // D-264 — 사내 토큰 SSO 콜백도 같은 화면을 쓴다(서버가 via=token-sso 를 붙인다).
+  const exchange = params.get('via') === 'token-sso' ? authApi.tokenSsoExchange : authApi.oidcExchange;
 
   useEffect(() => {
     if (!code) {
@@ -31,7 +33,7 @@ export function OidcCallbackPage() {
     let cancelled = false;
     let pending = exchanges.get(code);
     if (!pending) {
-      pending = authApi.oidcExchange(code).then((r) => r.data);
+      pending = exchange(code).then((r) => r.data);
       exchanges.set(code, pending);
     }
     pending
@@ -49,7 +51,7 @@ export function OidcCallbackPage() {
         navigate('/login?error=exchange_failed', { replace: true });
       });
     return () => { cancelled = true; };
-  }, [code, error, navigate, setSession]);
+  }, [code, error, exchange, navigate, setSession]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">

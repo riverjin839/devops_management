@@ -18,11 +18,15 @@ from app.database import SessionLocal, Base, engine  # noqa: E402
 from app.models.work_guide import WorkGuide  # noqa: E402
 from app.main import _ensure_pgvector_extension, _run_migrations  # noqa: E402
 import app.routers.confluence as confluence_router  # noqa: E402
-from app.routers.confluence import export_doc, import_docs  # noqa: E402
+from app.routers.confluence import export_doc, import_docs, pull_doc, remote_doc_info  # noqa: E402
 from app.schemas.confluence_docs import (  # noqa: E402
     ConfluenceDocExportRequest,
     ConfluenceDocImportRequest,
+    ConfluenceDocPullRequest,
 )
+from app.services.tenant_scope import TenantScope  # noqa: E402
+
+_SCOPE = TenantScope(is_admin=True, tenant_ids=frozenset())
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -105,13 +109,13 @@ async def test_import_dry_run_then_commit_then_unchanged(db, monkeypatch):
     _patch_service(monkeypatch, fake)
 
     # 1) dry-run — 쓰기 없음, action=create
-    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=True), db, _Actor())
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=True), db, _Actor(), _SCOPE)
     assert res.status == "ok" and res.dry_run
     assert res.items[0].action == "create"
     assert db.query(WorkGuide).filter(WorkGuide.confluence_page_id == pid).first() is None
 
     # 2) 커밋 — WorkGuide 생성 + 변환된 본문 + synced
-    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor())
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor(), _SCOPE)
     assert res.status == "ok" and res.imported == 1
     guide = db.query(WorkGuide).filter(WorkGuide.confluence_page_id == pid).first()
     assert guide is not None
@@ -121,13 +125,13 @@ async def test_import_dry_run_then_commit_then_unchanged(db, monkeypatch):
     assert guide.confluence_sync_status == "synced"
 
     # 3) 같은 버전 재가져오기 — unchanged 로 건너뜀
-    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor())
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor(), _SCOPE)
     assert res.skipped == 1 and res.imported == 0 and res.updated == 0
 
     # 4) 원격 버전 증가 → update
     fake.pages[pid]["version"] = 4
     fake.pages[pid]["title"] = "etcd 런북 (개정)"
-    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor())
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor(), _SCOPE)
     assert res.updated == 1
     db.refresh(guide)
     assert guide.confluence_version == 4 and guide.title == "etcd 런북 (개정)"
@@ -150,7 +154,7 @@ async def test_export_linked_guide_publishes_new_version(db, monkeypatch):
     db.commit()
     db.refresh(guide)
 
-    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor())
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor(), _SCOPE)
     assert res.status == "ok" and res.action == "updated"
     assert fake.updated == [(pid, 6)]        # 원격 v5 위에 v6 로 게시
     db.refresh(guide)
@@ -171,8 +175,124 @@ async def test_export_unlinked_guide_creates_page(db, monkeypatch):
     db.commit()
     db.refresh(guide)
 
-    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor())
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor(), _SCOPE)
     assert res.status == "ok" and res.action == "created"
     db.refresh(guide)
     assert guide.confluence_page_id == "9001"
     assert guide.confluence_sync_status == "synced"
+
+
+def _linked_guide(db, pid, *, version, status, content="<p>로컬 수정본</p>"):
+    guide = WorkGuide(
+        title="가이드", content=content, source="pep",
+        confluence_page_id=pid, confluence_space_key="OPS",
+        confluence_version=version, confluence_sync_status=status,
+    )
+    db.add(guide)
+    db.commit()
+    db.refresh(guide)
+    return guide
+
+
+async def test_export_conflict_when_remote_ahead_without_force(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 7, "url": "https://c/p",
+        "body_storage": "<p>원격 수정</p>", "updated_at": "2026-12-09T10:00:00Z", "updated_by": "dev.lee",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="modified")
+
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor(), _SCOPE)
+    assert res.status == "conflict"
+    assert res.remote_version == 7 and res.remote_updated_by == "dev.lee"
+    assert fake.updated == []                       # 게시하지 않음
+    db.refresh(guide)
+    assert guide.confluence_version == 5 and guide.confluence_sync_status == "modified"
+
+    # 확인 후 force — 원격 v7 위에 v8 로 게시 + 경고
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(force=True), db, _Actor(), _SCOPE)
+    assert res.status == "ok" and fake.updated == [(pid, 8)]
+    assert any("덮어써" in w for w in res.warnings)
+    db.refresh(guide)
+    assert guide.confluence_version == 8 and guide.confluence_sync_status == "synced"
+
+
+async def test_pull_conflict_when_local_modified_without_force(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 6, "url": "https://c/p",
+        "body_storage": "<p>원격 본문</p>",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="modified")
+
+    res = await pull_doc(guide.id, None, db, _Actor(), _SCOPE)
+    assert res.status == "conflict"
+    db.refresh(guide)
+    assert "로컬 수정본" in (guide.content or "")    # 덮어쓰지 않음
+    assert guide.confluence_sync_status == "modified"
+
+    res = await pull_doc(guide.id, ConfluenceDocPullRequest(force=True), db, _Actor(), _SCOPE)
+    assert res.status == "ok" and res.version == 6
+    db.refresh(guide)
+    assert "원격 본문" in (guide.content or "")
+    assert guide.confluence_sync_status == "synced"
+
+
+async def test_pull_synced_guide_needs_no_force(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 6, "url": "https://c/p",
+        "body_storage": "<p>원격 본문</p>",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="synced")
+
+    res = await pull_doc(guide.id, None, db, _Actor(), _SCOPE)
+    assert res.status == "ok"
+
+
+async def test_remote_info_reports_remote_ahead_and_local_modified(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 7, "url": "https://c/p",
+        "body_storage": "", "updated_at": "2026-12-09T10:00:00Z", "updated_by": "dev.lee",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="modified")
+
+    info = await remote_doc_info(guide.id, db, _Actor(), _SCOPE)
+    assert info.status == "ok"
+    assert info.base_version == 5 and info.version == 7
+    assert info.remote_ahead is True and info.local_modified is True
+    assert info.updated_by == "dev.lee"
+
+
+async def test_import_preview_flags_local_overwrite(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 6, "url": "https://c/p",
+        "body_storage": "<p>원격</p>",
+    }})
+    _patch_service(monkeypatch, fake)
+    _linked_guide(db, pid, version=5, status="modified")
+
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=True), db, _Actor(), _SCOPE)
+    assert res.items[0].action == "update"
+    assert res.items[0].overwrites_local is True
+
+
+async def test_import_skips_guide_the_caller_cannot_see(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {"title": "비밀", "space_key": "OPS", "version": 6,
+                                  "url": "https://c/p", "body_storage": "<p>원격</p>"}})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="synced")
+    guide.visibility, guide.created_by, guide.content = "private", "someone-else", "<p>mine</p>"
+    db.commit()
+    other = TenantScope(is_admin=False, tenant_ids=frozenset(), username="tester")
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor(), other)
+    assert res.items[0].action == "error"
+    db.refresh(guide)
+    assert guide.content == "<p>mine</p>"

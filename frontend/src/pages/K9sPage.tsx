@@ -1,3 +1,5 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ShipWheel, Key, Play, ShieldAlert, ExternalLink, RotateCw } from 'lucide-react';
@@ -7,7 +9,11 @@ import { useClusterSwitchGuard } from '@/stores/clusterSwitchGuardStore';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useClusters } from '@/hooks/useCluster';
 import {
-  ClusterSidebar, ConfirmDialog, ErrorState, PageShell, RunLogPanel, SelectClusterEmptyState,
+  ClusterSidebar,
+  ConfirmDialog,
+  ErrorState,
+  PageShell,
+  SelectClusterEmptyState,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -16,9 +22,12 @@ import { openK9sPopout } from '@/lib/k9sPopout';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog, type RunLogHandle } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
 import { etcdctlApi, type EtcdMasterCandidate } from '@/services/api';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 const POPUP_BLOCKED_MSG = '팝업이 차단되었습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 시도하세요.';
 /** 클러스터별로 기억하는 접속 입력값 — 비밀번호·개인키는 절대 넣지 않는다(비저장 원칙). */
@@ -42,7 +51,7 @@ const HANDOFF_FAILED_MSG = '새 창에 접속 정보를 전달하지 못했습�
 /**
  * k9s 콘솔 — 클러스터 컨트롤 플레인 서버에 내장된 `k9s` 를 SSH 로 실행해 웹 터미널로
  * 스트리밍한다. 좌측 ClusterSidebar(iconOnly) 로 클러스터를 고르고, 대상/인증을 입력한 뒤
- * "연결"하면 K9sTerminal(xterm) 이 열린다. SSH 인증정보는 이 세션에만 쓰이고 저장되지 않는다.
+ * "연결"하면 K9sTerminal(xterm) 이 열린다. SSH 계정은 `useSshLogin` 이 자동 입력한다.
  *
  * 보호 레벨(운영레벨 `guarded`, Settings ▸ 운영레벨) 클러스터는 읽기 전용(`--readonly`)이
  * 기본으로 켜지고(끌 때 확인), 연결 전에 대상·계정·읽기 전용 여부를 한 번 더 확인한다.
@@ -50,7 +59,7 @@ const HANDOFF_FAILED_MSG = '새 창에 접속 정보를 전달하지 못했습�
 export function K9sPage() {
   const clustersQ = useClusters();
   const clusters = useMemo(() => clustersQ.data ?? [], [clustersQ.data]);
-  // K8s 허브 콘솔 ▸ k9s(`/k8s/:clusterId/k9s`, D-243)로 마운트된다 — 허브 안에서는 허브가 고른 클러스터를 쓰고,
+  // K8s 허브 콘솔 ▸ k9s(`/manager/clusters/:clusterId/k9s`, D-243)로 마운트된다 — 허브 안에서는 허브가 고른 클러스터를 쓰고,
   // 클러스터가 없으면 첫 클러스터로 간다(단독·아일랜드 동작은 `useClusterRouteParam` 이 맡는다).
   const { clusterId, selectCluster } = useClusterRouteParam('/k9s', clusters);
   const f = useId();
@@ -79,9 +88,8 @@ export function K9sPage() {
   const [selectedMasterName, setSelectedMasterName] = useState('');
   const [customHost, setCustomHost] = useState('');
   const [portText, setPortText] = useState('22');
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword, resetPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [namespace, setNamespace] = useState('');
   const [readonly, setReadonly] = useState(false);
@@ -96,7 +104,6 @@ export function K9sPage() {
   const [pendingCluster, setPendingCluster] = useState<{ id: string | null; path?: string } | null>(null);
   // 연결 진행 상태·상세 로그(D-089) — 항상 수집하고 보일지는 사용자가 "로그 보기"로 정한다.
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('k9s-connect');
   const runHandleRef = useRef<RunLogHandle | null>(null);
   const [connectBusy, setConnectBusy] = useState(false);
   // 접속 실패(첫 응답 전 종료) 사유 — 폼으로 돌아와 인라인으로 보여준다. 입력값은 유지한다.
@@ -123,12 +130,12 @@ export function K9sPage() {
     const r = loadRemembered(clusterId);
     setSelectedMasterName(r.selectedMasterName ?? '');
     setCustomHost(r.customHost ?? '');
-    setUsername(r.username ?? 'root');
+    setUsername(r.username ?? null);
     setPortText(r.port ?? '22');
     setAuthMode(r.authMode ?? 'password');
     setNamespace(r.namespace ?? '');
     setAdvancedOpen((r.port ?? '22') !== '22' || !!r.namespace);
-  }, [clusterId]);
+  }, [clusterId, setUsername]);
 
   // 첫 후보 자동선택
   useEffect(() => {
@@ -162,7 +169,7 @@ export function K9sPage() {
     setConnectError('');
     setSession(null);
     setTermStatus(null);
-    setPassword('');
+    resetPassword();
     setPrivateKey('');
     setRetryParams(null);
     setPopoutMsg('');
@@ -175,7 +182,7 @@ export function K9sPage() {
     else resetForCluster(id);
   };
 
-  // 허브의 클러스터 목록(사이드바 flyout·「클러스터 전환」)으로 바꿀 때도 같은 확인을 거친다(D-244).
+  // 레일·상단바 셀렉트로 바꿀 때도 같은 확인을 거친다(D-244).
   const hub = useK8sHub();
   const navigate = useNavigate();
   useClusterSwitchGuard(({ clusterId: id, path }) => {
@@ -215,18 +222,6 @@ export function K9sPage() {
       setTermStatus(null);
       window.setTimeout(() => (authMode === 'password' ? passwordRef : keyRef).current?.focus(), 0);
     }
-  };
-
-  // 진행 중인 연결 시도를 중단한다 — 웹소켓이 열렸어도 SSH 인증 전이면 소켓째 닫아 원격 셸이 남지 않게 한다.
-  // (실행 중 로그는 첫 응답에서 끝나므로 이 버튼은 인증 전에만 보인다.)
-  const abortConnect = () => {
-    abortedRef.current = true;
-    window.clearTimeout(popoutTimerRef.current);
-    runHandleRef.current?.log('warn', '사용자가 연결을 중단했습니다');
-    runHandleRef.current?.end();
-    pendingRememberRef.current = null;
-    setSession(null);
-    setTermStatus(null);
   };
 
   const beginRunLog = (mode: 'inline' | 'popout') => {
@@ -328,7 +323,7 @@ export function K9sPage() {
   };
 
   const levelText = levelLabel(levels, cluster?.operationLevel) || '미지정';
-  const inputCls = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+  const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
   const popoutNotice = popoutMsg ? (
     <div className="flex items-center gap-2 flex-wrap" role="status">
@@ -342,7 +337,7 @@ export function K9sPage() {
           disabled={!canOperate}
           title={withHint('같은 접속 정보로 새 창을 다시 엽니다')}
           aria-label={ariaWithHint('다시 열기')}
-          className="px-2 py-1 text-xs font-medium rounded-xl border border-border text-foreground hover:bg-secondary disabled:opacity-50 flex items-center gap-1"
+          className="h-7 px-2 text-xs font-medium rounded-xl border border-border text-foreground hover:bg-secondary disabled:opacity-50 flex items-center gap-1"
         >
           <RotateCw className="w-3 h-3" aria-hidden="true" /> 다시 열기
         </button>
@@ -353,7 +348,7 @@ export function K9sPage() {
   return (
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" as="div" className="flex gap-3">
-        <div className="sticky top-3 self-start">
+        <div className="sticky top-3 self-start empty:hidden">
           <ClusterSidebar
             clusters={clusters}
             selectedId={clusterId || null}
@@ -371,7 +366,7 @@ export function K9sPage() {
               <>
                 {/* 어느 클러스터에 어떤 위험 수준으로 붙는지 — 행동 지점(헤더)에 항상 보인다. 보호 레벨만 경고색. */}
                 <span
-                  className={`text-sm px-2 py-0.5 rounded-full border ${
+                  className={`text-sm px-2 py-0.5 rounded border ${
                     guarded
                       ? 'bg-status-warning/10 text-status-warning border-status-warning/30 font-medium'
                       : 'bg-secondary text-muted-foreground border-border'
@@ -381,7 +376,7 @@ export function K9sPage() {
                   {cluster?.name ?? clusterId} · {levelText}
                 </span>
                 {effectiveHost && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border font-mono">
+                  <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
                     → {username}@{effectiveHost}
                   </span>
                 )}
@@ -389,22 +384,7 @@ export function K9sPage() {
             ) : undefined}
           />
 
-          <RunLogPanel
-            run={runLog}
-            show={showRunLog}
-            onShowChange={setShowRunLog}
-            actions={runLog.running ? (
-              <button
-                type="button"
-                onClick={abortConnect}
-                title="진행 중인 연결 시도를 중단합니다"
-                aria-label="연결 중단"
-                className="text-xs px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
-              >
-                중단
-              </button>
-            ) : undefined}
-          />
+
 
           {clustersQ.isError ? (
             <ErrorState
@@ -418,17 +398,17 @@ export function K9sPage() {
             <>
               {/* 세션 중에도 대상·옵션이 한눈에 보이도록 요약을 남긴다(폼은 접속 전에만 보인다). */}
               <MacCard title={termStatus === 'closed' || termStatus === 'error' ? '끊긴 세션' : '연결 중인 세션'} className="space-y-2">
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                  <dt className="text-muted-foreground">대상</dt>
-                  <dd className="font-mono text-foreground break-all">{session.username}@{session.host}:{session.port}</dd>
-                  <dt className="text-muted-foreground">읽기 전용</dt>
-                  <dd className={session.readonly ? 'text-foreground' : guarded ? 'text-status-critical font-medium' : 'text-foreground'}>
+                <dl className="detail-section">
+                  <dt>대상</dt>
+                  <dd className="font-mono">{session.username}@{session.host}:{session.port}</dd>
+                  <dt>읽기 전용</dt>
+                  <dd className={session.readonly ? undefined : guarded ? 'text-status-critical' : undefined}>
                     {session.readonly ? '켜짐 (--readonly)' : '꺼짐 — 수정·삭제 가능'}
                   </dd>
                   {session.namespace && (
                     <>
-                      <dt className="text-muted-foreground">네임스페이스</dt>
-                      <dd className="font-mono text-foreground">{session.namespace}</dd>
+                      <dt>네임스페이스</dt>
+                      <dd className="font-mono">{session.namespace}</dd>
                     </>
                   )}
                 </dl>
@@ -442,7 +422,7 @@ export function K9sPage() {
                   setSession(null); setTermStatus(null);
                   runHandleRef.current?.end();
                   // 세션이 끝나면 비밀은 더 필요 없다 — 메모리에서도 비운다.
-                  setPassword(''); setPrivateKey('');
+                  resetPassword(); setPrivateKey('');
                 }}
                 onPopOut={popOutSession}
                 onStatusChange={setTermStatus}
@@ -530,7 +510,7 @@ export function K9sPage() {
                       className="text-sm"
                     >
                       <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">
-                        고급 — 포트 {portText || '-'}{namespace.trim() ? ` · 네임스페이스 ${namespace.trim()}` : ''}
+                        고급 — 포트 {portText || '—'}{namespace.trim() ? ` · 네임스페이스 ${namespace.trim()}` : ''}
                       </summary>
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <div>
@@ -568,21 +548,7 @@ export function K9sPage() {
                 <MacCard title="인증 · 실행" className="space-y-4">
                   <div>
                     <p id={`${f}-auth`} className="block text-sm text-muted-foreground mb-1">인증 방식</p>
-                    <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-labelledby={`${f}-auth`}>
-                      {(['password', 'key'] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setAuthMode(m)}
-                          aria-pressed={authMode === m}
-                          className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-                            authMode === m ? 'bg-background text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
-                          }`}
-                        >
-                          {m === 'password' ? '비밀번호' : '개인키'}
-                        </button>
-                      ))}
-                    </div>
+                    <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} labelledBy={`${f}-auth`} size="md" fill />
                   </div>
 
                   {authMode === 'password' ? (
@@ -606,7 +572,7 @@ export function K9sPage() {
                         ref={keyRef}
                         value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                         placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" rows={4}
-                        className="w-full px-3 py-2 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                        className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-none')}
                       />
                     </div>
                   )}
@@ -640,7 +606,7 @@ export function K9sPage() {
                       title={withHint('이 화면 위의 창으로 k9s 연결')}
                       aria-describedby={!canConnect ? `${f}-need` : undefined}
                       aria-label={ariaWithHint('연결')}
-                      className="flex-1 px-3 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-1.5"
+                      className={cn(buttonVariants(), 'flex-1 flex')}
                     >
                       <Play className="w-4 h-4" aria-hidden="true" /> 연결
                     </button>
@@ -650,7 +616,7 @@ export function K9sPage() {
                       disabled={!canConnect || !canOperate || connectBusy}
                       title={withHint('별도 브라우저 창으로 열기 — 메인 화면에서 다른 페이지로 이동하며 함께 사용')}
                       aria-label={ariaWithHint('별도 창으로 연결')}
-                      className="px-3 py-2 text-sm text-muted-foreground rounded-xl border border-border hover:bg-secondary hover:text-foreground disabled:opacity-50 flex items-center justify-center gap-1.5"
+                      className="h-8 px-3 text-sm text-muted-foreground rounded-xl border border-border hover:bg-secondary hover:text-foreground disabled:opacity-50 flex items-center justify-center gap-1.5"
                     >
                       <ExternalLink className="w-4 h-4" aria-hidden="true" /> 별도 창으로 연결
                     </button>
@@ -686,21 +652,21 @@ export function K9sPage() {
           if (mode) doConnect(mode);
         }}
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">클러스터</dt>
-          <dd className="text-foreground">{cluster?.name ?? clusterId} · {levelText}</dd>
-          <dt className="text-muted-foreground">대상</dt>
-          <dd className="font-mono text-foreground break-all">{username}@{effectiveHost}:{port}</dd>
-          <dt className="text-muted-foreground">인증</dt>
-          <dd className="text-foreground">{authMode === 'password' ? '비밀번호' : '개인키'}</dd>
+        <dl className="detail-section">
+          <dt>클러스터</dt>
+          <dd>{cluster?.name ?? clusterId} · {levelText}</dd>
+          <dt>대상</dt>
+          <dd className="font-mono">{username}@{effectiveHost}:{port}</dd>
+          <dt>인증</dt>
+          <dd>{authMode === 'password' ? '비밀번호' : '개인키'}</dd>
           {namespace.trim() && (
             <>
-              <dt className="text-muted-foreground">네임스페이스</dt>
-              <dd className="font-mono text-foreground">{namespace.trim()}</dd>
+              <dt>네임스페이스</dt>
+              <dd className="font-mono">{namespace.trim()}</dd>
             </>
           )}
-          <dt className="text-muted-foreground">읽기 전용</dt>
-          <dd className={readonly ? 'text-foreground' : 'text-status-critical font-medium'}>
+          <dt>읽기 전용</dt>
+          <dd className={readonly ? undefined : 'text-status-critical'}>
             {readonly ? '켜짐 (--readonly)' : '꺼짐 — 수정·삭제 가능'}
           </dd>
         </dl>

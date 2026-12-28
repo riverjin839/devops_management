@@ -7,8 +7,8 @@
  */
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, ChevronRight, FlaskConical, Play, Plus, X } from 'lucide-react';
-import { SwitchToggle } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { SearchableSelect, SwitchToggle } from '@/components/common';
+import { formatApiError, cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import type {
@@ -21,8 +21,10 @@ import type {
 import { grantRiskReasons, isClusterWideMode, isWriteVerb, radioArrowKey, saNameProblem } from './rbacShared';
 import { useClusters } from '@/hooks/useCluster';
 import { GrantRiskDialog } from './GrantRiskDialog';
-import { RiskBadge } from './RbacTags';
+import { PresetList } from './PresetList';
 import { RuleEditor } from './RuleEditor';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ProvisionWizardProps {
   /** 테넌트 바인딩까지 반영한 실행 권한 판정용(§12.9). */
@@ -179,7 +181,7 @@ export function ProvisionWizard({
   };
 
   const inputCls =
-    'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50';
+    cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
   // 파워 유저·긴급 대응용 — 폼 어디서든 Ctrl/⌘+Enter 로 발급(위험 사유가 있으면 확인 대화상자를 거친다).
   const onFormKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -188,51 +190,20 @@ export function ProvisionWizard({
       requestRun();
     }
   };
-  const presetKeys = (catalog?.presets ?? []).map((p) => p.key);
   const modeKeys = (catalog?.bindingModes ?? []).map((m) => m.key);
   const problemsId = 'rbac-wizard-problems';
 
   return (
     <div className="space-y-3" onKeyDown={onFormKeyDown}>
       {/* 1. 프리셋 */}
-      <MacCard title="권한 프리셋">
-        <div
-          className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]"
-          role="radiogroup"
-          aria-label="권한 프리셋"
-        >
-          {(catalog?.presets ?? []).map((p) => {
-            const on = p.key === presetKey;
-            return (
-              <button
-                key={p.key}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                tabIndex={on || !presetKeys.includes(presetKey) ? 0 : -1}
-                onClick={() => setPresetKey(p.key)}
-                onKeyDown={(e) => radioArrowKey(e, presetKeys, presetKey, setPresetKey)}
-                className={`text-left p-3 rounded-xl border transition-colors ${
-                  on
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                    : 'border-border bg-secondary hover:border-primary/40'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-sm font-semibold">{p.name}</span>
-                  <RiskBadge risk={p.risk} />
-                </div>
-                <div className="text-xs text-muted-foreground leading-relaxed">{p.summary}</div>
-              </button>
-            );
-          })}
-        </div>
+      <MacCard title="권한 프리셋" bodyPadding="p-0" rootClassName="overflow-hidden">
+        <PresetList presets={catalog?.presets ?? []} value={presetKey} onChange={setPresetKey} />
       </MacCard>
 
       {/* 2. 대상 */}
       <MacCard title="대상">
         {namespacesError ? (
-          <div role="alert" className="mb-3 flex items-start gap-2 rounded-md border border-status-critical/30 bg-status-critical/10 px-3 py-2 text-xs text-status-critical">
+          <div role="alert" className="mb-3 flex items-start gap-2 rounded-xl border border-status-critical/30 bg-status-critical/10 px-3 py-2 text-xs text-status-critical">
             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="font-medium">네임스페이스 목록을 불러오지 못했습니다 — 발급을 막아 두었습니다</p>
@@ -242,7 +213,7 @@ export function ProvisionWizard({
               <button
                 type="button"
                 onClick={onRetryNamespaces}
-                className="shrink-0 px-2 py-1 rounded-xl border border-border bg-card text-foreground hover:bg-secondary"
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-7 shrink-0')}
               >
                 다시 시도
               </button>
@@ -250,7 +221,7 @@ export function ProvisionWizard({
           </div>
         ) : null}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             ServiceAccount 이름
             <input
               id="rbac-sa-name"
@@ -261,25 +232,25 @@ export function ProvisionWizard({
               className={`${inputCls} font-mono`}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label htmlFor="rbac-primary-ns" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             주 네임스페이스 (배포 대상)
-            <select
+            <SearchableSelect
               id="rbac-primary-ns"
+              ariaLabel="주 네임스페이스 (배포 대상)"
               value={primaryNs}
-              onChange={(e) => setPrimaryNs(e.target.value)}
-              className={`${inputCls} font-mono`}
-            >
-              {namespaces.length === 0 && (
-                <option value="">
-                  {namespacesError ? '네임스페이스 조회 실패' : namespacesLoading ? '불러오는 중…' : '네임스페이스가 없습니다'}
-                </option>
-              )}
-              {namespaces.map((ns) => (
-                <option key={ns.name} value={ns.name}>
-                  {ns.name}
-                </option>
-              ))}
-            </select>
+              onChange={setPrimaryNs}
+              options={namespaces}
+              getKey={(ns) => ns.name}
+              getLabel={(ns) => ns.name}
+              placeholder={
+                namespaces.length > 0 ? '네임스페이스 검색…'
+                  : namespacesError ? '네임스페이스 조회 실패'
+                  : namespacesLoading ? '불러오는 중…' : '네임스페이스가 없습니다'
+              }
+              loading={namespacesLoading}
+              disabled={namespaces.length === 0}
+              clearable={false}
+            />
           </label>
         </div>
 
@@ -289,7 +260,7 @@ export function ProvisionWizard({
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {primaryNs && (
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary font-semibold">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs px-2.5 py-1 rounded bg-primary/10 border border-primary/30 text-primary font-semibold">
                 {primaryNs}
                 <span className="text-xs font-normal opacity-70">주</span>
               </span>
@@ -307,7 +278,7 @@ export function ProvisionWizard({
                     onClick={() => setExtraNs(extraNs.filter((x) => x !== n))}
                     title={`${n} 제외`}
                     aria-label={`${n} 제외`}
-                    className="p-0.5 rounded-md hover:text-destructive"
+                    className="p-0.5 rounded-xl hover:text-destructive"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -442,7 +413,7 @@ export function ProvisionWizard({
 
       <section aria-labelledby="rbac-token-h" className="space-y-2">
         <h3 id="rbac-token-h" className="text-xs font-semibold text-foreground">토큰·검증</h3>
-        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium sm:max-w-xs">
+        <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold sm:max-w-xs">
           토큰 유효기간
           <select
             id="rbac-token-ttl"
@@ -460,7 +431,7 @@ export function ProvisionWizard({
         {longLived && (
           <p
             role="note"
-            className="mt-3 flex items-start gap-2 text-xs leading-relaxed rounded-md border border-status-warning/40 bg-status-warning/10 text-foreground px-3 py-2"
+            className="mt-3 flex items-start gap-2 text-xs leading-relaxed rounded-xl border border-status-warning/40 bg-status-warning/10 text-foreground px-3 py-2"
           >
             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-status-warning" aria-hidden="true" />
             만료 없는 토큰은 Secret 을 지우기 전까지 계속 유효합니다 — 노트북·채팅에 한 번 흘러나가면 회수할 때까지
@@ -478,7 +449,7 @@ export function ProvisionWizard({
       </MacCard>
 
       {/* 실행 — 이 발급이 여는 범위를 고르는 동안 실시간으로 보여준다 */}
-      <div className="sticky bottom-3 z-10 space-y-2 p-3 rounded-md bg-card border border-border shadow-sm">
+      <div className="sticky bottom-3 z-10 space-y-2 p-3 rounded-xl bg-card border border-border shadow-sm">
         <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {clusterName && <span>클러스터 <span className="font-mono font-semibold text-foreground">{clusterName}</span></span>}
           <span>범위 <span className="font-medium text-foreground">{scopeLabel}</span></span>

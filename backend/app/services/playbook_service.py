@@ -1,8 +1,7 @@
 """Playbook 실행 서비스 — DB 의 Playbook 행과 ``playbook_executor`` 를 잇는다.
 
-라우터(``routers/playbooks.py``)의 수동 "실행" 버튼과 점검 매트릭스(``check_matrix_service``)의
-자동(cron)/수동 셀 실행이 모두 이 모듈의 ``execute_playbook_run()`` 하나를 거친다 — 실행 로직이
-두 곳에 중복되지 않게 하고, 어느 경로로 실행되든 예외 없이 ``PlaybookRun`` 이력에 남게 하기
+라우터(``routers/playbooks.py``)의 실행은 모두 이 모듈의
+``execute_playbook_run()`` 하나를 거친다 — 어느 경로로 실행되든 예외 없이 ``PlaybookRun`` 이력에 남게 하기
 위해서다(D-066 — 이전에는 ``Playbook.last_result`` 1행 덮어쓰기만 있어 실행할 때마다 이전
 기록이 사라졌다).
 """
@@ -12,17 +11,18 @@ import logging
 import threading
 import time
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from kubernetes import client as k8s_client
 from sqlalchemy.orm import Session
 
-from app.services import command_trace
+from app.services import command_trace, ssh_session
 from app.config import settings
 from app.models import Cluster, Playbook, PlaybookRun
 from app.services.kubeconfig import ensure_kubeconfig_file
 from app.services.playbook_executor import PlaybookResult, run_playbook
 from app.services.k8s_client_pool import get_api_client_for_path
+from app.services.ssh_runner import SSHTarget, test_connection
 
 logger = logging.getLogger(__name__)
 
@@ -94,8 +94,46 @@ class RunLogBuffer:
             return head + [list(x) for x in self._lines]
 
 
+def progress_pump(db: Session, run: Any, buf: RunLogBuffer, flush_interval: float = 1.0) -> Callable[[], bool]:
+    """executor 의 ``should_cancel`` 로 넘길 함수 — 부를 때마다 ``flush_interval`` 주기로 진행 줄을
+    ``run.log_lines`` 에 커밋하고 ``run.cancel_requested`` 를 다시 읽는다(``PlaybookRun``·``AnsibleAdhocRun``)."""
+    last_flush = [0.0]
+    last_check = [0.0]
+    cancelled = [False]
+
+    def flush() -> None:
+        now = time.monotonic()
+        if now - last_flush[0] < flush_interval:
+            return
+        last_flush[0] = now
+        try:
+            if buf.dirty:
+                run.log_lines = buf.snapshot()
+                db.commit()
+        except Exception as e:  # noqa: BLE001 — 로그 반영 실패가 실행을 깨면 안 된다
+            logger.warning("run %s log flush failed: %s", run.id, str(e)[:200])
+            db.rollback()
+
+    def should_cancel() -> bool:
+        flush()
+        # 취소 플래그도 같은 주기로만 읽는다(executor 는 0.5초마다 묻는다).
+        now = time.monotonic()
+        if cancelled[0] or now - last_check[0] < flush_interval:
+            return cancelled[0]
+        last_check[0] = now
+        try:
+            db.refresh(run, attribute_names=["cancel_requested"])
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            return False
+        cancelled[0] = bool(run.cancel_requested)
+        return cancelled[0]
+
+    return should_cancel
+
+
 def merged_extra_vars(
-    playbook: Playbook,
+    base: Optional[dict[str, Any]],
     *,
     ssh_username: Optional[str] = None,
     ssh_password: Optional[str] = None,
@@ -103,12 +141,12 @@ def merged_extra_vars(
     become: Optional[bool] = None,
     become_password: Optional[str] = None,
 ) -> dict[str, Any]:
-    """SSH 자격증명을 extra_vars 로 머지 — playbook 의 hostvars 기본값을 덮는다(값은 저장하지 않는다)."""
-    merged_vars: dict[str, Any] = dict(playbook.extra_vars or {})
+    """SSH 자격증명을 extra_vars(``base``) 위에 머지 — 인벤토리 hostvars 기본값을 덮는다(값은 저장하지 않는다)."""
+    merged_vars: dict[str, Any] = dict(base or {})
     if ssh_username:
         merged_vars["ansible_user"] = ssh_username
     if ssh_password:
-        merged_vars["ansible_ssh_pass"] = ssh_password
+        merged_vars["ansible_ssh_pass"] = ssh_session.reveal(ssh_password, ssh_username, None)
     if ssh_port:
         merged_vars["ansible_port"] = ssh_port
     if become is not None:
@@ -116,6 +154,16 @@ def merged_extra_vars(
     if become_password:
         merged_vars["ansible_become_pass"] = become_password
     return merged_vars
+
+
+def keep_ssh_login(hosts: Optional[list[str]], creds: dict[str, Any]) -> None:
+    """성공한 Ansible 실행의 직접 입력 비밀번호를 세션에 보관한다. 플레이북 성공만으로는 비밀번호가 맞는지 알 수 없어
+    (``connection: local`` 등) 노드 한 대에 접속해 확인한다 — 보관은 접속 성공 시 ``ssh_runner`` 가 한다."""
+    password = creds.get("ssh_password")
+    if not hosts or not creds.get("ssh_username") or not isinstance(password, ssh_session.EnteredPassword):
+        return
+    test_connection(SSHTarget(host=hosts[0], port=creds.get("ssh_port") or 22,
+                              username=creds["ssh_username"], password=password))
 
 
 def begin_playbook_run(
@@ -154,44 +202,22 @@ def perform_playbook_run(
     *,
     prev_status: Optional[str] = None,
     ssh_private_key: Optional[str] = None,
+    limit: Optional[str] = None,
+    tags: Optional[str] = None,
+    check_mode: bool = False,
     flush_interval: float = 1.0,
     **creds: Any,
 ) -> PlaybookResult:
     """``begin_playbook_run`` 으로 만든 행을 실제로 실행한다 — 진행 줄을 ``flush_interval`` 마다
     ``run.log_lines`` 에 커밋하고, 같은 주기로 ``cancel_requested`` 를 읽어 참이면 프로세스를 끊는다.
+
+    ``limit``·``tags``·``check_mode`` 는 이번 실행에만 쓰는 덮어쓰기(클러스터 콘솔 ▸ Ansible)다.
+    하나라도 주면 부분 실행이라 플레이북 판정(``status``·``last_result``)을 바꾸지 않는다 — 점검 모드나
+    일부 노드 결과가 대시보드의 플레이북 상태를 덮으면 안 된다. 이력(``PlaybookRun``)에는 남는다.
     """
+    partial = bool(limit or tags or check_mode)
     buf = RunLogBuffer()
-    last_flush = [0.0]
-    last_check = [0.0]
-    cancelled = [False]
-
-    def flush(force: bool = False) -> None:
-        now = time.monotonic()
-        if not force and now - last_flush[0] < flush_interval:
-            return
-        last_flush[0] = now
-        try:
-            if buf.dirty or force:
-                run.log_lines = buf.snapshot()
-                db.commit()
-        except Exception as e:  # noqa: BLE001 — 로그 반영 실패가 실행을 깨면 안 된다
-            logger.warning("playbook run %s log flush failed: %s", run.id, str(e)[:200])
-            db.rollback()
-
-    def should_cancel() -> bool:
-        flush()
-        # 취소 플래그도 같은 주기로만 읽는다(executor 는 0.5초마다 묻는다).
-        now = time.monotonic()
-        if cancelled[0] or now - last_check[0] < flush_interval:
-            return cancelled[0]
-        last_check[0] = now
-        try:
-            db.refresh(run, attribute_names=["cancel_requested"])
-        except Exception:  # noqa: BLE001
-            db.rollback()
-            return False
-        cancelled[0] = bool(run.cancel_requested)
-        return cancelled[0]
+    should_cancel = progress_pump(db, run, buf, flush_interval)
 
     # 실행 시 inventory 우선순위:
     #   1) DB 관리형 Inventory  (playbook.inventory.content)
@@ -207,6 +233,9 @@ def perform_playbook_run(
                 f"동적 인벤토리 호스트 {len(inventory_hosts or [])}개" if inventory_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 인벤토리로 실행")
     else:
         buf.add("info", f"인벤토리: {playbook.inventory.name if playbook.inventory else playbook.inventory_path}")
+    if partial:
+        opts = [f"--limit {limit}" if limit else "", f"--tags {tags}" if tags else "", "--check" if check_mode else ""]
+        buf.add("info", f"부분 실행({' '.join(o for o in opts if o)}) — 플레이북 상태는 바꾸지 않는다")
 
     # ansible-playbook 명령 줄(감사 훅이 잡는다)을 실행 로그에 cmd 줄로 남긴다 — 조회 시 관리자에게만.
     with command_trace.bind_log(buf.add):
@@ -215,22 +244,26 @@ def perform_playbook_run(
             inventory_path=playbook.inventory_path,
             playbook_content=pb_content,
             inventory_content=inv_content,
-            extra_vars=merged_extra_vars(playbook, **creds) or None,
-            tags=playbook.tags,
+            extra_vars=merged_extra_vars(playbook.extra_vars, **creds) or None,
+            tags=tags or playbook.tags,
+            limit=limit,
+            check_mode=check_mode,
             inventory_hosts=inventory_hosts,
             ssh_private_key=ssh_private_key,
             timeout=playbook.timeout_seconds or None,
             on_event=buf.add,
             should_cancel=should_cancel,
         )
+    if result.status == "healthy":
+        keep_ssh_login(inventory_hosts, creds)
     finished_at = datetime.utcnow()
     buf.add(
         "warn" if result.status in ("warning", "cancelled") else "error" if result.status == "critical" else "info",
         f"종료 · {result.status} · {result.message}",
     )
 
-    if result.status == "cancelled":
-        # 취소는 판정이 아니다 — 플레이북 상태·최신 스냅샷(last_result)은 실행 전 그대로 둔다.
+    if result.status == "cancelled" or partial:
+        # 취소·부분 실행은 판정이 아니다 — 플레이북 상태·최신 스냅샷(last_result)은 실행 전 그대로 둔다.
         playbook.status = prev_status or "unknown"
     else:
         # 기존 UI(PlaybookLogDialog)가 읽는 최신 스냅샷 — 하위 호환을 위해 계속 갱신한다.
@@ -271,7 +304,7 @@ def execute_playbook_run(
     become_password: Optional[str] = None,
 ) -> tuple[PlaybookRun, PlaybookResult]:
     """Playbook 1회 동기 실행 — 결과를 ``PlaybookRun`` 이력으로 남기고 ``Playbook.last_result``
-    (기존 UI ``PlaybookLogDialog`` 가 읽는 최신 스냅샷)도 함께 갱신한다. 점검 매트릭스·운영 점검과
+    (기존 UI ``PlaybookLogDialog`` 가 읽는 최신 스냅샷)도 함께 갱신한다.
     구 ``POST /playbooks/{id}/run`` 이 쓴다(화면의 실행 버튼은 ``playbook_run_jobs`` 의 백그라운드 실행).
 
     SSH 자격증명은 DB 에 저장하지 않는다(휘발성) — 요청 시에만 ``extra_vars`` 로 합쳐

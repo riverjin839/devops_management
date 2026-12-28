@@ -21,11 +21,12 @@ import {
   useNsMigKinds, useNsMigMutations, useNsMigNamespaces, useNsMigProfiles, useNsMigRuns,
 } from '@/hooks/useNsMigration';
 import { nsMigrationApi } from '@/services/api';
-import { formatApiError, formatDateTime } from '@/lib/utils';
+import { formatApiError, formatDateTime, cn } from '@/lib/utils';
 import type { NsMigKind, NsMigProfile, NsMigRule, NsMigSpec } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const fieldCls = 'w-full px-2 py-1.5 text-sm rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50';
-const btnCls = 'shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
+const fieldCls = cn(fieldClass, 'w-full h-8 px-2 text-sm disabled:opacity-50');
+const btnCls = 'shrink-0 whitespace-nowrap inline-flex h-8 items-center justify-center gap-1.5 px-3 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const GROUP_LABEL: Record<NsMigKind['group'], string> = { base: '기본', workload: '워크로드 (선택)', secret: 'Secret' };
 const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 
@@ -103,7 +104,7 @@ export function NsMigrationPage() {
     createRun.mutate({ ...spec, mode }, {
       onSuccess: (run) => {
         setRunId(run.id);
-        toast.success(mode === 'apply' ? '운영 적용을 시작했습니다' : '계획(dry-run)을 시작했습니다', '실행 로그에서 진행을 확인하세요');
+        toast.success(mode === 'apply' ? '운영 적용을 시작했습니다' : '계획(dry-run)을 시작했습니다');
       },
       onError: (e) => toast.error('실행 실패', formatApiError(e, '실행을 큐잉하지 못했습니다.')),
     });
@@ -144,7 +145,7 @@ export function NsMigrationPage() {
         <PageHeader
           icon={ArrowRightLeft}
           title="NS 마이그레이션"
-          description="개발 클러스터의 네임스페이스 리소스를 운영 클러스터로 옮긴다 — 미리보기(diff·서버 dry-run) 후 적용하거나 YAML 로 내려받는다."
+          hint="개발 클러스터의 네임스페이스 리소스를 운영 클러스터로 옮긴다 — 미리보기(diff·서버 dry-run) 후 적용하거나 YAML 로 내려받는다."
         />
         <div className="flex gap-3 items-start flex-col xl:flex-row">
           {/* 좌: 컨트롤 */}
@@ -290,7 +291,7 @@ export function NsMigrationPage() {
                           {clusterName(r.sourceClusterId)}/{r.sourceNamespace} → {clusterName(r.targetClusterId)}/{r.targetNamespace}
                         </span>
                         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                          {r.triggeredBy ?? '—'} · {r.queuedAt ? formatDateTime(r.queuedAt) : '-'}
+                          {r.triggeredBy ?? '—'} · {r.queuedAt ? formatDateTime(r.queuedAt) : '—'}
                         </span>
                       </button>
                     </li>

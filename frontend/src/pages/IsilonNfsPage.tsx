@@ -1,12 +1,21 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
   HardDrive, Plus, Pencil, ServerCog, AlertTriangle, Settings2, Inbox, Play, Square, ListChecks, Terminal,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { StatusBadge, StatusDot, statusToVariant, EmptyState, ErrorState, LoadingState, LogViewer, PageShell, RunLogPanel } from '@/components/common';
+import {
+  StatusBadge,
+  StatusDot,
+  statusToVariant,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  LogViewer,
+  PageShell,
+} from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { PageHeader } from '@/components/common/PageHeader';
 import { IsilonServerModal, IsilonCommandManager, ISILON_SECTION_LABEL } from '@/components/isilon';
@@ -14,7 +23,7 @@ import { useIsilonServers, useIsilonCommands } from '@/hooks/useIsilonNfs';
 import { useClusters } from '@/hooks/useCluster';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { isilonNfsApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type {
   IsilonServer, IsilonCommand, IsilonCommandResult, IsilonRunResponse, IsilonK8sNfsPv,
 } from '@/types';
@@ -61,7 +70,6 @@ export function IsilonNfsPage() {
   const [runResult, setRunResult] = useState<IsilonRunResponse | null>(null);
   const runLog = useRunLog();
   const { clear: clearRunLog } = runLog;
-  const [showLog, setShowLog] = useLogPref('isilon-nfs-run');
   const fid = useId();
 
   // 서버가 tied 된 K8s 클러스터가 없는 서버 스코프 화면이라 항상 전역 기본(dev) 프로파일 —
@@ -110,12 +118,9 @@ export function IsilonNfsPage() {
   const handleRun = async () => {
     if (!canRun || !selectedId) return;
     const keys = [...selectedKeys];
-    const target = selected ? `${selected.name} (${selected.username}@${selected.host}:${selected.port})` : selectedId;
     const r = await runLogged(runLog, {
       title: 'Isilon 명령 실행',
-      first: `${target} — 명령 ${keys.length}개 실행 요청: ${keys.join(', ')}`,
-      fn: () => runMut.mutateAsync({ serverId: selectedId, keys }),
-      summarize: isilonRunLines,
+      fn: () => runMut.mutateAsync({ serverId: selectedId, keys })
     });
     if (r.ok) setRunResult(r.data);
   };
@@ -171,7 +176,7 @@ export function IsilonNfsPage() {
             className="mb-3"
             icon={HardDrive}
             title="NFS 모니터링 (Isilon)"
-            description="K8s 가 쓰는 NFS 를 NAS 서버 쪽에서 점검 · 읽기전용/무부하 · 선택한 명령만 실행"
+            hint="K8S 가 쓰는 NFS 를 NAS 서버 쪽에서 점검 · 읽기전용/무부하 · 선택한 명령만 실행"
           />
 
           {loadingServers ? (
@@ -224,7 +229,7 @@ export function IsilonNfsPage() {
                       onClick={() => setCmdOpen(true)}
                       // viewer 도 명령 정의는 볼 수 있게 연다 — 안의 추가·저장·삭제가 비활성+사유(§12.9).
                       title={canOperate ? 'isi 명령 등록·수정·비활성' : 'isi 명령 보기 (등록·수정은 operator 이상)'}
-                      className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-xl border border-border hover:bg-muted"
+                      className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-xl border border-border hover:bg-muted"
                     >
                       <Settings2 className="w-3.5 h-3.5" aria-hidden /> 명령 관리
                     </button>
@@ -252,11 +257,11 @@ export function IsilonNfsPage() {
                       <>
                         <div className="flex items-center gap-2">
                           <button type="button" onClick={() => setSelectedKeys(new Set(effective.map((c) => c.key)))}
-                            className="text-xs px-2 py-1 rounded-xl border border-border hover:bg-muted">
+                            className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border hover:bg-muted">
                             전체 선택
                           </button>
                           <button type="button" onClick={() => setSelectedKeys(new Set())} disabled={selectedKeys.size === 0}
-                            className="text-xs px-2 py-1 rounded-xl border border-border hover:bg-muted disabled:opacity-50">
+                            className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border hover:bg-muted disabled:opacity-50">
                             선택 해제
                           </button>
                         </div>
@@ -290,7 +295,7 @@ export function IsilonNfsPage() {
                   {/* 실행 바 — 스크롤과 무관하게 항상 보인다. 실행 중에는 중지로 바뀐다. */}
                   <div className="border-t border-border p-3 space-y-2">
                     {alertText && (
-                      <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30 break-words">
+                      <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 break-words">
                         {alertText}
                       </div>
                     )}
@@ -325,10 +330,7 @@ export function IsilonNfsPage() {
 
                 {/* 우: 실행 로그(중심) + 결과 — 항상 같은 위치, 실행 전엔 대기 상태 */}
                 <div className="min-w-0 min-h-0 flex flex-col gap-3">
-                  <div className="flex flex-col min-h-[240px] lg:min-h-0 flex-[3]">
-                    {/* 요청·대기·명령별 결과 요약·실패 사유 — 명령 출력 본문은 아래 결과 카드 */}
-                    <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill />
-                  </div>
+
                   <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
                     <RunResultPanel runResult={runResult} running={runMut.isPending} />
                   </div>
@@ -347,29 +349,6 @@ export function IsilonNfsPage() {
       )}
     </div>
   );
-}
-
-// ── 하위 렌더 조각 (module-local, 비-export) ──────────────────────────────────
-// 실행 로그 요약 — 접속 결과 · 명령별 "섹션 · 라벨 · exit · ms · 오류" · 건너뜀 · 합계.
-function isilonRunLines(res: IsilonRunResponse): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  if (res.connectionOk === false) out.push(['error', `SSH 접속 실패 — ${res.connectionError ?? '사유 미상'}`]);
-  else if (res.connectionOk) out.push(['info', 'SSH 접속 성공']);
-  const results = res.results ?? [];
-  for (const r of results) {
-    const parts = [`${ISILON_SECTION_LABEL[r.section] ?? r.section} · ${r.label}`, `exit ${r.exitCode ?? '—'}`, `${r.durationMs}ms`];
-    if (!r.ok) {
-      const firstErr = (r.error ?? '').trim() || (r.raw ?? '').split('\n').map((l) => l.trim()).find(Boolean) || '';
-      if (firstErr) parts.push(`오류 — ${firstErr.slice(0, 200)}`);
-    }
-    out.push([r.ok ? 'info' : 'error', parts.join(' · ')]);
-  }
-  if (res.skippedKeys && res.skippedKeys.length > 0) out.push(['warn', `등록/활성화되지 않아 건너뜀: ${res.skippedKeys.join(', ')}`]);
-  if (res.k8sNfsPvsError) out.push(['warn', res.k8sNfsPvsError]);
-  else if (res.k8sNfsPvs) out.push(['info', `K8s NFS PV ${res.k8sNfsPvs.length}개 조회`]);
-  const failed = results.filter((r) => !r.ok).length;
-  out.push([failed ? 'warn' : 'info', `명령 ${results.length} · 성공 ${results.length - failed} · 실패 ${failed}`]);
-  return out;
 }
 
 function ConnBadge({ runResult, running }: { runResult: IsilonRunResponse | null; running: boolean }) {
@@ -418,7 +397,7 @@ function K8sNfsTable({ runResult }: { runResult: IsilonRunResponse }) {
       <div className="flex items-start gap-2 text-sm text-status-critical">
         <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="font-medium">K8s PV 조회 실패 — PV ↔ export 매칭을 할 수 없습니다</p>
+          <p className="font-medium">K8S PV 조회 실패 — PV ↔ export 매칭을 할 수 없습니다</p>
           <p className="text-xs mt-0.5 break-words">{runResult.k8sNfsPvsError}</p>
         </div>
       </div>
@@ -438,12 +417,12 @@ function K8sNfsTable({ runResult }: { runResult: IsilonRunResponse }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-muted-foreground border-b border-border">
-            <th className="text-left font-medium py-1.5 pr-3">PV</th>
-            <th className="text-left font-medium py-1.5 pr-3">PVC</th>
-            <th className="text-left font-medium py-1.5 pr-3">NFS 경로</th>
-            <th className="text-left font-medium py-1.5 pr-3">서버</th>
-            <th className="text-left font-medium py-1.5 pr-3">Isilon export</th>
+          <tr>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>PV</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>PVC</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>NFS 경로</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>서버</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>Isilon export</th>
           </tr>
         </thead>
         <tbody>
@@ -476,12 +455,12 @@ function K8sNfsTable({ runResult }: { runResult: IsilonRunResponse }) {
 function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse | null; running: boolean }) {
   if (!runResult && !running) {
     return (
-      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">
+      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
         <EmptyState
           compact
           icon={Terminal}
           title="아직 실행 결과가 없습니다."
-          description="왼쪽에서 isi 명령을 선택하고 실행하면 명령 출력과 K8s PV ↔ export 매칭이 여기에 표시됩니다."
+          description="왼쪽에서 isi 명령을 선택하고 실행하면 명령 출력과 K8S PV ↔ export 매칭이 여기에 표시됩니다."
         />
       </div>
     );
@@ -490,7 +469,7 @@ function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse |
   return (
     <MacCard
       title="실행 결과"
-      titleExtra={results.length > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{results.length}건</span> : undefined}
+      titleExtra={results.length > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(results.length)}건</span> : undefined}
       rootClassName="min-w-0 flex flex-col flex-1 min-h-0"
       bodyPadding="p-0"
       className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
@@ -499,8 +478,8 @@ function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse |
         <LoadingState label="실행 중…" />
       ) : (
         <div className="divide-y divide-border">
-          <section className="p-4 space-y-2" aria-label="K8s 가 사용하는 NFS">
-            <p className="text-xs font-medium text-muted-foreground">K8s 가 사용하는 NFS (PV ↔ Isilon export)</p>
+          <section className="p-4 space-y-2" aria-label="K8S 가 사용하는 NFS">
+            <p className="text-xs font-medium text-muted-foreground">K8S 가 사용하는 NFS (PV ↔ Isilon export)</p>
             <K8sNfsTable runResult={runResult} />
           </section>
           {results.length === 0 ? (
@@ -527,7 +506,7 @@ function ResultBlock({ result }: { result: IsilonCommandResult }) {
         />
         <span className="font-medium text-foreground">{ISILON_SECTION_LABEL[result.section] ?? result.section} · {result.label}</span>
         <code className="text-muted-foreground truncate">{result.command}</code>
-        <span className="ml-auto text-muted-foreground shrink-0">{result.durationMs}ms</span>
+        <span className="ml-auto text-muted-foreground shrink-0">{formatNumber(result.durationMs)}ms</span>
       </div>
       {content
         ? <LogViewer text={content} maxHeight="max-h-none" asError={!result.ok} />

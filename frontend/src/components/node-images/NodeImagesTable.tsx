@@ -1,3 +1,5 @@
+import { cn, formatNumber } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
@@ -47,16 +49,16 @@ export function NodeImagesTable({ nodes, searchQuery, onDistribute }: Props) {
   return (
     <MacCard bodyPadding="p-0" className="overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20">
+        <thead>
           <tr>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-8">
+            <th className={cn(SHEET_TH, 'px-4 w-8')}>
               <span className="sr-only">펼치기</span>
             </th>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-64">노드</th>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-32">역할</th>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-24">상태</th>
-            <th className="text-right px-4 py-3 font-medium text-muted-foreground w-24">이미지 수</th>
-            <th className="text-right px-4 py-3 font-medium text-muted-foreground w-32">총 용량</th>
+            <th className={cn(SHEET_TH, 'px-4 w-64')}>노드</th>
+            <th className={cn(SHEET_TH, 'px-4 w-32')}>역할</th>
+            <th className={cn(SHEET_TH, 'px-4 w-24')}>상태</th>
+            <th className={cn(SHEET_TH, 'text-right px-4 w-24')}>이미지 수</th>
+            <th className={cn(SHEET_TH, 'text-right px-4 w-32')}>총 용량</th>
           </tr>
         </thead>
         <tbody>
@@ -99,7 +101,7 @@ function RowGroup({
     <>
       {/* 행 클릭은 마우스 편의 — 키보드·스크린리더는 첫 칸의 펼침 버튼(aria-expanded)으로 연다(D-165). */}
       <tr
-        className="border-t border-border hover:bg-muted/10 cursor-pointer"
+        className="border-t border-border hover:bg-row-hover cursor-pointer"
         onClick={onToggle}
       >
         <td className="px-4 py-3 align-middle">
@@ -109,7 +111,7 @@ function RowGroup({
             aria-expanded={isOpen}
             aria-label={`${node.node} 이미지 ${isOpen ? '접기' : '펼치기'}`}
             title={isOpen ? '이미지 목록 접기' : '이미지 목록 펼치기'}
-            className="p-0.5 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+            className="p-0.5 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
@@ -149,10 +151,10 @@ function ImageList({ images, onDistribute }: { images: NodeImagesInfo['images'];
     <div className="px-12 py-3">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-muted-foreground">
-            <th className="text-left py-1.5 font-medium">이미지</th>
-            <th className="text-right py-1.5 font-medium w-32">크기</th>
-            {onDistribute && <th className="text-right py-1.5 font-medium w-24">배포</th>}
+          <tr>
+            <th className={cn(SHEET_TH, 'px-0')}>이미지</th>
+            <th className={cn(SHEET_TH, 'px-0 text-right w-32')}>크기</th>
+            {onDistribute && <th className={cn(SHEET_TH, 'px-0 text-right w-24')}>배포</th>}
           </tr>
         </thead>
         <tbody>
@@ -168,7 +170,7 @@ function ImageList({ images, onDistribute }: { images: NodeImagesInfo['images'];
                       {img.names.length > 1 && (
                         <details className="mt-0.5">
                           <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
-                            +{img.names.length - 1} alias
+                            +{formatNumber(img.names.length - 1)} alias
                           </summary>
                           <ul className="mt-1 ml-1 space-y-0.5 text-xs text-muted-foreground">
                             {img.names
@@ -192,7 +194,7 @@ function ImageList({ images, onDistribute }: { images: NodeImagesInfo['images'];
                       onClick={() => onDistribute(primary)}
                       title={`${primary} 를 다른 노드로 배포`}
                       aria-label={`${primary} 를 다른 노드로 배포`}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-xl bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
                     >
                       <Send className="w-3 h-3" /> 배포
                     </button>
@@ -211,7 +213,7 @@ function RoleBadge({ role }: { role: string }) {
   const isControl = role === 'control-plane';
   return (
     <span
-      className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium ${
+      className={`inline-block px-2 py-0.5 rounded-xl text-xs font-medium ${
         isControl
           ? 'bg-primary/10 text-primary'
           : 'bg-secondary text-foreground'
@@ -230,7 +232,7 @@ function StatusBadge({ status }: { status: string }) {
       ? 'bg-status-critical/15 text-status-critical'
       : 'bg-muted text-muted-foreground';
   return (
-    <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium ${cls}`}>
+    <span className={`inline-block px-2 py-0.5 rounded-xl text-xs font-medium ${cls}`}>
       {status}
     </span>
   );

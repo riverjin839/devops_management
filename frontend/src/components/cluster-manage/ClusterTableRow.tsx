@@ -1,20 +1,21 @@
-import { useRef, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Trash2, AlertTriangle, RefreshCw, Loader2, ArrowUpRight, Cable, Server, GripVertical, Globe, Lock, ShieldCheck, MoreHorizontal } from 'lucide-react';
+import { Pencil, Trash2, AlertTriangle, RefreshCw, Loader2, ArrowUpRight, Cable, GripVertical, ShieldCheck, MoreHorizontal } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Cluster, ClusterCustomField, ClusterManageUpdate } from '@/types';
 import { useUpdateCluster } from '@/hooks/useCluster';
-import { InlineEdit, useToast } from '@/components/common';
+import { InlineEdit, RegionSelect, useToast } from '@/components/common';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
-import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
-import { STATUS_STYLE } from './constants';
-import { useOperationLevels, levelBadgeClass, levelBadgeStyle, levelLabel, levelColor } from '@/hooks/useOperationLevels';
+import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
+import { useManagerClusterMap } from '@/hooks/useManager';
+import { ClusterLevelCell } from './ClusterLevelCell';
+import { useOperationLevels, levelLabel } from '@/hooks/useOperationLevels';
 import { ClusterCustomCell } from './ClusterCustomCell';
 import { extractInterfaceIps, extractInternalIps, groupInternalIps, parseNodeIps } from './internalIp';
+import { fieldClass } from '@/components/ui/input';
 
 interface ClusterTableRowProps {
   cluster: Cluster;
@@ -64,14 +65,14 @@ function EditableCell({
   canEdit?: boolean;
 }) {
   if (!canEdit) {
-    return <td className={`px-3 py-2.5 overflow-hidden ${className}`}>{children}</td>;
+    return <td className={`px-3 py-1.5 overflow-hidden ${className}`}>{children}</td>;
   }
   if (isEditing) {
-    return <td className={`px-3 py-2.5 overflow-hidden ${className}`}>{children}</td>;
+    return <td className={`px-3 py-1.5 overflow-hidden ${className}`}>{children}</td>;
   }
   return (
     <td
-      className={`px-3 py-2.5 overflow-hidden select-none cursor-pointer relative group hover:bg-primary/5 focus-within:bg-primary/5 transition-colors ${className}`}
+      className={`px-3 py-1.5 overflow-hidden select-none cursor-pointer relative group hover:bg-primary/5 focus-within:bg-primary/5 transition-colors ${className}`}
       onDoubleClick={(e) => { e.preventDefault(); onEnter(); }}
       onClick={(e) => {
         // 더블클릭 안전망 — detail===2 가 dblclick 보다 먼저 들어오므로 무시
@@ -102,7 +103,6 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     useSortable({ id: cluster.id, disabled: !sortable || !canEdit });
   const toast = useToast();
   const [editingField, setEditingField] = useState<EditField>(null);
-  const iconAnchorRef = useRef<HTMLSpanElement | null>(null);
   // 역할(canEdit)은 페이지가 판정해 진입점을 숨기고(§12.9 기존 화면 예외), 테넌트 바인딩은
   // 클러스터마다 다르므로 행에서 판정해 비활성 + 사유로 보여준다 — 눌러보고서야 403 을 알지 않게.
   const { canOperate, withHint, ariaWithHint } = useCanOperate(cluster.id);
@@ -123,14 +123,9 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     );
   };
 
-  // 아이콘 미지정 클러스터도 사이드바 레일과 같은 이름 이니셜 타일로 그린다.
-  const resolvedIcon = useClusterIconSrc(cluster, { monogramFallback: true });
-  const iconIsAuto = !cluster.icon && !cluster.iconConfig;
-  const FallbackIcon = Server;
-  const st = STATUS_STYLE[cluster.status] ?? STATUS_STYLE.pending;
+  // 상태는 DevOps Manager 판정이 원천 — 상태 원 · 열린 알람 · 구성 문제, 문제 행은 옅은 상태색.
+  const mc = useManagerClusterMap().get(cluster.id);
   const { data: opsLevels } = useOperationLevels();
-  const lv = cluster.operationLevel ? levelBadgeClass(levelColor(opsLevels, cluster.operationLevel)) : undefined;
-  const lvStyle = cluster.operationLevel ? levelBadgeStyle(opsLevels, cluster.operationLevel) : undefined;
   const ipBuckets = useMemo(() => {
     const entries = parseNodeIps(cluster.nodeIps);
     const internalIps = extractInternalIps(entries);
@@ -147,9 +142,14 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     <tr
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className="border-b border-border hover:bg-secondary/20 transition-colors group/row"
+      className="border-b border-border transition-colors group/row hover:bg-row-hover"
     >
-      <td className="px-3 py-2.5 overflow-hidden">
+      {colVisible('status') && (
+      <td className="px-3 py-1.5 overflow-hidden">
+        <ClusterLevelCell clusterId={cluster.id} mc={mc} />
+      </td>
+      )}
+      <td className="px-3 py-1.5 overflow-hidden">
         <div className="flex items-center gap-2">
           {sortable && canEdit && (
             <button
@@ -162,42 +162,16 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               <GripVertical className="w-3.5 h-3.5" />
             </button>
           )}
-          {/* 상태 컬럼을 숨겨도 상태를 읽을 수 있게 점에 이름을 붙인다(색만으로 전달하지 않음) */}
-          <span role="img" aria-label={`상태: ${st.label}`} title={`상태: ${st.label}`} className={`w-2 h-2 rounded-full flex-shrink-0 ${st.dot}`} />
-          {/* 현재 아이콘 표시 (읽기 전용) — 변경은 시스템 → 설정 → 클러스터 탭에서 */}
-          <span
-            ref={iconAnchorRef}
-            className="flex items-center justify-center w-6 h-6 rounded-md text-muted-foreground flex-shrink-0"
-            title={iconIsAuto
-              ? '이름 이니셜 자동 아이콘 — 지정은 시스템 → 설정 → 클러스터 탭에서'
-              : '아이콘 변경: 시스템 → 설정 → 클러스터 탭에서'}
-            aria-hidden
-          >
-            {resolvedIcon?.kind === 'image'
-              ? <img src={resolvedIcon.value} alt="" className="w-6 h-6 rounded-md object-cover" />
-              : resolvedIcon?.kind === 'text'
-                ? <span className="text-base leading-none">{resolvedIcon.value}</span>
-                : resolvedIcon?.kind === 'lucide'
-                  ? <resolvedIcon.Component className="w-4 h-4" />
-                  : <FallbackIcon className="w-4 h-4 opacity-50" />}
-          </span>
-          <span className="font-medium text-sm text-foreground truncate" title={cluster.name}>{cluster.name}</span>
+          {/* 상태 컬럼을 숨겨도 이름 옆 아이콘으로 읽힌다(모양·툴팁으로 전달 — 색만으로 전달하지 않음) */}
+          {!colVisible('status') && <ClusterLevelCell clusterId={cluster.id} mc={mc} />}
+          {/* 한 줄 — 마스터 호스트명·마지막 갱신(값이 스냅샷이라 "언제 것인지")은 이름 hover */}
+          <Link to={`/cluster-manage/${cluster.id}/edit`}
+            title={[cluster.name, cluster.hostname, cluster.updatedAt && `갱신 ${formatRelativeTime(cluster.updatedAt)}`].filter(Boolean).join('\n')}
+            className="truncate text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded">
+            {cluster.name}
+          </Link>
         </div>
-        {cluster.hostname && (
-          <p className="text-xs font-mono text-muted-foreground mt-0.5 ml-4 truncate" title={cluster.hostname}>{cluster.hostname}</p>
-        )}
-        {/* 값들은 전부 스냅샷이라 "언제 것인지"가 신뢰의 1차 변수 — 마지막 갱신 시각을 상시 노출 */}
-        {cluster.updatedAt && (
-          <p className="text-xs text-muted-foreground mt-0.5 ml-4" title={`마지막 갱신(수집·편집 포함): ${cluster.updatedAt}`}>
-            갱신 {formatRelativeTime(cluster.updatedAt)}
-          </p>
-        )}
       </td>
-      {colVisible('status') && (
-      <td className="px-3 py-2.5 overflow-hidden">
-        <span className={`text-xs px-2 py-0.5 rounded-full border ${st.badge}`}>{st.label}</span>
-      </td>
-      )}
 
       {/* 지역 — 인라인 편집 */}
       {colVisible('region') && (
@@ -209,14 +183,9 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
         className="text-sm text-muted-foreground"
       >
         {editingField === 'region' ? (
-          <InlineEdit
-            value={cluster.region ?? ''}
-            onSave={(v) => quickUpdate({ region: v.trim() || null })}
-            onCancel={() => setEditingField(null)}
-            placeholder="예: 서울"
-            inputClassName="text-sm"
-          />
-        ) : (cluster.region || <span className="text-muted-foreground">-</span>)}
+          <RegionSelect autoFocus value={cluster.region ?? ''} onChange={(v) => quickUpdate({ region: v || null })}
+            onBlur={() => setEditingField(null)} className={cn(fieldClass, 'text-sm px-1.5 py-0.5')} />
+        ) : (cluster.region || <span className="text-muted-foreground">—</span>)}
       </EditableCell>
       )}
 
@@ -234,27 +203,22 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             value={cluster.operationLevel ?? ''}
             onChange={(e) => quickUpdate({ operationLevel: e.target.value || null })}
             onBlur={() => setEditingField(null)}
-            className="text-sm bg-background border border-border rounded-xl px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
           >
             <option value="">—</option>
             {(opsLevels ?? []).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
         ) : cluster.operationLevel ? (
-          <span className={`text-xs px-2 py-0.5 rounded-full border ${lv}`} style={lvStyle}>
-            {levelLabel(opsLevels, cluster.operationLevel)}
-          </span>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+<span className="text-sm text-foreground">{levelLabel(opsLevels, cluster.operationLevel)}</span>
+        ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
       {colVisible('bgp') && (
-      <td className="px-3 py-2.5 overflow-hidden">
-        {cluster.bgpEnabled ? (
-          <div>
-            <span className="text-xs px-1.5 py-0.5 rounded bg-chart-6/15 text-chart-6-text border border-chart-6/30">BGP</span>
-            {cluster.asNumber && <p className="text-xs font-mono text-muted-foreground mt-0.5">AS{cluster.asNumber}</p>}
-          </div>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+      <td className="px-3 py-1.5 overflow-hidden">
+        {cluster.bgpEnabled
+          ? <span className="font-mono text-sm tabular-nums" title="BGP 사용">{cluster.asNumber ? `AS${cluster.asNumber}` : 'BGP'}</span>
+          : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
 
@@ -282,32 +246,15 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           const hasAuto = ipBuckets.internal.groups.length > 0;
           const hasManual = manualGroups.length > 0;
           const hasContent = hasAuto || hasManual || Boolean(cluster.cidr);
-          if (!hasContent) return <span className="text-muted-foreground text-sm">-</span>;
+          if (!hasContent) return <span className="text-muted-foreground text-sm">—</span>;
+          // 한 줄 — 출처(자동 수집 · 수동 입력 · 수동 CIDR)와 묶음 전체는 hover
+          const groups = hasAuto ? ipBuckets.internal.groups : hasManual ? manualGroups : [cluster.cidr ?? ''];
+          const source = hasAuto ? `자동 수집 · 노드 ${formatNumber(ipBuckets.internal.ips.length)}대` : hasManual ? '수동 입력(정규식)' : '수동 CIDR';
           return (
-          <div>
-            {hasAuto ? (
-              <div title="kubectl get nodes -o wide 의 InternalIP 들을 /24 단위로 묶은 표기 (마지막 옥텟 연속 구간 압축)">
-                {ipBuckets.internal.groups.map((g, i) => (
-                  <p key={i} className="text-sm font-mono text-foreground tabular-nums">{g}</p>
-                ))}
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {ipBuckets.internal.ips.length}개 노드
-                </p>
-              </div>
-            ) : hasManual ? (
-              <div title="수동 입력된 IP 리스트 (정규식)">
-                {manualGroups.map((g, i) => (
-                  <p key={i} className="text-sm font-mono text-foreground tabular-nums">{g}</p>
-                ))}
-                <p className="text-xs text-muted-foreground mt-0.5">수동 입력 (정규식)</p>
-              </div>
-            ) : (
-              <p className="text-sm font-mono text-muted-foreground" title="노드 IP 미수집·수동 IP 미입력 — 수동 입력 CIDR 을 대신 표시">
-                <span className="text-muted-foreground text-xs mr-1 font-sans">수동 CIDR</span>
-                <span className="text-foreground">{cluster.cidr}</span>
-              </p>
-            )}
-            <div className="flex items-center gap-1 mt-1">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="truncate font-mono text-sm tabular-nums" title={`${groups.join('\n')}\n${source}`}>
+                {groups[0]}{groups.length > 1 && <span className="text-muted-foreground"> +{groups.length - 1}</span>}
+              </span>
               {overlapGroupIdx !== undefined && (
                 // 겹치는 상대는 title 전용이면 키보드·스크린리더가 닿지 못한다 — 포커스로도 열리는 Tooltip
                 <Tooltip>
@@ -315,9 +262,9 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                     type="button"
                     onClick={(e) => e.stopPropagation()}
                     aria-label={overlapPeers?.length ? `CIDR 겹침 — 겹치는 클러스터: ${overlapPeers.join(', ')}` : 'CIDR 겹침'}
-                    className="text-xs text-status-warning inline-flex items-center gap-0.5 rounded-xl px-0.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-xl px-0.5 text-xs text-status-warning focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                   >
-                    <AlertTriangle className="w-2.5 h-2.5" aria-hidden />겹침
+                    <AlertTriangle className="h-3 w-3" aria-hidden />겹침
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-72 whitespace-normal text-left">
                     {overlapPeers?.length ? `겹치는 클러스터: ${overlapPeers.join(', ')}` : '다른 클러스터와 CIDR 이 겹칩니다'}
@@ -328,14 +275,14 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                 <Link
                   to={`/cidr?cidr=${encodeURIComponent(cluster.cidr)}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-0.5 ml-auto px-1 py-0.5 rounded-xl hover:bg-primary/10 transition-colors"
-                  title={`CIDR 계산기에서 ${cluster.cidr} 분석`}
+                  className="ml-auto shrink-0 rounded-xl p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-primary/10 hover:text-primary focus-visible:opacity-100 group-hover/row:opacity-100"
+                  title={`CIDR 계산기 — ${cluster.cidr}`}
+                  aria-label={`${cluster.name} CIDR 계산기`}
                 >
-                  <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />계산기
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               )}
             </div>
-          </div>
           );
         })()}
       </EditableCell>
@@ -343,38 +290,38 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
 
       {/* bond0 — 모든 노드 bond0 IP 들 정규식/Glob 그룹화 (기본 숨김 — 도구 → 표시 컬럼) */}
       {colVisible('bond0') && (
-      <td className="px-3 py-2.5 align-top overflow-hidden">
+      <td className="px-3 py-1.5 align-top overflow-hidden">
         {ipBuckets.bond0.groups.length > 0 ? (
           <div>
             {ipBuckets.bond0.groups.map((g, i) => (
               <p key={i} className="text-sm font-mono text-chart-6-text tabular-nums" title="모든 노드 bond0 IP /24 묶음">{g}</p>
             ))}
-            <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.bond0.ips.length}개 IP</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{formatNumber(ipBuckets.bond0.ips.length)}개 IP</p>
           </div>
-        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">-</span>}
+        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">—</span>}
       </td>
       )}
 
       {/* bond1 (기본 숨김 — 도구 → 표시 컬럼) */}
       {colVisible('bond1') && (
-      <td className="px-3 py-2.5 align-top overflow-hidden">
+      <td className="px-3 py-1.5 align-top overflow-hidden">
         {ipBuckets.bond1.groups.length > 0 ? (
           <div>
             {ipBuckets.bond1.groups.map((g, i) => (
               <p key={i} className="text-sm font-mono text-chart-3-text tabular-nums" title="모든 노드 bond1 IP /24 묶음">{g}</p>
             ))}
-            <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.bond1.ips.length}개 IP</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{formatNumber(ipBuckets.bond1.ips.length)}개 IP</p>
           </div>
-        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">-</span>}
+        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">—</span>}
       </td>
       )}
 
-      {/* Pod CIDR */}
+      {/* 파드 CIDR */}
       {colVisible('pod') && (
       <EditableCell
         isEditing={editingField === 'podCidr'}
         onEnter={() => setEditingField('podCidr')}
-        label={editLabel('Pod CIDR')}
+        label={editLabel('파드 CIDR')}
         canEdit={editable}
       >
         {editingField === 'podCidr' ? (
@@ -386,13 +333,11 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             inputClassName="text-sm font-mono"
           />
         ) : cluster.podCidr ? (
-          <div>
-            <p className="text-sm font-mono text-foreground">{cluster.podCidr}</p>
-            {(cluster.podFirstHost || cluster.podLastHost) && (
-              <p className="text-xs font-mono text-muted-foreground">{cluster.podFirstHost} ~ {cluster.podLastHost}</p>
-            )}
-          </div>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+          <span className="font-mono text-sm tabular-nums"
+            title={cluster.podFirstHost || cluster.podLastHost ? `${cluster.podFirstHost ?? ''} ~ ${cluster.podLastHost ?? ''}` : undefined}>
+            {cluster.podCidr}
+          </span>
+        ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
@@ -413,71 +358,60 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             inputClassName="text-sm font-mono"
           />
         ) : cluster.svcCidr ? (
-          <div>
-            <p className="text-sm font-mono text-foreground">{cluster.svcCidr}</p>
-            {(cluster.svcFirstHost || cluster.svcLastHost) && (
-              <p className="text-xs font-mono text-muted-foreground">{cluster.svcFirstHost} ~ {cluster.svcLastHost}</p>
-            )}
-          </div>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+          <span className="font-mono text-sm tabular-nums"
+            title={cluster.svcFirstHost || cluster.svcLastHost ? `${cluster.svcFirstHost ?? ''} ~ ${cluster.svcLastHost ?? ''}` : undefined}>
+            {cluster.svcCidr}
+          </span>
+        ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
       {colVisible('maxpod') && (
-      <td className="px-3 py-2.5 text-sm text-center overflow-hidden">
+      <td className="px-3 py-1.5 text-right text-sm tabular-nums overflow-hidden">
         {cluster.maxPod
-          ? <span className="font-mono text-foreground">{cluster.maxPod}</span>
-          : <span className="text-muted-foreground text-sm">-</span>}
+          ? <span className="text-foreground">{formatNumber(cluster.maxPod)}</span>
+          : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
-      {/* K8s / Cilium 버전 */}
       {colVisible('k8s') && (
-      <td className="px-3 py-2.5 overflow-hidden">
-        <div className="flex flex-col gap-1">
-          {cluster.k8sVersion ? (
-            <span className="text-xs font-mono px-1.5 py-0.5 rounded-full bg-chart-1/10 text-chart-1-text border border-chart-1/20 w-fit">
-              K8s {cluster.k8sVersion}
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground italic">K8s 미수집</span>
-          )}
-          <button
-            type="button"
-            onClick={() => onCilium(cluster)}
-            title={cluster.ciliumVersion
-              ? `Cilium ${cluster.ciliumVersion} — 클릭 시 설정 보기`
-              : 'Cilium 버전 미수집 — 클릭 시 cilium-config ConfigMap 으로 조회/설정'}
-            aria-label={`${cluster.name} Cilium 설정 보기`}
-            className={`text-xs font-mono px-1.5 py-0.5 rounded-full border w-fit transition-colors ${
-              cluster.ciliumVersion
-                ? 'bg-chart-6/10 text-chart-6-text border-chart-6/30 hover:bg-chart-6/20'
-                : 'bg-secondary text-muted-foreground border-border hover:bg-secondary/80 hover:text-foreground'
-            }`}
-          >
-            {cluster.ciliumVersion ? `Cilium ${cluster.ciliumVersion}` : 'Cilium 설정 보기'}
-          </button>
-        </div>
+      <td className="px-3 py-1.5 overflow-hidden">
+        {cluster.k8sVersion
+          ? <span className="font-mono text-sm tabular-nums">{cluster.k8sVersion}</span>
+          : <span className="text-sm text-muted-foreground" title="K8S 버전 미수집">—</span>}
+      </td>
+      )}
+      {colVisible('cilium') && (
+      <td className="px-3 py-1.5 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => onCilium(cluster)}
+          title={cluster.ciliumVersion ? 'Cilium 설정 보기' : 'Cilium 버전 미수집 — 설정 보기'}
+          aria-label={`${cluster.name} Cilium 설정 보기`}
+          className="rounded font-mono text-sm tabular-nums text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+        >
+          {cluster.ciliumVersion ?? '설정'}
+        </button>
       </td>
       )}
 
       {/* 노드 IP 목록 — 노드당 여러 IP (bond0/bond1) + public/private 스코프 표시 */}
       {colVisible('nodeip') && (
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         {(() => {
           if (!cluster.nodeIps) {
             const isCollecting = collectingNodeIpsId === cluster.id;
             return (
               <div className="flex items-center gap-2 text-xs">
                 {cluster.nodeCount
-                  ? <span className="text-muted-foreground">노드 {cluster.nodeCount}개</span>
-                  : <span className="text-muted-foreground">-</span>}
+                  ? <span className="text-muted-foreground">노드 {formatNumber(cluster.nodeCount)}개</span>
+                  : <span className="text-muted-foreground">—</span>}
                 {onCollectNodeIps && canEdit && (
                   <button
                     type="button"
                     onClick={() => onCollectNodeIps(cluster)}
                     disabled={isCollecting || !canOperate}
                     className="px-1.5 py-0.5 rounded-xl bg-secondary text-foreground border border-border hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
-                    title={withHint('재수집 — 미리보기 없이 바로 반영 (실행 전 확인). 노드 IP 와 함께 호스트명·CIDR·버전·노드당 최대 Pod 도 갱신됩니다')}
+                    title={withHint('재수집 — 미리보기 없이 바로 반영 (실행 전 확인). 노드 IP 와 함께 호스트명·CIDR·버전·노드당 최대 파드도 갱신됩니다')}
                     aria-label={ariaWithHint(`${cluster.name} 재수집 (미리보기 없이 반영)`)}
                   >
                     {isCollecting
@@ -498,90 +432,25 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               master?: boolean;
               interfaces?: { name: string; ips: string[]; scopes?: string[]; operstate?: string | null }[];
             }[];
-            const shown = arr.slice(0, 4);
-            const rest = arr.length - shown.length;
             const multiCount = arr.filter((n) => (n.ips?.length ?? 0) > 1).length;
             const hasIfaces = arr.some((n) => (n.interfaces?.length ?? 0) > 0);
             const pubCount = arr.reduce((s, n) =>
               s + (n.interfaces ?? []).reduce((s2, ifc) =>
                 s2 + (ifc.scopes ?? []).filter((sc) => sc === 'public').length, 0), 0);
+            // 한 줄 요약 — 노드별 IP·NIC 목록은 칸 hover(압축 IP 범위는 「내부 IP」 열)
+            const detail = arr.map((n) => {
+              const ifaces = n.interfaces ?? [];
+              const ips = ifaces.length > 0
+                ? ifaces.map((ifc) => `${ifc.name} ${(ifc.ips ?? []).join(', ')}`).join(' · ')
+                : (n.ips?.length ? n.ips : n.ip ? [n.ip] : []).join(', ') || '?';
+              const ext = n.externalIp ?? n.external_ip;
+              return `${n.master ? '* ' : ''}${n.name}  ${ips}${ext ? ` · ext ${ext}` : ''}`;
+            }).join('\n');
             return (
-              <div className="text-xs font-mono space-y-0.5">
-                {shown.map((n) => {
-                  const ifaces = n.interfaces ?? [];
-                  if (ifaces.length > 0) {
-                    return (
-                      <div key={n.name} className="space-y-0.5"
-                        title={`${n.name}${n.externalIp ? ` · ext: ${n.externalIp}` : ''}`}>
-                        <div className={`flex items-center gap-1 ${n.master ? 'text-foreground' : 'text-foreground/80'}`}>
-                          {n.master && <span className="inline-block w-1 h-1 rounded-full bg-primary align-middle" />}
-                          <span className="text-xs text-muted-foreground truncate max-w-[120px]">{n.name}</span>
-                        </div>
-                        {ifaces.map((ifc) => {
-                          const scopes = ifc.scopes ?? [];
-                          const ips = ifc.ips ?? [];
-                          return (
-                            <div key={`${n.name}-${ifc.name}`} className="flex items-center gap-1 flex-wrap pl-2">
-                              <span className="text-xs text-muted-foreground">{ifc.name}</span>
-                              {ips.map((ip, i) => {
-                                const sc = scopes[i] ?? 'unknown';
-                                const isPub = sc === 'public';
-                                return (
-                                  <span key={ip}
-                                    className={`text-xs px-1 rounded inline-flex items-center gap-0.5 ${
-                                      isPub
-                                        ? 'bg-status-warning/10 text-status-warning'
-                                        : 'bg-chart-1/10 text-chart-1-text'
-                                    }`}
-                                    title={isPub ? '공인 IP' : sc === 'private' ? '사설 IP' : sc}>
-                                    {isPub ? <Globe className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
-                                    {ip}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  }
-                  // legacy 포맷 — interfaces 없는 경우
-                  const ips = n.ips && n.ips.length > 0 ? n.ips : (n.ip ? [n.ip] : []);
-                  return (
-                    <div key={n.name} className={n.master ? 'text-foreground' : 'text-muted-foreground'}
-                      title={`${n.name}${n.externalIp ? ` · ext: ${n.externalIp}` : ''}`}>
-                      {n.master && <span className="inline-block w-1 h-1 rounded-full bg-primary mr-1 align-middle" />}
-                      {ips.length === 0
-                        ? <span className="text-muted-foreground">?</span>
-                        : ips.length === 1
-                          ? ips[0]
-                          : (
-                            <span>
-                              {ips[0]}
-                              <span className="text-muted-foreground"> +{ips.length - 1}</span>
-                            </span>
-                          )}
-                    </div>
-                  );
-                })}
-                {rest > 0 && <p className="text-muted-foreground font-sans">외 {rest}대</p>}
-                <div className="flex items-center gap-2 pt-0.5">
-                  {multiCount > 0 && (
-                    <span className="text-xs text-primary/70" title="노드당 IP 여러 개 (bond0/bond1 등)">
-                      다중 IP {multiCount}대
-                    </span>
-                  )}
-                  {pubCount > 0 && (
-                    <span className="text-xs text-status-warning" title="공인(public) IP 를 가진 NIC 수">
-                      공인 IP {pubCount}건
-                    </span>
-                  )}
-                  {!hasIfaces && (
-                    <span className="text-xs text-muted-foreground" title="NIC 상세 미수집 — 'NIC 수집' 실행 시 채워집니다.">
-                      NIC 미수집
-                    </span>
-                  )}
-                </div>
+              <div className="flex items-center justify-end gap-2 whitespace-nowrap text-sm"
+                title={[detail, multiCount > 0 && `다중 IP ${formatNumber(multiCount)}`, !hasIfaces && 'NIC 미수집 — 더보기 → NIC 수집'].filter(Boolean).join('\n')}>
+                {pubCount > 0 && <span className="text-xs text-status-warning" title="공인(public) IP 를 가진 NIC 수">공인 IP {formatNumber(pubCount)}</span>}
+                <span className="tabular-nums text-foreground">{formatNumber(arr.length)}</span>
               </div>
             );
           } catch {
@@ -592,12 +461,12 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       )}
 
       {customFields.map((f) => (
-        <td key={f.id} className="px-3 py-2.5 border-l border-primary/10 align-top overflow-hidden">
+        <td key={f.id} className="px-3 py-1.5 border-l border-border align-middle overflow-hidden">
           <ClusterCustomCell cluster={cluster} field={f} canEdit={editable} />
         </td>
       ))}
 
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         {canEdit ? (
           // 기본 컬럼 폭(페이지 columnDefaults.actions)은 이 5개 버튼이 잘리지 않는 폭에 맞춘다.
           <div className="flex items-center gap-1 flex-nowrap">
@@ -633,26 +502,26 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 : <RefreshCw className="w-3.5 h-3.5" />}
             </button>
-            <button onClick={() => onEdit(cluster)}
-              disabled={!canOperate}
-              className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title={withHint('전체 수정 — 이름 · 지역 · 운영레벨 · 메타데이터 등 수정 화면으로 이동')}
-              aria-label={ariaWithHint(`${cluster.name} 전체 수정`)}>
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
-            {/* 저빈도·위험 동작(NIC 수집·삭제)은 더보기 메뉴로 분리 — 삭제가 수정 바로 옆에 붙어 오클릭되던 배치 해소 */}
+            {/* 상시 버튼은 검증·재수집만 — 수정·NIC 수집·삭제는 더보기(이름을 눌러도 수정 화면) */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button type="button"
                   className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                  title="더보기 — NIC 수집 · 삭제"
+                  title="더보기 — 수정 · NIC 수집 · 삭제"
                   aria-label={`${cluster.name} 더보기 메뉴`}>
                   <MoreHorizontal className="w-3.5 h-3.5" />
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content align="end" sideOffset={4}
-                  className="z-[60] min-w-[200px] rounded-md border border-border bg-card p-1 shadow-lg">
+                  className="z-[60] min-w-[200px] rounded-xl border border-border bg-card p-1 shadow-lg">
+                  <DropdownMenu.Item
+                    disabled={!canOperate}
+                    onSelect={() => onEdit(cluster)}
+                    title={withHint('수정 — 이름 · 지역 · 운영레벨 · 메타데이터')}
+                    className="flex items-center gap-2 px-2 py-1.5 text-sm rounded-xl cursor-pointer outline-none data-[highlighted]:bg-secondary data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed">
+                    <Pencil className="w-3.5 h-3.5 text-muted-foreground" aria-hidden /> 수정
+                  </DropdownMenu.Item>
                   {onCollectNics && (
                     <DropdownMenu.Item
                       disabled={!canOperate}

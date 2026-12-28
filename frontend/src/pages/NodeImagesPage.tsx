@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils';
 import { useMemo, useRef, useState } from 'react';
 import { Boxes, Search, LayoutList, LayoutGrid, Layers } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
@@ -7,6 +8,8 @@ import { NodeImagesTable, NodeLabelGroupView, ImageCentricView, NodeImagesCsvExp
 import { ClusterSidebar, SnapshotProgressCard, ExportMenu, SelectClusterEmptyState, LoadingState, ErrorState, PageShell } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 type ViewMode = 'node-table' | 'label-group' | 'image-centric';
 
@@ -81,7 +84,7 @@ export function NodeImagesPage() {
           <PageHeader
             className="mb-6"
             icon={Boxes}
-            title="K8s 노드 이미지"
+            title="K8S 노드 이미지"
             titleExtra={activeClusterId ? (
               <span className="text-sm text-muted-foreground">
                 — <span className="font-medium text-foreground">{activeClusterName}</span>
@@ -113,7 +116,7 @@ export function NodeImagesPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="노드명 또는 이미지명 검색…"
                 aria-label="노드명·이미지명 검색"
-                className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
               />
             </div>
 
@@ -128,7 +131,7 @@ export function NodeImagesPage() {
                     onClick={() => setView(t.id)}
                     title={t.tip}
                     aria-pressed={active}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
                       active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -197,5 +200,5 @@ function formatTotalSize(n: number): string {
     v /= 1024;
     i += 1;
   }
-  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
+  return `${formatNumber(v, v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
 }

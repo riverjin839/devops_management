@@ -20,9 +20,14 @@ config:
 
 # -- Secret 설정
 secrets:
+  # -- 미리 만든 앱 Secret 이름. 주면 차트는 Secret 을 만들지 않고(아래 값은 쓰지 않음) 모든 파드가 이 Secret 을 읽는다.
+  # 운영·폐쇄망은 이 방식으로 값을 저장소 밖에 둔다 — 필요한 키는 docs/DEPLOY_GUIDE.md §Helm 앱 Secret.
+  existingSecret: ""
   databaseUser: "postgres"
   databasePassword: "changeme-in-production"
   secretKey: "your-super-secret-key-change-this-in-production"
+  # -- 노드 에이전트(DaemonSet) 보고 수신 토큰. 비우면 보고를 503 으로 거부한다. 에이전트 Secret 에 같은 값을 넣는다.
+  nodeParamIngestToken: ""
 
 # ============================================
 # Backend (FastAPI)
@@ -67,6 +72,11 @@ backend:
       path: /health
       port: 8000
     periodSeconds: 5
+  # 백엔드 파드에 덧붙일 볼륨 — 예: 사내 IAM 이 사내 CA 인증서를 쓰는 https 일 때 그 CA 를 마운트하고
+  # Settings ▸ 접근 제어 ▸ 사내 토큰 SSO 의 「CA 번들」에 mountPath 아래 파일 경로를 넣는다(D-264).
+  # 예시는 values-airgap.yaml.
+  extraVolumes: []
+  extraVolumeMounts: []
 
 # ============================================
 # Frontend (Nginx + React)
@@ -94,8 +104,9 @@ frontend:
 postgresql:
   enabled: true
   image:
-    repository: postgres
-    tag: "15-alpine"
+    # pgvector 포함 이미지여야 한다 — 일반 postgres 로는 새 DB 에서 테이블 생성이 통째로 실패한다.
+    repository: ghcr.io/riverjin839/devops_management/postgres-pgvector
+    tag: "pg15"
   storage:
     size: 10Gi
     storageClassName: ""
@@ -138,7 +149,7 @@ celery:
       limits:
         memory: "512Mi"
         cpu: "500m"
-  # LLM 전용 워커 — `llm` 큐만 소비(알람 자동 분석·임베딩 백필). 기본 워커와 격리해
+  # LLM 전용 워커 — `llm` 큐만 소비(AI 진단·점검 리포트·위키 동기화·임베딩 백필). 기본 워커와 격리해
   # LLM 대기(120s+)가 점검/배치잡을 밀어내지 않게 한다. LLM 부하 상한 = concurrency.
   llmWorker:
     enabled: true
@@ -336,37 +347,14 @@ llm:
   model: ""
 
 # ============================================
-# Super Pod — Deep Daily Check
-# 같은 backend 이미지를 새 엔트리포인트로 띄워, 인증서 만료/etcd 단편화/
-# CNI flow/PVC/이미지풀/RBAC 등 deep check 를 수행한다.
+# 점검 probe namespace · 알림 채널 기본값
+# 옛 점검 CronJob(superpod)은 없어졌다. 이미 쓰는 values 파일이 깨지지 않게 키 이름은 그대로 둔다.
 # ============================================
 deepcheck:
-  # -- centralized 모드 CronJob 활성화 (관리 클러스터에서 모든 등록 클러스터 점검)
+  # -- 「Pod 간 통신」 점검이 일회용 probe pod 를 띄울 namespace 를 함께 만든다
   enabled: true
-  # -- 09:15/13:15/18:15 KST (= UTC 00:15/04:15/09:15)
-  schedule: "15 0,4,9 * * *"
-  # -- 동일 backend 이미지 재사용
-  image:
-    repository: ""        # 빈 값이면 backend.image.repository 사용
-    tag: ""               # 빈 값이면 backend.image.tag 사용
-    pullPolicy: IfNotPresent
-  # -- 1회 실행 timeout (초)
-  activeDeadlineSeconds: 1200
-  resources:
-    requests:
-      memory: "256Mi"
-      cpu: "100m"
-    limits:
-      memory: "1Gi"
-      cpu: "500m"
-  # -- Job 보관 개수
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 5
-  # -- Ingest 토큰 (in-cluster 모드 대상 클러스터에서 push 시 사용)
-  ingestToken: "change-me-in-production"
-  # -- pod_to_pod 체커가 일회용 probe pod 를 띄울 때 사용하는 namespace
   probeNamespace: "devops"
-  # -- 알림 채널 기본값. UI 에서 NotificationChannel 로 동적으로도 추가 가능.
+  # -- 알림 채널 기본값. 화면(설정 ▸ 알림 채널)에서 채널을 더 만들 수 있다.
   notifications:
     slack:
       webhookUrl: ""

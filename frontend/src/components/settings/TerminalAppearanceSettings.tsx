@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Save, Plus, Trash2, RotateCcw, Megaphone, Monitor } from 'lucide-react';
 import {
@@ -7,7 +8,7 @@ import {
 } from '@/hooks/useTerminalAppearance';
 import { useAuthStore } from '@/stores/authStore';
 import { MacCard } from '@/components/ui/MacCard';
-import { LoadingState } from '@/components/common';
+import { InfoHint, LoadingState } from '@/components/common';
 import {
   BUILTIN_TEMPLATES,
   DEFAULT_APPEARANCE,
@@ -21,18 +22,19 @@ import {
 import type {
   TerminalAppearance,
   TerminalEnv,
-  TerminalMode,
   TerminalPalette,
   TerminalProfile,
   TerminalTemplate,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 function ThemePreview({ palette, fontSize, fontFamily }: { palette: TerminalPalette; fontSize: number; fontFamily: string }) {
   const bg = palette.bg || 'hsl(var(--background))';
   const fg = palette.fg || 'hsl(var(--foreground))';
   return (
     <pre
-      className="rounded-md border border-border p-2.5 overflow-auto leading-relaxed"
+      className="rounded-xl border border-border p-2.5 overflow-auto leading-relaxed"
       style={{ backgroundColor: bg, color: fg, fontSize: `${fontSize}px`, fontFamily: fontFamily || 'ui-monospace, monospace' }}
     >
       <div><span style={{ color: palette.muted }}>2026-06-17 09:00:01</span> <span style={{ color: palette.sky }}>INFO</span> server <span style={{ color: palette.cyan }}>/var/log/app</span> started</div>
@@ -64,7 +66,7 @@ function ProfileEditor({
   };
 
   return (
-    <div className="rounded-md bg-secondary/40 overflow-hidden">
+    <div className="rounded-xl bg-secondary/40 overflow-hidden">
       <div className="px-3 py-2 border-b border-border flex items-center gap-2">
         <span className={`w-2 h-2 rounded-full ${env === 'ops' ? 'bg-status-critical' : 'bg-chart-1'}`} />
         <h4 className="text-sm font-semibold">{env === 'ops' ? '운영 (Production)' : '개발 (Dev)'} 프로파일</h4>
@@ -73,12 +75,12 @@ function ProfileEditor({
         <ThemePreview palette={palette} fontSize={fontSize} fontFamily={fontFamily} />
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs text-muted-foreground">
+          <label className="text-xs text-foreground font-semibold">
             색상 템플릿
             <select
               value={profile.templateId}
               onChange={(e) => onChange({ ...profile, templateId: e.target.value })}
-              className="mt-1 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-2 text-sm')}
             >
               {groups.map((g) => (
                 <optgroup key={g} label={g}>
@@ -89,19 +91,19 @@ function ProfileEditor({
               ))}
             </select>
           </label>
-          <label className="text-xs text-muted-foreground">
+          <label className="text-xs text-foreground font-semibold">
             글꼴
             <select
               value={profile.fontFamily}
               onChange={(e) => onChange({ ...profile, fontFamily: e.target.value })}
-              className="mt-1 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-2 text-sm')}
             >
               {TERMINAL_FONT_OPTIONS.map((o) => <option key={o.label} value={o.value}>{o.label}</option>)}
             </select>
           </label>
         </div>
 
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-xs text-foreground font-semibold">
           글꼴 크기: <span className="text-foreground font-mono">{fontSize}px</span>
           <input
             type="range" min={FONT_SIZE_MIN} max={FONT_SIZE_MAX} value={fontSize}
@@ -177,25 +179,18 @@ export function TerminalAppearanceSettings() {
     setDraft((d) => ({ ...d, customTemplates: d.customTemplates.filter((t) => t.id !== id) }));
 
   return (
-    <MacCard title="터미널 / 로그 화면 색상" icon={Monitor} className="space-y-4">
-        <p className="text-xs text-muted-foreground">mc 클라이언트 등 모든 로그 출력 화면에 적용 · PuTTY/SecureCRT/Tera Term 스타일 템플릿 · 개발/운영 구분</p>
+    <MacCard
+      title="터미널 / 로그 화면 색상"
+      icon={Monitor}
+      className="space-y-4"
+      titleExtra={<InfoHint label="터미널 색상" text="mc 클라이언트 등 모든 로그 출력 화면에 적용 · PuTTY·SecureCRT·Tera Term 스타일 템플릿 · 개발·운영 구분" />}
+    >
 
         {/* 적용 기준 */}
         <div>
           <p className="text-xs text-muted-foreground mb-1">적용 기준</p>
-          <div className="inline-flex items-center bg-secondary/60 rounded-md p-[2px] gap-px text-sm">
-            {(['auto', 'dev', 'ops'] as TerminalMode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => setDraft((d) => ({ ...d, mode: m }))}
-                className={`px-3 py-1 rounded font-medium transition-colors ${
-                  draft.mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {m === 'auto' ? '자동 (클러스터 운영등급)' : m === 'dev' ? '항상 개발' : '항상 운영'}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={draft.mode} onChange={(m) => setDraft((d) => ({ ...d, mode: m }))} label="적용 기준" size="md"
+            options={[['auto', '자동 (클러스터 운영등급)'], ['dev', '항상 개발'], ['ops', '항상 운영']] as const} />
         </div>
 
         {/* 프로파일 2종 */}
@@ -205,13 +200,13 @@ export function TerminalAppearanceSettings() {
         </div>
 
         {/* 커스텀 템플릿 */}
-        <div className="rounded-md bg-secondary/40 p-3 space-y-2">
+        <div className="rounded-xl bg-secondary/40 p-3 space-y-2">
           <p className="text-xs font-semibold">내 커스텀 템플릿</p>
           <div className="flex flex-wrap items-center gap-1.5">
             {draft.customTemplates.length === 0 && <span className="text-xs text-muted-foreground">아직 없습니다. 현재 프로파일 색상을 저장해 보세요.</span>}
             {draft.customTemplates.map((t) => (
               <span key={t.id} className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border bg-secondary">
-                <span className="w-3 h-3 rounded-sm border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
+                <span className="w-3 h-3 rounded border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
                 {t.name}
                 {isAdmin && (
                   <button
@@ -230,14 +225,14 @@ export function TerminalAppearanceSettings() {
             <input
               value={newTplName} onChange={(e) => setNewTplName(e.target.value)}
               placeholder="새 템플릿 이름"
-              className="w-40 px-2 py-1 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-40 h-7 px-2 text-xs')}
             />
             <select value={newTplFrom} onChange={(e) => setNewTplFrom(e.target.value as TerminalEnv)}
-              className="px-2 py-1 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'h-7 px-2 text-xs')}>
               <option value="dev">개발 색상에서</option>
               <option value="ops">운영 색상에서</option>
             </select>
-            <button onClick={addCustomTemplate} className="flex items-center gap-1 px-2 py-1 text-xs rounded border border-border bg-secondary hover:bg-secondary/80">
+            <button onClick={addCustomTemplate} className="h-7 flex items-center gap-1 px-2 text-xs rounded border border-border bg-secondary hover:bg-secondary/80">
               <Plus className="w-3 h-3" /> 현재 색상 저장
             </button>
           </div>
@@ -247,7 +242,7 @@ export function TerminalAppearanceSettings() {
               <div className="flex flex-wrap gap-1.5">
                 {shared.map((t) => (
                   <span key={t.id} className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border bg-secondary">
-                    <span className="w-3 h-3 rounded-sm border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
+                    <span className="w-3 h-3 rounded border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
                     {t.name}
                     <button onClick={() => sharedMut.mutate(shared.filter((s) => s.id !== t.id))} className="p-0.5 rounded hover:bg-background text-muted-foreground"><Trash2 className="w-3 h-3" /></button>
                   </span>
@@ -260,14 +255,14 @@ export function TerminalAppearanceSettings() {
         <div className="flex items-center justify-end gap-2 pt-1 border-t border-border">
           <button
             onClick={() => setDraft(DEFAULT_APPEARANCE)}
-            className="px-3 py-1.5 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80"
+            className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-secondary hover:bg-secondary/80"
           >
             기본값으로 초기화
           </button>
           <button
             onClick={() => saveMut.mutate(draft)}
             disabled={saveMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
           >
             {saveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} 저장
           </button>

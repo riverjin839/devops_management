@@ -6,6 +6,10 @@ import { k8sStreamUrls } from '@/services/api';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { buttonVariants } from '@/components/ui/button';
 
 interface K8sEvent {
   watchType?: string;
@@ -176,14 +180,14 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
     <MacCard
       title="이벤트 (실시간)"
       bodyPadding="p-0"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{filtered.length} / {events.length}건</span>}
+      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(filtered.length)} / {formatNumber(events.length)}건</span>}
       actions={<>
         {streaming ? (
-          <button onClick={stop} className="inline-flex items-center gap-1.5 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 px-3 py-1.5 text-sm font-medium">
+          <button onClick={stop} className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 px-3 text-sm font-medium">
             <Square className="w-3.5 h-3.5" /> 중지
           </button>
         ) : (
-          <button onClick={start} className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium">
+          <button onClick={start} className={buttonVariants()}>
             <Play className="w-3.5 h-3.5" /> 재시작
           </button>
         )}
@@ -204,7 +208,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이벤트 검색"
-            className="rounded-xl border border-border bg-card pl-7 pr-2 py-1.5 text-sm w-44 focus:outline-none focus:ring-1 focus:ring-primary" />
+            className={cn(fieldClass, 'h-8 pl-7 pr-2 text-sm w-44')} />
         </div>
 
         {err && <span role="alert" className="text-sm text-status-critical">{err}</span>}
@@ -212,7 +216,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
       </>}
     >
       <div>
-        <div className={`grid ${COLS} gap-2 px-3 py-1.5 text-xs font-semibold text-muted-foreground bg-secondary/30 border-b border-border`}>
+        <div className={`grid ${COLS} gap-2 px-3 py-1.5 ${SHEET_HEAD}`}>
           <span>유형</span><span>네임스페이스</span><span>Reason</span><span>메시지</span><span>대상</span><span>Source</span><span className="text-right">횟수</span><span className="text-right">Last Seen</span>
         </div>
         {filtered.length === 0 ? (
@@ -234,7 +238,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
                 <span className="truncate" title={e.message ?? ''}>{e.message}</span>
                 <span className="truncate text-muted-foreground" title={`${e.involvedKind}/${e.involvedName}`}>{e.involvedKind}: {e.involvedName}</span>
                 <span className="truncate text-muted-foreground" title={e.source ?? ''}>{e.source ?? '—'}</span>
-                <span className="text-right text-muted-foreground tabular-nums">{e.count ?? '—'}</span>
+                <span className="text-right text-muted-foreground tabular-nums">{formatNumber(e.count)}</span>
                 <span className="text-right text-muted-foreground tabular-nums">{rel(e.lastTimestamp)}</span>
               </div>
             )}

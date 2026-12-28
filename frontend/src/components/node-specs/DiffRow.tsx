@@ -4,16 +4,17 @@
  * 예전엔 두 모달에 각각 복제돼 있었다 — 하나만 고치면 다른 쪽이 드리프트했다.
  */
 import type { NodeSpecCsvDiff } from '@/types';
+import { formatNumber } from '@/lib/utils';
 
 export const ACTION_LABEL: Record<string, string> = {
-  insert: '신규', update: '업데이트', skip: '변경없음', error: '오류',
+  insert: '추가', update: '갱신', skip: '변경 없음', error: '오류',
 };
 
 // 토큰 기반 — 테마 7종에서 색이 깨지지 않도록 emerald/amber/slate/red 같은 고정
-// 팔레트 대신 --status-* 토큰을 쓴다. insert=healthy(신규 긍정), update=warning(변경
-// 주의), skip=unknown(중립), error=critical.
+// 팔레트 대신 --status-* 토큰을 쓴다. insert=중립(정상 동작은 무채색, §12.12-3), update=warning(기존 값
+// 덮어씀 주의), skip=unknown(중립), error=critical.
 export const ACTION_BADGE_CLS: Record<string, string> = {
-  insert: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',
+  insert: 'bg-secondary text-foreground border-border',
   update: 'bg-status-warning/10 text-status-warning border-status-warning/30',
   skip:   'bg-status-unknown/10 text-status-unknown border-status-unknown/30',
   error:  'bg-status-critical/10 text-status-critical border-status-critical/30',
@@ -24,18 +25,18 @@ export function ActionCountPills({ preview }: {
 }) {
   return (
     <>
-      <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.insert}`}>
-        신규 {preview.insertCount}
+      <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.insert}`}>
+        추가 {formatNumber(preview.insertCount)}
       </span>
-      <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.update}`}>
-        업데이트 {preview.updateCount}
+      <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.update}`}>
+        갱신 {formatNumber(preview.updateCount)}
       </span>
-      <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.skip}`}>
-        변경없음 {preview.skipCount}
+      <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.skip}`}>
+        변경 없음 {formatNumber(preview.skipCount)}
       </span>
       {preview.errorCount > 0 && (
-        <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.error}`}>
-          오류 {preview.errorCount}
+        <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.error}`}>
+          오류 {formatNumber(preview.errorCount)}
         </span>
       )}
     </>
@@ -48,7 +49,7 @@ export function DiffRow({ d }: { d: NodeSpecCsvDiff }) {
     <tr className="border-b border-border align-top">
       <td className="px-2 py-1.5 text-xs text-muted-foreground">{d.rowIndex + 1}</td>
       <td className="px-2 py-1.5">
-        <span className={`inline-block text-xs px-1.5 py-0.5 rounded-full border ${ACTION_BADGE_CLS[d.action] ?? ''}`}>
+        <span className={`inline-block text-xs px-1.5 py-0.5 rounded border ${ACTION_BADGE_CLS[d.action] ?? ''}`}>
           {ACTION_LABEL[d.action] ?? d.action}
         </span>
       </td>
@@ -57,11 +58,11 @@ export function DiffRow({ d }: { d: NodeSpecCsvDiff }) {
         {d.action === 'error' ? (
           <span className="text-status-critical">{d.error ?? '—'}</span>
         ) : changeKeys.length === 0 ? (
-          <span className="text-muted-foreground">-</span>
+          <span className="text-muted-foreground">—</span>
         ) : (
           <details>
             <summary className="cursor-pointer text-muted-foreground">
-              {changeKeys.length}개 필드 {d.action === 'insert' ? '신규' : '변경'}
+              {changeKeys.length}개 필드 {d.action === 'insert' ? '추가' : '변경'}
             </summary>
             <table className="mt-1 text-xs font-mono w-full">
               <tbody>

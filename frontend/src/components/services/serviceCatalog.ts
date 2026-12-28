@@ -30,7 +30,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
   { key: 'prometheus',  label: 'Prometheus',  icon: Activity,       color: 'red',     description: '메트릭 수집 / 알람' },
   { key: 'grafana',     label: 'Grafana',     icon: BarChart3,      color: 'orange',  description: '대시보드 / 시각화' },
   { key: 'cilium',      label: 'Cilium',      icon: Network,        color: 'cyan',    description: 'CNI / eBPF / 정책' },
-  { key: 'etcd',        label: 'etcd',        icon: Database,       color: 'emerald', description: 'K8s 백업 / consensus' },
+  { key: 'etcd',        label: 'etcd',        icon: Database,       color: 'emerald', description: 'K8S 백업 / consensus' },
   { key: 'hubble',      label: 'Hubble',      icon: Eye,            color: 'sky',     description: 'Cilium observability' },
   { key: 'ingress',     label: 'Ingress',     icon: ArrowRightLeft, color: 'pink',    description: 'NGINX / 트래픽 진입' },
   { key: 'storage',     label: 'Storage',     icon: Container,      color: 'violet',  description: 'PV / StorageClass / 스토리지 백엔드' },
@@ -77,23 +77,3 @@ export const KIND_CATALOG: KindDef[] = [
   { key: 'history',      label: '변경 이력',     icon: Clock,          color: 'emerald' },
   { key: 'link',         label: '리소스 링크',   icon: Link2,          color: 'purple' },
 ];
-
-// 컬러 → tailwind 클래스 (StatusBadge 와 같은 매핑이지만 가벼운 버전)
-// 키(이름)는 저장값 호환을 위해 유지하고, 장식 팔레트 키는 chart-N 토큰으로 그린다(D-120). purple·violet 은 chart-4 로 수렴.
-const COLOR_BG: Record<string, string> = {
-  sky:     'bg-chart-6/10 text-chart-6-text border-chart-6/30',
-  amber:   'bg-chart-3/10 text-chart-3-text border-chart-3/30',
-  blue:    'bg-chart-1/10 text-chart-1-text border-chart-1/30',
-  orange:  'bg-chart-7/10 text-chart-7-text border-chart-7/30',
-  purple:  'bg-chart-4/10 text-chart-4-text border-chart-4/30',
-  red:     'bg-chart-5/10 text-chart-5-text border-chart-5/30',
-  cyan:    'bg-chart-6/10 text-chart-6-text border-chart-6/30',
-  emerald: 'bg-chart-2/10 text-chart-2-text border-chart-2/30',
-  pink:    'bg-chart-5/10 text-chart-5-text border-chart-5/30',
-  violet:  'bg-chart-4/10 text-chart-4-text border-chart-4/30',
-  slate:   'bg-chart-8/10 text-chart-8-text border-chart-8/30',
-};
-
-export function colorBadgeClass(color: string): string {
-  return COLOR_BG[color] ?? COLOR_BG.slate;
-}

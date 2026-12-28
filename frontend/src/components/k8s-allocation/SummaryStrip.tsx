@@ -13,6 +13,9 @@ import { useAllocNamespaces, usePodsSummary } from '@/hooks/useK8sAllocation';
 import { fmtCores, fmtGi, fmtN, ratio } from './format';
 import { fmtMetric, useMetricMode } from './metricMode';
 import type { ProblemPodKind } from './ProblemPodsDialog';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { formatNumber } from '@/lib/utils';
 
 /** 눌러서 원인 목록을 여는 문제 버튼 — 아이콘 + 글자 + 숫자(색 단독 금지). */
 function TodoButton({ label, value, tone, title, onClick }: {
@@ -21,8 +24,8 @@ function TodoButton({ label, value, tone, title, onClick }: {
   const tc = tone === 'critical' ? 'text-status-critical' : 'text-status-warning';
   return (
     <button type="button" onClick={onClick} title={title} aria-label={`${label} ${value} — ${title}`}
-      className="inline-flex items-center gap-1.5 px-1.5 py-px text-xs rounded-md border border-border bg-card hover:bg-secondary">
-      <AlertTriangle className={`w-3 h-3 ${tc}`} aria-hidden="true" />
+      className="inline-flex items-center gap-1.5 px-1.5 py-px text-xs rounded-xl border border-border bg-card hover:bg-secondary">
+      {tone === 'critical' ? <CIRCLE_ICON.critical className="w-3 h-3" /> : <CIRCLE_ICON.warning className="w-3 h-3" />}
       {label}
       <b className={`tabular-nums ${tc}`}>{value}</b>
       <ChevronRight className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
@@ -30,14 +33,14 @@ function TodoButton({ label, value, tone, title, onClick }: {
   );
 }
 
-const TH = 'border border-border bg-secondary px-2 py-px font-semibold text-right';
+const TH = `border px-2 py-px ${SHEET_HEAD}`;
 const TD = 'border border-border px-2 py-px text-right tabular-nums';
 
 export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes, onShowProblemPods }: {
   clusterId: string; expanded: boolean; onToggle: () => void;
   /** 과할당 버튼 → 노드 탭 "문제 노드만". */
   onShowProblemNodes?: () => void;
-  /** Pod 오류 / Pod 대기 / request 미설정 버튼 → 해당 Pod 목록 팝업. */
+  /** 파드 오류 / 파드 대기 / request 미설정 버튼 → 해당 파드 목록 팝업. */
   onShowProblemPods?: (kind: ProblemPodKind) => void;
 }) {
   const mode = useMetricMode();
@@ -76,24 +79,24 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
                     title="request 합계가 allocatable 을 넘었습니다 — 문제 노드 보기" onClick={onShowProblemNodes} />}
                   {over(memAllocR) && <TodoButton tone="critical" label="MEM 과할당" value={fmtMetric(mode, 'mem', s.memReqB, s.memAllocB)}
                     title="request 합계가 allocatable 을 넘었습니다 — 문제 노드 보기" onClick={onShowProblemNodes} />}
-                  {errors > 0 && <TodoButton tone="critical" label="Pod 오류" value={fmtN(errors)}
-                    title="Error·Failed 상태 Pod — 목록 보기" onClick={() => onShowProblemPods?.('error')} />}
-                  {pending > 0 && <TodoButton tone="warning" label="Pod 대기" value={fmtN(pending)}
-                    title="Pending 상태 Pod(스케줄 대기) — 목록 보기" onClick={() => onShowProblemPods?.('pending')} />}
+                  {errors > 0 && <TodoButton tone="critical" label="파드 오류" value={fmtN(errors)}
+                    title="Error·Failed 상태 파드 — 목록 보기" onClick={() => onShowProblemPods?.('error')} />}
+                  {pending > 0 && <TodoButton tone="warning" label="파드 대기" value={fmtN(pending)}
+                    title="Pending 상태 파드(스케줄 대기) — 목록 보기" onClick={() => onShowProblemPods?.('pending')} />}
                   {s.noRequestPods > 0 && <TodoButton tone="warning" label="request 미설정" value={fmtN(s.noRequestPods)}
-                    title="request 가 없는 Pod 는 스케줄러가 자원을 계산하지 못합니다 — 목록 보기" onClick={() => onShowProblemPods?.('norequest')} />}
+                    title="request 가 없는 파드는 스케줄러가 자원을 계산하지 못합니다 — 목록 보기" onClick={() => onShowProblemPods?.('norequest')} />}
                 </div>
               )}
 
               <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap text-xs text-muted-foreground">
                 <span>노드 <b className="text-foreground tabular-nums">{fmtN(s.nodeCount)}</b></span>
                 <span>네임스페이스 <b className="text-foreground tabular-nums">{fmtN(s.namespaceCount)}</b></span>
-                <span title="활성 Pod / 전체 노드 max-pods 합계">
-                  Pod <b className="text-foreground tabular-nums">{cap ? `${fmtN(s.podCount)} / ${fmtN(cap.allocatablePods)}` : fmtN(s.podCount)}</b>
+                <span title="활성 파드 / 전체 노드 max-pods 합계">
+                  파드 <b className="text-foreground tabular-nums">{cap ? `${fmtN(s.podCount)} / ${fmtN(cap.allocatablePods)}` : fmtN(s.podCount)}</b>
                 </span>
                 {cap && (
-                  <span title={`Ready·비cordon 노드(${cap.nodesSchedulable}/${cap.nodesTotal})의 남은 Pod 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
-                    <b className="text-foreground tabular-nums">{fmtN(cap.schedulableFreeSlots)}개</b> Pod 스케줄 가능
+                  <span title={`Ready·비cordon 노드(${formatNumber(cap.nodesSchedulable)}/${formatNumber(cap.nodesTotal)})의 남은 파드 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
+                    <b className="text-foreground tabular-nums">{fmtN(cap.schedulableFreeSlots)}개</b> 파드 스케줄 가능
                   </span>
                 )}
               </div>
@@ -101,9 +104,9 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
               <table className="text-xs border-collapse w-fit">
                 <thead>
                   <tr>
-                    <th className={`${TH} text-left`}><span className="sr-only">구분</span></th>
-                    <th className={TH}>CPU</th>
-                    <th className={TH}>MEM</th>
+                    <th className={TH}><span className="sr-only">구분</span></th>
+                    <th className={`${TH} text-right`}>CPU</th>
+                    <th className={`${TH} text-right`}>MEM</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -127,7 +130,7 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
-          title={expanded ? '요약 상세 접기' : '요약 상세 펼치기 (효율 설명·Pod 용량/상태·스케줄 계산기)'}
+          title={expanded ? '요약 상세 접기' : '요약 상세 펼치기 (효율 설명·파드 용량/상태·스케줄 계산기)'}
           className="self-start inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-xl border border-border"
         >
           {expanded ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}

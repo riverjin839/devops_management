@@ -5,20 +5,20 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClipboardPaste, Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { EmptyState, RunLogPanel, SegTabs, useToast } from '@/components/common';
+import { EmptyState, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { dcKeys } from '@/hooks/useDcInventory';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, elapsed, useRunLog } from '@/hooks/useRunLog';
 import { downloadBlob } from '@/lib/download';
 import { postSse } from '@/lib/sse';
 import { parseTabular } from '@/lib/tabular';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { camelizeKeys, dcApi } from '@/services/api';
 import type { DcImportAction, DcServerImportResult } from '@/types';
 import { ImportRowDetail } from './ImportRowDetail';
 import { ACTION_CLS, ACTION_LABEL, BTN, BTN_PRIMARY, TD, TH, fmt } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 type Mode = 'paste' | 'file';
 
@@ -40,7 +40,6 @@ export function DcServerImportPanel() {
   const qc = useQueryClient();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('dc-inventory-server-import');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<Mode>('paste');
   const [text, setText] = useState('');
@@ -88,10 +87,8 @@ export function DcServerImportPanel() {
     try {
       const { data } = await dcApi.serverImportPreview(src);
       setPreview(data);
-      run.log('info', `헤더 ${data.headerRow}행 · 읽은 열: ${data.columns.filter((c) => c.field).map((c) => c.label).join(', ')}`);
       const ignored = data.columns.filter((c) => !c.field).map((c) => c.column);
       if (ignored.length) run.log('warn', `무시한 열: ${ignored.join(', ')}`);
-      for (const c of data.createdLocations.slice(0, 20)) run.log('info', `새로 만듦 — ${c}`);
       for (const s of data.sheets) {
         run.log(s.error > 0 ? 'error' : 'info',
           `${SHEET_NAME[s.name] ?? s.name} ${fmt(s.total)}행 · 추가 ${fmt(s.insert)} · 변경 ${fmt(s.update)} · 변경 없음 ${fmt(s.skip)} · 오류 ${fmt(s.error)}`);
@@ -183,12 +180,12 @@ export function DcServerImportPanel() {
             <textarea id="dc-srv-paste" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); setApplied(false); }}
               rows={pasted.length ? 4 : 8} spellCheck={false}
               placeholder={'엑셀에서 머리글 줄까지 함께 복사해 여기에 붙여넣으세요 (Ctrl+V)\n\n서버구성\t서버환경\t호스트명\t서버용도\tOS버전\tNW설정\t이중화\tDC 위치\tRACK 열\t랙 No.\t하단 위치\nR750 / 512G\t운영\tnode-a-0101\tK8S 워커\tRocky 9.4\tbond0 25G x2\tActive-Active\tDC1 2층 A구역\tA\t07\tU21'}
-              className="w-full font-mono text-xs rounded-xl border border-border bg-background p-3 focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'w-full font-mono text-xs p-3')} />
             {pasted.length > 0 && headerAt < 0 && (
               <p role="alert" className="text-sm text-status-critical">머리글 줄에 &lsquo;호스트명&rsquo; 열이 없습니다 — 머리글까지 함께 복사해 주세요.</p>
             )}
             {headerAt >= 0 && (
-              <div className="rounded-md border border-border overflow-auto max-h-80">
+              <div className="rounded-xl border border-border overflow-auto max-h-80">
                 <table className="w-full border-collapse min-w-[900px]">
                   <thead className="sticky top-0 bg-card">
                     <tr>
@@ -289,7 +286,7 @@ export function DcServerImportPanel() {
                         {r.key}{r.sheet === 'racks' && <span className="text-xs text-muted-foreground"> · 새 랙</span>}
                       </td>
                       <td className={`${TD} whitespace-nowrap`}>
-                        <span className={`inline-block px-2 py-0.5 rounded-full border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
+                        <span className={`inline-block px-2 py-0.5 rounded border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
                           {ACTION_LABEL[r.action]}
                         </span>
                       </td>
@@ -303,10 +300,10 @@ export function DcServerImportPanel() {
         </MacCard>
       )}
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-72" />
+
 
       {preview && !applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">
             {preview.ok
               ? (total === 0 ? <span className="text-muted-foreground">바뀌는 행이 없습니다.</span>
@@ -321,7 +318,7 @@ export function DcServerImportPanel() {
         </div>
       )}
       {applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">반영했습니다. 장비 탭과 노드 서버스펙 화면에서 같은 값으로 보입니다.</p>
           <button type="button" className={BTN} onClick={() => reset()}>새로 등록</button>
         </div>

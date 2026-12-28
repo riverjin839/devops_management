@@ -1,16 +1,17 @@
 // frontend/src/components/batch-jobs/CronBadge.tsx
 // cron 등록 상태를 한눈에 판독하기 어렵다는 피드백 반영 — 색상 코드 배지 +
 // hover 시 cron 식/스케줄러 평가 결과/자격증명 상태를 상세히 보여주는 툴팁.
-import { AlertTriangle, CheckCircle2, Clock, PowerOff } from 'lucide-react';
+import { Clock, PowerOff } from 'lucide-react';
 import type { BatchJob } from '@/services/api';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 type Tone = 'ok' | 'waiting' | 'error' | 'off';
 
-const TONE_META: Record<Tone, { cls: string; Icon: typeof Clock }> = {
-  ok: { cls: 'bg-secondary text-muted-foreground border-border', Icon: CheckCircle2 },
+const TONE_META: Record<Tone, { cls: string; Icon: React.ComponentType<{ className?: string }> }> = {
+  ok: { cls: 'bg-secondary text-muted-foreground border-border', Icon: CIRCLE_ICON.healthy },
   waiting: { cls: 'bg-status-info/10 text-status-info border-status-info/30', Icon: Clock },
-  error: { cls: 'bg-status-critical/10 text-status-critical border-status-critical/30', Icon: AlertTriangle },
+  error: { cls: 'bg-status-critical/10 text-status-critical border-status-critical/30', Icon: CIRCLE_ICON.critical },
   off: { cls: 'bg-muted text-muted-foreground border-border', Icon: PowerOff },
 };
 
@@ -44,7 +45,7 @@ export function CronBadge({ job }: { job: BatchJob }) {
       <TooltipTrigger
         type="button"
         onClick={(e) => e.stopPropagation()}
-        className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium ${cls}`}
+        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium ${cls}`}
       >
         <Icon className="w-3 h-3" />
         {label}

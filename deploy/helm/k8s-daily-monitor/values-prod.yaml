@@ -12,9 +12,9 @@ config:
   checkIntervalMinutes: "5"
   checkTimeoutSeconds: "30"
 
+# 앱 Secret 은 저장소에 두지 않는다 — 설치 전에 클러스터에 만들어 둔다(docs/DEPLOY_GUIDE.md §Helm 앱 Secret)
 secrets:
-  databasePassword: "CHANGE_ME_IN_PRODUCTION"
-  secretKey: "CHANGE_ME_IN_PRODUCTION"
+  existingSecret: "k8s-monitor-app-secret"
 
 backend:
   replicaCount: 2

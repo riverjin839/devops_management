@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useState } from 'react';
 import { X, Plus, Trash2, Save, Loader2, GripVertical, Settings2, ChevronUp, ChevronDown } from 'lucide-react';
 import type {
@@ -5,12 +6,13 @@ import type {
 } from '@/types';
 import { ConfirmDialog, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   useClusterCustomFields, useCreateClusterCustomField,
   useUpdateClusterCustomField, useDeleteClusterCustomField,
   sortedFields,
 } from '@/hooks/useClusterCustomFields';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
@@ -152,10 +154,10 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <Settings2 className="w-5 h-5 text-primary" />
           <h2 id={titleId} className="text-sm font-semibold">클러스터 커스텀 컬럼 관리</h2>
           <button onClick={onClose} title="닫기" aria-label="닫기"
@@ -173,14 +175,14 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
           {/* 기존 필드 목록 */}
           <div className="border border-border rounded-xl overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-muted/30 text-left">
-                <tr className="text-xs text-muted-foreground">
-                  <th className="px-2 py-1.5 w-6"><span className="sr-only">순서</span></th>
-                  <th className="px-2 py-1.5">라벨</th>
-                  <th className="px-2 py-1.5">키</th>
-                  <th className="px-2 py-1.5">타입</th>
-                  <th className="px-2 py-1.5">옵션</th>
-                  <th className="px-2 py-1.5 w-20"><span className="sr-only">작업</span></th>
+              <thead>
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-2 w-6')}><span className="sr-only">순서</span></th>
+                  <th className={cn(SHEET_TH, 'px-2')}>라벨</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>키</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>타입</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>옵션</th>
+                  <th className={cn(SHEET_TH, 'px-2 w-20')}><span className="sr-only">작업</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -195,7 +197,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                     <p className="text-status-critical font-medium">커스텀 컬럼을 불러오지 못했습니다.</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{formatApiError(error)}</p>
                     <button onClick={() => refetch()}
-                      className="mt-2 px-3 py-1 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
+                      className="inline-flex items-center h-7 mt-2 px-3 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
                       다시 시도
                     </button>
                   </td></tr>
@@ -237,7 +239,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                           { id: f.id, data: { dataType: e.target.value as ClusterCustomFieldType } },
                           { onError: (e2) => toast.error('타입 변경 실패', formatApiError(e2)) },
                         )}
-                        className="bg-background border border-border rounded-xl px-1 py-0.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                        className={cn(fieldClass, 'px-1 py-0.5 text-sm disabled:opacity-50')}
                       >
                         {TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
                       </select>
@@ -253,7 +255,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                           placeholder="A, B, C"
                           className="w-full bg-transparent border border-transparent hover:border-border focus:border-primary rounded-xl px-1 py-0.5 font-mono text-xs"
                         />
-                      ) : <span className="text-muted-foreground">-</span>}
+                      ) : <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="px-2 py-1.5 text-right">
                       <button onClick={() => setDeleteTarget(f)}
@@ -275,7 +277,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                         onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                         placeholder="라벨 (예: 운영환경)"
                         aria-label="라벨 입력"
-                        className="w-full px-1 py-0.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                        className={cn(fieldClass, 'w-full px-1 py-0.5 text-sm')}
                       />
                     </td>
                     <td className="px-2 py-1">
@@ -284,7 +286,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                         onChange={(e) => { setDraft({ ...draft, key: e.target.value }); setKeyTouched(true); }}
                         placeholder="ops_env"
                         aria-label="key 입력"
-                        className="w-full px-1 py-0.5 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                        className={cn(fieldClass, 'w-full px-1 py-0.5 text-xs font-mono')}
                       />
                     </td>
                     <td className="px-2 py-1">
@@ -292,7 +294,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                         value={draft.dataType ?? 'text'}
                         aria-label="데이터 타입 선택"
                         onChange={(e) => setDraft({ ...draft, dataType: e.target.value as ClusterCustomFieldType })}
-                        className="w-full px-1 py-0.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                        className={cn(fieldClass, 'w-full px-1 py-0.5 text-sm')}
                       >
                         {TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
                       </select>
@@ -304,10 +306,10 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                           onChange={(e) => setOptionsText(e.target.value)}
                           placeholder="A, B, C"
                           aria-label="선택지 옵션 (쉼표 구분)"
-                          className="w-full px-1 py-0.5 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                          className={cn(fieldClass, 'w-full px-1 py-0.5 text-xs font-mono')}
                         />
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
                     <td className="px-2 py-1 text-right">
@@ -331,14 +333,14 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
           </div>
 
           {err && (
-            <div className="px-3 py-2 rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30 text-sm">
+            <div className="px-3 py-2 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 text-sm">
               {err}
             </div>
           )}
 
           {!adding && (
             <button onClick={() => setAdding(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl">
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl">
               <Plus className="w-3 h-3" /> 컬럼 추가
             </button>
           )}
@@ -346,7 +348,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
 
         <div className="flex justify-end px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
             닫기
           </button>
         </div>

@@ -110,7 +110,7 @@ export function SidePane({
       {/* 백드롭 — 패널이 열렸을 때만 마운트. 페이드 인. */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[1px] animate-in fade-in duration-200"
+          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] animate-in fade-in duration-200"
           onClick={disableBackdropClose ? undefined : onClose}
           aria-hidden
         />
@@ -122,8 +122,8 @@ export function SidePane({
         aria-modal="true"
         aria-hidden={!open}
         style={{ width: `min(100vw, ${effectiveWidth})` }}
-        className={`fixed top-0 right-0 h-full bg-card border-l border-border shadow-2xl z-50 flex flex-col transition-transform duration-300 ease-out ${
-          open ? 'translate-x-0' : 'translate-x-full pointer-events-none'
+        className={`fixed top-0 right-0 h-full bg-card border-l border-border z-50 flex flex-col transition-transform duration-300 ease-out ${
+          open ? 'translate-x-0 shadow-2xl' : 'translate-x-full pointer-events-none'
         }`}
       >
         {resizable && open && (
@@ -142,7 +142,7 @@ export function SidePane({
                 type="button"
                 onClick={onClose}
                 aria-label="닫기"
-                className="p-1.5 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                className="p-1.5 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>

@@ -14,7 +14,9 @@ import { nextSort, paginate, useTableSort } from './tableSort';
 import type { SortState } from './tableSort';
 import { WorkloadsDrill } from './drilldown';
 import type { AllocDetailTarget } from './AllocDetailDialog';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { allocPhaseText } from './effUtils';
+import { formatNumber } from '@/lib/utils';
 
 const NS_ACCESSORS: Record<string, (r: AllocNamespaceRow) => number | string | null> = {
   namespace: (r) => r.namespace,
@@ -80,7 +82,7 @@ export function NamespacesView({ clusterId, clusterName, onOpenDetail }: {
     body = (
       <div className="p-3">
         <SnapshotProgressCard processed={data?.processed ?? 0} total={data?.total ?? null}
-          progress={data?.progress ?? null} label="자원 집계 중" unit="Pod"
+          progress={data?.progress ?? null} label="자원 집계 중" unit="파드"
           detail={allocPhaseText(data?.phase, data?.processed)} />
       </div>
     );
@@ -91,11 +93,11 @@ export function NamespacesView({ clusterId, clusterName, onOpenDetail }: {
       <>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-muted/20 text-left text-xs text-muted-foreground">
+            <thead>
               <tr>
-                <th className="px-1.5 py-0.5 border border-border font-medium w-7"><span className="sr-only">펼치기</span></th>
+                <th className={`w-7 border px-1.5 py-0.5 ${SHEET_HEAD}`}><span className="sr-only">펼치기</span></th>
                 <SortableTh label="네임스페이스" k="namespace" sort={sort} onSort={onSort} />
-                <SortableTh label="Pod" k="podCount" sort={sort} onSort={onSort} align="right" />
+                <SortableTh label="파드" k="podCount" sort={sort} onSort={onSort} align="right" />
                 <SortableTh label="워크로드" k="workloadCount" sort={sort} onSort={onSort} align="right" />
                 <SortableTh label="CPU 요청/사용" k="cpuReqM" sort={sort} onSort={onSort} title="CPU 요청량 기준 정렬" />
                 <SortableTh label="MEM 요청/사용" k="memReqB" sort={sort} onSort={onSort} title="MEM 요청량 기준 정렬" />
@@ -151,7 +153,7 @@ export function NamespacesView({ clusterId, clusterName, onOpenDetail }: {
           NS 명을 누르면 상세 · 왼쪽 화살표로 워크로드 펼치기 · 열 머리글로 정렬
           <StatTooltip>
             <p><b>R</b> = 사용 ÷ 요청(request) 비율 · <b>L</b> = 사용 ÷ 제한(limit) 비율</p>
-            <p className="text-muted-foreground mt-1">네임스페이스/워크로드/Pod 표 전반에서 공통으로 쓰이는 표기입니다.</p>
+            <p className="text-muted-foreground mt-1">네임스페이스/워크로드/파드 표 전반에서 공통으로 쓰이는 표기입니다.</p>
           </StatTooltip>
         </span>
         <PageSizeSelect value={pageSize} onChange={setPageSize} options={NS_PAGE_SIZES} />
@@ -170,7 +172,7 @@ const NsRow = memo(function NsRow({ ns, clusterId, open, onToggle, onRefresh, re
     <Fragment>
       {/* 행 클릭(마우스 편의) = 펼치기. 키보드·스크린리더는 첫 칸의 펼치기 버튼을 쓴다 — 행 자체를 버튼으로 만들면
           안에 든 상세·다시 집계 버튼과 대화형 요소가 중첩된다. */}
-      <tr className="border-t border-border hover:bg-muted/10 cursor-pointer" onClick={() => onToggle(ns.namespace)}>
+      <tr className="border-t border-border hover:bg-row-hover cursor-pointer" onClick={() => onToggle(ns.namespace)}>
         <td className="px-1.5 py-0.5 border border-border text-muted-foreground">
           <button type="button" onClick={(e) => { e.stopPropagation(); onToggle(ns.namespace); }}
             aria-expanded={open} aria-label={`${ns.namespace} 워크로드 ${open ? '접기' : '펼치기'}`}
@@ -184,7 +186,7 @@ const NsRow = memo(function NsRow({ ns, clusterId, open, onToggle, onRefresh, re
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onOpenDetail(ns.namespace); }}
-              title={`${ns.namespace} — 이 네임스페이스의 리소스(워크로드/Pod) 할당·사용 상세 보기`}
+              title={`${ns.namespace} — 이 네임스페이스의 리소스(워크로드/파드) 할당·사용 상세 보기`}
               className="text-left hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
             >
               {ns.namespace}
@@ -200,13 +202,13 @@ const NsRow = memo(function NsRow({ ns, clusterId, open, onToggle, onRefresh, re
             </button>
           </span>
           {ns.noRequestPods > 0 && (
-            <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-status-warning" title="request 가 없는 Pod 는 스케줄러가 자원을 계산하지 못합니다">
-              <AlertTriangle className="w-3 h-3" aria-hidden="true" /> request 미설정 {ns.noRequestPods}
+            <span className="ml-2 inline-flex items-center gap-0.5 text-xs text-status-warning" title="request 가 없는 파드는 스케줄러가 자원을 계산하지 못합니다">
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" /> request 미설정 {formatNumber(ns.noRequestPods)}
             </span>
           )}
         </td>
-        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{ns.podCount}</td>
-        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{ns.workloadCount}</td>
+        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{formatNumber(ns.podCount)}</td>
+        <td className="px-1.5 py-0.5 border border-border text-right tabular-nums">{formatNumber(ns.workloadCount)}</td>
         <td className="px-1.5 py-0.5 border border-border">
           <ReqUseCell req={ns.cpuReqDisplay} usage={ns.cpuUsageDisplay} icon="cpu" />
           <UtilPct usage={ns.cpuUsageM} req={ns.cpuReqM} lim={ns.cpuLimM} unit="cpu" className="mt-0.5" />

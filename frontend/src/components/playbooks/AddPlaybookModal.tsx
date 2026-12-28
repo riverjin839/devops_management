@@ -5,9 +5,11 @@ import {
   usePlaybookFiles, useCreatePlaybookFile, useUpdatePlaybookFile, useDeletePlaybookFile,
   useInventories, useCreateInventory, useUpdateInventory, useDeleteInventory,
 } from '@/hooks/useAnsibleAssets';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 export interface PlaybookFormSubmit {
   name: string;
@@ -35,7 +37,7 @@ interface AddPlaybookModalProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-background border border-border rounded-lg text-sm';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 // ── Inline 새 Playbook 파일 등록 ───────────────────────────────────────
 
@@ -74,15 +76,15 @@ function NewPlaybookFileForm({ onCreated, onCancel }: { onCreated: (id: string) 
         onChange={(e) => setContent(e.target.value)}
         rows={10}
         spellCheck={false}
-        className={`${inputCls} font-mono text-sm resize-y`}
+        className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')}
       />
       {error && <p className="text-sm text-status-critical">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button onClick={onCancel} className="px-3 py-1 text-sm bg-secondary border border-border rounded">취소</button>
+        <button onClick={onCancel} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
         <button
           onClick={submit}
           disabled={create.isPending}
-          className="flex items-center gap-1 px-3 py-1 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}
         >
           {create.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           등록
@@ -130,7 +132,7 @@ function NewInventoryForm({
         onChange={(e) => setContent(e.target.value)}
         rows={8}
         spellCheck={false}
-        className={`${inputCls} font-mono text-sm resize-y`}
+        className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')}
       />
       <label className="flex items-center gap-2 text-sm text-foreground/80">
         <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
@@ -138,11 +140,11 @@ function NewInventoryForm({
       </label>
       {error && <p className="text-sm text-status-critical">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button onClick={onCancel} className="px-3 py-1 text-sm bg-secondary border border-border rounded">취소</button>
+        <button onClick={onCancel} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
         <button
           onClick={submit}
           disabled={create.isPending}
-          className="flex items-center gap-1 px-3 py-1 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}
         >
           {create.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           등록
@@ -201,17 +203,17 @@ function EditPlaybookFileForm({
       <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
       <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="설명" className={inputCls} />
       <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={10}
-        spellCheck={false} className={`${inputCls} font-mono text-sm resize-y`} />
+        spellCheck={false} className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')} />
       {error && <p className="text-sm text-status-critical">{error}</p>}
       <div className="flex justify-between gap-2">
         <button onClick={() => setConfirmDelete(true)} disabled={remove.isPending}
-          className="flex items-center gap-1 px-3 py-1 text-sm bg-status-critical/10 text-status-critical border border-status-critical/30 rounded disabled:opacity-50">
+          className="flex h-7 items-center gap-1 px-3 text-sm bg-status-critical/10 text-status-critical border border-status-critical/30 rounded disabled:opacity-50">
           <Trash2 className="w-3 h-3" /> 삭제
         </button>
         <div className="flex gap-2">
-          <button onClick={onClose} className="px-3 py-1 text-sm bg-secondary border border-border rounded">취소</button>
+          <button onClick={onClose} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
           <button onClick={submit} disabled={update.isPending}
-            className="flex items-center gap-1 px-3 py-1 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50">
+            className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}>
             {update.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 저장
           </button>
         </div>
@@ -279,7 +281,7 @@ function EditInventoryForm({
       <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
       <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="설명" className={inputCls} />
       <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={8}
-        spellCheck={false} className={`${inputCls} font-mono text-sm resize-y`} />
+        spellCheck={false} className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')} />
       <label className="flex items-center gap-2 text-sm text-foreground/80">
         <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
         기본 inventory
@@ -287,13 +289,13 @@ function EditInventoryForm({
       {error && <p className="text-sm text-status-critical">{error}</p>}
       <div className="flex justify-between gap-2">
         <button onClick={() => setConfirmDelete(true)} disabled={remove.isPending}
-          className="flex items-center gap-1 px-3 py-1 text-sm bg-status-critical/10 text-status-critical border border-status-critical/30 rounded disabled:opacity-50">
+          className="flex h-7 items-center gap-1 px-3 text-sm bg-status-critical/10 text-status-critical border border-status-critical/30 rounded disabled:opacity-50">
           <Trash2 className="w-3 h-3" /> 삭제
         </button>
         <div className="flex gap-2">
-          <button onClick={onClose} className="px-3 py-1 text-sm bg-secondary border border-border rounded">취소</button>
+          <button onClick={onClose} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
           <button onClick={submit} disabled={update.isPending}
-            className="flex items-center gap-1 px-3 py-1 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50">
+            className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}>
             {update.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 저장
           </button>
         </div>
@@ -430,11 +432,11 @@ export function AddPlaybookModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6"
+        className="relative bg-card border border-border rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6"
       >
         <div className="flex items-center justify-between mb-4">
           <h2 id={titleId} className="text-lg font-semibold">{initialData ? '플레이북 수정' : '플레이북 등록'}</h2>
-          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 hover:bg-secondary rounded-md">
+          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 hover:bg-secondary rounded-xl">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -521,7 +523,7 @@ export function AddPlaybookModal({
                   {playbookFileId && (
                     <button
                       type="button" onClick={() => setEditFileId(playbookFileId)}
-                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-xl"
                       title="이 파일 편집"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -529,7 +531,7 @@ export function AddPlaybookModal({
                   )}
                   <button
                     type="button" onClick={() => { setShowNewFile(true); setEditFileId(null); }}
-                    className="flex items-center gap-1 px-3 py-2 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg"
+                    className="flex h-8 items-center gap-1 px-3 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg"
                   >
                     <Plus className="w-3.5 h-3.5" /> 새 파일
                   </button>
@@ -572,7 +574,7 @@ export function AddPlaybookModal({
                   {inventoryId && (
                     <button
                       type="button" onClick={() => setEditInvId(inventoryId)}
-                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-xl"
                       title="이 inventory 편집"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -582,7 +584,7 @@ export function AddPlaybookModal({
                     type="button"
                     onClick={() => { setShowNewInv(true); setEditInvId(null); }}
                     disabled={!clusterId}
-                    className="flex items-center gap-1 px-3 py-2 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg disabled:opacity-50"
+                    className="flex h-8 items-center gap-1 px-3 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg disabled:opacity-50"
                   >
                     <Plus className="w-3.5 h-3.5" /> 새 inventory
                   </button>
@@ -667,7 +669,7 @@ export function AddPlaybookModal({
             <p id={`${timeoutId}-help`} className={`text-xs mt-1 ${timeoutInvalid ? 'text-status-critical' : 'text-muted-foreground'}`}>
               {timeoutInvalid
                 ? '10~1800 사이의 정수(초)를 입력하세요.'
-                : '이 시간을 넘기면 ansible-playbook 을 중단하고 실패로 기록합니다. 점검 매트릭스·스케줄 실행에 그대로 적용됩니다 — 화면에서 바로 실행할 때는 프록시 응답 제한(60초)에 먼저 걸릴 수 있습니다.'}
+                : '이 시간을 넘기면 ansible-playbook 을 중단하고 실패로 기록합니다. 화면에서 바로 실행할 때는 프록시 응답 제한(60초)에 먼저 걸릴 수 있습니다.'}
             </p>
           </div>
 
@@ -681,14 +683,14 @@ export function AddPlaybookModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg"
+              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={!canSubmit || submitting}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
+              className={cn(buttonVariants(), 'flex')}
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {initialData ? '저장' : '등록'}

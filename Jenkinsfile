@@ -16,7 +16,7 @@ pipeline {
 
     environment {
         // -- 레지스트리 설정 (환경에 맞게 수정)
-        REGISTRY       = "${env.REGISTRY ?: '10.61.162.101:5000'}"
+        REGISTRY       = "${env.REGISTRY ?: 'registry.company.internal:5000'}"
         IMAGE_BACKEND  = "${REGISTRY}/k8s-monitor/backend"
         IMAGE_FRONTEND = "${REGISTRY}/k8s-monitor/frontend"
         IMAGE_TAG      = "${env.GIT_COMMIT?.take(8) ?: 'latest'}"

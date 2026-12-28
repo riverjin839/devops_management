@@ -11,19 +11,22 @@ import {
   useClearNicClusterSettings, useNicClusterSettings, useNicObserved, useNicOverrides, useNicWatchSettings,
   useUpdateNicClusterSettings, useUpdateNicWatchSettings,
 } from '@/hooks/useNicWatch';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { NicWatchSettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-mono disabled:opacity-60');
 const KIND_LABEL: Record<string, string> = { physical: '물리', bond: '본딩', vlan: 'VLAN', tunnel: '터널(VXLAN·Geneve)', bridge: '브리지', virtual: '기타 가상' };
 
 type Scope = 'cluster' | 'global';
 type FieldKey = keyof NicWatchSettings;
 const FIELD_LABEL: Record<FieldKey, string> = {
   enabled: '수집', includeKinds: '수집 종류', includeNames: '포함 이름', excludeNames: '제외 이름',
+  teamdctlPath: 'teamdctl 경로', ovsAppctlPath: 'ovs-appctl 경로',
   expectedBondMode: '본딩 모드', expectedHashPolicy: '해시 정책', expectedLacpRate: 'LACP rate', minSpeedMbps: '최소 링크 속도',
   crossNodeCheck: '노드 간 비교', rateWindowMinutes: '증가율 창', dropWarnPerMin: '드롭 경고', crcWarnCount: 'CRC 경고',
   flapWarnCount: '링크 끊김 경고', offloadExpect: 'offload 기대 값', staleMinutes: '보고 끊김',
+  targetMode: '설정 값 대상', targetGlob: '설정 값 대상 이름',
 };
 const FIELD_KEYS = Object.keys(FIELD_LABEL) as FieldKey[];
 // 서버(재정의 목록·reset_fields)는 필드명을 snake_case 로 주고받는다 — 값은 응답 변환을 타지 않는다.
@@ -66,6 +69,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
   const [overridden, setOverridden] = useState<Set<FieldKey>>(new Set());
   const [incText, setIncText] = useState('');
   const [excText, setExcText] = useState('');
+  const [targetText, setTargetText] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const scoped = scope === 'cluster';
   const src = scoped ? cq.data?.effective : gq.data;
@@ -80,6 +84,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
     setForm(src);
     setIncText(src.includeNames.join(', '));
     setExcText(src.excludeNames.join(', '));
+    setTargetText((src.targetGlob ?? []).join(', '));
     setOverridden(scoped ? new Set((serverOverridden ?? []).map(toCamel).filter((k): k is FieldKey => (FIELD_KEYS as string[]).includes(k))) : new Set());
   }, [open, src, scoped, serverOverridden]);
 
@@ -96,6 +101,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
     setForm((f) => (f ? { ...f, [k]: globalCfg[k] } : f));
     if (k === 'includeNames') setIncText(globalCfg.includeNames.join(', '));
     if (k === 'excludeNames') setExcText(globalCfg.excludeNames.join(', '));
+    if (k === 'targetGlob') setTargetText((globalCfg.targetGlob ?? []).join(', '));
     setOverridden((prev) => { const n = new Set(prev); n.delete(k); return n; });
   };
 
@@ -108,7 +114,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
         <span>공통 값: {fmt(globalCfg[k])}</span>
         {on ? (
           <>
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-medium text-foreground">재정의</span>
+            <span className="rounded-xl bg-secondary px-1.5 py-0.5 font-medium text-foreground">재정의</span>
             {!dis && <button type="button" className="text-primary underline" onClick={(e) => { e.preventDefault(); revert(k); }}>공통으로 되돌리기</button>}
           </>
         ) : <span>공통 따름</span>}
@@ -132,7 +138,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
 
   const onSave = async () => {
     if (!form) return;
-    const next = { ...form, includeNames: splitList(incText), excludeNames: splitList(excText) };
+    const next = { ...form, includeNames: splitList(incText), excludeNames: splitList(excText), targetGlob: splitList(targetText) };
     try {
       if (scoped) {
         const patch: Partial<NicWatchSettings> = {};
@@ -191,19 +197,19 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
             {!form || !opts ? <LoadingState /> : (
               <>
                 {scoped && (
-                  <div className="rounded-md border border-border bg-secondary/40 p-3 text-xs">
+                  <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs">
                     {!ob || ob.nodeCount === 0 ? (
                       <p className="text-muted-foreground">아직 NIC 를 보고한 노드가 없습니다. 에이전트가 보고하면 구성을 자동으로 확인해 기준을 제안합니다.</p>
                     ) : (
                       <div className="flex flex-wrap items-center gap-3">
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <p className="font-medium text-foreground">이 클러스터에서 자동 확인된 구성 · 노드 {ob.nodeCount}대 보고</p>
+                          <p className="font-medium text-foreground">이 클러스터에서 자동 확인된 구성 · 노드 {formatNumber(ob.nodeCount)}대 보고</p>
                           <p className="text-muted-foreground">
                             {obsKinds.map(([k, names]) => `${KIND_LABEL[k] ?? k} ${names.slice(0, 4).join(', ')}${names.length > 4 ? ` 외 ${names.length - 4}` : ''}`).join(' · ') || '인터페이스 없음'}
                           </p>
                           <p className="text-muted-foreground">
                             제안: {ob.bondCount === 0 ? '본딩 없음 — 본딩 기준 검사 안 함' : `본딩 ${ob.suggest.expectedBondMode ?? '?'} / ${ob.suggest.expectedHashPolicy ?? '?'} / ${ob.suggest.expectedLacpRate ?? '?'}`}
-                            {ob.suggest.minSpeedMbps ? ` · 최소 속도 ${ob.suggest.minSpeedMbps} Mb/s` : ''}
+                            {ob.suggest.minSpeedMbps ? ` · 최소 속도 ${formatNumber(ob.suggest.minSpeedMbps)} Mb/s` : ''}
                           </p>
                         </div>
                         <Button size="sm" variant="outline" disabled={dis} onClick={applyObserved}
@@ -242,8 +248,33 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
                   <input className={INPUT} disabled={dis} value={excText} aria-label="제외할 인터페이스 이름"
                     onChange={(e) => { setExcText(e.target.value); mark(['excludeNames']); }} />
                 </Field>
+                <div className="grid grid-cols-2 gap-2" title="team·OVS 본딩의 LACP 는 SSH 수집이 이 명령으로 읽는다(root 또는 sudo 필요)">
+                  <Field label="teamdctl 명령·경로" note={note('teamdctlPath')}>
+                    <input className={INPUT} disabled={dis} value={form.teamdctlPath} onChange={(e) => set({ teamdctlPath: e.target.value })} aria-label="teamdctl 경로" />
+                  </Field>
+                  <Field label="ovs-appctl 명령·경로" note={note('ovsAppctlPath')}>
+                    <input className={INPUT} disabled={dis} value={form.ovsAppctlPath} onChange={(e) => set({ ovsAppctlPath: e.target.value })} aria-label="ovs-appctl 경로" />
+                  </Field>
+                </div>
 
-                <p className="pt-2 text-xs font-semibold text-foreground">본딩 / LACP 기대 값 <span className="font-normal text-muted-foreground">· 비우면 검사하지 않는다(본딩이 없는 클러스터는 비워 둔다)</span></p>
+                <p className="pt-2 text-xs font-semibold text-foreground">설정 값 대상 <span className="font-normal text-muted-foreground">· 서비스 구성 NIC 설정 탭(ring·채널·offload·본딩)이 값을 읽는 인터페이스</span></p>
+                <div className="grid grid-cols-3 gap-2">
+                  <Field label="대상" note={note('targetMode')}>
+                    <select className={INPUT} disabled={dis} value={form.targetMode} aria-label="설정 값 대상 인터페이스"
+                      onChange={(e) => set({ targetMode: e.target.value as NicWatchSettings['targetMode'] })}>
+                      <option value="bond_members">본딩과 그 하위(기본)</option>
+                      <option value="glob">이름(glob)</option>
+                    </select>
+                  </Field>
+                  <div className="col-span-2">
+                    <Field label="이름(glob, 쉼표)" help="대상이 '이름' 일 때. 예: ens1f*, bond0" note={note('targetGlob')}>
+                      <input className={INPUT} disabled={dis || form.targetMode !== 'glob'} value={targetText} aria-label="설정 값 대상 이름"
+                        onChange={(e) => { setTargetText(e.target.value); mark(['targetGlob']); }} />
+                    </Field>
+                  </div>
+                </div>
+
+                <p className="pt-2 text-xs font-semibold text-foreground">본딩 / LACP 기대 값 <span className="font-normal text-muted-foreground">· 비우면 검사하지 않는다(본딩이 없는 클러스터는 비워 둔다). NIC 설정 버전이 있으면 버전 값이 우선</span></p>
                 <div className="grid grid-cols-3 gap-2">
                   <Field label="본딩 모드" note={note('expectedBondMode')}>
                     <select className={INPUT} disabled={dis} value={form.expectedBondMode} onChange={(e) => set({ expectedBondMode: e.target.value })} aria-label="기대 본딩 모드">
@@ -302,7 +333,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
                 {note('offloadExpect')}
 
                 {!scoped && (
-                  <div className="rounded-md border border-border p-3 text-xs">
+                  <div className="rounded-xl border border-border p-3 text-xs">
                     <p className="font-medium text-foreground">공통 기준을 재정의한 클러스터</p>
                     {ovq.isLoading ? <p className="mt-1 text-muted-foreground">불러오는 중…</p> : (ovq.data ?? []).length === 0 ? (
                       <p className="mt-1 text-muted-foreground">없음 — 모든 클러스터가 공통 기준을 따릅니다.</p>

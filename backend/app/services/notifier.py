@@ -3,17 +3,14 @@ Notifier — Slack / Email / Webhook / K8sEvent fan-out.
 
 Strategy pattern. 모든 채널은 fail-safe — 한 채널 실패가 다른 채널을 막지 않는다.
 
-진입점: ``notify_for_check_log(db, daily_check_log_id)``
-  → DailyCheckLog 의 overall_status / cluster_id 를 보고 등록된 채널 중 매치하는 것에 발송.
+진입점: ``notify_for_inspector_run(db, run)`` — 인스펙터 정기 실행 결과를 심각도·클러스터가 맞는 채널에 보낸다.
 """
 from __future__ import annotations
 
-import json
 import logging
 import smtplib
 from email.mime.text import MIMEText
 from typing import Any
-from uuid import UUID
 
 import httpx
 from sqlalchemy.orm import Session
@@ -21,7 +18,6 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import (
     Cluster,
-    DailyCheckLog,
     NotificationChannel,
     NotificationChannelType,
     NotificationLog,
@@ -44,9 +40,10 @@ def _rank(status: StatusEnum | str | None) -> int:
 # ───────────────────────────────────────────────────────────────
 
 class _BaseChannel:
-    def __init__(self, channel: NotificationChannel):
+    def __init__(self, channel: NotificationChannel, override: dict[str, Any] | None = None):
         self.channel = channel
-        self.config: dict[str, Any] = channel.config or {}
+        # override — 개인 알림 발송처럼 채널 설정은 그대로 쓰고 받는 사람(`to`)·추가 필드만 바꿀 때.
+        self.config: dict[str, Any] = {**(channel.config or {}), **(override or {})}
 
     def send(self, subject: str, body: str) -> tuple[str, str | None]:
         """Return (status, error). status: sent | failed."""
@@ -107,6 +104,10 @@ class WebhookChannel(_BaseChannel):
             return "failed", "no url configured"
         headers = self.config.get("headers") or {}
         payload = self.config.get("template") or {"subject": subject, "body": body}
+        extra = self.config.get("extra_payload")
+        if isinstance(extra, dict) and isinstance(payload, dict):
+            # 개인 알림(메신저) — 받는 사람 식별자(username·사번·메일)를 함께 보내 수신 측이 1:1 로 전달한다.
+            payload = {**payload, **extra, "subject": payload.get("subject", subject), "body": payload.get("body", body)}
         try:
             with httpx.Client(timeout=10) as cli:
                 resp = cli.post(url, json=payload, headers=headers)
@@ -167,20 +168,19 @@ def send_via_channel(
     channel: NotificationChannel,
     subject: str,
     body: str,
-    daily_check_log_id: UUID | str | None = None,
+    config_override: dict[str, Any] | None = None,
 ) -> NotificationLog:
     cls = _CHANNEL_MAP.get(channel.channel_type)
     if cls is None:
         status, error = "failed", f"unknown channel type {channel.channel_type}"
     else:
         try:
-            status, error = cls(channel).send(subject, body)
+            status, error = cls(channel, config_override).send(subject, body)
         except Exception as e:
             status, error = "failed", str(e)[:300]
 
     log = NotificationLog(
         channel_id=channel.id,
-        daily_check_log_id=daily_check_log_id,
         status=status,
         subject=subject[:500],
         body=body,
@@ -192,52 +192,27 @@ def send_via_channel(
     return log
 
 
-def notify_for_check_log(db: Session, daily_check_log_id: UUID | str) -> list[NotificationLog]:
-    """DailyCheckLog 의 심각도/클러스터에 매치하는 채널들로 fan-out."""
-    log = db.query(DailyCheckLog).filter(DailyCheckLog.id == daily_check_log_id).first()
-    if log is None:
+def notify_for_inspector_run(db: Session, run: Any) -> list[NotificationLog]:
+    """인스펙터 정기 실행 결과 — 실패·경고·JOB 실패를 심각도가 맞는 채널로 보낸다."""
+    from app.services.inspector.catalog import cluster_view
+    from app.services.inspector.service import run_level
+
+    counts = run.summary or {}
+    level = run_level(run)
+    if level == "healthy":
         return []
-    cluster = db.query(Cluster).filter(Cluster.id == log.cluster_id).first()
-
-    overall_rank = _rank(log.overall_status)
-
-    channels = db.query(NotificationChannel).filter(NotificationChannel.enabled == True).all()  # noqa: E712
-    sent_logs: list[NotificationLog] = []
-    for ch in channels:
-        if ch.cluster_id is not None and ch.cluster_id != log.cluster_id:
-            continue
-        if _rank(ch.min_severity) > overall_rank:
-            # 심각도 미달
-            continue
-        subject = (
-            f"[{(log.overall_status.value if log.overall_status else 'unknown').upper()}] "
-            f"{cluster.name if cluster else 'cluster'} daily check"
-        )
-        body_lines = [
-            f"Cluster: {cluster.name if cluster else log.cluster_id}",
-            f"Status : {log.overall_status.value if log.overall_status else 'unknown'}",
-            f"Nodes  : {log.ready_nodes or 0}/{log.total_nodes or 0} ready",
-            f"Checked: {log.checked_at}",
-        ]
-        if log.ai_summary:
-            body_lines += ["", "── AI 요약 ──", log.ai_summary]
-        if log.ai_remediation:
-            body_lines += ["", "── 조치 권고 ──", log.ai_remediation]
-        if log.error_messages:
-            body_lines += ["", "── 에러 ──", _format_msgs(log.error_messages)]
-        body = "\n".join(body_lines)
-
-        sent_logs.append(
-            send_via_channel(db, ch, subject, body, daily_check_log_id=log.id)
-        )
-    return sent_logs
-
-
-def _format_msgs(msgs: Any) -> str:
-    if msgs is None:
-        return ""
-    if isinstance(msgs, list):
-        return "\n".join(f"- {m}" for m in msgs)
-    if isinstance(msgs, str):
-        return msgs
-    return json.dumps(msgs, default=str, ensure_ascii=False)
+    cluster = db.get(Cluster, run.cluster_id)
+    titles = {it.key: it.title for it in cluster_view(db, run.cluster_id).items}
+    lines = [f"클러스터: {cluster.name}", f"그룹: {', '.join(run.group_keys)} · 실행 #{run.seq}",
+             f"실패 {counts.get('fail', 0)} · 경고 {counts.get('warn', 0)} · 수집 실패 {counts.get('error', 0)}"
+             f" · 통과 {counts.get('pass', 0) + counts.get('na', 0)}"]
+    if run.error:
+        lines.append(f"JOB 실패: {run.error}")
+    label = {"fail": "실패", "warn": "경고", "error": "수집 실패"}
+    for st in label:
+        lines += [f"- [{label[st]}] {titles.get(r['key'], r['key'])}: {r['value'][:200]}"
+                  for r in run.results or [] if r["status"] == st]
+    subject = f"[{level.upper()}] {cluster.name} 정기 점검"
+    channels = db.query(NotificationChannel).filter(NotificationChannel.enabled.is_(True)).all()
+    return [send_via_channel(db, ch, subject, "\n".join(lines)) for ch in channels
+            if ch.cluster_id in (None, run.cluster_id) and _rank(ch.min_severity) <= _rank(level)]

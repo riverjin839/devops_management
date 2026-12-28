@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_cluster_scope, get_tenant_scope, require_admin
+from app.auth.deps import get_tenant_scope, require_admin
 from app.config import settings
 from app.database import get_db
 from app.models.app_setting import AppSetting
@@ -62,12 +62,24 @@ class LlmRouteSchema(BaseModel):
     fallback_model: str = Field(default="", max_length=200)
 
 
+class LlmRagSchema(BaseModel):
+    mode: str = Field(default="hybrid", pattern="^(hybrid|vector|keyword)$")
+    query_rewrite: bool = True
+    rerank: bool = False
+
+
+class LlmChatMemorySchema(BaseModel):
+    summarize: bool = False
+
+
 class LlmSettingsPayload(BaseModel):
     language: str = Field(default="ko", pattern="^(ko|en)$")
     analyzer_backend: str = Field(default="rule_based", pattern="^(claude|local_llm|rule_based)$")
     embedding_model: str = Field(default="")
     profiles: list[LlmProfileSchema]
     routing: dict[str, LlmRouteSchema]
+    rag: LlmRagSchema = Field(default_factory=LlmRagSchema)
+    chat_memory: LlmChatMemorySchema = Field(default_factory=LlmChatMemorySchema)
 
 
 class LlmTestRequest(BaseModel):
@@ -159,6 +171,8 @@ def update_llm_settings(
         "embedding_model": new_embedding_model,
         "profiles": [p.model_dump() for p in payload.profiles],
         "routing": {k: v.model_dump() for k, v in payload.routing.items()},
+        "rag": payload.rag.model_dump(),
+        "chat_memory": payload.chat_memory.model_dump(),
     }
     row = db.query(AppSetting).filter(AppSetting.key == LLM_SETTINGS_KEY).first()
     if row is None:
@@ -237,16 +251,41 @@ async def llm_diagnose(
     설정 원천 → DNS → TCP → 서버 → 모델 목록·이름 해석 → 모델 정보 → 실제 생성 순서로
     확인하고, 단계마다 조치 힌트를 로그로 남긴다(``services/llm/diagnostics.py``).
     """
-    profile = llm_service.get_profile(body.profile, llm_service.resolve_settings(db))
+    cfg = llm_service.resolve_settings(db)
+    profile = llm_service.get_profile(body.profile, cfg)
     if profile is None:
         raise HTTPException(status_code=404, detail=f"프로필 '{body.profile}' 이 없습니다.")
     stored = db.query(AppSetting).filter(AppSetting.key == LLM_SETTINGS_KEY).first() is not None
     api_key = llm_service.resolve_api_key(profile)
+    route_models = _route_models_for(profile.name, cfg)
+    key_problem = "" if api_key else llm_service.explain_missing_key(profile)
 
     async def job(_sdb, emit):
-        return await diagnose_profile(profile, emit, settings_stored=stored, api_key=api_key)
+        return await diagnose_profile(profile, emit, settings_stored=stored, api_key=api_key,
+                                      route_models=route_models, key_problem=key_problem)
 
     return stream_async_job(job, name="llm-diagnose")
+
+
+_PURPOSE_LABELS = {
+    "chat": "챗봇", "incident_analysis": "장애 분석", "review_summary": "점검 리뷰/요약",
+    "ops_findings": "AI 진단", "ops_daily_report": "운영 점검 리포트",
+    "wiki_compile": "위키 초안", "query_rewrite": "질문 재작성", "rerank": "검색 재순위",
+}
+
+
+def _route_models_for(profile_name: str, cfg: dict) -> list[tuple[str, str]]:
+    """이 프로필을 쓰는 라우팅의 (용도 라벨, 모델) — 진단이 실제로 쓸 모델로 응답을 시험하게."""
+    out: list[tuple[str, str]] = []
+    for purpose, route in (cfg.get("routing") or {}).items():
+        if purpose == "embedding" or not isinstance(route, dict):
+            continue
+        label = _PURPOSE_LABELS.get(purpose, purpose)
+        for slot, key in (("primary", "primary_model"), ("fallback", "fallback_model")):
+            model = (route.get(key) or "").strip()
+            if route.get(slot) == profile_name and model and (label, model) not in out:
+                out.append((label if slot == "primary" else f"{label} fallback", model))
+    return out
 
 
 @router.get("/usage")
@@ -262,13 +301,12 @@ async def rag_search(
     q: str,
     k: int = 5,
     db: Session = Depends(get_db),
-    scope=Depends(get_cluster_scope),
     tscope=Depends(get_tenant_scope),
 ):
     """사내 지식(작업 가이드/업무 이력/운영 노트) 유사 검색 — 정보요청 칩의
     '트러블슈팅 이력 첨부' 모달 + 근거 탐색용. fail-safe (실패 시 빈 목록)."""
     from app.services import rag_service
-    citations = await rag_service.retrieve(db, q, k=min(max(k, 1), 20), cluster_scope=scope, tenant_scope=tscope)
+    citations = await rag_service.retrieve(db, q, k=min(max(k, 1), 20), tenant_scope=tscope)
     return {"data": citations}
 
 
@@ -281,43 +319,6 @@ def backfill_embeddings_endpoint(_: User = Depends(require_admin)):
     except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=502, detail=f"백필 큐잉 실패: {e}")
     return {"ok": True, "detail": "백필이 llm 큐에서 실행됩니다. 시간이 걸릴 수 있습니다."}
-
-
-# ── 자동 분석 범위 (scope) ────────────────────────────────────────────
-
-@router.get("/analysis-scope")
-def get_llm_analysis_scope(db: Session = Depends(get_db)):
-    """알람 → AI 자동 분석 범위 규칙 (AppSetting `llm_analysis_scope`)."""
-    from app.services.observability.analysis_hook import get_analysis_scope
-    return {"data": get_analysis_scope(db, use_cache=False)}
-
-
-@router.put("/analysis-scope")
-def update_llm_analysis_scope(
-    payload: dict,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
-):
-    """자동 분석 범위 저장. 활성화 시 llm 큐 소비자(전용 워커) 존재를 검사해 경고한다."""
-    from app.services.observability.analysis_hook import set_analysis_scope
-    scope = set_analysis_scope(db, payload if isinstance(payload, dict) else {})
-    warnings: list[str] = []
-    if scope["enabled"]:
-        try:
-            from app.celery_app import celery_app
-            active = celery_app.control.inspect(timeout=1.0).active_queues() or {}
-            has_llm = any(
-                q.get("name") == "llm"
-                for queues in active.values() for q in (queues or [])
-            )
-            if not has_llm:
-                warnings.append(
-                    "llm 큐를 소비하는 워커가 감지되지 않았습니다 — 분석 요청이 큐에 쌓이기만 합니다. "
-                    "celery-worker-llm (`celery -A app.celery_app worker -Q llm`) 배포를 확인하세요."
-                )
-        except Exception:  # noqa: BLE001
-            warnings.append("llm 큐 워커 상태를 확인하지 못했습니다 (브로커 응답 없음).")
-    return {"data": scope, "warnings": warnings}
 
 
 # ── Credentials ───────────────────────────────────────────────────────

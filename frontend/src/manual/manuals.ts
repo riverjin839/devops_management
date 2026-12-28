@@ -59,7 +59,7 @@ export const MANUALS: ManualTopic[] = [
         ],
         notes: [
           { kind: 'tip', text: '포트(기본 22)와 네임스페이스는 「고급」을 펼쳐 바꿉니다. 네임스페이스를 비우면 k9s 기본값을 씁니다.' },
-          { kind: 'tip', text: '호스트·계정·포트·인증 방식·네임스페이스는 클러스터별로 이 브라우저에 기억됩니다. 비밀번호와 개인키는 저장하지 않습니다.' },
+          { kind: 'tip', text: '호스트·계정·포트·인증 방식·네임스페이스는 클러스터별로 이 브라우저에 기억됩니다. 비밀번호는 접속에 성공하면 로그아웃할 때까지 서버에 암호화해 보관하고, 개인키는 저장하지 않습니다.' },
         ],
       },
       {
@@ -105,8 +105,8 @@ export const MANUALS: ManualTopic[] = [
   },
   {
     key: 'k8s-rbac',
-    title: 'K8s 접근 권한',
-    route: '/k8s',
+    title: 'K8S 접근 권한',
+    route: '/',
     summary: 'ServiceAccount·Role·Binding 을 발급하고 kubeconfig 를 내려받습니다.',
     sections: [
       {

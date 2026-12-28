@@ -3,6 +3,8 @@ import { X } from 'lucide-react';
 import { NodeRow } from '@/hooks/useNodeLabels';
 import { ConfirmDialog } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export interface NodeLabelPatch { add: Record<string, string>; remove: string[] }
 
@@ -17,7 +19,7 @@ interface Props {
   applyHint?: string;
 }
 
-const inputCls = 'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50';
+const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply = true, applyHint }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -78,7 +80,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card border border-border rounded-md w-full max-w-3xl p-5"
+        className="bg-card border border-border rounded-xl w-full max-w-3xl p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -98,7 +100,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
 
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div>
-            <label htmlFor={keyId} className="block text-xs text-muted-foreground mb-1">키</label>
+            <label htmlFor={keyId} className="block text-xs text-foreground mb-1 font-semibold">키</label>
             <input
               id={keyId}
               className={`${inputCls} font-mono`}
@@ -109,7 +111,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
             />
           </div>
           <div>
-            <label htmlFor={valueId} className="block text-xs text-muted-foreground mb-1">값</label>
+            <label htmlFor={valueId} className="block text-xs text-foreground mb-1 font-semibold">값</label>
             <div className="flex gap-2">
               <input
                 id={valueId}
@@ -123,7 +125,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
                 type="button"
                 onClick={addPair}
                 disabled={!addKey.trim()}
-                className="px-3 py-2 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
+                className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
               >
                 추가
               </button>
@@ -133,7 +135,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
 
         <fieldset className="mb-4">
           <legend className="text-sm font-medium mb-2">현재 라벨(선택하면 삭제)</legend>
-          <div className="max-h-40 overflow-y-auto border border-border rounded-md p-2 space-y-1">
+          <div className="max-h-40 overflow-y-auto border border-border rounded-xl p-2 space-y-1">
             {removableKeys.length === 0 && (
               <p className="text-sm text-muted-foreground">라벨이 없습니다.</p>
             )}
@@ -169,7 +171,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
           <button
             type="button"
             onClick={dismiss}
-            className="px-3 py-2 text-sm bg-secondary rounded-xl border border-border hover:bg-secondary/80"
+            className="inline-flex items-center h-8 px-3 text-sm bg-secondary rounded-xl border border-border hover:bg-secondary/80"
           >
             취소
           </button>
@@ -179,7 +181,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
             disabled={!canApply || !hasChanges || busy}
             title={applyTitle}
             aria-label={!canApply && applyHint ? `적용 — ${applyHint}` : '적용'}
-            className="px-3 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
           >
             적용
           </button>
@@ -196,10 +198,10 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
         onConfirm={() => { void confirmApply(); }}
         onCancel={() => { if (!busy) setConfirmOpen(false); }}
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mb-2">
-          <dt className="text-muted-foreground">클러스터</dt>
-          <dd className="font-medium">{node.clusterName}</dd>
-          <dt className="text-muted-foreground">노드</dt>
+        <dl className="detail-section mb-2">
+          <dt>클러스터</dt>
+          <dd>{node.clusterName}</dd>
+          <dt>노드</dt>
           <dd className="font-mono">{node.name}</dd>
         </dl>
         <ul className="font-mono text-xs space-y-0.5 max-h-40 overflow-y-auto">

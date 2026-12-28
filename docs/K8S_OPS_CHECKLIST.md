@@ -20,7 +20,7 @@
 ## 기존 구현 자산 (참조)
 
 - **딥체크 레지스트리**: `backend/app/services/registered_checks/registry.py` (`REGISTRY`, `STEP_PLANS`)
-- **일일점검**: `backend/app/services/core_bundle_checker.py` (`_check_api_server` / `_check_components` / `_check_nodes` / `_check_system_pods`)
+- **정기 실행**: K8S 인스펙터 — `backend/app/services/inspector/` (항목 `catalog.py`·`checks.py`, 정기 실행 `schedule.py`)
 - **리소스 수 스냅샷**: `backend/app/services/resource_count_service.py` + `metric_checklist_items`
 - **PromQL 메트릭 카드**: `backend/app/routers/promql.py` (임의 PromQL 카드 CRUD)
 - **노드 스펙/런타임**: `backend/app/routers/node_server_specs.py`, `backend/app/routers/k8s_resources.py` (rich nodes)
@@ -131,7 +131,7 @@
 ## 고도화 진행 메모
 
 - **신규 항목 구현 절차**: `add-deep-checker` 스킬 → `registered_checks/<name>_checker.py` 작성 →
-  `registry.py` 의 `REGISTRY` + `STEP_PLANS` 등록(도메인 `category` 선언) → 운영 점검 콘솔/크론에 자동 노출.
+  `registry.py` 의 `REGISTRY` + `STEP_PLANS` 등록 → `services/inspector/checks.py` `_DEFAULTS` 에 한 줄 → 인스펙터 「정기 점검」 그룹에 나온다.
 - **containerd 사용률**(2번 표)은 우선순위 후보. 두 갈래:
   1. **PromQL 우회(즉시)** — 대상 Prometheus 가 cAdvisor/containerd 메트릭을 스크랩하면
      PromQL 메트릭 카드로 표시 가능(클러스터 구성 의존).

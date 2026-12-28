@@ -14,6 +14,7 @@ import json
 import os
 import re
 import asyncio
+from shlex import quote as shlex_quote
 from contextvars import ContextVar
 from datetime import datetime
 from typing import Any, Callable
@@ -38,6 +39,7 @@ from app.services.config_snapshot import (
 )
 from app.services.k8s_client_pool import get_api_client_for_path
 from app.services.sse import Emit, log_evt, noop_emit, step_evt, stream_async_job
+from app.services.ssh_session import SshPassword
 
 router = APIRouter(prefix="/clusters", tags=["versions"])
 
@@ -216,6 +218,23 @@ def _collect_all(cluster: Cluster, kc_path: str, db: Session) -> dict:
             if _record(comp_key, version, _store_if_changed(db, cluster.id, comp_key, "cni", version, data, now)):
                 changed += 1
 
+        # 4-1. Cilium agent 노드별(서비스 구성 ▸ CILIUM ▸ 버전 탭) — 대표 1개(`cilium_agent`)는 호환용으로 그대로 둔다.
+        #      값은 바뀐 때만 저장한다(`store_if_changed`) — 노드가 많아도 평소 수집은 행을 늘리지 않는다.
+        from app.services.service_config.component_versions import image_tag as _clean_tag
+
+        for pod in sys_pods.items:
+            if (pod.metadata.labels or {}).get("k8s-app") != "cilium" or not (pod.spec and pod.spec.containers):
+                continue
+            node_name = getattr(pod.spec, "node_name", None)
+            if not node_name:
+                continue
+            main = next((c for c in pod.spec.containers if c.name == "cilium-agent"), pod.spec.containers[0])
+            version = _clean_tag(main.image)
+            data = {"image": main.image, "podName": pod.metadata.name, "node": node_name}
+            if _record(f"cilium_agent:{node_name}", version, _store_if_changed(
+                    db, cluster.id, f"cilium_agent:{node_name}", "cni", version, data, now)):
+                changed += 1
+
     # 5. cilium-config ConfigMap
     try:
         cm = v1.read_namespaced_config_map("cilium-config", "kube-system",
@@ -372,7 +391,7 @@ async def _parallel_collect(
 
 
 def _service_config_watch(db: Session, cluster_id: UUID, components: list[str], source: str) -> None:
-    """서비스 구성 변경 감지 — 수집으로 저장된 스냅샷을 직전 것과 비교해 변경 이력·알람, 드리프트 알람 동기화. 실패는 삼킨다."""
+    """서비스 구성 변경 감지 — 수집으로 저장된 스냅샷을 직전 것과 비교해 변경 이력을 남긴다. 실패는 삼킨다."""
     try:
         from app.services.service_config import watch as W
 
@@ -389,7 +408,7 @@ class EtcdSystemdCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -664,7 +683,7 @@ class KernelParamsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -780,6 +799,93 @@ async def collect_kernel_params(
     }
 
 
+# ── NIC 수집 (SSH) — 서비스 구성 ▸ NIC 의 현재 값 ────────────────────────────
+
+class NicCollectRequest(BaseModel):
+    """각 노드에 SSH 로 접속해 NIC 상태(본딩/LACP·링크·MTU·ring·채널·offload·드롭 카운터)를 **조회 명령만으로** 읽는다.
+
+    결과는 노드 파라미터 에이전트 보고와 같은 ``node_nic_states`` 행(source ``ssh``)과 서비스 구성 ``nic:{node}``
+    스냅샷으로 저장된다 — 에이전트 없이도 NIC 화면·설정 비교가 동작한다. 자격증명은 이 요청에만 쓴다.
+    """
+    hosts: list[str] = Field(..., min_length=1, max_length=2000)
+    # host → 쿠버네티스 노드 이름(화면 노드 목록). 없으면 host 를 노드 이름으로 쓴다.
+    host_names: dict[str, str] = Field(default_factory=dict)
+    port: int = Field(default=22, ge=1, le=65535)
+    username: str = Field(default="root", min_length=1, max_length=64)
+    password: SshPassword | None = None
+    private_key: str | None = None
+    use_sudo: bool = False
+    connect_timeout: int = Field(default=8, ge=1, le=60)
+    parallelism: int = Field(default=20, ge=1, le=50)
+    chunk_size: int = Field(default=50, ge=1, le=200)
+    chunk_pause_ms: int = Field(default=200, ge=0, le=5000)
+
+
+@router.post("/{cluster_id}/collect-nic")
+async def collect_nic(
+    cluster_id: UUID,
+    payload: NicCollectRequest,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_operator),
+):
+    """노드별 NIC 상태를 병렬로 읽어 저장. 노드 설정은 바꾸지 않는다(sysfs·/proc 읽기 + ethtool 조회만)."""
+    from app.services.nic_watch import service as nic_svc
+    from app.services.nic_watch import ssh_collect as NS
+    from app.services.nic_watch.settings import get_effective as nic_effective
+
+    cluster = _require_collect_target(db, cluster_id, payload)
+    cfg = nic_effective(db, cluster_id)  # 공통 기준 + 이 클러스터 재정의(제외 이름·수집 종류)
+    script = NS.build_script(cfg["exclude_names"], teamdctl=cfg["teamdctl_path"], ovs_appctl=cfg["ovs_appctl_path"])
+    sudo = "sudo -n " if payload.use_sudo else ""
+    cmd = f"{sudo}sh -c {shlex_quote(script)}"
+    now = datetime.utcnow()
+
+    def _one(host: str) -> dict:
+        target = SSHTarget(host=host, port=payload.port, username=payload.username,
+                           password=payload.password, private_key=payload.private_key)
+        res = _exec_ssh(target, cmd, connect_timeout=payload.connect_timeout, exec_timeout=30,
+                        max_stdout_chars=1_000_000)
+        entry: dict = {"host": host, "node": payload.host_names.get(host) or host, "status": res.status,
+                       "raw_stdout": (res.stdout or "")[:1500], "raw_stderr": (res.stderr or "")[:800],
+                       "exit_code": res.exit_code}
+        if res.status != "ok":
+            entry["error"] = res.error or (res.stderr or "")[:200]
+            return entry
+        parsed = NS.parse_output(res.stdout or "", cfg)
+        entry["interface_count"] = len(parsed["interfaces"])
+        entry["warnings"] = parsed["errors"]
+        if not parsed["interfaces"]:
+            # 빈 결과를 저장하면 이 노드의 마지막 보고가 지워진다
+            entry["status"] = "error"
+            entry["error"] = "읽은 인터페이스 없음 — 이전 값 유지(NIC 설정의 수집 종류·제외 이름과 노드 출력 확인)"
+            return entry
+        entry["_parsed"] = parsed
+        return entry
+
+    per_host: list[dict] = await _parallel_collect(
+        payload.hosts, worker=_one, parallelism=payload.parallelism,
+        chunk_size=payload.chunk_size, chunk_pause_ms=payload.chunk_pause_ms,
+    )
+    changed = 0
+    errors: list[str] = []
+    for entry in per_host:
+        parsed = entry.pop("_parsed", None)
+        if entry.get("status") != "ok" or parsed is None:
+            errors.append(f"{entry.get('host')}: {entry.get('error') or entry.get('status')}")
+            continue
+        try:
+            nic_svc.ingest(db, cluster, entry["node"], entry["host"], None, now.isoformat(), parsed, now=now, source="ssh")
+            entry["stored"] = True
+            changed += 1
+        except Exception as exc:  # noqa: BLE001 — 한 노드 저장 실패가 나머지를 막지 않는다
+            db.rollback()
+            entry["stored"] = False
+            entry["error"] = f"저장 실패: {str(exc)[:160]}"
+            errors.append(f"{entry.get('host')}: 저장 실패")
+    nic_svc.invalidate(cluster_id)
+    return {"cluster_id": str(cluster_id), "changed": changed, "hosts": per_host, "errors": errors}
+
+
 # ── kubelet config 수집 (SSH) ───────────────────────────────────────────────
 
 class KubeletConfigCollectRequest(BaseModel):
@@ -799,7 +905,7 @@ class KubeletConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -997,11 +1103,14 @@ class ContainerdConfigCollectRequest(BaseModel):
     1) ``containerd config dump`` — 기본값까지 합쳐진 실효 설정(가장 정확).
     2) 실패하면 ``config_paths`` 후보 파일을 그대로 읽는다(파일에 적힌 값만).
     TOML 을 평탄화(``a."b.c".d``)해 ``flat`` 으로 저장한다. 저장: ``containerd_config:{host}`` (category=runtime)
+    3) ``collect_certs_d`` 면 레지스트리 호스트 설정 디렉터리(``certs_d_dirs`` → config 의 ``registry.config_path`` →
+       ``/etc/containerd/certs.d``)의 ``<레지스트리>/hosts.toml``·인증서를 읽어 ``registry_hosts`` 로 함께 저장한다.
+       개인 키(``*.key``·PRIVATE KEY)는 노드에서 걸러 크기·권한만 가져온다. 실패해도 config 결과는 저장한다.
     """
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1011,6 +1120,9 @@ class ContainerdConfigCollectRequest(BaseModel):
     parallelism: int = Field(default=10, ge=1, le=50)
     chunk_size: int = Field(default=30, ge=1, le=200)
     chunk_pause_ms: int = Field(default=200, ge=0, le=5000)
+    collect_certs_d: bool = True
+    certs_d_dirs: list[str] | None = Field(default=None, max_length=10)
+    max_cert_files: int = Field(default=200, ge=1, le=2000)
 
 
 @router.post("/{cluster_id}/collect-containerd-config")
@@ -1021,9 +1133,15 @@ async def collect_containerd_config(
     _: User = Depends(require_operator),
 ):
     """노드별 containerd 실효 설정을 SSH 로 수집해 평탄화 저장(내용 같으면 저장 생략)."""
+    from app.services.service_config import registry_hosts as RH
     from app.services.service_config.current import parse_containerd_toml
+    from app.services.service_config.watch import carry_registry
 
     _require_collect_target(db, cluster_id, payload)
+    from app.services.service_config.view import warn_days
+
+    req_dirs = [d for d in (payload.certs_d_dirs or []) if RH.DIR_RE.match(d)]
+    expiry_warn = warn_days(db)
     now = datetime.utcnow()
     sudo = "sudo -n " if payload.use_sudo else ""
     bin_path = payload.containerd_path if re.match(r"^[A-Za-z0-9_./-]+$", payload.containerd_path) else "containerd"
@@ -1074,6 +1192,22 @@ async def collect_containerd_config(
         entry["param_count"] = len(flat)
         entry["config_version"] = flat.get("version")
         entry["_flat"] = flat
+        if payload.collect_certs_d:
+            dirs = req_dirs or RH.dirs_from_flat(flat) or [RH.DEFAULT_DIR]
+            r_c = _exec_ssh(target, RH.collect_command(dirs, sudo, payload.max_cert_files),
+                            connect_timeout=payload.connect_timeout, exec_timeout=30)
+            if r_c.status == "ok" and r_c.exit_code == 0:
+                rh = RH.parse_collect_output(r_c.stdout or "", dirs)
+                regs = rh["registries"]
+                entry["registry_count"] = len(regs)
+                entry["registry_file_count"] = sum(len(r["files"]) for r in regs.values())
+                entry["cert_expiring"] = len(RH.expiry_rows({host: regs}, expiry_warn, now))
+            else:
+                err = (r_c.error or r_c.stderr or r_c.stdout or r_c.status or "").strip()[:200]
+                rh = {"dirs": dirs, "error": err or "certs.d 수집 실패", "registries": {}}
+                entry["certs_d_error"] = rh["error"]
+            entry["certs_d_dirs"] = dirs
+            entry["_registry"] = rh
         return entry
 
     per_host: list[dict] = await _parallel_collect(
@@ -1088,8 +1222,13 @@ async def collect_containerd_config(
             continue
         host = entry["host"]
         flat = entry.pop("_flat", {})
+        rh = entry.pop("_registry", None)
         data = {"source": "ssh", "host": host, "source_label": entry.get("source_label"),
                 "config_file": entry.get("config_file"), "flat": flat}
+        if rh is not None and not rh.get("error"):
+            data["registry_hosts"] = rh
+        else:  # certs.d 를 안 읽었거나 실패 — 직전 결과를 이어받아 '사라짐' 으로 보이지 않게
+            data = carry_registry(db, cluster_id, f"containerd_config:{host}", data)
         stored = _store_if_changed(
             db, cluster_id, component=f"containerd_config:{host}", category="runtime",
             version=str(entry.get("config_version") or "") or None, data=data, now=now,
@@ -1115,7 +1254,7 @@ class EtcdctlConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1226,7 +1365,7 @@ def collect_etcdctl_config(
     }
 
 
-# ── kubeadm 인증서 만료 수집 (Ops Checks cert_expiry 의 snapshot 경로용) ─────────
+# ── kubeadm 인증서 만료 수집 (cert_expiry 점검의 snapshot 경로용) ─────────
 
 class KubeadmCertsCollectRequest(BaseModel):
     """컨트롤 플레인 인증서 잔여일을 호스트에서 직접 확인해 스냅샷 저장.
@@ -1238,7 +1377,7 @@ class KubeadmCertsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1252,7 +1391,7 @@ def collect_kubeadm_certs(
     _: User = Depends(require_operator),
 ):
     """``kubeadm certs check-expiration`` 을 컨트롤 플레인 호스트에서 SSH 로 실행해
-    스냅샷 저장. Ops Checks 의 `cert_expiry` 체커가 `source=snapshot`(또는 auto 폴백)
+    스냅샷 저장. `cert_expiry` 점검이 `source=snapshot`(또는 auto 폴백)
     일 때 이 스냅샷(component=`kubeadm_certs:{host}`)을 읽는다. 자격증명은 이
     요청에만 존재하고 저장되지 않는다."""
     cluster = _require_collect_target(db, cluster_id, payload)
@@ -1677,7 +1816,7 @@ class NodeNicsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -2380,6 +2519,22 @@ async def collect_etcd_systemd_stream(
         payload, user,
         lambda sdb, u: collect_etcd_systemd(cluster_id, payload, db=sdb, _=u),
         label="etcd systemd",
+    )
+
+
+@router.post("/{cluster_id}/collect-nic/stream")
+async def collect_nic_stream(
+    cluster_id: UUID,
+    payload: NicCollectRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_operator),
+):
+    """``collect-nic`` 의 SSE 버전 — 호스트별 진행을 실시간으로 흘린다."""
+    _require_collect_target(db, cluster_id, payload)
+    return _collect_stream(
+        payload, user,
+        lambda sdb, u: collect_nic(cluster_id, payload, db=sdb, _=u),
+        label="NIC",
     )
 
 

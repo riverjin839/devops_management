@@ -1,13 +1,12 @@
 // 외부 서비스 "지금 수집" — 로그인한 operator 이상에게만 보인다(공개 화면 안의 운영자 도구).
 // 수집은 SSE 로 단계·로그가 실시간으로 흐르고(RunLogPanel), "로그 보기" 는 사용자가 정한다.
-// SSH 역조회 자격증명은 이 요청에만 쓰고 저장하지 않는다(서버도 저장하지 않는다).
+// SSH 역조회 계정은 `useSshLogin` 이 자동 입력한다.
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, RefreshCw, Settings2, Users } from 'lucide-react';
-import { MasterHostPicker, RunLogPanel, useToast } from '@/components/common';
+import { MasterHostPicker, useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { externalServicesApi } from '@/services/api';
@@ -15,12 +14,16 @@ import { useAuthStore } from '@/stores/authStore';
 import { NsOwnersDialog } from '@/components/daily-report/NsOwnersDialog';
 import { ShareLinksDialog } from '@/components/public-pages/ShareLinksDialog';
 import { ExternalServicesSettingsDialog } from './ExternalServicesSettingsDialog';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 type Resolver = 'ssh' | 'backend' | 'none';
 
-const INPUT = 'w-full text-sm px-2 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
-const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-8 text-sm px-2');
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
+const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
 const RESOLVERS: { value: Resolver; label: string; help: string }[] = [
   { value: 'ssh', label: '노드에서 nslookup (권장)', help: '마스터/워커에 SSH 로 접속해 IP 마다 nslookup — 사내 DNS 기준 도메인. 못 찾은 IP 는 backend 역조회로 보완.' },
@@ -34,7 +37,6 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const { canOperate, withHint, ariaWithHint } = useCanOperate(clusterId);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('external-services-collect');
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ownersOpen, setOwnersOpen] = useState(false);
@@ -45,12 +47,12 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
   const [tlsCheck, setTlsCheck] = useState(true);
   const [host, setHost] = useState({ selectedName: '', customHost: '', effectiveHost: '' });
   const [port, setPort] = useState(22);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword, resetPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [secret, setSecret] = useState('');
+  const [privateKey, setPrivateKey] = useState('');
   const abortRef = useRef<AbortController | null>(null);
 
-  const sshReady = resolver !== 'ssh' || (!!host.effectiveHost && !!username && !!secret);
+  const sshReady = resolver !== 'ssh' || (!!host.effectiveHost && !!username && !!(authMode === 'password' ? password : privateKey));
 
   const start = async () => {
     setOpen(false);
@@ -71,8 +73,8 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
           tls_check: tlsCheck,
           ssh: resolver === 'ssh' ? {
             host: host.effectiveHost, port, username,
-            password: authMode === 'password' ? secret : null,
-            private_key: authMode === 'key' ? secret : null,
+            password: authMode === 'password' ? password : null,
+            private_key: authMode === 'key' ? privateKey : null,
           } : null,
         },
         (evt) => {
@@ -89,14 +91,14 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
       if (!ac.signal.aborted) error = e instanceof Error ? e.message : String(e);
       else run.log('warn', '사용자 중지 — 서버 쪽 수집은 끝까지 진행될 수 있음');
     } finally {
-      setSecret('');
+      resetPassword();
+      setPrivateKey('');
       abortRef.current = null;
     }
     if (error) {
       if (!errorLogged) run.log('error', error);
       toast.error('외부 서비스 수집 실패', error);
     } else if (done) {
-      run.log('info', '완료 — 목록을 다시 읽는다');
       toast.success('외부 서비스 수집 완료');
     }
     // 실패도 스냅샷의 오류 표시가 바뀌므로 항상 다시 읽는다.
@@ -130,7 +132,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
         )}
         <span className="text-xs text-muted-foreground">운영자 전용 — 로그인하지 않은 방문자에게는 보이지 않는다</span>
       </div>
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64" />
+
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">
@@ -197,19 +199,19 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
                   {(['password', 'key'] as const).map((m) => (
                     <label key={m} className="inline-flex items-center gap-1">
                       <input type="radio" name="auth" className="accent-primary" checked={authMode === m}
-                        onChange={() => { setAuthMode(m); setSecret(''); }} />
+                        onChange={() => setAuthMode(m)} />
                       {m === 'password' ? '비밀번호' : '개인키'}
                     </label>
                   ))}
                 </div>
                 {authMode === 'password' ? (
-                  <input type="password" className={INPUT} placeholder="비밀번호" value={secret}
-                    onChange={(e) => setSecret(e.target.value)} autoComplete="current-password" aria-label="SSH 비밀번호" />
+                  <input type="password" className={INPUT} placeholder="비밀번호" value={password}
+                    onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" aria-label="SSH 비밀번호" />
                 ) : (
-                  <textarea className={`${INPUT} font-mono h-24`} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                    value={secret} onChange={(e) => setSecret(e.target.value)} aria-label="SSH 개인키" />
+                  <textarea className={cn(INPUT, 'h-auto py-1.5', 'font-mono h-24')} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+                    value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} aria-label="SSH 개인키" />
                 )}
-                <p className="text-xs text-muted-foreground">자격증명은 이번 수집에만 쓰고 저장하지 않는다.</p>
+                <p className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
               </div>
             )}
           </div>

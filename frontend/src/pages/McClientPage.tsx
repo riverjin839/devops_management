@@ -1,31 +1,46 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  HardDrive, Play, Square, CheckCircle, XCircle, AlertTriangle, Key, ShieldAlert, Wifi, Clock, Terminal,
+  HardDrive, Play, Square, AlertTriangle, Key, Terminal,
   ChevronDown, ChevronRight,
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { useRunLog, runLogged, consoleRunLines, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { ConfirmDialog, ExecOutputTabs, ClusterSidebar, SavedCommands, EmptyState, ErrorState, PageShell, RunLogPanel, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import {
+  ConfirmDialog,
+  ExecOutputTabs,
+  ClusterSidebar,
+  SavedCommands,
+  EmptyState,
+  ErrorState,
+  PageShell,
+  useToast,
+} from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { McPresetManager } from '@/components/mc/McPresetManager';
 import { mcApi, bulkExecApi, type EtcdCtlRunResponse, type NodeSummary } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
+import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
-  ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CheckCircle },
-  error:         { label: '오류',     cls: 'bg-status-critical/10 text-status-critical border-status-critical/30',              icon: XCircle },
-  timeout:       { label: '타임아웃', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',        icon: Clock },
-  auth_error:    { label: '인증 실패', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',    icon: ShieldAlert },
-  connect_error: { label: '연결 실패', cls: 'bg-status-unknown/10 text-status-unknown border-status-unknown/30',       icon: Wifi },
+  ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CIRCLE_ICON.healthy },
+  error:         { label: '오류',     cls: 'bg-status-critical/10 text-status-critical border-status-critical/30',              icon: CIRCLE_ICON.critical },
+  timeout:       { label: '타임아웃', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',        icon: CIRCLE_ICON.warning },
+  auth_error:    { label: '인증 실패', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',    icon: CIRCLE_ICON.warning },
+  connect_error: { label: '연결 실패', cls: 'bg-status-unknown/10 text-status-unknown border-status-unknown/30',       icon: CIRCLE_ICON.pending },
 };
 
 /** 권한 부족(403)만 토스트로 알린다 — 그 밖의 실패는 실행 로그의 error 줄과 실행 바 위 알림 한 곳으로 모은다(§12.6.1). */
@@ -34,17 +49,12 @@ function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error
   if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
 }
 
-function outputLines(res: EtcdCtlRunResponse): RunLogEntry[] {
-  const count = (s: string) => (s ? s.split('\n').filter((l) => l.trim()).length : 0);
-  return [['info', `출력 stdout ${count(res.stdout)}줄 · stderr ${count(res.stderr)}줄 — 본문은 결과 패널`]];
-}
-
 // 로그 중심 콘솔(DESIGN_SYSTEM §12.6.1): 우측 열은 실행 로그(3) + 결과(2) 가 한 높이를 나눠 쓴다.
 // 결과 카드는 실행 전에도 같은 자리에 플레이스홀더로 존재하고, 스크롤은 카드 내부에서 한 번만 일어난다.
 function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
   if (!result) {
     return (
-      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">
+      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
         <EmptyState
           compact
           icon={Terminal}
@@ -61,7 +71,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
       title="실행 결과"
       titleExtra={
         <span className="flex items-center gap-3 flex-wrap min-w-0">
-          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" />
             {meta.label}
           </span>
@@ -69,7 +79,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
           {result.exitCode !== null && result.exitCode !== undefined && (
             <span className="text-sm font-mono text-muted-foreground">exit {result.exitCode}</span>
           )}
-          <span className="text-sm text-muted-foreground tabular-nums">{result.durationMs}ms</span>
+          <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(result.durationMs)}ms</span>
         </span>
       }
       actions={result.error ? (
@@ -81,7 +91,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
     >
       <div>
         <p className="text-xs font-medium text-muted-foreground mb-1">실행된 명령</p>
-        <pre className="text-xs font-mono bg-background border border-border rounded-md p-2 overflow-auto whitespace-pre-wrap break-all text-foreground/80">
+        <pre className="text-xs font-mono bg-background border border-border rounded-xl p-2 overflow-auto whitespace-pre-wrap break-all text-foreground/80">
           {maskCommand(result.executedCommand) || '(서버가 실행 명령을 돌려주지 않았습니다)'}
         </pre>
       </div>
@@ -90,7 +100,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
   );
 }
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 
 export function McClientPage() {
@@ -135,9 +145,8 @@ export function McClientPage() {
   })();
 
   const [port, setPort] = useState(22);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [targetOpen, setTargetOpen] = useState(true);
   const [args, setArgs] = useState('admin info {alias}');
@@ -162,16 +171,13 @@ export function McClientPage() {
 
   // 실행 수명주기 로그 — 화면의 중심. 출력 본문은 결과 패널(ExecOutputTabs), 여기는 요청·대기·결과 요약·실패 사유.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('mc-client-run');
   const target = `${username}@${effectiveHost}:${port}`;
   const resolvedArgs = args.replace(/\{alias\}/g, alias);
   const commandMasked = maskCommand(`${mcPath} ${resolvedArgs}`);
   const doRun = async () => {
     const r = await runLogged(runLog, {
       title: 'mc 실행',
-      first: `${target} 에 SSH 접속 후 실행 요청 — ${commandMasked} (timeout ${timeout}s)`,
-      fn: () => runMut.mutateAsync(),
-      summarize: (res) => [...consoleRunLines(res), ...outputLines(res)],
+      fn: () => runMut.mutateAsync()
     });
     if (r.ok) setResult(r.data);
     else if (!r.aborted) toastForbidden(toast, 'mc 실행', r.error);
@@ -201,9 +207,9 @@ export function McClientPage() {
             className="mb-3"
             icon={HardDrive}
             title="mc 클라이언트 콘솔"
-            description={<>MinIO <code className="font-mono text-foreground">mc</code> 가 설치된 호스트에 SSH 로 접속해 명령을 실행합니다. 조회 명령(ls·stat·du·admin info 등)은 바로, 그 밖의 명령은 위험 확인 후 실행합니다.</>}
+            hint="MinIO mc 가 설치된 호스트에 SSH 로 접속해 명령을 실행합니다. 조회 명령(ls·stat·du·admin info 등)은 바로, 그 밖의 명령은 위험 확인 후 실행합니다."
             titleExtra={effectiveHost ? (
-              <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border font-mono">
+              <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
                 → {effectiveHost}
               </span>
             ) : undefined}
@@ -223,7 +229,7 @@ export function McClientPage() {
                     onClick={() => setTargetOpen((v) => !v)}
                     aria-expanded={targetOpen}
                     aria-controls={f('target')}
-                    className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-secondary/50"
+                    className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-row-hover"
                   >
                     {targetOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
                     대상·인증
@@ -280,23 +286,14 @@ export function McClientPage() {
                       </div>
                       <div>
                         <p id={f('authLabel')} className={LABEL}>인증 방식</p>
-                        <div role="group" aria-labelledby={f('authLabel')} className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
-                          {(['password', 'key'] as const).map((m) => (
-                            <button key={m} type="button" aria-pressed={authMode === m} onClick={() => setAuthMode(m)}
-                              className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                                authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                              }`}>
-                              {m === 'password' ? '비밀번호' : '개인키'}
-                            </button>
-                          ))}
-                        </div>
+                        <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} labelledBy={f('authLabel')} size="md" fill />
                       </div>
                       {authMode === 'password' ? (
                         <div>
                           <label htmlFor={f('pw')} className={LABEL}>SSH 비밀번호</label>
                           <input id={f('pw')} type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                             autoComplete="off" className={INPUT} />
-                          <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
                         </div>
                       ) : (
                         <div>
@@ -305,7 +302,7 @@ export function McClientPage() {
                           </label>
                           <textarea id={f('pkey')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} rows={4}
                             placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                            className={`${INPUT} text-xs font-mono resize-none`} />
+                            className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')} />
                           <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                         </div>
                       )}
@@ -326,7 +323,7 @@ export function McClientPage() {
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); requestRun(); } }}
                       rows={3}
                       aria-describedby={`${f('argsHelp')} ${f('verdict')}`}
-                      className={`${INPUT} text-xs font-mono resize-none`}
+                      className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                     />
                     <p id={f('argsHelp')} className="mt-1 text-xs text-muted-foreground">
                       <code className="font-mono">{'{alias}'}</code> 는 아래 alias 값으로 치환됩니다.
@@ -336,7 +333,7 @@ export function McClientPage() {
                       aria-live="polite"
                       className={`mt-1.5 text-xs flex items-start gap-1.5 ${verdict.readOnly ? 'text-muted-foreground' : 'text-status-critical'}`}
                     >
-                      <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                      <span className="shrink-0 rounded border border-current px-2 font-semibold">
                         {verdict.readOnly ? '조회 명령' : '변경 명령'}
                       </span>
                       <span>{verdict.readOnly ? '확인 없이 바로 실행됩니다.' : '실행 전에 확인합니다.'}</span>
@@ -353,7 +350,7 @@ export function McClientPage() {
                     <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-1.5">
                       <ChevronRight className="w-3.5 h-3.5 group-open:rotate-90 transition-transform" aria-hidden />
                       고급 설정
-                      <span className="text-xs font-normal text-muted-foreground truncate">alias {alias || '-'} · {mcPath || 'mc'} · {timeout}s</span>
+                      <span className="text-xs font-normal text-muted-foreground truncate">alias {alias || '—'} · {mcPath || 'mc'} · {timeout}s</span>
                     </summary>
                     <div className="mt-2 space-y-3">
                       <div>
@@ -384,7 +381,7 @@ export function McClientPage() {
               {/* 실행 바 — 스크롤과 무관하게 항상 보인다. */}
               <div className="border-t border-border p-3 space-y-2">
                 {runError && (
-                  <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+                  <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">
                     {formatApiError(runError)}
                   </div>
                 )}
@@ -404,7 +401,7 @@ export function McClientPage() {
                     disabled={!canOperate || !canRun}
                     title={withHint('mc 실행')}
                     aria-label={ariaWithHint('mc 실행')}
-                    className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={cn(buttonVariants(), 'w-full flex gap-2')}
                   >
                     <Play className="w-4 h-4" />
                     mc 실행
@@ -418,9 +415,7 @@ export function McClientPage() {
 
             {/* 우: 실행 로그(중심) + 결과 — 항상 같은 위치, 실행 전엔 대기 상태 */}
             <div className="min-w-0 min-h-0 flex flex-col gap-3">
-              <div className="flex flex-col min-h-[240px] lg:min-h-0 flex-[3]">
-                <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill />
-              </div>
+
               <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
                 <ResultPanel result={result} />
               </div>
@@ -455,7 +450,7 @@ export function McClientPage() {
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground mb-1">실행</p>
-            <pre className="text-xs font-mono bg-background border border-border rounded-md p-2 max-h-32 overflow-auto whitespace-pre-wrap break-all">
+            <pre className="text-xs font-mono bg-background border border-border rounded-xl p-2 max-h-32 overflow-auto whitespace-pre-wrap break-all">
               {commandMasked}
             </pre>
           </div>

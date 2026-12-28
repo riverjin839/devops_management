@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils';
 export function formatBytes(n: number): string {
   if (!n || n <= 0) return '-';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -7,7 +8,7 @@ export function formatBytes(n: number): string {
     v /= 1024;
     i += 1;
   }
-  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
+  return `${formatNumber(v, v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
 export function pickPrimaryName(names: string[]): string {

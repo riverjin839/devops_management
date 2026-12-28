@@ -4,16 +4,17 @@
  * 규칙을 눈으로 읽어 추측하는 것과 다른 값이 나오는 경우가 실제로 있다(다른 바인딩이
  * 겹치거나, 네임스페이스에 별도 정책이 걸려 있을 때). 그래서 SubjectAccessReview 를 쓴다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Play, ShieldCheck, X } from 'lucide-react';
-import { EmptyState, RunLogPanel, useToastSafe } from '@/components/common';
+import { EmptyState, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useAccessReview } from '@/hooks/useK8sRbac';
-import { formatApiError } from '@/lib/utils';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import type { RbacAccessReviewEntry, RbacServiceAccount } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   clusterId: string;
@@ -30,7 +31,6 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
   const [entries, setEntries] = useState<RbacAccessReviewEntry[] | null>(null);
   // 실행 로그(D-089/D-135) — 요청·대기·허용/거부 요약·거부 항목. 펼침 여부는 화면별로 기억한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('k8s-rbac-access-review');
 
   const options = useMemo(
     () => serviceAccounts.filter((sa) => sa.name !== 'default'),
@@ -50,28 +50,17 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
     );
     const r = await runLogged(runLog, {
       title: '권한 점검',
-      first: `${chosen.namespace}/${chosen.name} — 네임스페이스 ${namespaces.length}개(${namespaces.join(', ')}) SubjectAccessReview 요청`,
       fn: () => review.mutateAsync({
         namespace: chosen.namespace,
         serviceAccount: chosen.name,
         namespaces,
-      }),
-      summarize: (data): RunLogEntry[] => {
-        const out: RunLogEntry[] = [];
-        for (const e of data) {
-          const what = `[${e.namespace ?? '-'}] ${e.label} (${e.verb ?? ''} ${e.resource ?? ''}${e.subresource ? `/${e.subresource}` : ''})`;
-          if (!e.allowed) out.push(['error', `거부 · ${what}${e.reason ? ` — ${e.reason}` : ''}`]);
-        }
-        const deniedCount = out.length;
-        out.push([deniedCount ? 'warn' : 'info', `${data.length}건 · 허용 ${data.length - deniedCount} · 거부 ${deniedCount}`]);
-        return out;
-      },
+      })
     });
     if (r.ok) {
       setEntries(r.data);
       const denied = r.data.filter((d) => !d.allowed).length;
-      if (denied === 0) toast.success('권한 점검됨', `${r.data.length}건 모두 허용`);
-      else toast.warning('권한 점검 완료', `${r.data.length}건 중 ${denied}건 거부`);
+      if (denied === 0) toast.success('권한 점검됨', `${formatNumber(r.data.length)}건 모두 허용`);
+      else toast.warning('권한 점검 완료', `${formatNumber(r.data.length)}건 중 ${formatNumber(denied)}건 거부`);
     } else if (!r.aborted) {
       toast.error('점검 실패', formatApiError(r.error));
     }
@@ -94,21 +83,20 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
     <MacCard
       title="권한 점검"
       actions={<>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+        <label htmlFor="rbac-review-target" className="flex items-center gap-2 text-xs text-foreground font-semibold">
           대상
-          <select
+          <SearchableSelect
             id="rbac-review-target"
+            ariaLabel="점검 대상 ServiceAccount"
             value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            className="px-3 py-2 bg-secondary border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <option value="">ServiceAccount 선택…</option>
-            {options.map((sa) => (
-              <option key={`${sa.namespace}/${sa.name}`} value={`${sa.namespace}/${sa.name}`}>
-                {sa.namespace} / {sa.name}
-              </option>
-            ))}
-          </select>
+            onChange={setTarget}
+            options={options}
+            getKey={(sa) => `${sa.namespace}/${sa.name}`}
+            getLabel={(sa) => `${sa.namespace} / ${sa.name}`}
+            placeholder="ServiceAccount 검색…"
+            clearable={false}
+            className="min-w-[260px]"
+          />
         </label>
         <button
           type="button"
@@ -116,25 +104,21 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           disabled={!target || review.isPending}
           title={!target ? '점검할 ServiceAccount 를 고르세요' : '권한 점검 실행'}
           aria-label="권한 점검 실행"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          className={buttonVariants({ size: 'sm' })}
         >
           <Play className="w-3.5 h-3.5" /> {review.isPending ? '점검 중…' : '점검 실행'}
         </button>
         {entries && (
           <span className="text-xs text-muted-foreground">
             <b className="text-foreground">
-              {entries.length - denied.length}
+              {formatNumber(entries.length - denied.length)}
             </b>
-            /{entries.length} 통과
+            /{formatNumber(entries.length)} 통과
           </span>
         )}
       </>}
     >
-      {(runLog.running || runLog.lines.length > 0) && (
-        <div className="mb-3">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-        </div>
-      )}
+
       {!matrix ? (
         <EmptyState
           icon={ShieldCheck}
@@ -144,17 +128,17 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
         />
       ) : (
         <div className="space-y-3">
-          <div className="overflow-x-auto border border-border rounded-md">
+          <div className="overflow-x-auto border border-border rounded-xl">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="bg-secondary">
-                  <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground">
+                <tr>
+                  <th className={SHEET_TH}>
                     확인 항목
                   </th>
                   {matrix.namespaces.map((ns) => (
                     <th
                       key={ns}
-                      className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground font-mono whitespace-nowrap"
+                      className={cn(SHEET_TH, 'font-mono')}
                     >
                       {ns}
                     </th>
@@ -199,10 +183,10 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           </div>
 
           {denied.length > 0 && (
-            <p className="flex items-start gap-2 text-xs leading-relaxed rounded-md border border-status-critical/30 bg-status-critical/10 text-foreground px-3 py-2">
+            <p className="flex items-start gap-2 text-xs leading-relaxed rounded-xl border border-status-critical/30 bg-status-critical/10 text-foreground px-3 py-2">
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-status-critical" aria-hidden="true" />
               <span>
-                {denied.length}건이 거부됐습니다. 의도한 것이 아니라면 바인딩 탭에서 그 네임스페이스에 다른
+                {formatNumber(denied.length)}건이 거부됐습니다. 의도한 것이 아니라면 바인딩 탭에서 그 네임스페이스에 다른
                 바인딩이 걸려 있지 않은지 확인하세요.
               </span>
             </p>

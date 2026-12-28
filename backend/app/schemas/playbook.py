@@ -3,6 +3,8 @@ from typing import Optional, Any
 from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
+from app.services.ssh_session import SshPassword
+
 
 class PlaybookBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
@@ -71,11 +73,16 @@ class PlaybookRunRequest(BaseModel):
     - 비어있는 채로 실행하면 동적 inventory 만 채워지고 인증 실패가 날 수 있음.
     """
     ssh_username: Optional[str] = Field(default=None, max_length=64)
-    ssh_password: Optional[str] = Field(default=None, max_length=255)
+    ssh_password: Optional[SshPassword] = Field(default=None, max_length=255)
     ssh_private_key: Optional[str] = Field(default=None)  # PEM 본문
     ssh_port: Optional[int] = Field(default=None, ge=1, le=65535)
     become: Optional[bool] = Field(default=None, description="sudo 권한 상승 (true) / 일반 사용자 (false)")
     become_password: Optional[str] = Field(default=None, max_length=255)
+    # 이번 실행에만 쓰는 덮어쓰기(클러스터 콘솔 ▸ Ansible). 저장된 플레이북 설정은 바뀌지 않는다.
+    # 값은 argv 로만 넘기지만 옵션처럼 읽히지 않게 첫 글자 '-' 를 막는다.
+    limit: Optional[str] = Field(default=None, max_length=1000, pattern=r"^[A-Za-z0-9_.:\[\]*,!&~@][A-Za-z0-9_.:\-\[\]*,!&~@]*$")
+    tags: Optional[str] = Field(default=None, max_length=255, pattern=r"^[A-Za-z0-9_][A-Za-z0-9_,\-]*$")
+    check_mode: bool = False
 
 
 class PlaybookRunResponse(BaseModel):

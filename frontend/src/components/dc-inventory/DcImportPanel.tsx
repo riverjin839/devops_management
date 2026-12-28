@@ -4,11 +4,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { EmptyState, RunLogPanel, useToast } from '@/components/common';
+import { EmptyState, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { dcKeys } from '@/hooks/useDcInventory';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, elapsed, useRunLog } from '@/hooks/useRunLog';
 import { downloadBlob } from '@/lib/download';
 import { postSse } from '@/lib/sse';
@@ -23,7 +22,6 @@ export function DcImportPanel() {
   const qc = useQueryClient();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('dc-inventory-import');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<DcImportResult | null>(null);
@@ -132,7 +130,7 @@ export function DcImportPanel() {
         <ol aria-label="진행 단계" className="flex flex-wrap gap-2 text-sm">
           {['파일 올리기', '미리보기 · 검증', '확정'].map((label, i) => (
             <li key={label} aria-current={step === i + 1 ? 'step' : undefined}
-              className={`px-3 py-1 rounded-full border ${step === i + 1 ? 'bg-foreground text-background border-foreground font-medium' : 'bg-secondary text-muted-foreground border-border'}`}>
+              className={`px-3 py-1 rounded border ${step === i + 1 ? 'bg-foreground text-background border-foreground font-medium' : 'bg-secondary text-muted-foreground border-border'}`}>
               {i + 1} {label}
             </li>
           ))}
@@ -228,7 +226,7 @@ export function DcImportPanel() {
                       <td className={`${TD} font-mono text-xs tabular-nums whitespace-nowrap`}>{r.row}</td>
                       <td className={`${TD} whitespace-nowrap`}>{r.key}</td>
                       <td className={`${TD} whitespace-nowrap`}>
-                        <span className={`inline-block px-2 py-0.5 rounded-full border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
+                        <span className={`inline-block px-2 py-0.5 rounded border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
                           {ACTION_LABEL[r.action]}
                         </span>
                       </td>
@@ -247,10 +245,10 @@ export function DcImportPanel() {
         </MacCard>
       )}
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-72" />
+
 
       {preview && !applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">
             {preview.ok ? (
               changeCount === 0
@@ -270,7 +268,7 @@ export function DcImportPanel() {
         </div>
       )}
       {applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">반영했습니다. 변경 이력에 한 묶음으로 기록됐습니다.</p>
           <button type="button" className={BTN} onClick={reset}>다른 파일 올리기</button>
         </div>

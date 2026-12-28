@@ -4,9 +4,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigRuleResult } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
-const TD = 'px-2 py-1.5 border-b border-border align-top text-sm';
+/** 화면 시각으로 본 새 버전 이름 예시 — 실제 이름은 서버가 적용 설정 시간대(기본 Asia/Seoul)로 저장할 때 정한다. */
+function nowName(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 
 export interface DraftChange {
   key: string;
@@ -17,7 +25,6 @@ export interface DraftChange {
 interface Props {
   open: boolean;
   scopeLabel: string;
-  nextVersionNo: number;
   changes: DraftChange[];
   results: ServiceConfigRuleResult[];
   evaluating: boolean;
@@ -27,7 +34,7 @@ interface Props {
   onSave: (note: string, accepted: Record<string, string>) => void;
 }
 
-export function SaveVersionDialog({ open, scopeLabel, nextVersionNo, changes, results, evaluating, busy, onClose, onSave }: Props) {
+export function SaveVersionDialog({ open, scopeLabel, changes, results, evaluating, busy, onClose, onSave }: Props) {
   // 이 화면에서 제안값으로 고칠 수 있는 권장·필수 항목 — 체크하면 함께 저장된다.
   const fixes = useMemo(() => results.filter((r) => (r.kind === 'recommend' || r.kind === 'require') && r.fixableHere && r.targetKey), [results]);
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -59,7 +66,7 @@ export function SaveVersionDialog({ open, scopeLabel, nextVersionNo, changes, re
         <DialogHeader>
           <DialogTitle>저장 전 확인 — {scopeLabel}</DialogTitle>
           <DialogDescription>
-            저장하면 새 버전 V{nextVersionNo} 이 생깁니다. 노드에는 아직 아무것도 바뀌지 않고, 적용은 따로 합니다.
+            저장하면 새 버전이 생깁니다(이름은 저장 시각 — 예: {nowName()}). 노드에는 아직 아무것도 바뀌지 않고, 적용은 따로 합니다.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 max-h-[60vh] overflow-y-auto px-5 pb-3">
@@ -147,15 +154,15 @@ export function SaveVersionDialog({ open, scopeLabel, nextVersionNo, changes, re
           <label className="block">
             <span className="text-xs font-semibold">변경 메모</span>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="변경 메모" placeholder="왜 바꾸는지 — 적용·되돌리기 때 이 메모를 본다"
-              className="mt-1 w-full min-h-[64px] px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-1 w-full min-h-[64px] px-2.5 py-1.5 text-sm')} />
           </label>
         </div>
         <DialogFooter>
-          <span className="mr-auto text-xs text-muted-foreground">저장 대상 {total}건</span>
+          <span className="mr-auto text-xs text-muted-foreground">저장 대상 {formatNumber(total)}건</span>
           <Button variant="outline" onClick={onClose} disabled={busy}>뒤로</Button>
           <Button onClick={() => onSave(note.trim(), accepted)} disabled={busy || evaluating || unresolved.length > 0}
             title={unresolved.length > 0 ? '지켜야 하는 조건을 어긴 값이 있습니다' : undefined}>
-            {busy ? '저장 중…' : `V${nextVersionNo} 로 저장 (적용은 따로)`}
+            {busy ? '저장 중…' : '새 버전으로 저장 (적용은 따로)'}
           </Button>
         </DialogFooter>
       </DialogContent>

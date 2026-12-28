@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { DownloadCloud, X, Loader2, Search, CheckCircle2, AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react';
-import { RunLogPanel, useModalA11y, useToast } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { X, Loader2, Search, CheckCircle2, AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react';
+import { useModalA11y, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useConfluenceSearch, useConfluenceLink } from '@/hooks/useJira';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { ConfluenceSearchItem } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ConfluenceLinkModalProps {
   open: boolean;
@@ -13,8 +15,7 @@ interface ConfluenceLinkModalProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 /** 자유 검색어를 CQL 로 변환 — 제목/본문 어느 쪽이든 걸리도록 OR 로 묶는다. 큰따옴표는
  * CQL 문자열 리터럴을 깨므로 이스케이프한다. */
@@ -44,7 +45,6 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
   const [importing, setImporting] = useState(false);
   // 검색·가져오기 실행 로그(D-136).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('confluence-link');
 
   if (!open) return null;
   const busy = searchMut.isPending || linkMut.isPending || importing;
@@ -64,12 +64,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     const cql = buildCql(query);
     const r = await runLogged(runLog, {
       title: 'Confluence 검색',
-      first: `CQL ${cql}`,
-      fn: async () => (await searchMut.mutateAsync({ cql })).data,
-      summarize: (data): RunLogEntry[] => {
-        if (data.status !== 'ok') return [['error', `검색 실패(${data.status}) — ${data.detail || '사유 없음'}`]];
-        return [[data.items.length ? 'info' : 'warn', `검색 결과 ${data.items.length}건${data.total > data.items.length ? ` (전체 ${data.total})` : ''}`]];
-      },
+      fn: async () => (await searchMut.mutateAsync({ cql })).data
     });
     if (!r.ok) {
       if (!r.aborted) setSearchError(formatApiError(r.error));
@@ -101,50 +96,40 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     // 페이지마다 단계·결과 줄, 한 건 실패가 나머지를 막지 않는다(D-136).
     await runLogged(runLog, {
       title: 'Confluence 가져오기',
-      first: `선택한 문서 ${targets.length}건을 업무로 가져오기 시작`,
       fn: async (run) => {
         for (const t of targets) {
-          run.setStep(t.id, t.title, 'running');
           try {
             const { data } = await linkMut.mutateAsync({ pageId: t.id, title: t.title, url: t.url });
             if (data?.id) {
               imported += 1;
-              run.setStep(t.id, '', 'done');
-              run.log('info', `${t.title} · 업무 생성 완료${data.title ? ` — ${data.title}` : ''}`);
             } else {
               failed.push(t.title);
-              run.setStep(t.id, '', 'failed');
               run.log('error', `${t.title} · 업무 생성 실패 — 응답에 업무 ID 없음`);
             }
           } catch (err) {
             failed.push(`${t.title}: ${formatApiError(err)}`);
-            run.setStep(t.id, '', 'failed');
             run.log('error', `${t.title} · 업무 생성 실패 — ${formatApiError(err)}`);
           }
         }
-      },
-      summarize: () => [[failed.length ? 'warn' : 'info', `대상 ${targets.length} · 생성 ${imported} · 실패 ${failed.length}`]],
+      }
     });
     setImporting(false);
     setDone({ imported, failed });
-    if (imported) toast.success('업무 추가됨', `${imported}건을 업무 관리 게시판에 추가했습니다.`);
-    if (failed.length) toast.error('일부 실패', `${failed.length}건 실패 — 실행 로그에서 문서별 사유를 확인하세요.`);
+    if (imported) toast.success('업무 추가됨', `${formatNumber(imported)}건을 업무 관리 게시판에 추가했습니다.`);
+    if (failed.length) toast.error('일부 실패', `${failed.length}건 실패`);
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confluence-link-modal-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-lg mx-4 max-h-[92vh] overflow-y-auto">
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-lg mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <DownloadCloud className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="confluence-link-modal-title" className="text-base font-semibold leading-tight">Confluence 연동</h2>
-            <p className="text-xs text-muted-foreground">
-              Confluence 문서를 검색해 업무 관리 게시판에 새 업무로 가져옵니다.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 id="confluence-link-modal-title" className="text-base font-semibold leading-tight">Confluence 연동</h2>
+              <InfoHint label="Confluence 연동" text="Confluence 문서를 검색해 업무 관리 게시판에 새 업무로 가져온다." />
+            </div>
           </div>
           <button type="button" onClick={onClose} disabled={busy}
             className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50" aria-label="닫기">
@@ -153,14 +138,14 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
         </div>
 
         <div className="px-5 pb-5 space-y-3.5">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
           {done ? (
             <>
               <div className="rounded-xl border border-status-healthy/30 bg-status-healthy/5 p-4">
                 <div className="flex items-center gap-2 font-medium text-status-healthy">
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
-                <p className="mt-2 text-sm"><span className="text-muted-foreground">신규</span> <b className="text-status-healthy">{done.imported}</b>건</p>
+                <p className="mt-2 text-sm tabular-nums"><span className="text-muted-foreground">추가</span> <span className="font-medium">{formatNumber(done.imported)}</span>건</p>
                 {done.failed.length > 0 && (
                   <div className="mt-2 text-xs text-status-critical">
                     {done.failed.slice(0, 5).map((e, i) => <div key={i}><AlertTriangle className="inline w-3 h-3 mr-1 align-[-2px]" aria-hidden />{e}</div>)}
@@ -169,11 +154,11 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
               </div>
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={resetAll}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80">
                   <RotateCcw className="w-4 h-4" /> 다시 검색
                 </button>
                 <button type="button" onClick={onClose}
-                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                  className={cn(buttonVariants(), 'ml-auto')}>
                   닫기
                 </button>
               </div>
@@ -190,7 +175,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
                   disabled={busy}
                 />
                 <button type="button" onClick={runSearch} disabled={busy || !query.trim()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap">
+                  className={buttonVariants()}>
                   {searchMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   검색
                 </button>
@@ -227,13 +212,13 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
 
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={onClose} disabled={busy}
-                  className="px-3.5 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50">
+                  className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50">
                   취소
                 </button>
                 <button type="button" onClick={runImport} disabled={busy || picked.size === 0}
-                  className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                  className={cn(buttonVariants(), 'ml-auto')}>
                   {linkMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                  선택한 {picked.size}건 가져오기
+                  선택한 {formatNumber(picked.size)}건 가져오기
                 </button>
               </div>
             </>

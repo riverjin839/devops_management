@@ -16,8 +16,17 @@ import logging
 _log = logging.getLogger(__name__)
 
 KUBE_PROM = "kube-prometheus-stack"
+LAYER_MODULE = "k8s-7layer"
 
 MODULES: list[dict] = [
+    {
+        "key": LAYER_MODULE,
+        "label": "K8S 7계층",
+        "description": "K8S 서비스를 OSI 7계층(물리~애플리케이션)으로 나눠 본다. 지표의 카테고리 L1~L7 이 계층이다.",
+        "icon": "Layers",
+        "status": "active",
+        "sort_order": -1,
+    },
     {
         "key": KUBE_PROM,
         "label": "kube-prometheus-stack",
@@ -253,11 +262,122 @@ METRICS: list[dict] = [
 ]
 
 
+# K8S 7계층 신호 — 카테고리 = 계층(L1~L7). 표준 exporter(node-exporter·kube-state-metrics·cilium·
+# ingress-nginx·coredns·blackbox·cert-manager) 이름 기준이라 스택에 없는 지표는 "값 없음"으로 뜬다 — 화면에서 고친다.
+_NIC = 'device!~"lo|veth.*|lxc.*|cilium.*|docker.*|cni.*|flannel.*"'
+LAYER_METRICS: list[dict] = [
+    # L1 물리 — 노드·NIC·디스크
+    {"key": "l1-node-not-ready", "label": "노드 NotReady", "category": "L1",
+     "promql": 'sum(kube_node_status_condition{condition="Ready",status!="true"}) or vector(0)',
+     "unit": "count", "display_type": "value", "thresholds": "warning:1,critical:2", "invert": False,
+     "help": "Ready 가 아닌 노드 수(kube-state-metrics)."},
+    {"key": "l1-nic-down", "label": "NIC 링크 다운", "category": "L1",
+     "promql": f"count(node_network_up{{{_NIC}}} == 0) or vector(0)",
+     "unit": "count", "display_type": "value", "thresholds": "critical:1", "invert": False,
+     "help": "물리 NIC 중 링크가 내려간 수(node-exporter). 가상 인터페이스는 device 정규식으로 뺀다."},
+    {"key": "l1-nic-errors", "label": "NIC 오류", "category": "L1",
+     "promql": f"sum(rate(node_network_receive_errs_total{{{_NIC}}}[5m]) + rate(node_network_transmit_errs_total{{{_NIC}}}[5m]))",
+     "unit": "/s", "display_type": "value", "thresholds": "warning:1,critical:10", "invert": False,
+     "help": "물리 NIC 송수신 오류율(CRC·프레임)."},
+    {"key": "l1-disk-busy", "label": "디스크 포화", "category": "L1",
+     "promql": "max(rate(node_disk_io_time_seconds_total[5m])) * 100",
+     "unit": "%", "display_type": "ratio", "thresholds": "warning:80,critical:95", "invert": False,
+     "help": "가장 바쁜 디스크의 I/O 점유율."},
+    # L2 데이터링크 — veth·드롭·ARP·CNI 엔드포인트
+    {"key": "l2-drops", "label": "인터페이스 드롭", "category": "L2",
+     "promql": "sum(rate(node_network_receive_drop_total[5m]) + rate(node_network_transmit_drop_total[5m]))",
+     "unit": "/s", "display_type": "value", "thresholds": "warning:10,critical:100", "invert": False,
+     "help": "전 인터페이스(veth 포함) 드롭률."},
+    {"key": "l2-arp-entries", "label": "ARP 항목", "category": "L2",
+     "promql": "max(node_arp_entries)",
+     "unit": "count", "display_type": "value", "thresholds": "warning:1000,critical:4000", "invert": False,
+     "help": "노드별 ARP 테이블 최대 항목 수. gc_thresh 에 가까우면 이웃 해석이 실패한다."},
+    {"key": "l2-cni-endpoint", "label": "CNI 엔드포인트 비정상", "category": "L2",
+     "promql": 'sum(cilium_endpoint_state{endpoint_state!="ready"}) or vector(0)',
+     "unit": "count", "display_type": "value", "thresholds": "warning:1,critical:10", "invert": False,
+     "help": "ready 가 아닌 Cilium 엔드포인트 수. 다른 CNI 면 PromQL 을 바꾼다."},
+    # L3 네트워크 — 파드 IP·라우팅·정책
+    {"key": "l3-cni-drops", "label": "CNI 드롭", "category": "L3",
+     "promql": "sum(rate(cilium_drop_count_total[5m])) or vector(0)",
+     "unit": "/s", "display_type": "value", "thresholds": "warning:1,critical:50", "invert": False,
+     "help": "Cilium 데이터패스 드롭률(사유는 reason 라벨)."},
+    {"key": "l3-policy-denied", "label": "정책 거부", "category": "L3",
+     "promql": 'sum(rate(cilium_drop_count_total{reason=~"(?i).*policy.*"}[5m])) or vector(0)',
+     "unit": "/s", "display_type": "value", "thresholds": "warning:1,critical:20", "invert": False,
+     "help": "NetworkPolicy 로 거부된 패킷률."},
+    {"key": "l3-icmp-errors", "label": "ICMP 오류", "category": "L3",
+     "promql": "sum(rate(node_netstat_Icmp_InErrors[5m]))",
+     "unit": "/s", "display_type": "value", "thresholds": "warning:1,critical:10", "invert": False,
+     "help": "노드가 받은 ICMP 오류(도달 불가·MTU)."},
+    # L4 전송 — TCP·conntrack·Service 엔드포인트
+    {"key": "l4-tcp-retrans", "label": "TCP 재전송률", "category": "L4",
+     "promql": "sum(rate(node_netstat_Tcp_RetransSegs[5m])) / sum(rate(node_netstat_Tcp_OutSegs[5m])) * 100",
+     "unit": "%", "display_type": "ratio", "thresholds": "warning:1,critical:5", "invert": False,
+     "help": "송신 세그먼트 대비 재전송 비율."},
+    {"key": "l4-conntrack", "label": "conntrack 사용률", "category": "L4",
+     "promql": "max(node_nf_conntrack_entries / node_nf_conntrack_entries_limit) * 100",
+     "unit": "%", "display_type": "ratio", "thresholds": "warning:70,critical:90", "invert": False,
+     "help": "가장 찬 노드의 conntrack 테이블 사용률. 가득 차면 새 연결이 버려진다."},
+    {"key": "l4-listen-overflow", "label": "Listen 큐 넘침", "category": "L4",
+     "promql": "sum(rate(node_netstat_TcpExt_ListenOverflows[5m]))",
+     "unit": "/s", "display_type": "value", "thresholds": "warning:1,critical:10", "invert": False,
+     "help": "accept 큐가 넘쳐 버린 SYN."},
+    {"key": "l4-svc-no-endpoint", "label": "엔드포인트 없는 Service", "category": "L4",
+     "promql": "count(kube_endpoint_address_available == 0) or vector(0)",
+     "unit": "count", "display_type": "value", "thresholds": "warning:1,critical:5", "invert": False,
+     "help": "준비된 엔드포인트가 0인 Service 수. kube-state-metrics 버전에 따라 kube_endpoint_address 로 바꾼다."},
+    # L5 세션 — 연결 수명
+    {"key": "l5-estab", "label": "ESTABLISHED", "category": "L5",
+     "promql": "sum(node_netstat_Tcp_CurrEstab)",
+     "unit": "count", "display_type": "value", "thresholds": None, "invert": False,
+     "help": "현재 수립된 TCP 연결 수(정보)."},
+    {"key": "l5-resets", "label": "연결 리셋", "category": "L5",
+     "promql": "sum(rate(node_netstat_Tcp_EstabResets[5m]))",
+     "unit": "/s", "display_type": "value", "thresholds": "warning:5,critical:50", "invert": False,
+     "help": "수립된 연결이 RST 로 끊긴 비율."},
+    {"key": "l5-time-wait", "label": "TIME_WAIT", "category": "L5",
+     "promql": "max(node_sockstat_TCP_tw)",
+     "unit": "count", "display_type": "value", "thresholds": "warning:20000,critical:50000", "invert": False,
+     "help": "노드별 TIME_WAIT 소켓 최대 수. 많으면 포트 고갈 위험."},
+    # L6 표현 — TLS·인증서
+    {"key": "l6-cert-expiry", "label": "인증서 만료", "category": "L6",
+     "promql": "min(probe_ssl_earliest_cert_expiry - time()) / 86400",
+     "unit": "일", "display_type": "value", "thresholds": "warning:30,critical:7", "invert": True,
+     "help": "blackbox 프로브 대상 중 가장 이른 인증서 만료까지 남은 일수."},
+    {"key": "l6-cert-not-ready", "label": "cert-manager 미발급", "category": "L6",
+     "promql": 'sum(certmanager_certificate_ready_status{condition!="True"}) or vector(0)',
+     "unit": "count", "display_type": "value", "thresholds": "warning:1,critical:3", "invert": False,
+     "help": "Ready 가 아닌 Certificate 수."},
+    # L7 애플리케이션 — Ingress·DNS·API·파드
+    {"key": "l7-ingress-5xx", "label": "Ingress 5xx", "category": "L7",
+     "promql": 'sum(rate(nginx_ingress_controller_requests{status=~"5.."}[5m])) / sum(rate(nginx_ingress_controller_requests[5m])) * 100',
+     "unit": "%", "display_type": "ratio", "thresholds": "warning:1,critical:5", "invert": False,
+     "help": "Ingress 요청 중 5xx 비율(ingress-nginx)."},
+    {"key": "l7-ingress-p99", "label": "Ingress p99", "category": "L7",
+     "promql": "histogram_quantile(0.99, sum by (le) (rate(nginx_ingress_controller_request_duration_seconds_bucket[5m])))",
+     "unit": "s", "display_type": "duration", "thresholds": "warning:1,critical:3", "invert": False,
+     "help": "Ingress 응답 시간 99분위."},
+    {"key": "l7-dns-servfail", "label": "DNS SERVFAIL", "category": "L7",
+     "promql": 'sum(rate(coredns_dns_responses_total{rcode="SERVFAIL"}[5m])) or vector(0)',
+     "unit": "/s", "display_type": "value", "thresholds": "warning:1,critical:10", "invert": False,
+     "help": "CoreDNS SERVFAIL 응답률."},
+    {"key": "l7-apiserver-5xx", "label": "API 서버 5xx", "category": "L7",
+     "promql": 'sum(rate(apiserver_request_total{code=~"5.."}[5m])) or vector(0)',
+     "unit": "/s", "display_type": "value", "thresholds": "warning:0.1,critical:1", "invert": False,
+     "help": "kube-apiserver 5xx 응답률."},
+    {"key": "l7-crashloop", "label": "CrashLoop 파드", "category": "L7",
+     "promql": 'sum(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}) or vector(0)',
+     "unit": "count", "display_type": "value", "thresholds": "warning:1,critical:5", "invert": False,
+     "help": "CrashLoopBackOff 컨테이너 수."},
+]
+
+
 def seed_observability_catalog() -> None:
     """모듈/지표 카탈로그를 최초 1회 seed 한다 (테이블이 비었을 때만).
 
     이미 행이 있으면 아무것도 하지 않는다 — 운영자가 편집한 값을 덮어쓰지 않기 위함.
     단, 모듈 행은 개별 key 기준으로 없는 것만 추가한다(모듈이 늘어난 릴리스 대응).
+    7계층 모듈의 지표는 그 모듈 행을 처음 넣는 부팅에서만 함께 넣는다.
     """
     from app.database import SessionLocal
     from app.models.observability import ObservabilityMetric, ObservabilityModule
@@ -276,6 +396,11 @@ def seed_observability_catalog() -> None:
         if db.query(ObservabilityMetric).count() == 0:
             for idx, met in enumerate(METRICS):
                 db.add(ObservabilityMetric(module_key=KUBE_PROM, sort_order=idx, **met))
+                added_metrics += 1
+        # 7계층 모듈은 나중 릴리스에 생겼다 — 모듈 행을 처음 넣는 부팅에서만 지표도 넣는다(운영자가 지운 지표를 되살리지 않게).
+        if LAYER_MODULE not in existing_modules:
+            for idx, met in enumerate(LAYER_METRICS):
+                db.add(ObservabilityMetric(module_key=LAYER_MODULE, sort_order=idx, **met))
                 added_metrics += 1
 
         if added_modules or added_metrics:

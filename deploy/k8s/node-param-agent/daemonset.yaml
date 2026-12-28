@@ -19,7 +19,7 @@ spec:
       labels:
         app.kubernetes.io/name: node-param-agent
     spec:
-      automountServiceAccountToken: false
+      serviceAccountName: node-param-agent
       hostNetwork: true
       hostIPC: true
       dnsPolicy: ClusterFirstWithHostNet
@@ -46,6 +46,9 @@ spec:
               fieldPath: status.hostIP
         - name: HOST_ROOT
           value: /host
+        # 파드 사용량을 읽는 kubelet 주소 — 루프백에서 듣지 않는 노드면 바꾼다
+        - name: KUBELET_URL
+          value: "https://127.0.0.1:10250"
         envFrom:
         - secretRef:
             name: node-param-agent-config

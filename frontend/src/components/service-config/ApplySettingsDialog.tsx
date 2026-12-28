@@ -8,10 +8,11 @@ import { LoadingState, useToast } from '@/components/common';
 import {
   useServiceConfigSettings, useServiceConfigWatchSettings, useUpdateServiceConfigSettings, useUpdateServiceConfigWatchSettings,
 } from '@/hooks/useServiceConfig';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigApplySettings, ServiceConfigWatchSettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-mono disabled:opacity-60');
 
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
@@ -75,37 +76,19 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                   <p className="text-xs font-semibold text-foreground">변경 감지 <span className="font-normal text-muted-foreground">· 모든 서비스 공통</span></p>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" disabled={!isAdmin} checked={watch.enabled} onChange={(e) => setW({ enabled: e.target.checked })} />
-                    주기 수집 켜기 — V1 이 있는 클러스터의 정적 파드·cilium-config 를 K8S API 로 읽는다(containerd·kubelet 은 노드 파라미터 에이전트가 보고)
+                    주기 수집 켜기 — 설정 버전이 있는 클러스터의 정적 파드·cilium-config 를 K8S API 로 읽는다(containerd·kubelet 은 노드 파라미터 에이전트가 보고)
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    <Field label="수집 주기(분)">
-                      <input type="number" min={1} max={1440} className={INPUT} disabled={!isAdmin || !watch.enabled} value={watch.intervalMin}
-                        onChange={(e) => setW({ intervalMin: Number(e.target.value) || 5 })} aria-label="변경 감지 수집 주기(분)" />
-                    </Field>
-                    <Field label="변경 알람 심각도">
-                      <select className={INPUT} disabled={!isAdmin || !watch.changeAlert} value={watch.changeSeverity}
-                        onChange={(e) => setW({ changeSeverity: e.target.value as ServiceConfigWatchSettings['changeSeverity'] })} aria-label="변경 알람 심각도">
-                        <option value="info">info</option><option value="warning">warning</option><option value="critical">critical</option>
-                      </select>
-                    </Field>
-                    <Field label="드리프트 알람 심각도">
-                      <select className={INPUT} disabled={!isAdmin || !watch.driftAlert} value={watch.driftSeverity}
-                        onChange={(e) => setW({ driftSeverity: e.target.value as ServiceConfigWatchSettings['driftSeverity'] })} aria-label="드리프트 알람 심각도">
-                        <option value="info">info</option><option value="warning">warning</option><option value="critical">critical</option>
-                      </select>
-                    </Field>
-                  </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" disabled={!isAdmin} checked={watch.changeAlert} onChange={(e) => setW({ changeAlert: e.target.checked })} />
-                    변경 알람 — PEP 적용이 아닌 값 변경을 감지하면 알람
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" disabled={!isAdmin} checked={watch.driftAlert} onChange={(e) => setW({ driftAlert: e.target.checked })} />
-                    드리프트 알람 — 노드 값이 기준 버전과 다르면 열고, 맞아지면 닫는다
-                  </label>
-                  <p className="pt-2 text-xs font-semibold text-foreground">{serviceLabel} 적용</p>
+                  <Field label="수집 주기(분)">
+                    <input type="number" min={1} max={1440} className={INPUT} disabled={!isAdmin || !watch.enabled} value={watch.intervalMin}
+                      onChange={(e) => setW({ intervalMin: Number(e.target.value) || 5 })} aria-label="변경 감지 수집 주기(분)" />
+                  </Field>
                 </>
               )}
+              <Field label="버전 이름 시간대 · 모든 서비스 공통" help="새 설정 버전의 이름(YYYYMMDD-HH:MM)을 이 시간대 시각으로 만든다. 이미 만든 이름은 바뀌지 않는다. IANA 이름(예: Asia/Seoul, UTC).">
+                <input className={INPUT} disabled={!isAdmin} value={form.versionTz} onChange={(e) => set({ versionTz: e.target.value.trim() })}
+                  aria-label="버전 이름 시간대" placeholder="Asia/Seoul" />
+              </Field>
+              <p className="pt-2 text-xs font-semibold text-foreground">{serviceLabel} 적용</p>
               {service === 'linux' && (
               <Field label="LINUX 관리 sysctl 파일" help="PEP 가 통째로 쓰는 파일. /etc/sysctl.d/99-sysctl.conf 보다 뒤에 읽히는 이름이어야 부팅 때 덮이지 않는다.">
                 <input className={INPUT} disabled={!isAdmin} value={form.sysctlFile} onChange={(e) => set({ sysctlFile: e.target.value })} aria-label="관리 sysctl 파일" />
@@ -184,6 +167,25 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                   onChange={(e) => set({ nodeReadyTimeoutSec: Number(e.target.value) || 300 })} aria-label="노드 Ready 대기 시간" />
               </Field>
               </>)}
+              {service === 'nic' && (<>
+              <Field label="노드의 ethtool 경로" help="PATH 에 있으면 ethtool, 아니면 절대 경로(예: /usr/sbin/ethtool). 수집·적용이 함께 쓴다.">
+                <input className={INPUT} disabled={!isAdmin} value={form.nicEthtool} onChange={(e) => set({ nicEthtool: e.target.value })} aria-label="ethtool 경로" />
+              </Field>
+              <div className="grid grid-cols-3 gap-2">
+                <Field label="원복 타이머 기본값(초)" help="30 ~ 900. 확인 전 연결이 끊기면 노드가 이 시간 뒤 이전 값으로 돌아간다.">
+                  <input type="number" min={30} max={900} className={INPUT} disabled={!isAdmin} value={form.nicRollbackTimerSec}
+                    onChange={(e) => set({ nicRollbackTimerSec: Number(e.target.value) || 120 })} aria-label="원복 타이머(초)" />
+                </Field>
+                <Field label="하위 사이 대기 기본값(초)" help="0 ~ 300.">
+                  <input type="number" min={0} max={300} className={INPUT} disabled={!isAdmin} value={form.nicMemberWaitSec}
+                    onChange={(e) => set({ nicMemberWaitSec: Number(e.target.value) || 0 })} aria-label="하위 인터페이스 사이 대기(초)" />
+                </Field>
+                <Field label="재합류 대기 기본값(초)" help="10 ~ 600. 링크 up·LACP 활성 Aggregator 재합류.">
+                  <input type="number" min={10} max={600} className={INPUT} disabled={!isAdmin} value={form.nicRejoinTimeoutSec}
+                    onChange={(e) => set({ nicRejoinTimeoutSec: Number(e.target.value) || 60 })} aria-label="재합류 대기(초)" />
+                </Field>
+              </div>
+              </>)}
               {service === 'containerd' && (<>
               <div className="grid grid-cols-2 gap-2">
                 <Field label="설정 파일"><input className={INPUT} disabled={!isAdmin} value={form.containerdConfig} onChange={(e) => set({ containerdConfig: e.target.value })} aria-label="containerd 설정 파일" /></Field>
@@ -194,6 +196,15 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                 <Field label="노드 Ready 대기 기본값(초)">
                   <input type="number" min={30} max={1800} className={INPUT} disabled={!isAdmin} value={form.nodeReadyTimeoutSec}
                     onChange={(e) => set({ nodeReadyTimeoutSec: Number(e.target.value) || 300 })} aria-label="노드 Ready 대기 시간" />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="certs.d 디렉터리(hosts.toml 기록 위치)">
+                  <input className={INPUT} disabled={!isAdmin} value={form.containerdCertsDir} onChange={(e) => set({ containerdCertsDir: e.target.value })} aria-label="containerd certs.d 디렉터리" />
+                </Field>
+                <Field label="인증서 만료 주의(일)">
+                  <input type="number" min={1} max={365} className={INPUT} disabled={!isAdmin} value={form.certsExpiryWarnDays}
+                    onChange={(e) => set({ certsExpiryWarnDays: Number(e.target.value) || 30 })} aria-label="인증서 만료 주의 일수" />
                 </Field>
               </div>
               </>)}

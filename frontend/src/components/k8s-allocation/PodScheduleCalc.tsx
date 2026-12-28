@@ -1,8 +1,10 @@
-// Pod 스케줄 가능 수 계산기 — "CPU x코어 / MEM yGi 인 Pod 를 현재 여유(allocatable−request)로 몇 개 스케줄 가능한가"
+// 파드 스케줄 가능 수 계산기 — "CPU x코어 / MEM yGi 인 파드를 현재 여유(allocatable−request)로 몇 개 스케줄 가능한가"
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Cpu } from 'lucide-react';
 import { useAllocNodes } from '@/hooks/useK8sAllocation';
 import { fmtN } from './format';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
 
 export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
   const { data, isError } = useAllocNodes(clusterId);
@@ -42,17 +44,17 @@ export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm border-t border-border pt-2">
       <span className="flex items-center gap-1.5 text-muted-foreground">
-        <Cpu className="w-4 h-4 text-muted-foreground" aria-hidden="true" /> Pod 스케줄 가능 수:
+        <Cpu className="w-4 h-4 text-muted-foreground" aria-hidden="true" /> 파드 스케줄 가능 수:
       </span>
-      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+      <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
         CPU
         <input type="number" min="0" step="0.1" value={cpu} onChange={(e) => setCpu(e.target.value)}
-          className="w-16 px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary" /> 코어
+          className={cn(fieldClass, 'w-16 px-1.5 py-0.5 tabular-nums')} /> 코어
       </label>
-      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+      <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
         MEM
         <input type="number" min="0" step="0.5" value={mem} onChange={(e) => setMem(e.target.value)}
-          className="w-16 px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary" /> Gi
+          className={cn(fieldClass, 'w-16 px-1.5 py-0.5 tabular-nums')} /> Gi
       </label>
       {isError ? (
         <span className="inline-flex items-center gap-1 text-xs text-status-warning">
@@ -67,25 +69,25 @@ export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
             {result.per.length > 0 && (
               <div data-export-ignore
                 className="hidden group-hover:block group-focus-within:block absolute left-0 top-full mt-1 z-50 w-72 max-h-72 overflow-auto
-                  rounded-md border border-border bg-card shadow-lg p-2 text-xs">
+                  rounded-xl border border-border bg-card shadow-lg p-2 text-xs">
                 <div className="text-muted-foreground mb-1">배치 가능 노드 (alloc−req · max-pods 기준)</div>
                 {result.per.slice(0, 30).map((p) => (
                   <div key={p.name} className="flex items-center justify-between gap-2 py-0.5">
                     <span className="font-mono truncate" title={p.name}>{p.name}</span>
                     <span className="shrink-0 tabular-nums">
-                      <b className="text-status-info">{p.fit}</b>
+                      <b className="text-status-info">{formatNumber(p.fit)}</b>
                       <span className="ml-1 text-muted-foreground">제약:{LIMIT_LABEL[p.limit]}</span>
                     </span>
                   </div>
                 ))}
                 {result.per.length > 30 && (
-                  <div className="text-muted-foreground pt-1">+{result.per.length - 30}개 노드 더…</div>
+                  <div className="text-muted-foreground pt-1">+{formatNumber(result.per.length - 30)}개 노드 더…</div>
                 )}
               </div>
             )}
           </span>
           <span className="text-xs text-muted-foreground">
-            (배치 가능 노드 {result.per.length} / schedulable {result.nodeCount} · CPU/MEM/max-pods 반영 · 마우스오버로 노드별 보기)
+            (배치 가능 노드 {formatNumber(result.per.length)} / schedulable {formatNumber(result.nodeCount)} · CPU/MEM/max-pods 반영 · 마우스오버로 노드별 보기)
           </span>
         </>
       ) : (

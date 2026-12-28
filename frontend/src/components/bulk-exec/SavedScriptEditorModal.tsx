@@ -1,7 +1,11 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import type { SavedScript, ScriptLanguage } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface SavedScriptEditorModalProps {
   open: boolean;
@@ -55,15 +59,15 @@ export function SavedScriptEditorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onCancel} />
+      <div className="absolute inset-0 bg-black/50" onClick={onCancel} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-xl mx-4 overflow-hidden"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-xl mx-4 overflow-hidden"
       >
-        <div className="flex items-start gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        <div className="flex items-start gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <div className="flex-1 min-w-0">
             <h2 id={titleId} className="text-sm font-semibold">
               {script ? '스크립트 수정' : '스크립트 저장'}
@@ -93,28 +97,12 @@ export function SavedScriptEditorModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="예: 디스크 사용량 점검"
-                className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
               <p id={`${nameId}-lang`} className="block text-sm text-muted-foreground mb-1">언어</p>
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px" role="group" aria-labelledby={`${nameId}-lang`}>
-                {(['bash', 'python'] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setLanguage(l)}
-                    aria-pressed={language === l}
-                    className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      language === l
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {l === 'bash' ? 'bash' : 'python'}
-                  </button>
-                ))}
-              </div>
+              <SegTabs value={language} onChange={setLanguage} options={[['bash', 'bash'], ['python', 'python']] as const} labelledBy={`${nameId}-lang`} size="md" fill />
             </div>
           </div>
 
@@ -125,7 +113,7 @@ export function SavedScriptEditorModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="이 스크립트가 무엇을 하는지 한 줄로"
-              className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 
@@ -139,7 +127,7 @@ export function SavedScriptEditorModal({
               onChange={(e) => setContent(e.target.value)}
               placeholder={language === 'python' ? 'import os\nprint(os.uname())' : 'uname -a && free -m && uptime'}
               rows={10}
-              className="w-full px-3 py-2 bg-background border border-border rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-primary resize-y"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-y')}
             />
           </div>
         </div>
@@ -147,14 +135,14 @@ export function SavedScriptEditorModal({
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button
             onClick={onCancel}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
           >
             취소
           </button>
           <button
             onClick={submit}
             disabled={!canSave || saving}
-            className="px-4 py-1.5 text-sm font-semibold rounded-xl text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={buttonVariants()}
           >
             {saving ? '저장 중…' : '저장'}
           </button>

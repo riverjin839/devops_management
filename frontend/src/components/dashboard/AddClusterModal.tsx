@@ -6,7 +6,11 @@ import {
 } from 'lucide-react';
 import { useCreateCluster } from '@/hooks/useCluster';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { RegionSelect } from '@/components/common/RegionSelect';
+import { StepSlide } from '@/components/common/StepSlide';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // ── Provider / Environment Types ────────────────────────────────────────────
 interface ProviderOption {
@@ -30,7 +34,7 @@ const PROVIDERS: ProviderOption[] = [
   {
     id: 'aws-eks',
     label: 'AWS EKS',
-    sub: 'Amazon Elastic K8s',
+    sub: 'Amazon Elastic K8S',
     icon: <Cloud className="w-6 h-6" />,
     color: 'border-chart-7/40 bg-chart-7/10 text-chart-7-text',
     defaultPort: '443',
@@ -200,13 +204,13 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={handleClose} />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={handleClose} />
 
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-           className="relative bg-card border border-border rounded-md shadow-card w-full max-w-3xl mx-4 overflow-hidden max-h-[90vh]">
+           className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-3xl mx-4 overflow-hidden max-h-[90vh]">
 
         {/* ── Top bar ── */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-secondary/30">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface-container-high">
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-lg border ${selectedProvider.color}`}>
               {selectedProvider.icon}
@@ -229,7 +233,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             {STEPS.map((label, idx) => (
               <div key={label} className="flex items-center flex-1 last:flex-none">
                 <div className="flex items-center gap-2">
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
                     idx < step ? 'bg-primary text-primary-foreground'
                     : idx === step ? 'bg-primary/20 border-2 border-primary text-primary'
                     : 'bg-secondary text-muted-foreground'
@@ -250,6 +254,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
 
         {/* ── Content ── */}
         <div className="px-6 py-5 overflow-y-auto max-h-[calc(90vh-200px)]">
+          <StepSlide step={step}>
 
           {/* Step 0: Provider selection */}
           {step === 0 && (
@@ -310,7 +315,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                       onChange={(e) => setName(e.target.value)}
                       placeholder={`e.g. ${selectedProvider.id}-prod-01`}
                       autoFocus
-                      className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                      className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm placeholder:text-faint')}
                     />
                   ) : (
                     <>
@@ -322,13 +327,13 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                           onChange={(e) => setBizName(e.target.value)}
                           placeholder="업무명"
                           autoFocus
-                          className="flex-1 min-w-0 px-2.5 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                          className={cn(fieldClass, 'flex-1 min-w-0 px-2.5 py-2.5 text-sm placeholder:text-faint')}
                         />
-                        <span className="text-muted-foreground font-mono">-</span>
+                        <span className="text-muted-foreground font-mono">—</span>
                         <select
                           value={opsType}
                           onChange={(e) => setOpsType(e.target.value)}
-                          className="w-28 px-2 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                          className={cn(fieldClass, 'w-28 px-2 py-2.5 text-sm')}
                         >
                           <option value="">운영타입</option>
                           <option value="prod">prod</option>
@@ -336,13 +341,13 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                           <option value="test">test</option>
                           <option value="stage">stage</option>
                         </select>
-                        <span className="text-muted-foreground font-mono">-</span>
+                        <span className="text-muted-foreground font-mono">—</span>
                         <input
                           type="text"
                           value={attribute}
                           onChange={(e) => setAttribute(e.target.value)}
                           placeholder="속성"
-                          className="flex-1 min-w-0 px-2.5 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                          className={cn(fieldClass, 'flex-1 min-w-0 px-2.5 py-2.5 text-sm placeholder:text-faint')}
                         />
                       </div>
                       <p className="mt-1.5 text-xs text-muted-foreground">
@@ -360,7 +365,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                       API Endpoint {skipConnectivity ? '' : '*'}
                     </label>
                     {skipConnectivity && (
-                      <span className="text-xs bg-status-warning/15 text-status-warning border border-status-warning/25 px-1.5 py-0.5 rounded-full">
+                      <span className="text-xs bg-status-warning/15 text-status-warning border border-status-warning/25 px-1.5 py-0.5 rounded">
                         임시 등록 모드
                       </span>
                     )}
@@ -371,9 +376,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                     value={apiEndpoint}
                     onChange={(e) => setApiEndpoint(e.target.value)}
                     placeholder={`https://your-cluster.example.com:${selectedProvider.defaultPort}`}
-                    className={`w-full px-3 py-2.5 bg-secondary border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary ${
-                      skipConnectivity ? 'border-status-warning/30' : 'border-border'
-                    }`}
+                    className={cn(fieldClass, 'w-full px-3 py-2.5 placeholder:text-faint', skipConnectivity && 'border-status-warning/30')}
                   />
                   <p className="mt-1 text-xs text-muted-foreground font-mono">
                     kubectl config view --minify -o jsonpath=&#39;&#123;.clusters[0].cluster.server&#125;&#39;
@@ -382,16 +385,9 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
 
                 <div>
                   <label htmlFor={regionId} className="block text-sm font-semibold text-muted-foreground mb-1.5">
-                    Region
+                    지역
                   </label>
-                  <input
-                    id={regionId}
-                    type="text"
-                    value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                    placeholder="e.g. ap-northeast-2, 서울"
-                    className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
-                  />
+                  <RegionSelect id={regionId} value={region} onChange={setRegion} className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm')} />
                 </div>
 
                 <div className="flex items-end">
@@ -417,7 +413,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
           {step === 2 && (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Kubeconfig를 등록하면 노드 라벨, kubectl 기반 헬스체크 등 모든 기능을 사용할 수 있습니다.
+                Kubeconfig를 등록하면 노드 라벨, kubectl 기반 헬스 점검 등 모든 기능을 사용할 수 있습니다.
                 <span className="ml-1 text-primary/70">(선택사항)</span>
               </p>
 
@@ -483,7 +479,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                   onChange={(e) => setKubeconfigContent(e.target.value)}
                   placeholder="여기에 kubeconfig YAML 내용을 붙여넣으세요 (비워두면 kubeconfig 없이 등록)"
                   rows={6}
-                  className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-xs font-mono text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary resize-none"
+                  className={cn(fieldClass, 'w-full px-3 py-2.5 text-xs font-mono placeholder:text-faint resize-none')}
                 />
               </div>
 
@@ -496,6 +492,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
               />
             </div>
           )}
+          </StepSlide>
 
           {/* Error */}
           {error && (
@@ -520,7 +517,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             type="button"
             onClick={step === 0 ? handleClose : goPrev}
             disabled={isSubmitting}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40"
+            className="h-8 flex items-center gap-1.5 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40"
           >
             {step > 0 && <ChevronLeft className="w-4 h-4" />}
             {step === 0 ? '취소' : '이전'}
@@ -536,7 +533,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             <button
               type="button"
               onClick={goNext}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors"
+              className={cn(buttonVariants(), 'flex')}
             >
               다음
               <ChevronRight className="w-4 h-4" />

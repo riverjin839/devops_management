@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import tempfile
 from datetime import datetime
@@ -29,12 +30,11 @@ from app.auth.deps import get_cluster_scope, get_current_user, require_operator
 from app.services.cluster_access import ClusterScope
 from app.services.cluster_endpoint_policy import check_endpoint, endpoint_denied_reason, get_allowlist
 from app.services.cluster_network_mask import mask_cluster, should_mask
-from app.services.health_checker import HealthChecker
 from app.services.k8s_diagnose import diagnose_connect_error
 from app.services.cluster_purge import purge_cluster_references
 from app.services.config_snapshot import record_cluster_meta_snapshots
 from app.services.operation_levels import is_operation_level_guarded
-from app.services import audit_logger
+from app.services import audit_logger, manager_overview
 from app.schemas import (
     ClusterCreate,
     ClusterUpdate,
@@ -65,6 +65,7 @@ from app.services.kubeconfig import (
     save_kubeconfig_content as _save_kubeconfig_content,  # noqa: F401  (호환)
     ensure_kubeconfig_file as _ensure_kubeconfig_file,    # noqa: F401  (호환)
     resolve_kubeconfig as _resolve_kubeconfig,
+    endpoint_mismatch,
 )
 from app.services.k8s_client_pool import get_api_client_for_path
 
@@ -502,16 +503,19 @@ def create_cluster(
     except Exception:
         db.rollback()
 
-    # 점검 매트릭스 기본 주기 — 새 클러스터도 다음 재시작을 기다리지 않고 기본 점검이 돈다.
+    # 기본 정기 실행 — 새 클러스터도 다음 재시작을 기다리지 않고 「정기 점검」 그룹이 돈다. 연결됐으면 첫 점검도 바로 큐에.
     try:
-        from app.services import check_matrix_service as cms
-        cms.seed_default_schedules(db, cluster_ids=[cluster.id])
+        from app.models.inspector import InspectorSchedule
+        from app.services.inspector import schedule as inspector_schedule
+        inspector_schedule.seed(db)
+        sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster.id).first()
+        if sch and not connectivity_failed:
+            inspector_schedule.enqueue(db, sch, trigger="job", requested_by="클러스터 등록")
     except Exception:
         db.rollback()
 
-    # pending 상태가 아닌 경우에만 초기 점검 + 노드 IP 자동 수집 수행
+    # pending 상태가 아닌 경우에만 노드 IP 자동 수집 수행
     if not connectivity_failed:
-        HealthChecker(db).run_check(cluster.id)
         # kubeconfig 가 등록돼 있으면 노드 IP/노드 수/마스터 hostname 을 best-effort 로 채움.
         # 실패해도 클러스터 등록 자체는 성공시킴 — 사용자가 이후 "IP 수집" 버튼으로 재시도 가능.
         try:
@@ -592,6 +596,7 @@ def update_cluster(
 
     db.commit()
     db.refresh(cluster)
+    manager_overview.invalidate(cluster_id)
 
     details: dict[str, object] = {"name": cluster.name, "fields": sorted(update_data.keys())}
     if renaming:
@@ -668,7 +673,7 @@ def delete_cluster(
 
     # FK 제약 때문에 Cluster 삭제 전 연관 데이터 처리.
     # 테이블을 손으로 나열하면 모델이 추가될 때마다 누락돼 삭제가 깨진다(실제로
-    # check_matrix_results 에서 NotNullViolation 재발). cluster_purge 가 메타데이터에서
+    # NotNullViolation 재발). cluster_purge 가 메타데이터에서
     # cluster_id 보유 테이블을 전수 탐색해 정리하므로 여기서는 호출만 한다 — 정책/사유는
     # app/services/cluster_purge.py 참고.
     try:
@@ -700,6 +705,9 @@ def delete_cluster(
         except OSError:
             pass
 
+    if purge.get("unmanaged"):
+        # 모델에 없는(운영 DB 에만 남은) 테이블에서 지운 행 — 무엇을 지웠는지 감사 기록에 남긴다.
+        snapshot["purged_unmanaged_tables"] = purge["unmanaged"]
     if purge["errors"]:
         # 삭제 자체는 성공했지만 일부 테이블 정리가 실패한 경우 — 조용히 넘기지 않고 남긴다.
         snapshot["purge_errors"] = purge["errors"]
@@ -849,19 +857,34 @@ def _verify_step_kubeconfig_auth(kc_path: str | None, kc_reason: str) -> dict:
         return {"check": "kubeconfig_auth", "ok": False, "detail": str(e)[:80]}
 
 
+def _kubectl_error_detail(stderr: str, mismatch: str | None) -> str:
+    """kubectl stderr 요약 — klog 접두사(`E1202 … memcache.go:265]`)를 걷어내고 마지막 의미 있는 줄을 보인다.
+
+    예전엔 앞 100자만 잘라 `E1202 10:00:00.123 185 memcache.go:265] cou…` 처럼 원인이 잘려 보였다.
+    """
+    lines = [ln.strip() for ln in (stderr or "").splitlines() if ln.strip()]
+    msgs = [re.sub(r"^[EWIF]\d{4} [\d:.]+\s+\d+\s+\S+:\d+\]\s*", "", ln) for ln in lines]
+    detail = msgs[-1] if msgs else "kubectl 실패(출력 없음)"
+    if "provide credentials" in detail or "Unauthorized" in detail:
+        detail = f"인증 거부(401): {detail}"
+    detail = detail[:300]
+    return f"{detail} — {mismatch}" if mismatch else detail
+
+
 def _verify_step_kubectl_nodes(cluster, kc_path: str | None, kc_reason: str) -> dict:
     if not (kc_path and os.path.exists(kc_path)):
         return {"check": "kubectl_nodes", "ok": None, "detail": kc_reason or "kubeconfig 파일 없음"}
     try:
-        cmd = ["kubectl", "--kubeconfig", kc_path]
-        if cluster.api_endpoint:
-            cmd += ["--server", cluster.api_endpoint]
-        cmd += ["get", "nodes", "--no-headers"]
+        # `--server <API Endpoint>` 로 덮어쓰지 않는다 — 인증 정보는 kubeconfig server 용이다
+        # (Endpoint 가 다른 apiserver 를 가리키면 401). 불일치는 사유로 따로 알린다.
+        cmd = ["kubectl", "--kubeconfig", kc_path, "get", "nodes", "--no-headers"]
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        mismatch = endpoint_mismatch(cluster, kc_path)
         if res.returncode == 0:
             node_lines = [l for l in res.stdout.strip().split("\n") if l]
-            return {"check": "kubectl_nodes", "ok": True, "detail": f"{len(node_lines)}개 노드 조회 성공"}
-        return {"check": "kubectl_nodes", "ok": False, "detail": res.stderr.strip()[:100]}
+            detail = f"{len(node_lines)}개 노드 조회 성공"
+            return {"check": "kubectl_nodes", "ok": True, "detail": f"{detail} — 주의: {mismatch}" if mismatch else detail}
+        return {"check": "kubectl_nodes", "ok": False, "detail": _kubectl_error_detail(res.stderr, mismatch)}
     except Exception as e:  # noqa: BLE001
         return {"check": "kubectl_nodes", "ok": False, "detail": str(e)[:80]}
 
@@ -882,7 +905,7 @@ def _iter_verify_steps(cluster, allowlist: list[str] | None = None):
 
     ``allowlist``(엔드포인트 허용 대역)가 있으면 대역 밖 주소로는 요청을 보내지 않는다 —
     api_endpoint 가 밖이면 api_server 실패 + 나머지 건너뜀, kubeconfig 의 server 만 밖이면
-    인증 단계(k8s SDK 가 그 server 로 접속)만 건너뜀. kubectl 단계는 ``--server`` 로 api_endpoint 를 쓴다.
+    인증·kubectl 단계(둘 다 그 server 로 접속)를 건너뜀.
     """
     entries = allowlist or []
     denied_reason = endpoint_denied_reason(entries, cluster.api_endpoint or "")
@@ -897,8 +920,10 @@ def _iter_verify_steps(cluster, allowlist: list[str] | None = None):
     kc_denied = _kubeconfig_file_server_denied(entries, kc_path)
     if kc_denied:
         yield {"check": "kubeconfig_auth", "ok": None, "detail": f"{kc_denied} — 인증 확인을 실행하지 않음"}
-    else:
-        yield _verify_step_kubeconfig_auth(kc_path, kc_reason)
+        # kubectl 도 kubeconfig server 로 접속하므로 같은 이유로 건너뛴다.
+        yield {"check": "kubectl_nodes", "ok": None, "detail": f"{kc_denied} — kubectl 을 실행하지 않음"}
+        return
+    yield _verify_step_kubeconfig_auth(kc_path, kc_reason)
     yield _verify_step_kubectl_nodes(cluster, kc_path, kc_reason)
 
 
@@ -1634,13 +1659,11 @@ def get_cluster_cilium_config(cluster_id: UUID, db: Session = Depends(get_db), u
 
     live_config = None
     error_msg = None
-    kc_path = cluster.kubeconfig_path
+    # 경로 직접 사용 금지 — 다른 파드에 남은 옛 kubeconfig 파일(만료 토큰)을 쓰지 않게 resolver 경유.
+    kc_path, _kc_reason = _resolve_kubeconfig(cluster)
     if kc_path and os.path.exists(kc_path):
         try:
-            cmd = ["kubectl", "--kubeconfig", kc_path]
-            if cluster.api_endpoint:
-                cmd += ["--server", cluster.api_endpoint]
-            cmd += ["-n", "kube-system", "get", "configmap", "cilium-config", "-o", "yaml"]
+            cmd = ["kubectl", "--kubeconfig", kc_path, "-n", "kube-system", "get", "configmap", "cilium-config", "-o", "yaml"]
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
             if res.returncode == 0:
                 live_config = res.stdout

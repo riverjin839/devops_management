@@ -7,6 +7,9 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import type { EffRecommendation } from '@/types';
 import { fmtN } from './format';
 import { SearchInput, StatTooltip } from './primitives';
+import { buttonVariants } from '@/components/ui/button';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { cn, formatNumber } from '@/lib/utils';
 
 const VIRTUALIZE_AT = 60;
 const GRID = 'grid grid-cols-[28px_minmax(140px,1.3fr)_minmax(160px,1.6fr)_70px_120px_120px_90px_minmax(120px,1fr)_70px] gap-2 items-center px-3';
@@ -18,7 +21,7 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
   const blocked = r.recommendOnly;
   const target = `${r.namespace}/${r.name} ${r.container} ${r.resource === 'cpu' ? 'CPU' : 'MEM'}`;
   return (
-    <div className={`${GRID} py-1.5 text-sm border-b border-border/60 ${selected ? 'bg-primary/5' : 'hover:bg-muted/10'}`}>
+    <div className={`${GRID} py-1.5 text-sm border-b border-border/60 ${selected ? 'bg-primary/5' : 'hover:bg-row-hover'}`}>
       <input type="checkbox" checked={selected} disabled={blocked} onChange={() => onToggle(r.id)}
         aria-label={`${target} 선택`} title={blocked ? '오퍼레이터가 관리하는 워크로드라 선택할 수 없습니다' : undefined}
         className="accent-primary" />
@@ -30,7 +33,7 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
         <div className="truncate font-mono text-xs">{r.container}</div>
         <div className="flex items-center gap-1 flex-wrap">
           {blocked && (
-            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border bg-secondary text-muted-foreground border-border"
+            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border bg-secondary text-muted-foreground border-border"
               title={r.hint ?? ''}>
               <Info className="w-3 h-3" aria-hidden="true" /> 오퍼레이터 관리 — CR로 조정
             </span>
@@ -44,10 +47,10 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
         <span className="font-medium text-foreground">{r.targetReqDisplay}</span>
       </div>
       <div className="tabular-nums text-right text-xs text-muted-foreground">
-        p{r.reason?.percentile ?? 95} {r.p95Use == null ? '—' : r.resource === 'cpu' ? `${r.p95Use}m` : `${Math.round(r.p95Use / 1024 ** 2)}Mi`}
-        <div>{r.usageSource} · 샘플 {r.samples}개</div>
+        p{r.reason?.percentile ?? 95} {r.p95Use == null ? '—' : r.resource === 'cpu' ? `${formatNumber(r.p95Use)}m` : `${formatNumber(Math.round(r.p95Use / 1024 ** 2))}Mi`}
+        <div>{r.usageSource} · 샘플 {formatNumber(r.samples)}개</div>
       </div>
-      <div className="tabular-nums text-right font-medium">{r.savingsDisplay}<div className="text-xs text-muted-foreground font-normal">× Pod {r.podCount}개</div></div>
+      <div className="tabular-nums text-right font-medium">{r.savingsDisplay}<div className="text-xs text-muted-foreground font-normal">× 파드 {formatNumber(r.podCount)}개</div></div>
       <div className="text-xs text-muted-foreground truncate" title={JSON.stringify(r.reason)}>
         여유율 {r.reason?.headroomPct ?? '—'}% · 임계 ×{r.reason?.thresholdRatio ?? '—'} · {r.windowDays}일
       </div>
@@ -80,11 +83,11 @@ export function RecommendationTable({
   const applicableIds = useMemo(() => filtered.filter((r) => !r.recommendOnly).map((r) => r.id), [filtered]);
   const allSelected = applicableIds.length > 0 && applicableIds.every((id) => selected.has(id));
   const header = (
-    <div className={`${GRID} py-2 text-xs text-muted-foreground bg-muted/20 border-b border-border`}>
+    <div className={`${GRID} py-1.5 ${SHEET_HEAD}`}>
       <input type="checkbox" checked={allSelected} onChange={() => onSelectAll(allSelected ? [] : applicableIds)}
         aria-label="적용 가능한 추천 전체 선택" className="accent-primary" />
       <div>NS / 워크로드</div><div>컨테이너</div><div>자원</div>
-      <div className="text-right">현재 → 목표(Pod당)</div><div className="text-right">관측(p95)</div>
+      <div className="text-right">현재 → 목표(파드당)</div><div className="text-right">관측(p95)</div>
       <div className="text-right">절감</div><div>근거</div><div />
     </div>
   );
@@ -115,14 +118,14 @@ export function RecommendationTable({
         </StatTooltip>
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={onDismissSelected} disabled={selected.size === 0 || !canOperate}
-            title={withHint('선택한 추천을 모두 무시')} aria-label={ariaWithHint(`선택 무시 ${selected.size}건`)}
-            className="text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
+            title={withHint('선택한 추천을 모두 무시')} aria-label={ariaWithHint(`선택 무시 ${formatNumber(selected.size)}건`)}
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-7 gap-1')}>
             <X className="w-3.5 h-3.5" aria-hidden="true" /> 선택 무시
           </button>
           <button type="button" onClick={onApply} disabled={selected.size === 0 || !canOperate}
-            title={withHint('선택한 추천을 적용(드라이런 기본)')} aria-label={ariaWithHint(`선택 적용 ${selected.size}건`)}
-            className="text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50">
-            <Check className="w-3.5 h-3.5" aria-hidden="true" /> 선택 적용 ({selected.size})
+            title={withHint('선택한 추천을 적용(드라이런 기본)')} aria-label={ariaWithHint(`선택 적용 ${formatNumber(selected.size)}건`)}
+            className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}>
+            <Check className="w-3.5 h-3.5" aria-hidden="true" /> 선택 적용 ({formatNumber(selected.size)})
           </button>
         </div>
       </div>

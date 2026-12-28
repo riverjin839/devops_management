@@ -1,14 +1,14 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ShieldCheck, AlertTriangle, Wrench, RefreshCw, Loader2, Database, Info,
+  ShieldCheck, AlertTriangle, Wrench, RefreshCw, Loader2, Database,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { useToast, ConfirmDialog, Skeleton, LogViewer, RunLogPanel } from '@/components/common';
+import { useToast, ConfirmDialog, InfoHint, Skeleton, LogViewer } from '@/components/common';
 import { schemaHealthApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import type { SchemaDriftIssue, SchemaRepairResult } from '@/types';
 
 const KIND_META: Record<SchemaDriftIssue['kind'], { label: string; cls: string }> = {
@@ -38,7 +38,6 @@ export function SchemaHealthPanel() {
   // 실행 로그 — 복구/실행 계획의 요청·소요·적용/건너뜀/실패 요약(실패는 대상별 줄). SQL 원문 상세는
   // 아래 "복구 결과" LogViewer 가 그대로 보여준다(D-135).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-schema-repair');
 
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['schemaHealth'],
@@ -53,27 +52,11 @@ export function SchemaHealthPanel() {
     },
   });
 
-  const target = (a: { table: string; column?: string | null }) => `${a.table}${a.column ? `.${a.column}` : ''}`;
-
   const runRepair = async (dryRun: boolean) => {
     setConfirmOpen(false);
     const r = await runLogged(runLog, {
       title: dryRun ? '스키마 복구 — 실행 계획' : '스키마 복구',
-      first: dryRun
-        ? `복구 실행 계획 조회 요청 — 대상 ${repairable}건, DB 는 바꾸지 않음`
-        : `드리프트 ${repairable}건 복구 요청 — 컬럼 추가(NULL 허용)·NOT NULL 해제만`,
-      fn: () => repairMut.mutateAsync(dryRun),
-      summarize: (res): RunLogEntry[] => {
-        const out: RunLogEntry[] = [[
-          'info',
-          `감지 ${res.detected} · ${res.dryRun ? '실행 예정' : '적용'} ${res.applied.length} · 건너뜀 ${res.skipped.length} · 실패 ${res.errors.length}`,
-        ]];
-        for (const a of res.applied) out.push(['info', `${res.dryRun ? '계획' : '적용'} — ${target(a)}`]);
-        for (const sk of res.skipped) out.push(['warn', `건너뜀 — ${target(sk)}${sk.reason ? ` · ${sk.reason}` : ''}`]);
-        for (const e of res.errors) out.push(['error', `실패 — ${target(e)}${e.error ? ` · ${e.error}` : ''}`]);
-        if (!res.dryRun) out.push([res.remaining ? 'warn' : 'info', `남은 드리프트 ${res.remaining ?? 0}건`]);
-        return out;
-      },
+      fn: () => repairMut.mutateAsync(dryRun)
     });
     if (!r.ok) {
       if (!r.aborted) toast.error('스키마 복구 실패', formatApiError(r.error));
@@ -85,7 +68,7 @@ export function SchemaHealthPanel() {
     } else if (res.errors.length) {
       toast.warning(
         `${res.applied.length}건 복구, ${res.errors.length}건 실패`,
-        '실패 항목은 실행 로그와 아래 결과에서 확인하세요.',
+        summarizeLines(res.errors.map((e) => `${e.sql} — ${e.error ?? ''}`)),
       );
     } else {
       toast.success(`${res.applied.length}건 복구됨`, `남은 드리프트 ${res.remaining ?? 0}건`);
@@ -96,12 +79,10 @@ export function SchemaHealthPanel() {
 
   return (
     <div className="space-y-3">
-      <MacCard title="스키마 점검 (모델 ↔ DB)">
-        <p className="text-xs text-muted-foreground mb-3">
-          코드의 모델 정의와 실제 데이터베이스를 비교합니다. 이 프로젝트는 이미 존재하는 테이블의
-          컬럼·제약을 자동으로 바꾸지 않기 때문에, 오래 운영된 DB 는 모델과 어긋날 수 있고 그
-          어긋남은 해당 컬럼을 쓰는 기능에서만 오류로 드러납니다.
-        </p>
+      <MacCard
+        title="스키마 점검 (모델 ↔ DB)"
+        titleExtra={<InfoHint label="스키마 점검" text="코드의 모델 정의와 실제 DB 를 비교한다. 이미 있는 테이블의 컬럼·제약은 자동으로 바뀌지 않아 오래 운영된 DB 는 모델과 어긋날 수 있고, 그 어긋남은 해당 컬럼을 쓰는 기능에서만 오류로 드러난다. 복구는 컬럼 추가(NULL 허용)와 레거시 NOT NULL 해제만 한다 — 데이터를 잃는 작업은 하지 않는다." />}
+      >
 
         {isLoading ? (
           <div className="space-y-2"><Skeleton height={20} /><Skeleton height={20} /></div>
@@ -116,18 +97,18 @@ export function SchemaHealthPanel() {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-sm text-status-critical font-medium">
-                  <AlertTriangle className="w-4 h-4" /> 드리프트 {data.issueCount}건
+                  <AlertTriangle className="w-4 h-4" /> 드리프트 {formatNumber(data.issueCount)}건
                 </span>
               )}
               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Database className="w-3.5 h-3.5" />
-                테이블 {data.checkedTables} · 컬럼 {data.checkedColumns} 검사
+                테이블 {formatNumber(data.checkedTables)} · 컬럼 {formatNumber(data.checkedColumns)} 검사
               </span>
               <div className="ml-auto flex items-center gap-1.5">
                 <button
                   onClick={() => refetch()}
                   disabled={isFetching}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
+                  className="h-7 inline-flex items-center gap-1 px-2.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
                   title="다시 점검"
                   aria-label="다시 점검"
                 >
@@ -139,14 +120,14 @@ export function SchemaHealthPanel() {
                     <button
                       onClick={() => runRepair(true)}
                       disabled={repairMut.isPending}
-                      className="px-2.5 py-1.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
+                      className="inline-flex items-center h-7 px-2.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
                     >
                       실행 계획 보기
                     </button>
                     <button
                       onClick={() => setConfirmOpen(true)}
                       disabled={repairMut.isPending}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+                      className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
                     >
                       <Wrench className="w-3.5 h-3.5" /> {repairable}건 복구
                     </button>
@@ -155,18 +136,14 @@ export function SchemaHealthPanel() {
               </div>
             </div>
 
-            {(runLog.running || runLog.lines.length > 0) && (
-              <div className="mb-3">
-                <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-              </div>
-            )}
+
 
             {/* 부팅 자동 복구 결과 — "재시작하면 자동으로 고쳐진다"가 실제로 지켜졌는지.
                 실패했다면(주로 DDL 락 경합) 조용히 넘어가지 않고 여기서 사유를 보여준다. */}
             {data.bootRepair?.ran && (
               <div className="mb-3 text-xs">
                 {(data.bootRepair.failures?.length ?? 0) > 0 ? (
-                  <div className="rounded-md border border-status-critical/40 bg-status-critical-soft p-2.5 space-y-1">
+                  <div className="rounded-xl border border-status-critical/40 bg-status-critical-soft p-2.5 space-y-1">
                     <p className="font-medium text-status-critical">
                       부팅 시 자동 복구가 일부 실패했습니다 — 아래 &quot;복구&quot; 버튼으로 다시 시도하세요.
                     </p>
@@ -191,10 +168,10 @@ export function SchemaHealthPanel() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse">
                   <thead>
-                    <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                      <th className="py-1.5 pr-3 font-medium">유형</th>
-                      <th className="py-1.5 pr-3 font-medium">테이블 · 컬럼</th>
-                      <th className="py-1.5 pr-3 font-medium">설명</th>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-3')}>유형</th>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-3')}>테이블 · 컬럼</th>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-3')}>설명</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -224,14 +201,6 @@ export function SchemaHealthPanel() {
               </div>
             )}
 
-            <p className="flex items-start gap-2 text-xs text-muted-foreground mt-3">
-              <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-              <span>
-                복구는 <b>컬럼 추가(항상 NULL 허용)</b> 와 <b>레거시 NOT NULL 해제</b>만 합니다 —
-                컬럼 삭제·타입 변경처럼 데이터를 잃을 수 있는 작업은 하지 않습니다. NOT NULL
-                드리프트는 백엔드 재시작 시에도 자동으로 완화됩니다.
-              </span>
-            </p>
           </>
         )}
       </MacCard>

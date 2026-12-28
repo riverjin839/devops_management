@@ -148,7 +148,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
           {!isCurrentMonth && (
             <button
               onClick={goToToday}
-              className="text-sm px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors"
+              className="text-sm px-2 py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors"
             >
               오늘
             </button>
@@ -202,7 +202,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
                     <div
                       className={`text-sm font-medium w-6 h-6 flex items-center justify-center rounded-full ${
                         isToday(day)
-                          ? 'bg-primary text-primary-foreground font-bold'
+                          ? 'bg-primary text-primary-foreground font-semibold'
                           : colIdx === 0
                           ? 'text-status-critical'
                           : colIdx === 6
@@ -250,7 +250,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
                           aria-label={`${item.category} (우선순위 ${PRIORITY_LABELS[item.priority] ?? item.priority})`}
                         >
                           {/* 우선순위 문자 배지 — 중간 구간에서도 색상 없이 구분 가능하게 항상 노출 */}
-                          <span className="font-bold leading-none flex-shrink-0" aria-hidden="true">{letter}</span>
+                          <span className="font-semibold leading-none flex-shrink-0" aria-hidden="true">{letter}</span>
                           {/* 카테고리 라벨은 시작일 또는 단일일 항목에서만 */}
                           {(isStart || !isMultiDay) && (
                             <span className="truncate leading-none">{item.category}</span>
@@ -323,7 +323,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground w-[68px] flex-shrink-0">작업 분류</span>
-                <span className="text-sm px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 truncate">
+                <span className="text-sm px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 truncate">
                   {tooltip.item.category}
                 </span>
               </div>
@@ -391,7 +391,7 @@ function CalendarRegisterPanel({ date, onClose, onSaved }: CalendarRegisterPanel
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} aria-hidden />
+      <div className="fixed inset-0 z-40 bg-black/50" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
@@ -399,7 +399,7 @@ function CalendarRegisterPanel({ date, onClose, onSaved }: CalendarRegisterPanel
         aria-label={`${dateLabel} 업무 추가`}
         className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-[520px] bg-card border-l border-border shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-border bg-muted/30 flex-shrink-0">
+        <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-border bg-surface-container-high flex-shrink-0">
           <div>
             <p className="text-sm font-semibold">업무 추가</p>
             <p className="text-xs text-muted-foreground">{dateLabel}</p>

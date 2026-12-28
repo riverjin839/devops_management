@@ -22,9 +22,8 @@ description: 리치텍스트 에디터·문서 기능 작업 시 사용. TipTap 
 - `defaultBg`(hex, 예: `'#ffffff'`) prop 으로 초기 배경을 지정한다. 사용자가 툴바에서
   `BG_PRESETS`(흰/크림/그레이/인디고톤/그린톤/다크) 중 골라 바꾸면 `localStorage['k8s:editor-bg']`
   에 저장돼 다음에도 유지된다.
-- ⚠️ **`whiteBg` prop / `useEditorWhiteBg` 훅은 더 이상 존재하지 않는다** (과거 boolean 토글 →
-  컬러 피커 방식으로 교체됨). 백엔드의 `users.editor_white_bg` 컬럼은 프론트에서 더 이상
-  참조되지 않는 죽은 필드로 남아 있다 — 새 코드에서 참조하지 말 것.
+- 백엔드 `users.editor_white_bg` 컬럼은 프론트가 쓰지 않는 죽은 필드다 — 배경은 `defaultBg` 와
+  `BG_PRESETS` 로만 다루고 새 코드에서 이 컬럼을 참조하지 않는다.
 
 ## 새 문서 템플릿 추가
 - `docTemplates.ts` 의 `DOC_TEMPLATES` 에 `{ id, label, description, html }` 추가.

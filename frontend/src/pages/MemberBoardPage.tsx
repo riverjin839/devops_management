@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, User, Search, X, ClipboardList, ListTodo, Mail, Hash, ChevronDown, ChevronUp, Copy } from 'lucide-react';
@@ -7,6 +8,8 @@ import { useToast, EmptyState, ErrorState, LoadingState, PageHeader, PageShell }
 import { MacCard } from '@/components/ui/MacCard';
 import { useAuthStore } from '@/stores/authStore';
 import type { WorkItem, Assignee } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
 
 // ── 상태 스타일 ──────────────────────────────────────────────────────────────
 
@@ -56,7 +59,7 @@ function MoreToggle({ total, expanded, onToggle, noun }: {
       >
         {expanded
           ? <><ChevronUp className="w-3 h-3" aria-hidden="true" />접기</>
-          : <><ChevronDown className="w-3 h-3" aria-hidden="true" />{noun} {total - PREVIEW_LIMIT}개 더 보기</>}
+          : <><ChevronDown className="w-3 h-3" aria-hidden="true" />{noun} {formatNumber(total - PREVIEW_LIMIT)}개 더 보기</>}
       </button>
     </li>
   );
@@ -149,7 +152,7 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
     <MacCard
       title={bucket.assignee}
       icon={User}
-      description={(bucket.info?.employeeId || bucket.info?.email || bucket.info?.primaryRole) && (
+      description={(bucket.info?.employeeId || bucket.info?.email || bucket.info?.duty) && (
         <span className="inline-flex items-center gap-2">
           {bucket.info?.employeeId && (
             <span className="inline-flex items-center gap-0.5"><Hash className="w-2.5 h-2.5" />{bucket.info.employeeId}</span>
@@ -157,19 +160,19 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
           {bucket.info?.email && (
             <span className="inline-flex items-center gap-0.5"><Mail className="w-2.5 h-2.5" />{bucket.info.email}</span>
           )}
-          {bucket.info?.primaryRole && (
-            <span>{bucket.info.primaryRole}</span>
+          {bucket.info?.duty && (
+            <span>{bucket.info.duty}</span>
           )}
         </span>
       )}
       bodyPadding="p-0"
       actions={
         <>
-          <span className="text-sm px-2 py-0.5 rounded-full bg-chart-1/10 text-chart-1-text border border-chart-1/30">
-            작업 {bucket.tasks.length} (진행 {bucket.openTasks} / 완료 {bucket.doneTasks})
+          <span className="text-sm px-2 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/30">
+            작업 {formatNumber(bucket.tasks.length)} (진행 {formatNumber(bucket.openTasks)} / 완료 {formatNumber(bucket.doneTasks)})
           </span>
-          <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30">
-            이슈 {bucket.issues.length} (미조치 {bucket.unresolvedIssues} / 완료 {bucket.resolvedIssues})
+          <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
+            이슈 {formatNumber(bucket.issues.length)} (미조치 {formatNumber(bucket.unresolvedIssues)} / 완료 {formatNumber(bucket.resolvedIssues)})
           </span>
           <button
             onClick={() => setExpanded((v) => !v)}
@@ -204,7 +207,7 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
                         className={`${ROW_BUTTON_CLS} py-1`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${PRIORITY_DOT[t.priority] ?? 'bg-chart-8'}`} aria-hidden="true" />
-                        <span className={`text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${ks.cls}`}>{ks.label}</span>
+                        <span className={`text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${ks.cls}`}>{ks.label}</span>
                         <span className="text-sm text-foreground truncate flex-1" title={stripHtml(t.content)}>
                           {stripHtml(t.content) || t.category}
                         </span>
@@ -237,7 +240,7 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
                       onClick={() => onIssueClick(i)}
                       className={`${ROW_BUTTON_CLS} py-1.5`}
                     >
-                      <span className={`text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${
+                      <span className={`text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${
                         i.closedAt
                           ? 'bg-secondary text-muted-foreground border-border'
                           : 'bg-status-warning/10 text-status-warning border-status-warning/30'
@@ -271,7 +274,7 @@ function buildCopyText(buckets: MemberBucket[], periodLabel: string, rangeLabel:
   lines.push(`[멤버별 업무] ${periodLabel}${rangeLabel ? ` (${rangeLabel})` : ''}`);
   lines.push('');
   for (const b of buckets) {
-    lines.push(`■ ${b.assignee} — 작업 ${b.tasks.length} (진행 ${b.openTasks} / 완료 ${b.doneTasks}) · 이슈 ${b.issues.length} (미조치 ${b.unresolvedIssues} / 완료 ${b.resolvedIssues})`);
+    lines.push(`■ ${b.assignee} — 작업 ${formatNumber(b.tasks.length)} (진행 ${formatNumber(b.openTasks)} / 완료 ${formatNumber(b.doneTasks)}) · 이슈 ${formatNumber(b.issues.length)} (미조치 ${formatNumber(b.unresolvedIssues)} / 완료 ${formatNumber(b.resolvedIssues)})`);
     if (b.tasks.length) {
       lines.push('  [작업]');
       for (const t of b.tasks) {
@@ -400,7 +403,7 @@ export function MemberBoardPage() {
         b.assignee.toLowerCase().includes(q)
         || (b.info?.employeeId ?? '').toLowerCase().includes(q)
         || (b.info?.email ?? '').toLowerCase().includes(q)
-        || (b.info?.primaryRole ?? '').toLowerCase().includes(q),
+        || (b.info?.duty ?? '').toLowerCase().includes(q),
       );
     }
     if (filter === 'active') {
@@ -419,7 +422,7 @@ export function MemberBoardPage() {
     const itemCount = filtered.reduce((n, b) => n + b.tasks.length + b.issues.length, 0);
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('클립보드에 복사됨', `멤버 ${filtered.length}명 · ${itemCount}건`);
+      toast.success('클립보드에 복사됨', `멤버 ${filtered.length}명 · ${formatNumber(itemCount)}건`);
     } catch {
       toast.error('복사 실패', '브라우저 클립보드 권한을 확인하세요.');
     }
@@ -433,12 +436,12 @@ export function MemberBoardPage() {
           icon={Users}
           title="멤버별 업무"
           titleExtra={<>
-            <span className="text-sm px-2 py-0.5 rounded-full bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
+            <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
               멤버 {filtered.length} / 전체 {buckets.length}
             </span>
             {totalOpen > 0 && (
-              <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30">
-                진행중 합계 {totalOpen}
+              <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
+                진행중 합계 {formatNumber(totalOpen)}
               </span>
             )}
           </>}
@@ -474,47 +477,21 @@ export function MemberBoardPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름 / 사번 / 이메일 / 역할 검색"
-              className="w-full pl-8 pr-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>
-          <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-            {(['all', 'active', 'withOpen'] as MemberFilter[]).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                  filter === f
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {f === 'all' ? '전체 멤버' : f === 'active' ? '업무 있음' : '미완료 있음'}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={filter} onChange={setFilter} label="멤버 필터" size="md"
+            options={[['all', '전체 멤버'], ['active', '업무 있음'], ['withOpen', '미완료 있음']] as const} />
           {/* 기간 필터 — 그 주에 진행/완료된 업무만 */}
-          <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-            {(['all', 'thisWeek', 'lastWeek'] as Period[]).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                  period === p
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {PERIOD_LABEL[p]}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={period} onChange={setPeriod} label="기간" size="md"
+            options={(['all', 'thisWeek', 'lastWeek'] as const).map((p) => [p, PERIOD_LABEL[p]] as const)} />
           {range && (
             <span className="text-xs font-mono text-muted-foreground">{fmtRange(range)}</span>
           )}
           <button
             onClick={handleCopy}
             title="현재 목록을 텍스트로 클립보드에 복사"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
+            className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded-xl border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
           >
             <Copy className="w-3.5 h-3.5" /> 텍스트 복사
           </button>

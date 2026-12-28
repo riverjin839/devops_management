@@ -1,7 +1,11 @@
-import { AlertTriangle, CheckCircle2, KeyRound, Play, Search, type LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { KeyRound, Play, Search } from 'lucide-react';
 import type { BatchJob } from '@/services/api';
 import type { FilterKey } from './types';
 import { FILTER_PREDICATES } from './filters';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface BatchJobFiltersProps {
   jobs: BatchJob[];
@@ -14,7 +18,7 @@ interface BatchJobFiltersProps {
 interface ChipConfig {
   key: FilterKey;
   label: string;
-  Icon?: LucideIcon;
+  Icon?: ComponentType<{ className?: string }>;
   baseCls: string;       // 비활성 상태 클래스
   activeCls: string;     // 활성 상태 클래스
 }
@@ -34,7 +38,7 @@ const CHIPS: ChipConfig[] = [
   {
     key: 'failed',
     label: '실패',
-    Icon: AlertTriangle,
+    Icon: CIRCLE_ICON.critical,
     baseCls: 'bg-status-critical/10 text-status-critical border-status-critical/30 hover:bg-status-critical/15',
     activeCls: 'bg-status-critical/20 text-status-critical border-status-critical',
   },
@@ -48,7 +52,7 @@ const CHIPS: ChipConfig[] = [
   {
     key: 'ok',
     label: '정상',
-    Icon: CheckCircle2,
+    Icon: CIRCLE_ICON.healthy,
     baseCls: NEUTRAL_BASE,
     activeCls: NEUTRAL_ACTIVE,
   },
@@ -73,14 +77,14 @@ export function BatchJobFilters({ jobs, active, onChange, search, onSearchChange
             type="button"
             onClick={() => onChange(chip.key)}
             aria-pressed={isActive}
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full border text-sm font-medium transition-colors ${
+            className={`h-7 inline-flex items-center gap-1 px-3 rounded border text-sm font-medium transition-colors ${
               isActive ? chip.activeCls : chip.baseCls
             }`}
           >
             {chip.Icon && <chip.Icon className="w-3.5 h-3.5" aria-hidden />}
             <span>{chip.label}</span>
             <span
-              className={`px-1.5 rounded-full text-xs ${
+              className={`px-1.5 rounded text-xs ${
                 isActive ? 'bg-background/25' : 'bg-foreground/10 text-foreground/70'
               }`}
             >
@@ -96,7 +100,7 @@ export function BatchJobFilters({ jobs, active, onChange, search, onSearchChange
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="이름 / cron / 호스트 / 타입 검색"
-          className="pl-8 pr-3 py-1.5 text-sm bg-background border border-border rounded-xl w-64 focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className={cn(fieldClass, 'h-8 pl-8 pr-3 text-sm w-64')}
         />
       </div>
     </div>

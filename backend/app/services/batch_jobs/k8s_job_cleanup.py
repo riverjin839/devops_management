@@ -3,7 +3,7 @@
 완료(Complete)/실패(Failed) 상태로 남아 etcd 오브젝트·완료 Pod 를 차지하는
 K8s Job 을 정리하는 클러스터 스코프 배치잡. SSH 를 쓰지 않고(`requires_ssh
 = False`) 백엔드/워커에서 클러스터에 등록된 kubeconfig 로 kubectl 을 직접
-실행한다 — deep checker 들과 같은 실행 모델.
+실행한다 — 등록 점검과 같은 실행 모델.
 
 안전장치:
   - `dry_run` 기본값 True — 삭제하지 않고 대상 목록만 stdout 으로 보여준다.

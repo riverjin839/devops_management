@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Virtuoso } from 'react-virtuoso';
 import { k8sResourcesApi } from '@/services/api';
 import { NsRecentChips } from '@/components/k8s/NsRecentChips';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   clusterId: string;
@@ -73,7 +75,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
   return (
     <>
       <button ref={btnRef} type="button" onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60 whitespace-nowrap">
+        className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60 whitespace-nowrap">
         {label} <ChevronDown className="w-3.5 h-3.5" />
       </button>
       {/* 최근 선택 NS(기본 3개) — 천 개 단위 목록에서 검색 없이 한 번에 다시 고른다 */}
@@ -83,18 +85,18 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
           <div className="fixed inset-0 z-[60]" onClick={() => setOpen(false)} aria-hidden />
           <div
             style={{ top: pos.top, left: pos.left, width: PANEL_W, maxHeight: pos.maxHeight }}
-            className="fixed z-[61] rounded-md border border-border bg-card shadow-lg py-1 flex flex-col"
+            className="fixed z-[61] rounded-xl border border-border bg-card shadow-lg py-1 flex flex-col"
           >
             <div className="px-2 pb-1">
               <div className="relative">
                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="네임스페이스 검색" autoFocus
-                  className="w-full rounded-lg border border-border bg-background pl-7 pr-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                  className={cn(fieldClass, 'w-full h-7 pl-7 pr-2 text-sm')} />
               </div>
             </div>
             <div>
               <button onClick={() => onChange(new Set())}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary/60">
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary">
                 <span className={`w-3.5 h-3.5 flex items-center justify-center ${selected.size === 0 ? 'text-primary' : 'text-transparent'}`}><Check className="w-3 h-3" /></span>
                 전체 네임스페이스
               </button>
@@ -107,7 +109,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
                   fixedItemHeight={ROW_H}
                   itemContent={(_i, ns) => (
                     <button onClick={() => toggle(ns)}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary/60">
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary">
                       <span className={`w-3.5 h-3.5 flex items-center justify-center ${selected.has(ns) ? 'text-primary' : 'text-transparent'}`}>{selected.has(ns) && <Check className="w-3 h-3" />}</span>
                       <span className="truncate">{ns}</span>
                     </button>

@@ -1,13 +1,12 @@
 """노드 OS(커널) 파라미터 감시 — 감시 규칙 + 노드 에이전트 상태.
 
-노드마다 떠 있는 에이전트(DaemonSet, ``python -m app.node_param_agent``)가 ``/proc/sys`` 의 런타임 값과
-``/etc/sysctl.d`` 등 영구 설정 값을 주기적으로 보고하면, 백엔드가 아래 규칙으로 판정해
-알람 인박스(``alert_events``, source=``node-param-agent``)로 보낸다. 값 자체의 이력은
+노드마다 떠 있는 에이전트(DaemonSet, ``agent-rs/``)가 ``/proc/sys`` 의 런타임 값과
+``/etc/sysctl.d`` 등 영구 설정 값을 주기적으로 보고하면, 백엔드가 아래 규칙으로 판정한다. 값 자체의 이력은
 ``cluster_config_snapshots``(component ``node_params:{node}``)와 ``os_param_changes`` 가 들고 있다.
 
 - ``NodeParamWatchRule`` : 무엇을 감시하고 기준값이 무엇인지 — 화면에서 편집한다(UI-First).
   ``cluster_id`` NULL = 모든 클러스터 공통. 같은 파라미터에 클러스터 규칙이 있으면 공통 규칙은 그 클러스터에서 무시된다.
-- ``NodeParamAgent`` : 노드별 에이전트의 마지막 보고 상태 — 무응답 감지(워치독)와 화면 표시용.
+- ``NodeParamAgent`` : 노드별 에이전트의 마지막 보고 상태 — 화면 표시용(무응답은 마지막 보고 시각으로 판정).
 """
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
 
@@ -33,8 +32,8 @@ class NodeParamWatchRule(Base):
     # 적용 노드 — 노드 이름 glob, 쉼표로 여러 개. 비우면 모든 노드.
     node_pattern = Column(String(500), nullable=True)
     severity = Column(String(16), nullable=False, default="warning")   # info | warning | critical
-    alert_on_change = Column(Boolean, nullable=False, default=True)    # 값이 바뀌면 알람
-    check_persistent = Column(Boolean, nullable=False, default=True)   # 런타임 ≠ 영구 설정이면 알람
+    alert_on_change = Column(Boolean, nullable=False, default=True)    # 알람 제거(2026-12) 뒤 쓰지 않음 — 컬럼만 남김
+    check_persistent = Column(Boolean, nullable=False, default=True)   # 런타임 ≠ 영구 설정이면 불일치로 표시
     description = Column(Text, nullable=True)
     enabled = Column(Boolean, nullable=False, default=True)
     created_by = Column(String(128), nullable=True)
@@ -54,7 +53,9 @@ class NodeParamAgent(Base):
     last_seen_at = Column(DateTime, nullable=True)
     param_count = Column(Integer, nullable=False, default=0)
     violation_count = Column(Integer, nullable=False, default=0)
+    critical_count = Column(Integer, nullable=False, default=0)   # 위반 중 심각도 critical
     mismatch_count = Column(Integer, nullable=False, default=0)
     last_change_at = Column(DateTime, nullable=True)      # 마지막으로 값 변경을 감지한 시각
     last_error = Column(Text, nullable=True)              # 에이전트가 보고한 읽기 오류 요약
+    file_errors = Column(JSONB(none_as_null=True), nullable=True)   # {containerd|kubelet: 설정 파일을 읽거나 해석하지 못한 사유}
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

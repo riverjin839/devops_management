@@ -14,7 +14,7 @@ export function useServiceConfigServices() {
 const STATUS_REFETCH_MS = 60_000;
 
 /** ``live`` 면 60초마다 다시 읽는다 — 편집 중에는 끈다(초안이 흔들리지 않게). */
-export function useServiceConfigView(clusterId: string, service: string, version?: number, groupId?: string | null, live = false) {
+export function useServiceConfigView(clusterId: string, service: string, version?: number | string, groupId?: string | null, live = false) {
   return useQuery({
     queryKey: ['service-config', 'view', clusterId, service, version ?? 'latest', groupId ?? 'default'],
     queryFn: async () => (await serviceConfigApi.view(clusterId, service, version, groupId ?? undefined)).data,
@@ -39,6 +39,27 @@ export function useServiceConfigStatus(clusterId: string, service: string) {
   return useQuery({
     queryKey: ['service-config', 'status', clusterId, service],
     queryFn: async () => (await serviceConfigApi.status(clusterId, service)).data,
+    enabled: !!clusterId && !!service,
+    placeholderData: keepPreviousData,
+    refetchInterval: STATUS_REFETCH_MS,
+  });
+}
+
+/** 서비스별 대표 버전·버전 차이 수준 — 레일 사유. */
+export function useComponentVersionsAll(clusterId: string) {
+  return useQuery({
+    queryKey: ['service-config', 'component-versions-all', clusterId],
+    queryFn: async () => (await serviceConfigApi.componentVersionsAll(clusterId)).data,
+    enabled: !!clusterId,
+    refetchInterval: STATUS_REFETCH_MS,
+  });
+}
+
+/** 한 서비스의 구성 요소 버전 — 헤더 버전 칩·버전 탭·요약 탭. */
+export function useComponentVersions(clusterId: string, service: string) {
+  return useQuery({
+    queryKey: ['service-config', 'component-versions', clusterId, service],
+    queryFn: async () => (await serviceConfigApi.componentVersions(clusterId, service)).data,
     enabled: !!clusterId && !!service,
     placeholderData: keepPreviousData,
     refetchInterval: STATUS_REFETCH_MS,
@@ -75,7 +96,8 @@ export function useServiceConfigEvaluate(
 export function useSaveServiceConfigVersion(clusterId: string, service: string) {
   const invalidate = useInvalidateServiceConfig();
   return useMutation({
-    mutationFn: async (body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string }) =>
+    mutationFn: async (body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string;
+      files?: { path: string; content: string }[] | null }) =>
       (await serviceConfigApi.saveVersion(clusterId, service, body)).data,
     onSuccess: invalidate,
   });
@@ -180,6 +202,66 @@ export function useUpdateServiceConfigSettings() {
   const invalidate = useInvalidateServiceConfig();
   return useMutation({
     mutationFn: async (body: Partial<import('@/types').ServiceConfigApplySettings>) => (await serviceConfigApi.updateSettings(body)).data,
+    onSuccess: invalidate,
+  });
+}
+
+/** 노드 탭 — 실행이 끝나면 invalidate 로 다시 읽고, 진행 중 확인용으로 30초마다. */
+export function useServiceConfigNodes(clusterId: string, service: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['service-config', 'nodes', clusterId, service],
+    queryFn: async () => (await serviceConfigApi.nodes(clusterId, service)).data,
+    enabled: enabled && !!clusterId && !!service,
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
+  });
+}
+
+/** 화면 시간대(분) — 수집 이력의 날짜 경계. */
+export const TZ_OFFSET_MIN = -new Date().getTimezoneOffset();
+
+export function useServiceConfigHistory(clusterId: string, service: string, groupId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['service-config', 'history', clusterId, service, groupId ?? 'default'],
+    queryFn: async () => (await serviceConfigApi.history(clusterId, service, groupId, TZ_OFFSET_MIN)).data,
+    enabled: enabled && !!clusterId && !!service,
+  });
+}
+
+export function useServiceConfigHistoryDiff(clusterId: string, service: string, day: string | null, groupId: string | null) {
+  return useQuery({
+    queryKey: ['service-config', 'history-diff', clusterId, service, groupId ?? 'default', day],
+    queryFn: async () => (await serviceConfigApi.historyDiff(clusterId, service, day as string, groupId, TZ_OFFSET_MIN)).data,
+    enabled: !!clusterId && !!service && !!day,
+  });
+}
+
+export function useRestoreServiceConfigDay(clusterId: string, service: string) {
+  const invalidate = useInvalidateServiceConfig();
+  return useMutation({
+    mutationFn: async ({ day, groupId }: { day: string; groupId: string | null }) =>
+      (await serviceConfigApi.historyRestore(clusterId, service, day, groupId, TZ_OFFSET_MIN)).data,
+    onSuccess: invalidate,
+  });
+}
+
+/** 항목 카탈로그(관리자 편집용) — 대화상자가 열릴 때만 읽는다. */
+export function useServiceConfigCatalog(service: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['service-config', 'catalog', service],
+    queryFn: async () => (await serviceConfigApi.catalog(service)).data.items,
+    enabled: enabled && !!service,
+  });
+}
+
+/** 항목 수정·추가 — 화면 데이터(상태·버전 판정)도 바뀌므로 서비스 구성 전체를 무효화한다. */
+export function useSaveServiceConfigCatalogItem(service: string) {
+  const invalidate = useInvalidateServiceConfig();
+  return useMutation({
+    mutationFn: async (arg: { id: string; body: import('@/types').ServiceConfigCatalogUpdate }
+      | { id: null; body: import('@/types').ServiceConfigCatalogCreate }) =>
+      (arg.id !== null ? await serviceConfigApi.updateCatalogItem(arg.id, arg.body)
+        : await serviceConfigApi.createCatalogItem(service, arg.body)).data,
     onSuccess: invalidate,
   });
 }

@@ -7,7 +7,7 @@
 > **Author**: riverjin839
 > **Date**: 2026-06-01
 > **Status**: Draft
-> **Planning Doc**: [editor-white-bg.plan.md](../01-plan/features/editor-white-bg.plan.md)
+> **Planning Doc**: `editor-white-bg.plan.md` (정리됨 — git 이력 참고)
 
 ---
 

@@ -1,99 +1,50 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Plus, Leaf, Contrast, Brush, Paintbrush, Frame, Newspaper, Shapes, Diamond, Shell, AppWindow, CircleUserRound, Drama, Music, Guitar,
-  Moon, Sun, Monitor, LogOut, User, Languages,
-  KeyRound, Home, MessageSquare, Bot, HelpCircle, Search, ScrollText, Bug, UserCog, Palette, Download, Upload,
-  PanelLeft, Flashlight, Spline,
+  Moon, Sun, LogOut, User, Settings,
+  Home, MessageSquare, HelpCircle, ScrollText, Bug, UserCog, Palette,
 } from 'lucide-react';
-import { useNavStyleStore, NAV_STYLES, type NavStyle } from '@/stores/navStyleStore';
+import { useNavStyleStore, type NavStyle } from '@/stores/navStyleStore';
 import { RailIndicator } from './RailIndicator';
 import { useRailIndicator } from './useRailIndicator';
 import { useUiSettings } from '@/hooks/useUiSettings';
-import { useNavCatalog } from '@/hooks/useNavCatalog';
-import { useInstalledAppsActions } from '@/hooks/useHomePrefs';
-import { useThemeStore, accentApplies, ACCENTS, THEMES, type Accent, type Theme } from '@/stores/themeStore';
-import { ACCENT_SWATCH } from '@/lib/themeSwatches';
+import { useThemeStore } from '@/stores/themeStore';
 import { useTranslation } from 'react-i18next';
-import { LOCALES, LOCALE_NATIVE_NAME } from '@/i18n';
-import { useLocale, useLocaleSync } from '@/i18n/useLocale';
-import { useNavLabel } from '@/i18n/useNavLabel';
-import { NAV_WIDTH } from '@/stores/sidebarStore';
+import { useLocaleSync } from '@/i18n/useLocale';
+import { NAV_GAP, useNavMetrics, useSidebarStore } from '@/stores/sidebarStore';
 import { useAuthStore } from '@/stores/authStore';
-import { useAgentChatStore } from '@/stores/agentChatStore';
-import { AGENT_CHAT_FEATURE_KEY } from '@/components/agent';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
-import { SidePane, ConfirmDialog } from '@/components/common';
-import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
+import { SidePane, ConfirmDialog, MorphChevron } from '@/components/common';
 import { SelfAssigneePanel } from './SelfAssigneePanel';
 import { UserFeedbackPanel, USER_FEEDBACK_TAB_TITLE, type UserFeedbackTab } from './UserFeedbackPanel';
-import { FlyoutShell, FlyoutLink, FlyoutAction } from './NavFlyout';
-import { K8sClusterFlyoutBody } from './K8sClusterFlyoutBody';
-import { AddAppDialog } from './AddAppDialog';
-import { usePersonalSettingsTransfer } from './usePersonalSettingsTransfer';
-import { filterSectionsByAccess, installableAppById, sidebarAppSections } from './installableApps';
+import { FlyoutShell, FlyoutAction } from './NavFlyout';
+import { ForgetSshAction } from './ForgetSshAction';
+import { TOPBAR_ACCOUNT_SLOT_ID } from './AppTopBar';
+import { cn } from '@/lib/utils';
+import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
+import { RailTooltip } from './RailTooltip';
+import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
 // Settings 의 "화면 UI 설정" 탭(NavMenuManager / PageStyleManager)과 공유한다.
-// D-077 — 테마는 레일 버튼 순환 클릭이 아니라 사용자 메뉴 안의 목록에서 1클릭으로 고른다.
-// P2 — 바탕 테마 4종 + 시스템, 그 아래 강조색 6종(대표 색 스와치). 전체를 카드로 비교하는
-// "테마 갤러리"는 Settings ▸ 화면 UI 설정 탭에 별도로 있다.
-const THEME_ICON: Record<Theme, ComponentType<{ className?: string }>> = {
-  light: Sun,
-  dark: Moon,
-  comfort: Leaf,
-  'high-contrast': Contrast,
-  umber: Brush,
-  'umber-light': Paintbrush,
-  plaster: Frame,
-  journal: Newspaper,
-  relief: Shapes,
-  harlequin: Diamond,
-  ozenfant: Shell,
-  whanki: AppWindow,
-  'picasso-girl': CircleUserRound,
-  'picasso-portrait': Drama,
-  'picasso-violin': Music,
-  'gris-guitar': Guitar,
-  system: Monitor,
-};
-// 강조색 스와치 아이콘 — 팩토리로 한 번만 만들어 매 렌더마다 컴포넌트 정체성이 바뀌지 않게 한다.
-function makeAccentSwatchIcon(accent: Accent): ComponentType<{ className?: string }> {
-  const hsl = ACCENT_SWATCH[accent];
-  return function AccentSwatchIcon({ className }: { className?: string }) {
-    return (
-      <span
-        className={`${className ?? ''} inline-block rounded-full ring-1 ring-inset ring-border/60`}
-        style={{ backgroundColor: `hsl(${hsl})` }}
-        aria-hidden="true"
-      />
-    );
-  };
-}
-// 네비게이션 스타일(레일 활성 표시) 아이콘.
-const NAV_STYLE_ICON: Record<NavStyle, ComponentType<{ className?: string }>> = {
-  classic: PanelLeft,
-  spotlight: Flashlight,
-  notch: Spline,
-};
+// 바탕 테마는 Manager 클래식(라이트)·다크 두 가지뿐이다(v2).
+const MENU_THEMES = [
+  { id: 'manager', Icon: Sun },
+  { id: 'dark', Icon: Moon },
+] as const;
 // 활성 아이콘 색·효과 — classic 은 배경+막대(버튼 안), 나머지는 레일 표시자(RailIndicator)가 위치를 맡는다.
 const ACTIVE_CLASS: Record<NavStyle, string> = {
   classic: 'bg-primary/15 text-primary',
   spotlight: 'text-foreground nav-active-spotlight',
   notch: 'text-primary nav-active-notch',
 };
-const ACCENT_SWATCH_ICON = Object.fromEntries(
-  ACCENTS.map((a) => [a, makeAccentSwatchIcon(a)]),
-) as Record<Accent, ComponentType<{ className?: string }>>;
 
 // flyout 을 여는 아이콘에 마우스를 올렸을 때 클릭 없이 바로 열리게 하는 hover-intent 지연.
 // OPEN 은 레일을 스쳐 지나가는 마우스에 flyout 이 깜빡이지 않도록, CLOSE 는 아이콘→flyout
 // 이동 중 잠깐 hover 가 끊겨도 안 닫히도록 여유를 둔다(패널 쪽 onMouseEnter 가 다시 취소).
 const HOVER_OPEN_DELAY = 150;
 const HOVER_CLOSE_DELAY = 200;
-/** 레일에서 클러스터 목록 flyout 을 붙이는 K8s 클러스터 허브 경로. */
-const K8S_HUB_PATH = '/k8s';
 
 // ── 호버 툴팁이 붙은 아이콘 버튼 — 레일에서 사용 ────────────────────────────
 interface RailIconButtonProps {
@@ -118,9 +69,11 @@ interface RailIconButtonProps {
   railItem?: boolean;
   /** 활성 표시 스타일(사용자 메뉴 ▸ 네비게이션 스타일). 기본 classic. */
   navStyle?: NavStyle;
+  /** 상단바 오른쪽 끝에 그리는 버튼(도움말·사용자) — 상단바 아이콘 버튼 모양, 툴팁은 아래로. */
+  topbar?: boolean;
 }
 
-function RailIconButton({ label, Icon, active, highlighted, onClick, suppressTooltip, hasFlyout, onHoverOpen, onHoverClose, railItem, navStyle = 'classic' }: RailIconButtonProps) {
+function RailIconButton({ label, Icon, active, highlighted, onClick, suppressTooltip, hasFlyout, onHoverOpen, onHoverClose, railItem, navStyle = 'classic', topbar }: RailIconButtonProps) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   // top / left 는 viewport 기준 (position: fixed). 툴팁은 부모 overflow:auto 의 클리핑을
   // 회피하기 위해 document.body 에 portal 로 렌더한다.
@@ -130,7 +83,9 @@ function RailIconButton({ label, Icon, active, highlighted, onClick, suppressToo
     const el = buttonRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    setTooltipPos({ top: rect.top + rect.height / 2, left: rect.right + 8 });
+    setTooltipPos(topbar
+      ? { top: rect.bottom + 6, left: rect.left + rect.width / 2 }
+      : { top: rect.top + rect.height / 2, left: rect.right + 8 });
   };
   const hideTooltip = () => setTooltipPos(null);
 
@@ -166,7 +121,10 @@ function RailIconButton({ label, Icon, active, highlighted, onClick, suppressToo
         onMouseLeave={handleMouseLeave}
         onFocus={showTooltip}
         onBlur={hideTooltip}
-        className={`relative flex items-center justify-center w-10 h-10 rounded-md transition-colors ${
+        className={topbar ? cn(
+          'flex items-center justify-center w-8 h-8 rounded-lg border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          highlighted ? 'bg-secondary text-foreground' : 'bg-card text-muted-foreground hover:bg-secondary hover:text-foreground dark:bg-transparent dark:hover:bg-secondary',
+        ) : `relative flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
           active
             ? ACTIVE_CLASS[navStyle]
             : highlighted
@@ -177,15 +135,15 @@ function RailIconButton({ label, Icon, active, highlighted, onClick, suppressToo
         {active && navStyle === 'classic' && (
           <span aria-hidden className="absolute left-0 top-1.5 -translate-x-[3px] w-1 h-7 bg-primary rounded-r" />
         )}
-        <Icon className="w-5 h-5" />
-        {hasFlyout && (
+        <Icon className={topbar ? 'w-4 h-4' : 'w-5 h-5'} />
+        {hasFlyout && !topbar && (
           <span aria-hidden className="absolute bottom-1 right-1 w-1.5 h-1.5 rounded-full bg-current opacity-50" />
         )}
       </button>
       {tooltipPos && !suppressTooltip && createPortal(
         <span
           role="tooltip"
-          style={{ top: tooltipPos.top, left: tooltipPos.left, transform: 'translateY(-50%)' }}
+          style={{ top: tooltipPos.top, left: tooltipPos.left, transform: topbar ? 'translateX(-50%)' : 'translateY(-50%)' }}
           className="fixed px-2 py-1 text-sm font-medium whitespace-nowrap bg-foreground text-background rounded shadow-lg pointer-events-none z-[60]"
         >
           {label}
@@ -200,10 +158,12 @@ function RailIconButton({ label, Icon, active, highlighted, onClick, suppressToo
 
 export function Sidebar() {
   const { t } = useTranslation();
-  // R-6 — 서버 home_prefs.locale → 화면(로그인 셸에서 한 번). 언어 선택은 사용자 메뉴.
+  // 상단바 오른쪽 끝 자리 — 같은 커밋에서 그려지므로 effect 시점엔 이미 DOM 에 있다.
+  const [accountSlot, setAccountSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setAccountSlot(document.getElementById(TOPBAR_ACCOUNT_SLOT_ID)); }, []);
+  // R-6 — 서버 home_prefs.locale → 화면(로그인 셸에서 한 번).
   useLocaleSync();
-  const { locale, changeLocale } = useLocale();
-  const { theme, setTheme, accent, setAccent } = useThemeStore();
+  const { theme, setTheme } = useThemeStore();
   const location = useLocation();
   const navigate = useNavigate();
   const { data: settings } = useUiSettings();
@@ -211,29 +171,13 @@ export function Sidebar() {
   const currentUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.clear);
   const isAdmin = currentUser?.role === 'admin';
-  // 동적 navMap / 라벨 오버라이드 / 기능별 접근 제어 — 설치된 leaf 아이콘 렌더에 사용.
-  const { navMap, featureAllowed } = useNavCatalog();
-  // 표시 라벨 — 관리자 커스텀 라벨 우선, 없으면 현재 로케일 번역(R-6).
-  const getLabel = useNavLabel();
-
-  // 사이드바 "SaaS 앱" 개편 — 레일에는 사용자가 설치(opt-in)한 것만 순서대로 보인다.
-  // 기본값은 빈 리스트("+" 버튼만) 이고, 기존 계정은 백엔드 1회 이관으로 채워져 있다.
-  // 설치 단위는 leaf(최하위) 페이지 하나하나 — installedApps 배열은 Sidebar/AppTopBar 가
-  // 공유하므로, 여기서는 그중 platform/system 도메인(+뒤로가기)에 해당하는 것만 골라 그린다.
-  const {
-    homePrefs, installedApps, toggle: toggleInstalledApp, move: moveInstalledApp, reset: resetInstalledApps,
-  } = useInstalledAppsActions();
-  const sidebarInstalled = useMemo(
-    () => installedApps.filter((id) => {
-      const meta = installableAppById(id);
-      return meta && (meta.domain === 'platform' || meta.domain === 'system');
-    }),
-    [installedApps],
-  );
-  const [catalogOpen, setCatalogOpen] = useState(false);
+  // 레일 펼침(사용자 브라우저에 기억) — 접힘: 클러스터 아이콘 + hover 이름 / 펼침: 아이콘 + 클러스터명.
+  const railExpanded = useSidebarStore((st) => st.railExpanded);
+  const toggleRail = useSidebarStore((st) => st.toggleRail);
+  const { width: navWidth } = useNavMetrics();
 
   // 레일 활성 표시 — classic(예전) / spotlight(기본) / notch. 마우스 연속 따라가기는 RailIndicator 참고.
-  const { navStyle, setNavStyle } = useNavStyleStore();
+  const { navStyle } = useNavStyleStore();
   const railRef = useRef<HTMLElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const railIndicator = useRailIndicator({
@@ -241,23 +185,14 @@ export function Sidebar() {
     navRef,
     navStyle,
     activeKey: location.pathname,
-    layoutKey: sidebarInstalled.join('|'),
+    layoutKey: railExpanded ? 'expanded' : 'collapsed',
   });
 
-  const { open: agentChatOpen, toggle: toggleAgentChat } = useAgentChatStore();
 
   // 홈 버튼 — 항상 홈으로 이동만 한다. 예전엔 이미 홈에 있을 때 work/platform 모드를
   // 토글하는 이중 동작이었지만(D-055), 모드 개념 자체가 폐지되며 순수 홈 이동 버튼이 됐다.
-  const handleHomeClick = () => navigate('/');
-
-  // 전역 뒤로가기 — 브라우저 히스토리 기반(navigate(-1)). React Router 가 history.state.idx 를
-  // 기록하므로 idx>0 이면 실제 이전 화면으로, 딥링크로 바로 진입(idx=0)했으면 홈으로 fallback.
-  const historyIdx = (window.history.state?.idx as number | undefined) ?? 0;
-  const canGoBack = historyIdx > 0;
-  const handleBack = () => {
-    if (canGoBack) navigate(-1);
-    else navigate('/');
-  };
+  const { go: guardedGo } = useGuardedNavigate();
+  const handleHomeClick = () => guardedGo('/');
 
   // 홈 버튼 아이콘 — Settings(화면 UI 설정 → 홈 아이콘)에서 커스텀 가능, 미설정 시 기본 Home.
   // 과거 work/platform 모드별로 아이콘이 갈리던 것을 모드 폐지와 함께 단일화했다.
@@ -268,7 +203,7 @@ export function Sidebar() {
       return <IconC className="w-5 h-5" />;
     }
     if (resolved?.kind === 'image') {
-      return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded-sm" />;
+      return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded" />;
     }
     if (resolved?.kind === 'text') {
       return <span className="text-base leading-none">{resolved.value}</span>;
@@ -276,20 +211,15 @@ export function Sidebar() {
     return <Home className="w-5 h-5" />;
   };
 
-  // D-077 — 레일 하단 개인 존을 사용자 메뉴(아바타) flyout 하나로 접었다: 내 정보·담당 설정
-  // (SidePane) / 테마 / 비밀번호 변경 / 로그아웃(확인). 예전엔 테마·사용자·VOC·로그아웃이
+  // D-077 — 레일 하단 개인 존을 사용자 메뉴(아바타) flyout 하나로 접었다: 내 정보 변경
+  // (SidePane — 비밀번호 변경 포함) / 테마(라이트·다크) / 로그아웃(확인). 예전엔 테마·사용자·VOC·로그아웃이
   // 무라벨 아이콘 4개로 나란히 있어 로그아웃 오클릭이 잦았다.
   const [userFlyoutAnchor, setUserFlyoutAnchor] = useState<DOMRect | null>(null);
   const [selfPaneOpen, setSelfPaneOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const settingsTransfer = usePersonalSettingsTransfer();
   // "도움말·지원" flyout — 화면 검색(⌘K) / VOC / 릴리즈 노트 / 버그 픽스 로그(admin).
   // 개발팀 내부 산출물(버그 픽스 로그)이 제품 셸에 상시 노출되던 것을 admin 전용으로 격리.
   const [helpFlyoutAnchor, setHelpFlyoutAnchor] = useState<DOMRect | null>(null);
-  // K8s 클러스터 아이콘 flyout — 접근 권한이 있는 클러스터 목록(K8sClusterFlyoutBody).
-  // 예전엔 클릭 즉시 `/k8s` 로 이동했고, 허브가 첫 클러스터로 redirect 했다.
-  const [k8sFlyoutAnchor, setK8sFlyoutAnchor] = useState<DOMRect | null>(null);
-  const openPalette = useCommandPaletteStore((s) => s.setOpen);
   // 사용자 VOC 게시판 / 릴리즈 노트 / 버그 픽스 로그 — 우측 SidePane 하나 + 탭.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackTab, setFeedbackTab] = useState<UserFeedbackTab>('voc');
@@ -311,7 +241,6 @@ export function Sidebar() {
   const closeAllFlyouts = () => {
     setUserFlyoutAnchor(null);
     setHelpFlyoutAnchor(null);
-    setK8sFlyoutAnchor(null);
   };
   const scheduleFlyoutOpen = (openFn: () => void) => {
     clearHoverTimers();
@@ -338,7 +267,6 @@ export function Sidebar() {
   useEffect(() => {
     setUserFlyoutAnchor(null);
     setHelpFlyoutAnchor(null);
-    setK8sFlyoutAnchor(null);
     setSelfPaneOpen(false);
     setFeedbackOpen(false);
   }, [location.pathname]);
@@ -349,8 +277,7 @@ export function Sidebar() {
       if (e.key === 'Escape') {
         setUserFlyoutAnchor(null);
         setHelpFlyoutAnchor(null);
-        setK8sFlyoutAnchor(null);
-        setSelfPaneOpen(false);
+            setSelfPaneOpen(false);
         setFeedbackOpen(false);
       }
     };
@@ -361,52 +288,43 @@ export function Sidebar() {
   /** flyout 이 닫힐 때(라우팅/액션) 호출 — 포커스 복귀는 FlyoutShell 이 트리거로 알아서 한다. */
   const focusProps = { autoFocus: flyoutFocus.autoFocus, returnFocusTo: flyoutFocus.trigger };
 
-  const catalogSections = useMemo(
-    () => filterSectionsByAccess(sidebarAppSections(isAdmin), featureAllowed),
-    [isAdmin, featureAllowed],
-  );
-
   return (
     <>
+      {/* 메인 레일 — 떠 있는 바(라이트는 회색 바탕 위 흰 면, D-309). 화면 왼쪽·위·아래에서 NAV_GAP 만큼 떨어지고
+          그림자(--rail-shadow)로 입체감을 준다. 위치 숫자는 본문 여백(NAV_OFFSET)과 맞물려 인라인으로 둔다. */}
       <aside
-        style={{
-          width: NAV_WIDTH,
-          ['--card' as string]: 'var(--sidebar)',
-          ['--card-foreground' as string]: 'var(--sidebar-foreground)',
-          ['--foreground' as string]: 'var(--sidebar-foreground)',
-          ['--muted-foreground' as string]: 'var(--sidebar-muted-foreground)',
-          ['--secondary' as string]: 'var(--sidebar-accent)',
-          ['--secondary-foreground' as string]: 'var(--sidebar-accent-foreground)',
-          ['--border' as string]: 'var(--sidebar-border)',
-          ['--background' as string]: 'var(--sidebar)',
-          ['--primary' as string]: 'var(--sidebar-primary)',
-        } as React.CSSProperties}
+        style={{ width: navWidth, top: NAV_GAP, left: NAV_GAP, bottom: NAV_GAP }}
         ref={railRef}
-        className={`fixed top-0 left-0 h-full bg-sidebar text-sidebar-foreground border-r flex flex-col z-40 ${
+        className={`fixed bg-background text-foreground border rounded-xl shadow-rail overflow-hidden flex flex-col z-40 ${
           // 글로우 노치는 오른쪽 테두리를 빛나는 선(RailIndicator)이 대신한다.
-          navStyle === 'notch' ? 'border-transparent' : 'border-sidebar-border'
+          navStyle === 'notch' ? 'border-border border-r-transparent' : 'border-border'
         }`}
       >
-        <RailIndicator navStyle={navStyle} />
-        {/* 로고 — 클릭 시 홈으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). */}
-        <div className="flex items-center justify-center py-3 border-b border-border flex-shrink-0">
-          <button
-            type="button"
-            onClick={handleHomeClick}
-            title={t('shell.homeButton')}
-            aria-label={t('shell.homeButton')}
-            className={`w-9 h-9 bg-primary rounded-md flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90 ${
-              location.pathname === '/' ? 'ring-2 ring-primary/50' : ''
-            }`}
-          >
-            {renderHomeButtonIcon()}
-          </button>
+        <RailIndicator navStyle={navStyle} width={navWidth} />
+        {/* 로고 — 클릭 시 홈(DevOps 랜딩)으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). 펼친 레일은 아이콘을 키우고 옆에 「DEVOPS / MANAGER」 두 줄. */}
+        <div className={cn('flex items-center py-3 border-b border-border flex-shrink-0', railExpanded ? 'px-2' : 'justify-center')}>
+          <RailTooltip label={t('shell.homeButton')} disabled={railExpanded}>
+            <button
+              type="button"
+              onClick={handleHomeClick}
+              aria-label={t('shell.homeButton')}
+              className={cn('flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                railExpanded && 'w-full px-0.5 hover:bg-secondary')}
+            >
+              <span className={cn('home-clay flex-none rounded-home flex items-center justify-center',
+                railExpanded ? 'h-11 w-11' : 'h-9 w-9')}>
+                {renderHomeButtonIcon()}
+              </span>
+              {railExpanded && (
+                <span className="flex min-w-0 flex-col text-left text-sm font-semibold leading-tight text-foreground" aria-hidden="true">
+                  <span className="truncate">DEVOPS</span><span className="truncate">MANAGER</span>
+                </span>
+              )}
+            </button>
+          </RailTooltip>
         </div>
 
-        {/* leaf 아이콘 레일 — 사용자가 설치(opt-in)한 leaf 페이지만, 설치 순서대로 직행
-            링크로 보인다(그룹 flyout 없음 — 설치 단위 자체가 이미 최하위 메뉴). 기본은
-            빈 레일 + "+" 버튼(맨 아래) 뿐이다 — 뒤로가기도 설치 대상, 홈은 유일한 예외로
-            위 로고가 항상 대신한다. */}
+        {/* 서비스 레일. 등록 클러스터는 2026-12-17 레일에서 K8S MANAGER 상단바 셀렉트(ManagerClusterSelect)로 옮겼다. */}
         <nav
           ref={navRef}
           className="flex-1 py-2 overflow-y-auto"
@@ -416,75 +334,30 @@ export function Sidebar() {
           onFocus={railIndicator.onFocus}
           onBlur={railIndicator.onBlur}
         >
-          <div className="flex flex-col items-center gap-1">
-            {sidebarInstalled.map((appId) => {
-              if (appId === 'back') {
-                if (location.pathname === '/') return null;
-                const backApp = installableAppById('back')!;
-                return (
-                  <RailIconButton key="back" label={t('shell.back')} Icon={backApp.icon} onClick={handleBack} />
-                );
-              }
-              const meta = installableAppById(appId);
-              if (meta?.adminOnly && !isAdmin) return null;
-              const entry = navMap[appId];
-              if (!entry || !featureAllowed(appId)) return null;
-              if (appId === K8S_HUB_PATH) {
-                // K8s 클러스터 — hover/클릭으로 클러스터 목록 flyout 을 연다(목록에서 골라 허브로 이동).
-                return (
-                  <RailIconButton
-                    key={appId}
-                    label={getLabel(appId)}
-                    Icon={entry.icon}
-                    active={location.pathname === appId || location.pathname.startsWith(`${appId}/`)}
-                    highlighted={!!k8sFlyoutAnchor}
-                    suppressTooltip={!!k8sFlyoutAnchor}
-                    hasFlyout
-                    railItem
-                    navStyle={navStyle}
-                    onHoverOpen={(rect) => scheduleFlyoutOpen(() => setK8sFlyoutAnchor(rect))}
-                    onHoverClose={() => scheduleFlyoutClose(() => setK8sFlyoutAnchor(null))}
-                    onClick={(rect, el) => {
-                      clearHoverTimers();
-                      const wasOpen = !!k8sFlyoutAnchor;
-                      closeAllFlyouts();
-                      openByClick(el);
-                      if (!wasOpen) setK8sFlyoutAnchor(rect ?? null);
-                    }}
-                  />
-                );
-              }
-              return (
-                <RailIconButton
-                  key={appId}
-                  label={getLabel(appId)}
-                  Icon={entry.icon}
-                  active={location.pathname === appId || location.pathname.startsWith(`${appId}/`)}
-                  railItem
-                  navStyle={navStyle}
-                  onClick={() => navigate(appId)}
-                />
-              );
-            })}
-            <RailIconButton label={t('shell.sidebarCatalog.title')} Icon={Plus} onClick={() => setCatalogOpen(true)} />
-          </div>
+          <ServiceRail expanded={railExpanded} />
         </nav>
 
-        {/* 푸터 — 설정(admin) / AI / 도움말·지원 / 사용자 메뉴. */}
-        <div className="flex-shrink-0 border-t border-border py-2 flex flex-col items-center gap-1">
-          {/* AI 어시스턴트 — 패널(AgentChat.tsx)은 이 상태를 Zustand 로 공유해서 연다.
-              접근 제어(기능 접근)가 꺼진 사용자에게는 아이콘 자체를 숨긴다. */}
-          {currentUser && featureAllowed(AGENT_CHAT_FEATURE_KEY) && (
-            <RailIconButton
-              label={t('shell.aiAssistant')}
-              Icon={Bot}
-              highlighted={agentChatOpen}
-              suppressTooltip={agentChatOpen}
-              onClick={toggleAgentChat}
-            />
-          )}
+        <div className={cn('flex flex-shrink-0 border-t border-border py-1.5', railExpanded ? 'justify-end px-2' : 'justify-center')}>
+          <RailTooltip label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}>
+            <button
+              type="button"
+              onClick={toggleRail}
+              aria-expanded={railExpanded}
+              aria-label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <MorphChevron kind="chevrons" on={railExpanded} className="h-4 w-4" />
+            </button>
+          </RailTooltip>
+        </div>
+      </aside>
+
+      {/* 도움말·사용자 메뉴 — 상단바 오른쪽 끝 자리(AppTopBar 의 slot)에 그린다. 상단바가 없는 화면이면 그리지 않는다. */}
+      {accountSlot && createPortal(
+        <>
           {currentUser && (
             <RailIconButton
+              topbar
               label={t('shell.help.title')}
               Icon={HelpCircle}
               highlighted={!!helpFlyoutAnchor}
@@ -503,6 +376,7 @@ export function Sidebar() {
           )}
           {currentUser && (
             <RailIconButton
+              topbar
               label={`${currentUser.displayName || currentUser.username} · ${currentUser.role}`}
               Icon={User}
               highlighted={!!userFlyoutAnchor}
@@ -519,24 +393,8 @@ export function Sidebar() {
               }}
             />
           )}
-        </div>
-      </aside>
-
-      {/* K8s 클러스터 flyout — 접근 권한이 있는 등록 클러스터 목록. */}
-      {k8sFlyoutAnchor && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setK8sFlyoutAnchor(null)} aria-hidden />
-          <FlyoutShell
-            title={getLabel(K8S_HUB_PATH)}
-            anchorRect={k8sFlyoutAnchor}
-            {...focusProps}
-            onClose={() => setK8sFlyoutAnchor(null)}
-            onMouseEnter={cancelScheduledClose}
-            onMouseLeave={() => scheduleFlyoutClose(() => setK8sFlyoutAnchor(null))}
-          >
-            <K8sClusterFlyoutBody onNavigate={() => setK8sFlyoutAnchor(null)} />
-          </FlyoutShell>
-        </>
+        </>,
+        accountSlot,
       )}
 
       {/* 도움말·지원 flyout — 화면 검색(⌘K) / VOC / 릴리즈 노트 / 버그 픽스 로그(admin). */}
@@ -546,19 +404,13 @@ export function Sidebar() {
           <FlyoutShell
             title={t('shell.help.title')}
             anchorRect={helpFlyoutAnchor}
+            placement="bottom"
             {...focusProps}
             onClose={() => setHelpFlyoutAnchor(null)}
             onMouseEnter={cancelScheduledClose}
             onMouseLeave={() => scheduleFlyoutClose(() => setHelpFlyoutAnchor(null))}
           >
             <div className="space-y-1 pb-2">
-              <FlyoutAction
-                label={t('shell.help.searchScreens')}
-                Icon={Search}
-                trailing={<kbd className="text-xs font-mono text-muted-foreground border border-border rounded px-1">⌘K</kbd>}
-                onSelect={() => { setHelpFlyoutAnchor(null); openPalette(true); }}
-              />
-              <div className="mx-2 my-1 border-t border-border" />
               <FlyoutAction
                 label={t('shell.help.voc')}
                 Icon={MessageSquare}
@@ -582,13 +434,14 @@ export function Sidebar() {
         </>
       )}
 
-      {/* 사용자 메뉴 flyout — 내 정보·담당 설정 / 비밀번호 변경 / 테마 / 로그아웃(확인). */}
+      {/* 사용자 메뉴 flyout — 내 정보 변경 / 테마(라이트·다크) / 로그아웃(확인). */}
       {userFlyoutAnchor && currentUser && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setUserFlyoutAnchor(null)} aria-hidden />
           <FlyoutShell
             title={`${currentUser.displayName || currentUser.username} · ${currentUser.role}`}
             anchorRect={userFlyoutAnchor}
+            placement="bottom"
             {...focusProps}
             onClose={() => setUserFlyoutAnchor(null)}
             onMouseEnter={cancelScheduledClose}
@@ -600,65 +453,23 @@ export function Sidebar() {
                 Icon={UserCog}
                 onSelect={() => { setUserFlyoutAnchor(null); setSelfPaneOpen(true); }}
               />
-              <FlyoutLink
-                to="/me/change-password"
-                label={t('shell.user.changePassword')}
-                Icon={KeyRound}
-                active={location.pathname === '/me/change-password'}
-                onSelect={() => setUserFlyoutAnchor(null)}
-              />
-              <FlyoutAction
-                label={t('shell.user.exportSettings')}
-                Icon={Download}
-                title={t('shell.user.exportSettingsHint')}
-                onSelect={() => { setUserFlyoutAnchor(null); settingsTransfer.startExport(); }}
-              />
-              <FlyoutAction
-                label={t('shell.user.importSettings')}
-                Icon={Upload}
-                title={t('shell.user.importSettingsHint')}
-                onSelect={() => { setUserFlyoutAnchor(null); settingsTransfer.startImport(); }}
-              />
               <div className="mx-2 my-1 border-t border-border" />
               <p className="px-2.5 pt-1.5 pb-0.5 text-xs font-medium text-muted-foreground flex items-center gap-1">
                 <Palette className="w-3 h-3" aria-hidden="true" /> {t('shell.user.theme')}
               </p>
-              {THEMES.map((th) => (
-                <FlyoutAction key={th} label={t(`shell.theme.${th}`)} Icon={THEME_ICON[th]} checked={theme === th} onSelect={() => setTheme(th)} />
-              ))}
-              <p className="px-2.5 pt-1.5 pb-0.5 text-xs text-muted-foreground">{t('shell.user.accent')}</p>
-              {ACCENTS.map((a) => (
-                <FlyoutAction
-                  key={a}
-                  label={t(`shell.accent.${a}`)}
-                  Icon={ACCENT_SWATCH_ICON[a]}
-                  checked={accent === a}
-                  disabled={!accentApplies(theme)}
-                  title={accentApplies(theme) ? undefined : t('shell.user.accentDisabledHint')}
-                  onSelect={() => setAccent(a)}
-                />
-              ))}
-              {/* 레일 활성 표시 — 스포트라이트(기본)·글로우 노치는 마우스를 따라 움직인다. */}
-              <p className="px-2.5 pt-1.5 pb-0.5 text-xs text-muted-foreground">{t('shell.user.navStyle')}</p>
-              {NAV_STYLES.map((s) => (
-                <FlyoutAction
-                  key={s}
-                  label={t(`shell.navStyle.${s}`)}
-                  Icon={NAV_STYLE_ICON[s]}
-                  checked={navStyle === s}
-                  onSelect={() => setNavStyle(s)}
-                />
+              {MENU_THEMES.map(({ id, Icon }) => (
+                <FlyoutAction key={id} label={t(`shell.theme.${id}`)} Icon={Icon} checked={theme === id} onSelect={() => setTheme(id)} />
               ))}
               <div className="mx-2 my-1 border-t border-border" />
-              {/* R-6 — 표시 언어. 선택 즉시 화면에 반영되고 서버(home_prefs.locale)에 저장돼 다른 기기에서도 따라온다.
-                  항목 이름은 각 언어의 자기 이름(한국어/English)이라 번역하지 않는다. */}
-              <p className="px-2.5 pt-1.5 pb-0.5 text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <Languages className="w-3 h-3" aria-hidden="true" /> {t('shell.user.language')}
-              </p>
-              {LOCALES.map((l) => (
-                <FlyoutAction key={l} label={LOCALE_NATIVE_NAME[l]} Icon={Languages} checked={locale === l} onSelect={() => changeLocale(l)} />
-              ))}
-              <div className="mx-2 my-1 border-t border-border" />
+              {/* 설정 — 관리자만(라우트도 RequireAdmin). 2026-12-14 레일의 설정 아이콘을 여기로 옮겼다. */}
+              {isAdmin && (
+                <FlyoutAction
+                  label={t('shell.user.settings')}
+                  Icon={Settings}
+                  onSelect={() => { setUserFlyoutAnchor(null); navigate('/settings'); }}
+                />
+              )}
+              <ForgetSshAction onDone={() => setUserFlyoutAnchor(null)} />
               <FlyoutAction
                 label={t('shell.user.logout')}
                 Icon={LogOut}
@@ -669,9 +480,6 @@ export function Sidebar() {
           </FlyoutShell>
         </>
       )}
-
-      {/* 개인 설정 가져오기 — 파일 선택 input + 확인 창(메뉴 밖에 있어야 메뉴가 닫혀도 유지된다). */}
-      {settingsTransfer.element}
 
       {/* 로그아웃 확인 — 1클릭 즉시 로그아웃이던 것을 확인 다이얼로그로(작성 중인 폼 보호). */}
       <ConfirmDialog
@@ -684,21 +492,7 @@ export function Sidebar() {
         onCancel={() => setLogoutConfirmOpen(false)}
       />
 
-      {/* 사이드바 "앱 추가" 카탈로그 — 레일에 설치할 leaf 페이지를 그룹 섹션별 카드에서 골라 켠다. */}
-      <AddAppDialog
-        open={catalogOpen}
-        onClose={() => setCatalogOpen(false)}
-        title={t('shell.sidebarCatalog.title')}
-        description={t('shell.sidebarCatalog.description')}
-        sections={catalogSections}
-        installedApps={installedApps}
-        onToggle={toggleInstalledApp}
-        customized={homePrefs?.installedAppsCustomized ?? false}
-        onReset={resetInstalledApps}
-        onMove={moveInstalledApp}
-      />
-
-      {/* 내 정보·담당 설정 — 우측 슬라이드 SidePane. 다른 상세 편집 패널(WbsFlowPage 등)과 동일한 패턴. */}
+      {/* 내 정보 변경(비밀번호 변경 포함) — 우측 슬라이드 SidePane. 다른 상세 편집 패널(WbsFlowPage 등)과 동일한 패턴. */}
       {currentUser && (
         <SidePane
           open={selfPaneOpen}
@@ -707,7 +501,7 @@ export function Sidebar() {
           width="380px"
           bodyClassName="p-0"
         >
-          <SelfAssigneePanel />
+          <SelfAssigneePanel onChangePassword={() => setSelfPaneOpen(false)} />
         </SidePane>
       )}
 

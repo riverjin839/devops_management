@@ -20,6 +20,7 @@ import shlex
 import time
 from typing import Any
 
+from app.services import ssh_session
 from app.services.batch_jobs.base import (
     BatchJobExecutor,
     ExecutionContext,
@@ -128,7 +129,7 @@ class ScriptExecutor(BatchJobExecutor):
             inventory_hosts = [ctx.host] if ctx.host else None
             extra_vars.setdefault("ansible_user", ctx.username)
             if ctx.password:
-                extra_vars.setdefault("ansible_ssh_pass", ctx.password)
+                extra_vars.setdefault("ansible_ssh_pass", ssh_session.reveal(ctx.password, ctx.username, ctx.host))
 
         start = time.monotonic()
         with self._step("execute", "ansible-playbook 실행") as st:

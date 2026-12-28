@@ -36,7 +36,7 @@ export function ReactionBar({ targetType, targetId, className }: ReactionBarProp
           onClick={() => pick(g.emoji)}
           title={g.users.join(', ')}
           className={cn(
-            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors',
+            'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs transition-colors',
             g.reacted
               ? 'border-primary/40 bg-primary/10 text-primary'
               : 'border-border bg-secondary/50 text-muted-foreground hover:bg-secondary',
@@ -69,7 +69,7 @@ export function ReactionBar({ targetType, targetId, className }: ReactionBarProp
               className="fixed inset-0 z-[40] cursor-default"
               onClick={() => setOpen(false)}
             />
-            <div className="absolute left-0 z-[41] mt-1 flex items-center gap-0.5 rounded-md border border-border bg-card p-1 shadow-card">
+            <div className="absolute left-0 z-[41] mt-1 flex items-center gap-0.5 rounded-xl border border-border bg-card p-1 shadow-card">
               {REACTION_EMOJIS.map((e) => {
                 const mine = groups.find((g) => g.emoji === e)?.reacted;
                 return (

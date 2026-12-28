@@ -16,8 +16,9 @@ import { useDailyReport, useDailyReportClusters, useDailyReportPeriod, useDailyR
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 import type { DailyReportRankBy } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const ICON_BTN = 'inline-flex items-center justify-center w-8 h-8 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const CHIP = 'text-sm px-3 py-1 rounded-xl border transition-colors';
 const CHIP_ON = 'border-primary bg-primary text-primary-foreground';
@@ -195,7 +196,7 @@ export function DailyReportPage() {
                 <Search className="absolute left-2.5 w-4 h-4 text-muted-foreground pointer-events-none" />
                 <input type="search" value={qInput} onChange={(e) => setQInput(e.target.value)}
                   placeholder="내 네임스페이스·담당자·워크로드·파드 검색" aria-label="네임스페이스·담당자·워크로드·파드 검색"
-                  className="w-72 max-w-full text-sm pl-8 pr-8 py-1.5 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                  className={cn(fieldClass, 'w-72 h-8 max-w-full text-sm pl-8 pr-8')} />
                 {qInput && (
                   <button type="button" className="absolute right-2 text-muted-foreground hover:text-foreground"
                     onClick={() => setQInput('')} title="검색어 지우기" aria-label="검색어 지우기">

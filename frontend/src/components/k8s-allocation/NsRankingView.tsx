@@ -11,6 +11,8 @@ import { PageSizeSelect, Pager, SearchInput, SegTabs } from './primitives';
 import { paginate } from './tableSort';
 import type { AllocDetailTarget } from './AllocDetailDialog';
 import { allocPhaseText } from './effUtils';
+import { CHART_TOOLTIP_PROPS, chartAxisTick, CHART_LEGEND_PROPS } from '@/lib/chartTokens';
+import { formatNumber } from '@/lib/utils';
 
 type ChartMetric = 'cpu' | 'mem';
 
@@ -103,7 +105,7 @@ export function NsRankingView({ clusterId, onOpenDetail }: {
           }}
           className="cursor-pointer">
           <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(var(--border))" />
-          <XAxis type="number" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} unit={unit} />
+          <XAxis type="number" tick={chartAxisTick()} tickFormatter={(v: number) => formatNumber(v)} unit={unit} />
           <YAxis
             type="category"
             dataKey="namespace"
@@ -111,10 +113,10 @@ export function NsRankingView({ clusterId, onOpenDetail }: {
             tick={<NsAxisTick onOpenDetail={onOpenDetail} />}
           />
           <RechartsTooltip
-            formatter={(v: number, name) => [`${v}${unit}`, name === 'req' ? 'request' : '실사용']}
-            contentStyle={{ fontSize: 13, borderRadius: 8, background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', border: '1px solid hsl(var(--border))' }}
+            formatter={(v: number, name) => [`${formatNumber(v)}${unit}`, name === 'req' ? 'request' : '실사용']}
+            {...CHART_TOOLTIP_PROPS}
           />
-          <Legend formatter={(v) => (v === 'req' ? 'request' : '실사용')} wrapperStyle={{ fontSize: 13 }} />
+          <Legend formatter={(v) => (v === 'req' ? 'request' : '실사용')} {...CHART_LEGEND_PROPS} />
           {/* 낭비는 막대 간격 자체가 보여준다 — 상태색(주황)으로 따로 칠하지 않는다(카테고리는 --chart-* 만). */}
           <Bar dataKey="req" name="req" fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} />
           <Bar dataKey="use" name="use" fill="hsl(var(--chart-2))" radius={[0, 4, 4, 0]} />
@@ -129,7 +131,7 @@ export function NsRankingView({ clusterId, onOpenDetail }: {
         <li key={d.namespace}>
           <button type="button" onClick={() => onOpenDetail({ scope: 'namespace', name: d.namespace })}
             className="text-xs px-2 py-0.5 rounded-xl border border-border bg-card hover:bg-secondary">
-            {d.namespace} 상세 (request {d.req}{unit} · 실사용 {d.use == null ? '—' : `${d.use}${unit}`})
+            {d.namespace} 상세 (request {formatNumber(d.req)}{unit} · 실사용 {d.use == null ? '—' : `${formatNumber(d.use)}${unit}`})
           </button>
         </li>
       ))}

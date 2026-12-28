@@ -32,8 +32,8 @@ class Tenant(Base):
     # {purpose: {"primary": <profile>, "fallback": <profile|None>}} — 지정한 purpose 만 전역
     # llm_settings.routing 을 덮는다. 판정은 services/llm/service.py (llm_tenant_context).
     llm_routing = Column(JSONB, nullable=True)
-    # 멀티테넌시 5단계 — 이 테넌트 클러스터에 대해 동시에 도는 백그라운드 실행(배치잡·운영 점검·
-    # 점검 매트릭스 일괄 수행·심층 점검·효율화 적용) 상한. NULL/0 = 제한 없음.
+    # 멀티테넌시 5단계 — 이 테넌트 클러스터에 대해 동시에 도는 백그라운드 실행(배치잡·
+    # 효율화 적용·NS 마이그레이션) 상한. NULL/0 = 제한 없음.
     # 판정은 services/tenant_concurrency.py.
     max_concurrent_runs = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -81,6 +81,32 @@ class ClusterUserGrant(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    access = Column(String(16), nullable=False)
+    granted_by = Column(String(100), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 역할별 지정 대상 — admin 은 항상 전체 편집이라 지정하지 않는다.
+CLUSTER_GRANT_ROLES = ("operator", "viewer")
+
+
+class ClusterRoleGrant(Base):
+    """admin 이 전역 역할(operator·viewer) 단위로 지정한 클러스터 권한 (Settings → 클러스터 권한 ▸ 역할별).
+
+    판정(``services/cluster_access.py``) 순서: admin → 사용자 직접 지정 → **역할 지정** → 테넌트·기본 규칙.
+    - ``none`` 이면 그 역할 사용자에게 숨김, ``read``/``operate`` 면 그 access 로 고정한다(제한된 클러스터여도 연다).
+    - 역할 지정은 클러스터를 "제한된 클러스터"로 만들지 않는다 — 다른 역할 사용자에겐 영향이 없다.
+    - 전역 role 게이트는 그대로 — viewer 에 ``operate`` 를 줘도 실행할 수 없다(범위만 연다).
+    """
+    __tablename__ = "cluster_role_grants"
+    __table_args__ = (UniqueConstraint("cluster_id", "role", name="uq_cluster_role_grants_cluster_role"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False, index=True)
+    # CLUSTER_GRANT_ROLES
+    role = Column(String(20), nullable=False)
+    # CLUSTER_GRANT_LEVELS
     access = Column(String(16), nullable=False)
     granted_by = Column(String(100), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)

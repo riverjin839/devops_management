@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LogViewer } from './LogViewer';
+import { formatNumber } from '@/lib/utils';
 
 type StreamKey = 'stdout' | 'stderr';
 
@@ -43,7 +44,7 @@ export function ExecOutputTabs({
       type="button"
       onClick={() => setTab(id)}
       aria-pressed={tab === id}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors ${
+      className={`h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium rounded-xl border transition-colors ${
         tab === id
           ? 'bg-secondary border-border text-foreground'
           : 'bg-transparent border-transparent text-muted-foreground hover:text-foreground'
@@ -52,7 +53,7 @@ export function ExecOutputTabs({
       <span className={`w-1.5 h-1.5 rounded-full ${lines > 0 ? dotCls : 'bg-border'}`} aria-hidden />
       {label}
       <span className={`tabular-nums ${lines > 0 ? '' : 'opacity-50'}`}>
-        {lines > 0 ? `${lines}줄` : '없음'}
+        {lines > 0 ? `${formatNumber(lines)}줄` : '없음'}
       </span>
     </button>
   );

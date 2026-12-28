@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEP API 목록 v{{VERSION}}</title>
+<style>{{CSS}}</style>
+</head>
+<body class="api">
+<header>
+  <a href="{{GUIDE}}">개발 가이드</a>
+  <h1>API 목록 <small>v{{VERSION}} · {{COUNT}}개</small></h1>
+  <input id="q" type="search" placeholder="경로·설명·파일" aria-label="API 검색">
+  <select id="m" aria-label="메서드"><option value="">전체 메서드<option>GET<option>POST<option>PUT<option>PATCH<option>DELETE<option>WS</select>
+  <select id="a" aria-label="권한"><option value="">전체 권한<option>로그인<option>operator<option>admin<option>수신 토큰<option>코드 확인</select>
+  <output id="n"></output>
+</header>
+<nav aria-label="API 그룹">{{NAV}}</nav>
+<main>
+<p class="legend">권한 — <b>로그인</b>: 유효한 JWT · <b>operator</b>/<b>admin</b>: 그 역할 이상 · <b>수신 토큰</b>: 에이전트·웹훅용 토큰 ·
+<b>코드 확인</b>: 공통 인증이 걸려 있지 않다. 로그인 화면·공개 화면처럼 의도한 것도 있고 함수 안에서 직접 토큰을 확인하는 것도 있으니 해당 파일을 본다.</p>
+{{BODY}}
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const rows = [...document.querySelectorAll('details')].map((el) => ({
+  el, text: el.textContent.toLowerCase(), m: el.querySelector('b').textContent, a: el.querySelector('i').textContent,
+}));
+function filter() {
+  const words = $('q').value.toLowerCase().split(/\s+/).filter(Boolean);
+  let n = 0;
+  for (const r of rows) {
+    const hit = (!$('m').value || r.m === $('m').value) && (!$('a').value || r.a === $('a').value) && words.every((w) => r.text.includes(w));
+    r.el.hidden = !hit;
+    n += hit;
+  }
+  document.querySelectorAll('section').forEach((s) => { s.hidden = !s.querySelector('details:not([hidden])'); });
+  document.querySelector('nav').hidden = Boolean(words.length || $('m').value || $('a').value);
+  $('n').textContent = `${n}개`;
+}
+['q', 'm', 'a'].forEach((id) => $(id).addEventListener('input', filter));
+filter();
+</script>
+</body>
+</html>

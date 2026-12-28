@@ -5,23 +5,25 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/lib/utils';
 
+// 비활성 버튼도 포인터를 받는다(pointer-events-none 금지) — 권한·상태 사유를 title 로 띄우는 버튼이 많다(DESIGN_SYSTEM §12.9 withHint).
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-sm font-medium mi-press disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        outline: 'border border-border bg-card hover:bg-secondary',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-secondary hover:text-foreground',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 active:bg-destructive/80',
+        outline: 'border border-border bg-card hover:bg-secondary active:bg-muted',
+        secondary: 'bg-secondary text-secondary-foreground shadow-control hover:bg-secondary/80 active:bg-muted',
+        ghost: 'hover:bg-secondary hover:text-foreground active:bg-muted',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-9 px-4 py-2 [&_svg]:size-4',
-        sm: 'h-8 px-3 text-xs [&_svg]:size-3.5',
-        lg: 'h-10 rounded-xl px-6 [&_svg]:size-4',
-        icon: 'h-9 w-9 [&_svg]:size-4',
+        // 높이 규격(D-257): 기본·sm·icon 은 입력(ui/input, h-8)과 같은 32px — 한 줄에 놓으면 위아래가 맞는다.
+        default: 'h-8 px-3 [&_svg]:size-4',
+        sm: 'h-8 px-2.5 text-xs [&_svg]:size-3.5',
+        lg: 'h-9 px-4 [&_svg]:size-4',
+        icon: 'h-8 w-8 [&_svg]:size-4',
       },
     },
     defaultVariants: {

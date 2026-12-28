@@ -4,6 +4,7 @@
  * 프리셋은 시작 템플릿일 뿐이고 **실행 전에 여기서 그대로 고친다** — 현장마다 쓰는 CRD 와
  * 정책이 달라서 규칙을 코드에 박아두면 운영자가 손댈 수 없다(CLAUDE.md UI-First 원칙).
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Plus, Trash2, Code2, Table2 } from 'lucide-react';
 import type { RbacPolicyRule } from '@/types';
@@ -19,6 +20,8 @@ import {
   splitGroups,
   splitList,
 } from './rbacShared';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface RuleEditorProps {
   rules: RbacPolicyRule[];
@@ -80,35 +83,35 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
           disabled={disabled}
           title={disabled ? disabledHint : '규칙 추가'}
           aria-label="규칙 추가"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" /> 규칙 추가
         </button>
       </div>
 
       {view === 'yaml' ? (
-        <pre className="bg-secondary border border-border rounded-md p-3 text-xs font-mono overflow-x-auto text-foreground">
+        <pre className="bg-secondary border border-border rounded-xl p-3 text-xs font-mono overflow-x-auto text-foreground">
           {toYaml(rules) || 'rules: []'}
         </pre>
       ) : rules.length === 0 ? (
-        <div className="border border-dashed border-border rounded-md">
+        <div className="border border-dashed border-border rounded-xl">
           <EmptyState compact title="규칙이 없습니다." description="최소 한 줄은 있어야 발급할 수 있습니다. 위의 규칙 추가로 시작하세요." />
         </div>
       ) : (
-        <div className="overflow-x-auto border border-border rounded-md">
+        <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="bg-secondary">
-                <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground w-[180px]">
+              <tr>
+                <th className={cn(SHEET_TH, 'w-[180px]')}>
                   API 그룹
                 </th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground">
+                <th className={SHEET_TH}>
                   리소스
                 </th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground w-[330px]">
+                <th className={cn(SHEET_TH, 'w-[330px]')}>
                   동작(verb)
                 </th>
-                <th className="w-10"><span className="sr-only">규칙 삭제</span></th>
+                <th className={cn(SHEET_TH, 'px-0 w-10')}><span className="sr-only">규칙 삭제</span></th>
               </tr>
             </thead>
             <tbody>
@@ -123,7 +126,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
                       disabled={disabled}
                       onChange={(e) => update(idx, { apiGroups: splitGroups(e.target.value) })}
                       placeholder="core, apps"
-                      className="w-full font-mono text-xs px-2 py-1.5 bg-secondary border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60"
+                      className={cn(fieldClass, 'w-full h-8 font-mono text-xs px-2 disabled:opacity-60')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -134,7 +137,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
                       disabled={disabled}
                       onChange={(e) => update(idx, { resources: splitList(e.target.value) })}
                       placeholder="pods, deployments, pods/log"
-                      className="w-full font-mono text-xs px-2 py-1.5 bg-secondary border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60"
+                      className={cn(fieldClass, 'w-full h-8 font-mono text-xs px-2 disabled:opacity-60')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -150,7 +153,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
                             onClick={() => toggleVerb(idx, verb)}
                             title={disabled ? disabledHint : `${verb}${write ? ' (쓰기 동작)' : ''} ${on ? '해제' : '추가'}`}
                             aria-pressed={on}
-                            className={`font-mono text-xs px-1.5 py-0.5 rounded-md border disabled:opacity-60 ${
+                            className={`font-mono text-xs px-1.5 py-0.5 rounded-xl border disabled:opacity-60 ${
  on
  ? write
  ? 'bg-primary border-primary text-primary-foreground font-semibold'

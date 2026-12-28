@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.infra_node import InfraNode
-from app.models.tenant import ClusterBinding, ClusterUserGrant, Tenant, TenantMember
+from app.models.tenant import ClusterBinding, ClusterRoleGrant, ClusterUserGrant, Tenant, TenantMember
 from app.models.user import User
 
 _RANK = {"read": 1, "operate": 2}
@@ -70,6 +70,23 @@ def _user_grant(db: Session, user: User, cluster_id: UUID) -> str | None:
     return row[0] if row else None
 
 
+def _role_grant(db: Session, user: User, cluster_id: UUID) -> str | None:
+    row = (
+        db.query(ClusterRoleGrant.access)
+        .filter(ClusterRoleGrant.cluster_id == cluster_id, ClusterRoleGrant.role == user.role)
+        .first()
+    )
+    return row[0] if row else None
+
+
+def role_grants_for(db: Session, role: str) -> dict[UUID, str]:
+    """이 전역 역할에 지정된 클러스터별 access(``none``/``read``/``operate``)."""
+    return dict(
+        db.query(ClusterRoleGrant.cluster_id, ClusterRoleGrant.access)
+        .filter(ClusterRoleGrant.role == role).all()
+    )
+
+
 def _tenant_best(db: Session, user: User, cluster_id: UUID) -> tuple[str | None, str | None]:
     """(사용자가 속한 테넌트 바인딩 중 최고 access, 그 테넌트 이름)."""
     rows = (
@@ -90,15 +107,18 @@ def _tenant_best(db: Session, user: User, cluster_id: UUID) -> tuple[str | None,
 def cluster_access_with_source(db: Session, user: User, cluster_id: UUID) -> tuple[str | None, str]:
     """(access, 근거). access = 'operate' | 'read' | None(숨김).
 
-    근거: ``admin`` · ``grant``(직접 지정) · ``tenant:<이름>`` · ``restricted``(제한된 클러스터인데 지정·멤버십 없음)
-    · ``open``(제한 없음).
-    판정 순서: admin → 사용자 직접 지정(우선) → 제한된 클러스터면 테넌트 판정 → 제한 없음.
+    근거: ``admin`` · ``grant``(직접 지정) · ``role:<역할>``(역할 지정) · ``tenant:<이름>``
+    · ``restricted``(제한된 클러스터인데 지정·멤버십 없음) · ``open``(제한 없음).
+    판정 순서: admin → 사용자 직접 지정(우선) → 역할 지정 → 제한된 클러스터면 테넌트 판정 → 제한 없음.
     """
     if _is_admin(user):
         return "operate", "admin"
     grant = _user_grant(db, user, cluster_id)
     if grant is not None:
         return (None if grant == "none" else grant), "grant"
+    role_grant = _role_grant(db, user, cluster_id)
+    if role_grant is not None:
+        return (None if role_grant == "none" else role_grant), f"role:{user.role}"
     restricted = (
         db.query(ClusterBinding.id).filter(ClusterBinding.cluster_id == cluster_id).first() is not None
         or db.query(ClusterUserGrant.id).filter(
@@ -550,7 +570,8 @@ def hidden_cluster_ids(db: Session, user: User) -> frozenset[UUID]:
     """이 사용자에게 **보이지 않아야** 하는 클러스터.
 
     1) 제한된 클러스터(:func:`restricted_cluster_ids`) 중 사용자가 어느 바인딩 테넌트의 멤버도 아닌 것,
-    2) 그 위에 사용자 직접 지정이 우선 — ``none`` 이면 추가, ``read``/``operate`` 면 제거.
+    2) 그 위에 역할 지정 — ``none`` 이면 추가, ``read``/``operate`` 면 제거,
+    3) 그 위에 사용자 직접 지정이 우선 — ``none`` 이면 추가, ``read``/``operate`` 면 제거.
 
     admin 이거나 제한·지정이 하나도 없으면 빈 집합 — 목록 필터가 no-op 이 된다.
     """
@@ -561,7 +582,8 @@ def hidden_cluster_ids(db: Session, user: User) -> frozenset[UUID]:
         db.query(ClusterUserGrant.cluster_id, ClusterUserGrant.access)
         .filter(ClusterUserGrant.user_id == str(user.id)).all()
     )
-    if not restricted and not grants:
+    role_grants = role_grants_for(db, user.role)
+    if not restricted and not grants and not role_grants:
         return frozenset()
     mine = {
         tid for (tid,) in db.query(TenantMember.tenant_id).filter(TenantMember.user_id == str(user.id)).all()
@@ -570,6 +592,11 @@ def hidden_cluster_ids(db: Session, user: User) -> frozenset[UUID]:
         cid for cid, tid in db.query(ClusterBinding.cluster_id, ClusterBinding.tenant_id).all() if tid in mine
     }
     hidden = restricted - allowed
+    for cid, access in role_grants.items():
+        if access == "none":
+            hidden.add(cid)
+        else:
+            hidden.discard(cid)
     for cid, access in grants.items():
         if access == "none":
             hidden.add(cid)

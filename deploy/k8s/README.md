@@ -58,27 +58,15 @@ deploy/k8s/
 │   │   ├── openbmp-collector.yaml
 │   │   ├── telegraf-snmp.yaml
 │   │   └── README.md
-│   ├── grafana-renderer/              # Grafana 이미지 렌더러 사이드카
-│   │   ├── deployment.yaml
-│   │   └── service.yaml
-│   └── kubewatch/                     # K8s 이벤트 감시 및 알림
+│   └── grafana-renderer/              # Grafana 이미지 렌더러 사이드카
 │       ├── deployment.yaml
-│       ├── configmap.yaml
-│       └── rbac.yaml
+│       └── service.yaml
 │
 ├── overlays/                          # 환경별 Kustomize 오버레이
 │   ├── dev/                           # 개발 환경 (k8s-monitor-dev)
 │   ├── prod/                          # 프로덕션 환경 (k8s-monitor-prod)
 │   ├── kind/                          # 로컬 kind 클러스터 (NodePort 노출)
 │   └── airgap/                        # 폐쇄망 배포 (내부 레지스트리 미러)
-│
-├── superpod/                          # SuperPod 독립 배포 모듈
-│   ├── kustomization.yaml
-│   ├── namespace.yaml
-│   ├── cronjob.yaml
-│   ├── serviceaccount.yaml
-│   ├── secret.yaml.tmpl
-│   └── README.md
 ```
 
 > Ansible 플레이북 원본은 저장소 루트 `ansible/playbooks/` 에 있다 (k8s/ 아래 사본 없음).
@@ -118,6 +106,10 @@ pre-baked 되어 있어 볼륨 마운트가 기본적으로 없습니다(재시�
 연결하는 경우 이 파일 자체가 필요 없습니다 — Settings → AI/LLM 탭에서 프로필로 등록하면
 됩니다. CPU/메모리 여유가 없거나 AI 기능이 필요 없으면 오버레이에 `deploy/k8s/components/no-ollama/`
 컴포넌트를 추가해 Ollama Deployment·Service 를 빼세요(설정 가이드: `docs/LLM_CHATBOT_SETUP.md`).
+
+#### `components/hardening/`
+권한 축소(seccomp RuntimeDefault·capability drop ALL·이미지가 지원하는 컨테이너만 비루트)와 빠진 probe 보강.
+dev·kind overlay 에만 켜져 있다 — 컨테이너별 설정 근거: `docs/DEPLOY_GUIDE.md` "컨테이너 보안 설정".
 
 ---
 
@@ -217,43 +209,14 @@ Grafana 패널을 PNG/PDF 이미지로 렌더링하는 사이드카 서비스입
 
 ---
 
-### base/kubewatch/ — K8s 이벤트 감시 및 알림
-
-K8s 클러스터에서 발생하는 Pod CrashLoop, 배포 실패 등의 이벤트를 감지하여 Slack 또는 Webhook 으로 알림을 전송합니다.
-
-| 파일 | 역할 |
-|---|---|
-| `deployment.yaml` | kubewatch 컨테이너. 클러스터 이벤트 구독 및 알림 발송 |
-| `configmap.yaml` | kubewatch 설정 (감시 리소스 종류, Slack webhook URL 등) |
-| `rbac.yaml` | ClusterRole + ClusterRoleBinding. Pod·Deployment·Service 이벤트 Watch 권한 |
-
----
-
 ### overlays/ — 환경별 Kustomize 오버레이
 
 | 오버레이 | 네임스페이스 | 목적 및 주요 차이점 |
 |---|---|---|
 | `dev/` | `k8s-monitor-dev` (namePrefix `dev-`) | 개발 환경. 레플리카 1개, DEBUG 활성화, 체크 주기 1분, 인그레스 호스트 `k8s-monitor-dev.local` |
-| `prod/` | `k8s-monitor-prod` (namePrefix `prod-`) | 프로덕션. backend/frontend/celery 각 3개 레플리카, TLS(cert-manager), HPA 활성화, 체크 주기 5분 |
+| `prod/` | `k8s-monitor-prod` (namePrefix `prod-`) | 프로덕션. backend/frontend/celery 각 3개 레플리카, TLS(cert-manager), HPA 활성화, 체크 주기 5분. 앱 Secret 은 렌더링하지 않는다(미리 만든 `k8s-monitor-secret` 참조 — `docs/DEPLOY_GUIDE.md` §운영 앱 Secret) |
 | `kind/` | `k8s-monitor` | 로컬 kind 클러스터. NodePort(30080 frontend / 30800 backend) 노출. `scripts/deploy/kind-setup.sh` 와 연동 |
-| `airgap/` | `k8s-monitor` | 폐쇄망. 모든 이미지를 내부 레지스트리 미러로 교체, 외부 인터넷 불필요. **레플리카 1개**(HPA 전체 삭제), `DEBUG=true`, Ingress 삭제(NodePort 노출, TLS 없음) |
-
----
-
-### superpod/ — SuperPod 독립 배포
-
-PEP 메인 스택과 별도로 배포되는 SuperPod(in_cluster deep check) CronJob 모듈입니다.
-독립적인 네임스페이스와 ServiceAccount 를 가지며, 스케줄 기반으로 클러스터 점검 작업을
-수행합니다. **상세 배포 절차는 [superpod/README.md](superpod/README.md) 를 신뢰할 것**
-(이 표는 파일 역할 요약만).
-
-| 파일 | 역할 |
-|---|---|
-| `namespace.yaml` | `k8s-monitor-agent`(SuperPod 본체) + `devops`(pod_to_pod 체커의 일회용 probe pod 용) 2개 네임스페이스 생성. ResourceQuota 없음 |
-| `serviceaccount.yaml` | SuperPod 전용 ServiceAccount + ClusterRole — 노드/Pod 읽기 외에도 services/endpoints/deployments/statefulsets/RBAC 조회, `pods/exec`·`pods/proxy`·`nodes/proxy` 실행, `pods` create/delete 등 광범위한 권한 포함 |
-| `cronjob.yaml` | SuperPod CronJob. 정기적으로 `python -m app.superpod.runner` 실행 (`SUPERPOD_MODE=in_cluster`) |
-| `secret.yaml.tmpl` | API 키·자격증명 Secret 템플릿. `cp secret.yaml.tmpl secret.yaml` 후 값 채우고 kustomization.yaml 에서 주석 해제 → `kubectl apply -k .` (envsubst 방식 아님) |
-| `kustomization.yaml` | superpod 모듈 리소스 묶음, namespace `k8s-monitor-agent` |
+| `airgap/` | `k8s-monitor` | 폐쇄망. 모든 이미지를 내부 레지스트리 미러로 교체, 외부 인터넷 불필요. **레플리카 1개**(HPA 전체 삭제), `DEBUG=false`, Ingress 삭제(NodePort 노출, TLS 없음). 앱 Secret 은 렌더링하지 않고 `deploy-airgap.sh` 가 설치 시 만든다(`docs/DEPLOY_GUIDE.md` §앱 Secret) |
 
 ---
 
@@ -308,17 +271,6 @@ bash scripts/deploy/kind-setup.sh destroy # 클러스터 삭제
 # Backend:  http://localhost:30800/docs
 ```
 
-### SuperPod 독립 배포
-
-```bash
-# secret 템플릿 복사·값 채우기 → kustomization.yaml 에서 secret.yaml 주석 해제 → 배포
-cp deploy/k8s/superpod/secret.yaml.tmpl deploy/k8s/superpod/secret.yaml
-# secret.yaml 값 채운 뒤:
-kubectl apply -k deploy/k8s/superpod/
-```
-
-> 상세 절차는 [superpod/README.md](superpod/README.md) 참고 (`envsubst` 방식이 아니다).
-
 ---
 
 ## 환경별 설정 요약
@@ -331,7 +283,8 @@ kubectl apply -k deploy/k8s/superpod/
 | TLS | X | cert-manager | X | **없음**(NodePort 평문) |
 | 이미지 레지스트리 | GHCR | GHCR | 로컬 빌드 | 내부 미러 |
 | 인그레스 호스트 | `k8s-monitor-dev.local` | `k8s-monitor.example.com` | NodePort | **Ingress 삭제, NodePort** |
-| DEBUG 모드 | 활성 | 비활성 | 활성 | **활성** |
+| DEBUG 모드 | 활성 | 비활성 | 활성 | **비활성**(SECRET_KEY 기동 가드 켜짐) |
+| 앱 Secret | generator 리터럴 | **렌더링 안 함** — 미리 만든 `k8s-monitor-secret`, `cd.yml` 이 배포 전 확인 | generator 리터럴 | **렌더링 안 함** — `deploy-airgap.sh` 가 설치 시 생성·재사용 |
 | 체크 주기 | 1분 | 5분 | 1분 | 5분 |
 
 ---
@@ -353,8 +306,9 @@ kubectl apply -k deploy/k8s/superpod/
 
 ## 시크릿 관리 (프로덕션)
 
-프로덕션 환경에서는 `kustomization.yaml` 의 `secretGenerator`(`k8s-monitor-secret`) 리터럴
-평문 값을 반드시 교체하세요 (`base/secret.yaml` 파일 자체는 미사용 — 위 참고).
+`prod/` overlay 는 앱 Secret 을 렌더링하지 않는다 — `k8s-monitor-prod` 에 `k8s-monitor-secret` 을 미리 만들고
+(`docs/DEPLOY_GUIDE.md` §운영 앱 Secret), `cd.yml` 이 배포 전에 키와 SECRET_KEY 강도를 확인한다.
+`airgap/` overlay 는 이 Secret 을 렌더링하지 않고 `scripts/deploy/deploy-airgap.sh` 가 설치 시 무작위 값으로 만든다.
 
 ### External Secrets Operator
 
@@ -499,7 +453,6 @@ kubectl rollout undo deployment/prod-frontend -n k8s-monitor-prod
 ```bash
 kubectl delete -k deploy/k8s/overlays/dev
 kubectl delete -k deploy/k8s/overlays/prod
-kubectl delete -k deploy/k8s/superpod/
 # 또는 네임스페이스 전체 삭제 (kind/airgap 은 둘 다 k8s-monitor 공유 — 함께 삭제됨)
-kubectl delete namespace k8s-monitor-dev k8s-monitor-prod k8s-monitor k8s-monitor-agent devops
+kubectl delete namespace k8s-monitor-dev k8s-monitor-prod k8s-monitor devops
 ```

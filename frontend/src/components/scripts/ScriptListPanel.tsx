@@ -2,6 +2,9 @@ import { Plus, Search, FileCode, Boxes, Terminal } from 'lucide-react';
 import type { ExecutableScript, ScriptKind } from '@/types';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { useCanEditScripts } from '@/hooks/useScripts';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const KIND_META: Record<ScriptKind, { label: string; icon: typeof FileCode; cls: string }> = {
   python: { label: 'Python', icon: FileCode, cls: 'text-chart-2-text border-chart-2/40 bg-chart-2/10' },
@@ -54,7 +57,7 @@ export function ScriptListPanel({
           disabled={!canEdit}
           title={withHint('새 스크립트 만들기')}
           aria-label={ariaWithHint('새 스크립트')}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={cn(buttonVariants({ size: 'sm' }), 'w-full')}
         >
           <Plus className="w-3.5 h-3.5" /> 새 스크립트
         </button>
@@ -65,7 +68,7 @@ export function ScriptListPanel({
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="스크립트 이름 검색"
             placeholder="이름 검색"
-            className="w-full pl-7 pr-2 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+            className={cn(fieldClass, 'w-full h-8 pl-7 pr-2 text-xs')}
           />
         </div>
         <div role="group" aria-label="종류 필터" className="flex flex-wrap gap-1">
@@ -75,7 +78,7 @@ export function ScriptListPanel({
               type="button"
               aria-pressed={kind === f.value}
               onClick={() => onKindChange(f.value)}
-              className={`px-2 py-1 text-xs rounded-lg border transition-colors ${
+              className={`inline-flex items-center h-7 px-2 text-xs rounded-xl border transition-colors ${
                 kind === f.value
                   ? 'border-primary bg-primary/10 text-primary font-medium'
                   : 'border-border text-muted-foreground hover:bg-secondary'

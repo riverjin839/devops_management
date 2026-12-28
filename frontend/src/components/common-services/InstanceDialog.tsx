@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { InfoHint, SegTabs, SwitchToggle } from '@/components/common';
 import { useClusters } from '@/hooks/useCluster';
 import { useDiscoverCommonServices } from '@/hooks/useCommonServices';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type {
   CommonServiceCandidate, CommonServiceCredentialInput, CommonServiceDef, CommonServiceHostKind,
   CommonServiceInstance, CommonServiceInstanceInput,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm');
 const HOST_LABEL: Record<CommonServiceHostKind, string> = { k8s: 'K8S 워크로드', podman: 'Podman 컨테이너', external: '외부' };
 
 interface CredDraft { username: string; secret: string; authType: CommonServiceCredentialInput['authType']; clear: boolean; hasSecret: boolean }
@@ -196,12 +197,12 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
                   candidates.length === 0
                     ? <p className="text-xs text-muted-foreground">이미지·이름이 {def.label} 와(과) 맞는 워크로드가 없습니다.</p>
                     : (
-                      <ul className="rounded-md border border-border divide-y divide-border" aria-label="가져올 워크로드 후보">
+                      <ul className="rounded-xl border border-border divide-y divide-border" aria-label="가져올 워크로드 후보">
                         {candidates.map((c) => (
                           <li key={`${c.namespace}/${c.workloadKind}/${c.workloadName}`}>
                             <button type="button" onClick={() => pick(c)} className="w-full text-left px-3 py-2 text-xs hover:bg-secondary">
                               <span className="font-mono text-foreground">{c.namespace}/{c.workloadName}</span>
-                              <span className="text-muted-foreground"> · {c.workloadKind} · {c.replicas ?? '-'}개 · {c.images[0] ?? ''}</span>
+                              <span className="text-muted-foreground"> · {c.workloadKind} · {c.replicas ?? '—'}개 · {c.images[0] ?? ''}</span>
                               {c.endpointUrl && <span className="block text-muted-foreground font-mono">{c.endpointUrl}</span>}
                             </button>
                           </li>
@@ -255,7 +256,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
             const c = creds[d.purpose];
             if (!c) return null;
             return (
-              <fieldset key={d.purpose} className="rounded-md border border-border p-3 space-y-2">
+              <fieldset key={d.purpose} className="rounded-xl border border-border p-3 space-y-2">
                 <legend className="px-1 text-xs text-muted-foreground inline-flex items-center gap-1">{d.label}<InfoHint text={`${d.help} 암호화해 저장하며 화면·API 에는 다시 보이지 않습니다.`} /></legend>
                 <div className="grid grid-cols-3 gap-3">
                   <Field label="방식">
@@ -268,7 +269,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
                   <Field label="사용자"><input className={`${INPUT} font-mono`} value={c.username} onChange={(e) => setCred(d.purpose, { username: e.target.value })} aria-label={`${d.label} 사용자`} autoComplete="off" /></Field>
                   <Field label={c.hasSecret ? '비밀 값 (저장됨 — 비우면 유지)' : '비밀 값'}>
                     {c.authType === 'private_key' ? (
-                      <textarea className={`${INPUT} font-mono min-h-[56px]`} value={c.secret} onChange={(e) => setCred(d.purpose, { secret: e.target.value })} aria-label={`${d.label} 개인 키`} />
+                      <textarea className={cn(INPUT, 'h-auto py-1.5', 'font-mono min-h-[56px]')} value={c.secret} onChange={(e) => setCred(d.purpose, { secret: e.target.value })} aria-label={`${d.label} 개인 키`} />
                     ) : (
                       <input type="password" className={`${INPUT} font-mono`} value={c.secret} onChange={(e) => setCred(d.purpose, { secret: e.target.value })} aria-label={`${d.label} 비밀 값`} autoComplete="new-password" />
                     )}
@@ -292,7 +293,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
                     type="button"
                     aria-pressed={on}
                     onClick={() => setLinks((prev) => (on ? prev.filter((x) => x !== c.id) : [...prev, c.id]))}
-                    className={`px-2.5 py-1 rounded-xl border text-xs ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+                    className={`inline-flex items-center h-7 px-2.5 rounded-xl border text-xs ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}
                   >
                     {c.name}
                   </button>

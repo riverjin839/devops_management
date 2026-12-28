@@ -16,6 +16,7 @@ const SIOCETHTOOL: u32 = 0x8946;
 const ETHTOOL_GSET: u32 = 0x01;
 const ETHTOOL_GDRVINFO: u32 = 0x03;
 const ETHTOOL_GRINGPARAM: u32 = 0x10;
+const ETHTOOL_GCHANNELS: u32 = 0x3C;
 const ETHTOOL_GRXCSUM: u32 = 0x14;
 const ETHTOOL_GTXCSUM: u32 = 0x16;
 const ETHTOOL_GSG: u32 = 0x18;
@@ -435,6 +436,23 @@ impl Ethtool {
         Some(json!({"rx": rx, "rx_max": rx_max, "tx": tx, "tx_max": tx_max}))
     }
 
+    /// 채널(큐) 수 — `ethtool -l`. SSH 수집(`nic_watch/ssh_collect.py`)과 같은 키(`combined`·`combined_max`·`rx`…)로 보낸다.
+    fn channels(&self, ifname: &str) -> Option<Value> {
+        let mut b = [0u8; 36];
+        put32(&mut b, 0, ETHTOOL_GCHANNELS);
+        if !self.call(ifname, &mut b) {
+            return None;
+        }
+        let (max_rx, max_tx, max_comb) = (get32(&b, 4), get32(&b, 8), get32(&b, 16));
+        let (rx, tx, comb) = (get32(&b, 20), get32(&b, 24), get32(&b, 32));
+        if max_comb == 0 && max_rx == 0 && max_tx == 0 {
+            return None;
+        }
+        Some(
+            json!({"combined": comb, "combined_max": max_comb, "rx": rx, "rx_max": max_rx, "tx": tx, "tx_max": max_tx}),
+        )
+    }
+
     fn drvinfo(&self, ifname: &str) -> Option<Value> {
         let mut b = [0u8; 196];
         put32(&mut b, 0, ETHTOOL_GDRVINFO);
@@ -627,6 +645,13 @@ pub fn collect(
                 .and_then(|(_, t)| t.parse::<i64>().ok());
             it.insert("vlan_id".into(), opt_int(id));
         }
+        if kind == "physical" {
+            // PCI 제조사·장치 ID — 이름 해석은 백엔드가 한다.
+            if let Some(vendor) = read(&d.join("device").join("vendor")) {
+                let device = read(&d.join("device").join("device")).unwrap_or_default();
+                it.insert("pci".into(), json!({"vendor": vendor, "device": device}));
+            }
+        }
         if kind == "bond" {
             let mut bond = read_bond_sysfs(&d);
             if let Some(text) = read(&proc_bonding.join(&name)).filter(|t| !t.is_empty()) {
@@ -640,6 +665,10 @@ pub fn collect(
             if ["physical", "bond", "vlan", "tunnel"].contains(&kind) {
                 if kind == "physical" {
                     it.insert("ring".into(), eth.ring(&name).unwrap_or(Value::Null));
+                    it.insert(
+                        "channels".into(),
+                        eth.channels(&name).unwrap_or(Value::Null),
+                    );
                     it.insert("driver".into(), eth.drvinfo(&name).unwrap_or(Value::Null));
                     it.insert(
                         "autoneg".into(),
@@ -730,6 +759,11 @@ mod tests {
             fs::write(net.join(n).join("statistics/rx_dropped"), "7\n").unwrap();
             fs::write(net.join(n).join("carrier_changes"), "3\n").unwrap();
         }
+        fs::write(net.join("eth0/device/vendor"), "0x15b3\n").unwrap();
+        fs::write(net.join("eth0/device/device"), "0x1017\n").unwrap();
+        fs::write(net.join("eth1/speed"), "-1\n").unwrap(); // 링크 다운
+        std::os::unix::fs::symlink("../bond0", net.join("eth0/master")).unwrap();
+        std::os::unix::fs::symlink("../eth0", net.join("bond0/lower_eth0")).unwrap();
         fs::create_dir_all(net.join("bond0/bonding")).unwrap();
         fs::write(net.join("bond0/bonding/mode"), "802.3ad 4\n").unwrap();
         fs::write(net.join("bond0/bonding/slaves"), "eth0 eth1\n").unwrap();
@@ -762,6 +796,10 @@ mod tests {
         let e0 = by("eth0");
         assert_eq!(e0["speed"], 25000);
         assert_eq!(e0["mtu"], 9000);
+        assert_eq!(e0["pci"], json!({"vendor": "0x15b3", "device": "0x1017"}));
+        assert_eq!(e0["master"], "bond0");
+        assert_eq!(by("bond0")["lowers"], json!(["eth0"]));
+        assert!(by("eth1").get("pci").is_none() && by("eth1")["speed"].is_null());
         assert_eq!(e0["counters"]["rx_dropped"], 7);
         assert_eq!(e0["counters"]["carrier_changes"], 3);
         assert_eq!(e0["lacp"]["mii_status"], "up");

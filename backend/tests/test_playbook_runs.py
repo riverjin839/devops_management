@@ -169,6 +169,48 @@ def test_cancel_keeps_previous_playbook_status(db, playbook, monkeypatch):
     assert playbook.last_result == {"message": "이전 결과"}
 
 
+def test_partial_run_passes_overrides_and_keeps_playbook_status(db, playbook, monkeypatch):
+    seen = {}
+
+    def fake(**kwargs):
+        seen.update(limit=kwargs["limit"], tags=kwargs["tags"], check_mode=kwargs["check_mode"])
+        return PlaybookResult(status="critical", message="Failed", duration_ms=3)
+
+    monkeypatch.setattr(playbook_service, "run_playbook", fake)
+    run, prev = playbook_service.begin_playbook_run(db, playbook)
+    result = playbook_service.perform_playbook_run(
+        db, playbook, run, prev_status=prev, limit="10.0.0.5,10.0.0.6", tags="sysctl", check_mode=True,
+    )
+    assert seen == {"limit": "10.0.0.5,10.0.0.6", "tags": "sysctl", "check_mode": True}
+    assert result.status == "critical" and run.status == "critical"  # 이력에는 남는다
+    assert playbook.status == "healthy"  # 부분 실행은 판정이 아니다
+    assert playbook.last_result == {"message": "이전 결과"}
+    assert any("부분 실행(--limit 10.0.0.5,10.0.0.6 --tags sysctl --check)" in line[2] for line in run.log_lines)
+
+
+@pytest.mark.parametrize("field,value", [("limit", "--become-user=x"), ("limit", "a b"), ("tags", "-x"), ("tags", "a;b")])
+def test_run_request_rejects_option_like_overrides(field, value):
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        PlaybookRunRequest(**{field: value})
+    assert PlaybookRunRequest(limit="worker-0[1:3],!10.0.0.9", tags="a,b-c").limit == "worker-0[1:3],!10.0.0.9"
+
+
+def test_run_playbook_adds_limit_and_check_flags(monkeypatch):
+    captured = {}
+
+    def fake_stream(cmd, env, timeout, on_event, should_cancel):
+        captured["cmd"] = cmd
+        import subprocess
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr=""), "done"
+
+    monkeypatch.setattr(playbook_executor, "_run_streaming", fake_stream)
+    playbook_executor.run_playbook(playbook_path="/tmp/site.yml", inventory_path="/tmp/inv", limit="10.0.0.5", check_mode=True)
+    cmd = captured["cmd"]
+    assert cmd[cmd.index("--limit") + 1] == "10.0.0.5"
+    assert "--check" in cmd
+
+
 def test_log_buffer_caps_lines():
     buf = playbook_service.RunLogBuffer(limit=3)
     for i in range(5):

@@ -1,5 +1,6 @@
 """서비스 구성 1단계 — 현재 값 파서·집계, 화면 데이터·V1 가져오기(실제 DB), containerd 수집(가짜 SSH)."""
 import os
+import re
 import uuid
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -109,7 +110,7 @@ def test_summarize_and_status():
 
 
 def test_catalog_shape():
-    assert list(SERVICE_KEYS) == ["etcd", "containerd", "cilium", "linux", "kube-apiserver", "kube-controller-manager", "kube-scheduler", "kubelet"]
+    assert list(SERVICE_KEYS) == ["etcd", "containerd", "cilium", "linux", "kube-apiserver", "kube-controller-manager", "kube-scheduler", "kubelet", "nic"]
     keys = [(i["service"], i["key"]) for i in ITEMS]
     assert len(keys) == len(set(keys))
     for i in ITEMS:
@@ -213,7 +214,7 @@ def test_api_requires_operator_for_import(db, cluster):
     try:
         client = TestClient(app)
         r = client.get("/api/v1/service-config/services")
-        assert r.status_code == 200 and [s["key"] for s in r.json()["items"]] == ["etcd", "containerd", "cilium", "linux", "kube-apiserver", "kube-controller-manager", "kube-scheduler", "kubelet"]
+        assert r.status_code == 200 and [s["key"] for s in r.json()["items"]] == ["etcd", "containerd", "cilium", "linux", "kube-apiserver", "kube-controller-manager", "kube-scheduler", "kubelet", "nic"]
         r = client.get(f"/api/v1/service-config/clusters/{cluster.id}/cilium")
         assert r.status_code == 200, r.text
         assert r.json()["counts"]["same"] >= 1
@@ -363,7 +364,11 @@ def test_save_compare_revert_flow(db, linux_v1):
     cmp = V.compare_versions(db, c, "linux", None, 1, 3)
     assert {r["key"]: r["change"] for r in cmp["rows"]} == {"net.core.somaxconn": "changed", "net.ipv4.tcp_max_syn_backlog": "changed"}
     rv = V.revert_to(db, c, "linux", None, 1, "tester")
-    assert rv["version"]["version_no"] == 4 and "V1" in rv["version"]["note"]
+    v1_label = next(v.version_label for v in V.list_versions(db, c.id, "linux") if v.version_no == 1)
+    assert rv["version"]["version_no"] == 4 and f"{v1_label} 값으로 되돌림" == rv["version"]["note"]
+    # 날짜 이름 — 저장 시각(Asia/Seoul) YYYYMMDD-HH:MM, 같은 분이면 .2 .3 …
+    labels = [v["version_label"] for v in V.build_view(db, c, "linux")["versions"]]
+    assert len(set(labels)) == len(labels) and all(re.match(r"^\d{8}-\d{2}:\d{2}(\.\d+)?$", x) for x in labels)
     assert V.build_view(db, c, "linux")["pending"]["count"] == 0
 
 
@@ -1026,6 +1031,62 @@ async def test_apply_containerd_verify_mismatch_restores(db, ctd_v2, monkeypatch
     assert out["status"] == "succeeded", out
 
 
+async def test_apply_containerd_deferred_restart_then_rolling_restart(db, ctd_v2, monkeypatch):
+    """적용만(재시작 안 함) → 노드 탭 '설정 대기 · 재시작 필요' → 재시작만 실행 → 해제 + 실효 값 스냅샷 갱신."""
+    from app.services import ssh_runner
+    from app.services.service_config import apply as A
+    from app.services.service_config import nodes as N
+
+    c = ctd_v2
+    events = []
+    core = FakeCore(events)
+    monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
+    fake = FakeCtd(["10.0.1.1", "10.0.1.2"], events)
+    monkeypatch.setattr(ssh_runner, "_exec_ssh", fake)
+    out = await _run_apply(db, c, "containerd", A.plan_apply(db, c, "containerd", None, None),
+                           {"batch_size": 2, "pause_sec": 0, "poll_sec": 0, "restart": False})
+    assert out["status"] == "succeeded", out
+    assert all(r["restart_pending"] for r in out["node_results"])
+    assert not any(e[0] in ("restart", "cordon") for e in events)  # 파일만 기록
+    view = N.node_view(db, c, "containerd")
+    assert view["restartable"] and view["counts"]["restart_pending"] == 2
+    assert {r["node"]: r["applied_version_no"] for r in view["nodes"]} == {"10.0.1.1": 2, "10.0.1.2": 2}
+
+    plan = N.plan_restart(db, c, "containerd", ["10.0.1.1"])
+    assert [t["node"] for t in plan["targets"]] == ["10.0.1.1"] and plan["changes"] == []
+    out = await _run_apply(db, c, "containerd", plan, {"action": "restart", "batch_size": 1, "pause_sec": 0, "poll_sec": 0})
+    assert out["status"] == "succeeded", out
+    assert ("restart", "10.0.1.1") in events and ("restart", "10.0.1.2") not in events
+    rows = {r["node"]: r for r in N.node_view(db, c, "containerd")["nodes"]}
+    assert not rows["10.0.1.1"]["restart_pending"] and rows["10.0.1.1"]["last_restart_at"]
+    assert rows["10.0.1.2"]["restart_pending"]
+    with pytest.raises(A.ApplyError):
+        N.plan_restart(db, c, "containerd", ["nope"])
+    with pytest.raises(A.ApplyError):
+        N.plan_restart(db, c, "linux", None)
+
+
+def test_node_states_from_runs_pure():
+    from types import SimpleNamespace as NS
+
+    from app.services.service_config import nodes as N
+
+    t = datetime(2026, 11, 30, 9)
+    runs = [
+        NS(options={}, version_no=3, group_id=None, finished_at=t, started_at=t,
+           node_results=[{"node": "a", "status": "ok", "before": {"x": "1"}, "after": {"x": "2"}},
+                         {"node": "b", "status": "failed", "error": "boom"}]),
+        NS(options={"restart": False}, version_no=4, group_id=None, finished_at=t + timedelta(hours=1), started_at=t,
+           node_results=[{"node": "a", "status": "ok", "restart_pending": True, "before": {"x": "2"}, "after": {"x": "3"}}]),
+    ]
+    st = N.node_states_from_runs(runs)
+    assert st["a"]["applied_version_no"] == 4 and st["a"]["restart_pending"] and st["a"]["last_restart_at"] == t.isoformat()
+    assert st["b"]["applied_version_no"] is None and st["b"]["last_result"]["status"] == "failed"
+    runs.append(NS(options={"action": "restart"}, version_no=4, group_id=None, finished_at=t + timedelta(hours=2),
+                   started_at=t, node_results=[{"node": "a", "status": "ok"}]))
+    assert not N.node_states_from_runs(runs)["a"]["restart_pending"]
+
+
 def test_apply_api_requires_ssh_for_etcd_containerd(db, ctd_v2):
     from fastapi.testclient import TestClient
 
@@ -1045,7 +1106,7 @@ def test_apply_api_requires_ssh_for_etcd_containerd(db, ctd_v2):
         app.dependency_overrides.pop(get_current_user, None)
 
 
-# ── 5단계: 서비스 상태(드리프트·알람·최근 변경) ──────────────────────────────
+# ── 5단계: 서비스 상태(드리프트·최근 변경) ──────────────────────────────
 
 def test_drift_rows_pure():
     from app.services.service_config import status as S
@@ -1057,18 +1118,17 @@ def test_drift_rows_pure():
                "expected": {"vm.swappiness": "10"}}]
     rows = S.drift_rows(values, scopes)
     assert [(r["node"], r["current"], r["expected"]) for r in rows] == [("w2", "60", "1")]
-    level, reasons = S.judge(1, [{"severity": "critical"}, {"severity": "warning"}], {"status": "failed", "version_no": 3}, [])
-    assert level == "critical" and len(reasons) == 4
-    assert S.judge(0, [], {"status": "succeeded", "version_no": 1}, [])[0] == "ok"
-    assert S.judge(0, [], None, ["w9"])[0] == "warning"
+    level, reasons = S.judge(1, {"status": "failed", "version_no": 3}, [])
+    assert level == "warning" and len(reasons) == 2
+    assert S.judge(0, {"status": "succeeded", "version_no": 1}, [])[0] == "ok"
+    assert S.judge(0, None, ["w9"])[0] == "warning"
 
 
-def test_service_status_drift_alerts_changes_and_api(db, linux_v1):
+def test_service_status_drift_changes_and_api(db, linux_v1):
     from fastapi.testclient import TestClient
 
     from app.auth.deps import get_current_user
     from app.main import app
-    from app.models.alert_event import AlertEvent
     from app.models.os_param_change import OsParamChange
     from app.models.service_config import ServiceConfigGroup
     from app.services.service_config import status as S
@@ -1093,30 +1153,24 @@ def test_service_status_drift_alerts_changes_and_api(db, linux_v1):
         db.commit()
         st = S.service_status(db, c, "linux")
         assert st["drift"]["nodes"] == []
-        # 노드에서 ip_forward 를 0 으로 — 에이전트 알람·변경 이력이 키 신호로
+        # 노드에서 ip_forward 를 0 으로 — 변경 이력이 키 신호로
         _add_snap(db, c, "node_params:w1", {"runtime": {"vm.swappiness": "1", "net.core.somaxconn": "4096",
                                                          "net.ipv4.tcp_max_syn_backlog": "4096", "net.ipv4.ip_forward": "0"}})
-        db.add(AlertEvent(cluster_id=c.id, source="node-param-agent", fingerprint=uuid.uuid4().hex[:32],
-                          alertname="NodeParamBaselineViolation", severity="critical", status="firing", resource="w1",
-                          labels={"param": "net.ipv4.ip_forward"}, starts_at=datetime.utcnow()))
-        db.add(AlertEvent(cluster_id=c.id, source="node-param-agent", fingerprint=uuid.uuid4().hex[:32],
-                          alertname="NodeParamChanged", severity="critical", status="firing", resource="w1",
-                          labels={"params": "net.ipv4.ip_forward"}, acked=True, starts_at=datetime.utcnow()))
         db.add(OsParamChange(cluster_id=c.id, node="w1", param="net.ipv4.ip_forward", old_value="1", new_value="0",
                              change_type="changed", detected_at=datetime.utcnow()))
         db.commit()
         st = S.service_status(db, c, "linux")
-        assert st["level"] == "critical" and st["drift"]["nodes"] == ["w1"]
+        assert st["level"] == "warning" and st["drift"]["nodes"] == ["w1"]
         sig = next(s for s in st["key_signals"] if s["key"] == "net.ipv4.ip_forward")
-        assert sig["alerts"] == {"critical": 1, "warning": 0}  # 확인된 알람은 빠진다
+        assert "alerts" not in sig
         assert sig["last_change"]["new_value"] == "0" and st["recent_changes"][0]["node"] == "w1"
-        assert S.all_status(db, c)["services"]["linux"]["level"] == "critical"
+        assert S.all_status(db, c)["services"]["linux"]["level"] == "warning"
 
         viewer = SimpleNamespace(id=uuid.uuid4(), username="v", role="viewer", is_active=True, tenant_ids=[])
         app.dependency_overrides[get_current_user] = lambda: viewer
         client = TestClient(app)
         r = client.get(f"/api/v1/service-config/clusters/{c.id}/status")
-        assert r.status_code == 200 and set(r.json()["services"]) == set(["etcd", "containerd", "cilium", "linux", "kube-apiserver", "kube-controller-manager", "kube-scheduler", "kubelet"])
+        assert r.status_code == 200 and set(r.json()["services"]) == set(["etcd", "containerd", "cilium", "linux", "kube-apiserver", "kube-controller-manager", "kube-scheduler", "kubelet", "nic"])
         r = client.get(f"/api/v1/service-config/clusters/{c.id}/linux/status")
         assert r.status_code == 200 and r.json()["drift"]["rows"][0]["key"] == "net.ipv4.ip_forward"
         assert client.get(f"/api/v1/service-config/clusters/{c.id}/nope/status").status_code == 404
@@ -1124,7 +1178,6 @@ def test_service_status_drift_alerts_changes_and_api(db, linux_v1):
         from app.auth.deps import get_current_user as _g
         app.dependency_overrides.pop(_g, None)
         db.rollback()
-        db.query(AlertEvent).filter(AlertEvent.cluster_id == c.id).delete(synchronize_session=False)
         db.query(OsParamChange).filter(OsParamChange.cluster_id == c.id).delete(synchronize_session=False)
         db.query(ServiceConfigGroup).filter(ServiceConfigGroup.cluster_id == c.id).delete(synchronize_session=False)
         db.commit()
@@ -1407,7 +1460,7 @@ def test_settings_backup_dir_inside_manifest_dir_rejected(db):
         A.set_settings(db, {"kubelet_restart_cmd": "systemctl restart kubelet\nreboot"})
 
 
-# ── 7단계: 변경 감지·알람(비 LINUX) ──────────────────────────────────────────
+# ── 7단계: 변경 감지(비 LINUX) ──────────────────────────────────────────
 
 def test_watch_diff_snapshots_pure():
     from app.services.service_config import watch as W
@@ -1425,32 +1478,21 @@ def test_watch_diff_snapshots_pure():
     assert W.services_of("static_pod:etcd:cp-1") == ["etcd"]
 
 
-def _alerts(db, c, name=None, status="firing"):
-    from app.models.alert_event import AlertEvent
-
-    q = db.query(AlertEvent).filter(AlertEvent.cluster_id == c.id, AlertEvent.source == "service-config",
-                                    AlertEvent.status == status)
-    if name:
-        q = q.filter(AlertEvent.alertname == name)
-    return q.all()
-
-
 @pytest.fixture
 def watch_cleanup(db, cluster):
     yield cluster
-    from app.models.alert_event import AlertEvent
     from app.models.app_setting import AppSetting
     from app.models.service_config import ServiceConfigChange
 
     db.rollback()
-    db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(AppSetting).filter(AppSetting.key.in_(["service_config.watch", "service_config.watch_state"])).delete(synchronize_session=False)
     db.commit()
 
 
-def test_watch_change_history_alerts_and_drift(db, watch_cleanup):
+def test_watch_change_history_and_drift(db, watch_cleanup):
     from app.models.service_config import ServiceConfigChange
+    from app.services.service_config import status as S
     from app.services.service_config import view as V
     from app.services.service_config import watch as W
 
@@ -1461,8 +1503,8 @@ def test_watch_change_history_alerts_and_drift(db, watch_cleanup):
         W.store_and_watch(db, c, f"containerd_config:{h}", "runtime", "2", {"flat": flat}, now, "ssh")
     db.commit()
     V.import_v1(db, c, "containerd", "tester")
-    assert W.sync_drift(db, c, ["containerd"]) == {"opened": 0, "resolved": 0}
-    # 노드에서 직접 바뀜(에이전트 보고) → 변경 이력 + 변경 알람 + 드리프트 알람
+    assert S.drift(db, c, "containerd")["nodes"] == []
+    # 노드에서 직접 바뀜(에이전트 보고) → 변경 이력 + 드리프트
     changed = dict(flat)
     changed['plugins."io.containerd.grpc.v1.cri".max_concurrent_downloads'] = "9"
     assert W.store_and_watch(db, c, "containerd_config:10.0.1.1", "runtime", "2", {"flat": changed},
@@ -1471,32 +1513,19 @@ def test_watch_change_history_alerts_and_drift(db, watch_cleanup):
     rows = db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == c.id).all()
     assert [(r.node, r.key, r.old_value, r.new_value, r.source) for r in rows] == [
         ("10.0.1.1", "max_concurrent_downloads", "3", "9", "agent")]
-    assert len(_alerts(db, c, "ServiceConfigChanged")) == 1
-    assert W.sync_drift(db, c, ["containerd"])["opened"] == 1
-    drift = _alerts(db, c, "ServiceConfigDrift")
-    assert len(drift) == 1 and drift[0].labels["param"] == "max_concurrent_downloads" and drift[0].resource == "10.0.1.1"
-    assert W.sync_drift(db, c, ["containerd"])["opened"] == 0  # 상태 그대로면 다시 열지 않음
+    assert S.drift(db, c, "containerd")["nodes"] == ["10.0.1.1"]
     # 같은 스냅샷은 두 번 기록하지 않음
     assert W.after_store(db, c, "containerd_config:10.0.1.1", "agent") == []
-    # 적용으로 되돌림 → 변경 이력은 남되 변경 알람 없음, 드리프트 닫힘
+    # 적용으로 되돌림 → 변경 이력은 남고 드리프트 해소
     assert W.store_and_watch(db, c, "containerd_config:10.0.1.1", "runtime", "2", {"flat": flat},
                              now + timedelta(seconds=2), "apply")
     db.commit()
-    assert len(_alerts(db, c, "ServiceConfigChanged")) == 1
-    assert W.sync_drift(db, c, ["containerd"])["resolved"] == 1
-    assert not _alerts(db, c, "ServiceConfigDrift")
+    assert S.drift(db, c, "containerd")["nodes"] == []
     # 상태 신호(행 배지·요약)도 비 LINUX 서비스에서 동작
-    from app.services.service_config import status as S
     st = S.service_status(db, c, "containerd")
-    assert st["alert_counts"]["warning"] == 1 and st["recent_changes"][0]["source"] == "apply"
+    assert st["recent_changes"][0]["source"] == "apply"
     sig = {s["key"]: s for s in st["key_signals"]}
     assert sig["max_concurrent_downloads"]["last_change"]["new_value"] == "3"
-    # 알람 끄면 변경 알람·드리프트 알람 없음
-    W.set_settings(db, {"change_alert": False, "drift_alert": False})
-    assert W.store_and_watch(db, c, "containerd_config:10.0.1.2", "runtime", "2", {"flat": changed},
-                             now + timedelta(seconds=3), "agent")
-    db.commit()
-    assert len(_alerts(db, c, "ServiceConfigChanged")) == 1 and W.sync_drift(db, c, ["containerd"])["opened"] == 0
 
 
 def test_watch_agent_files_ingest(db, watch_cleanup):
@@ -1554,25 +1583,12 @@ def test_watch_dispatch_due_and_collect_cluster(db, watch_cleanup, monkeypatch):
     monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
     out = W.collect_cluster(db, c)
     assert out["static_pods_changed"] == 4 and not out["errors"]
-    assert out["drift"]["opened"] >= 1  # routing-mode tunnel → native 드리프트
-    assert any(a.labels.get("service") == "cilium" for a in _alerts(db, c, "ServiceConfigChanged"))
+    rows = W.recent_changes(db, c, "cilium", now - timedelta(minutes=1))
+    assert any(r.key == "routing-mode" and r.new_value == "native" for r in rows)
     # kubeconfig 없음 → fail-safe
     monkeypatch.setattr(A, "k8s_apis", lambda cl: (_ for _ in ()).throw(RuntimeError("no kubeconfig")))
     out = W.collect_cluster(db, c)
     assert out["errors"] and out["static_pods_changed"] == 0
-
-
-def test_agent_read_files(tmp_path):
-    from app.node_param_agent import agent as AG
-
-    (tmp_path / "etc/containerd").mkdir(parents=True)
-    (tmp_path / "etc/containerd/config.toml").write_text(CTD_V2)
-    targets = [{"id": "containerd", "path": "/etc/containerd/config.toml"}, {"id": "kubelet", "path": "/var/lib/kubelet/config.yaml"}]
-    out = AG.read_files(targets, tmp_path, {})
-    assert out["containerd"]["content"] == CTD_V2 and out["containerd"]["sha256"]
-    assert "error" in out["kubelet"]
-    again = AG.read_files(targets, tmp_path, {"containerd": out["containerd"]["sha256"]})
-    assert "content" not in again["containerd"]  # 해시가 같으면 내용 생략
 
 
 def test_numeric_ranges_seeded_and_in_view(db, linux_v1):
@@ -1592,3 +1608,548 @@ def test_numeric_ranges_seeded_and_in_view(db, linux_v1):
     assert it.max_value == "50"
     it.max_value = "100"
     db.commit()
+
+
+# ── CONTAINERD certs.d(레지스트리 hosts.toml·인증서) ──────────────────────────
+
+HOSTS_DOCKER = '''server = "https://registry-1.docker.io"
+
+[host."https://nexus.local:8443/v2/docker-proxy"]
+  capabilities = ["pull", "resolve"]
+  ca = "/etc/containerd/certs.d/docker.io/ca.crt"
+  override_path = true
+  [host."https://nexus.local:8443/v2/docker-proxy".header]
+    x-team = ["platform"]
+'''
+
+
+def _pem(days, cn="nexus.local"):
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+    now = datetime.utcnow()
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(1).not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=days))
+            .sign(key, hashes.SHA256()))
+    return cert.public_bytes(serialization.Encoding.PEM).decode()
+
+
+def _certs_tree(root, ca_days=200):
+    os.makedirs(f"{root}/docker.io", exist_ok=True)
+    os.makedirs(f"{root}/nexus.local:8443", exist_ok=True)
+    with open(f"{root}/docker.io/hosts.toml", "w") as f:
+        f.write(HOSTS_DOCKER)
+    with open(f"{root}/docker.io/ca.crt", "w") as f:
+        f.write(_pem(ca_days))
+    with open(f"{root}/nexus.local:8443/client.key", "w") as f:
+        f.write("-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----\n")
+    with open(f"{root}/nexus.local:8443/client.pem", "w") as f:  # 이름은 인증서지만 내용은 개인 키
+        f.write("-----BEGIN EC PRIVATE KEY-----\nSECRET\n-----END EC PRIVATE KEY-----\n")
+
+
+def _sh(cmd):
+    import subprocess
+
+    return subprocess.run(["sh", "-c", cmd], capture_output=True, text=True, timeout=30)
+
+
+def test_certs_d_collect_script_skips_private_keys_and_parses(tmp_path):
+    from app.services.service_config import registry_hosts as RH
+
+    root = str(tmp_path / "certs.d")
+    _certs_tree(root, ca_days=10)
+    out = _sh(RH.collect_script([root])).stdout
+    assert "SECRET" not in out  # 키 내용은 노드 밖으로 나오지 않는다
+    regs = RH.parse_collect_output(out, [root])["registries"]
+    assert sorted(regs) == ["docker.io", "nexus.local:8443"]
+    d = regs["docker.io"]["files"]
+    assert d["hosts.toml"]["kind"] == "hosts" and d["hosts.toml"]["content"] == HOSTS_DOCKER
+    assert d["ca.crt"]["kind"] == "ca" and d["ca.crt"]["cert"]["subject"] == "CN=nexus.local"
+    n = regs["nexus.local:8443"]["files"]
+    assert n["client.key"]["kind"] == "key" and "content" not in n["client.key"] and n["client.key"]["private"]
+    assert n["client.pem"]["kind"] == "key" and "content" not in n["client.pem"]
+    exp = RH.expiry_rows({"n1": regs}, 30, datetime.utcnow())
+    assert [(r["key"], r["level"]) for r in exp] == [("certs.d/docker.io/ca.crt", "warning")]
+    # config_path → 디렉터리(여러 개는 ':')
+    cri = 'plugins."io.containerd.grpc.v1.cri"'
+    assert RH.dirs_from_flat({f"{cri}.registry.config_path": "/etc/containerd/certs.d:/etc/docker/certs.d"}) == [
+        "/etc/containerd/certs.d", "/etc/docker/certs.d"]
+    assert RH.dirs_from_flat({}) == []
+
+
+def test_certs_d_form_validate_and_semantic_compare():
+    from app.services.service_config import registry_hosts as RH
+
+    form = RH.to_form(HOSTS_DOCKER)
+    h = form["hosts"][0]
+    assert form["server"] == "https://registry-1.docker.io"
+    assert h["url"] == "https://nexus.local:8443/v2/docker-proxy" and h["capabilities"] == ["pull", "resolve"]
+    assert h["override_path"] is True and h["header"] == [{"name": "x-team", "values": ["platform"]}]
+    # 주석·공백만 다른 hosts.toml 은 같은 값
+    assert RH.same_file("hosts.toml", HOSTS_DOCKER, "# 미러\n" + HOSTS_DOCKER.replace("  ", "    "))
+    assert not RH.same_file("hosts.toml", HOSTS_DOCKER, HOSTS_DOCKER.replace('"resolve"', '"push"'))
+    ok = RH.validate_files({"docker.io/hosts.toml": HOSTS_DOCKER, "docker.io/ca.crt": _pem(100)})
+    assert sorted(ok) == ["docker.io/ca.crt", "docker.io/hosts.toml"]
+    for bad, why in [
+        ({"docker.io/client.key": "x"}, "개인 키"),
+        ({"docker.io/ca.crt": "-----BEGIN PRIVATE KEY-----\n"}, "개인 키"),
+        ({"docker.io/hosts.toml": '[host."ftp://x"]\n'}, "http"),
+        ({"docker.io/hosts.toml": '[host."https://x"]\ncapabilities = ["fly"]\n'}, "capabilities"),
+        ({"../etc/hosts.toml": "server = \"https://x\"\n"}, "이름"),
+        ({"docker.io/notes.txt": "x"}, "hosts.toml"),
+    ]:
+        with pytest.raises(ValueError, match=why):
+            RH.validate_files(bad)
+    # 그룹 실효 파일 — 재정의한 레지스트리만 통째로 바뀐다
+    merged = RH.merge_scope({"a/hosts.toml": "1", "a/ca.crt": "c", "b/hosts.toml": "2"}, {"a/hosts.toml": "9"})
+    assert merged == {"a/hosts.toml": "9", "b/hosts.toml": "2"}
+
+
+def test_certs_d_diff_registry_ignores_uncollected_and_detects_changes():
+    from app.services.service_config import registry_hosts as RH
+
+    def data(text, mode="644"):
+        return {"flat": {}, "registry_hosts": {"dirs": ["/d"], "error": None, "registries": {
+            "docker.io": {"files": {"hosts.toml": {"kind": "hosts", "content": text, "sha256": RH.sha(text), "mode": mode}}}}}}
+
+    assert RH.diff_registry({"flat": {}}, data(HOSTS_DOCKER)) == []  # 이전엔 certs.d 를 안 읽음 → 비교 안 함
+    assert RH.diff_registry(data(HOSTS_DOCKER), data("# c\n" + HOSTS_DOCKER)) == []  # 주석만 다름
+    ch = RH.diff_registry(data(HOSTS_DOCKER), data(HOSTS_DOCKER.replace("true", "false")))
+    assert [c["key"] for c in ch] == ["certs.d/docker.io/hosts.toml"]
+    gone = RH.diff_registry(data(HOSTS_DOCKER), {"flat": {}, "registry_hosts": {"dirs": [], "error": None, "registries": {}}})
+    assert gone[0]["new"] is None
+
+
+def _regs_data(hosts_text, ca=None, extra_ns=None):
+    from app.services.service_config import registry_hosts as RH
+
+    files = {"hosts.toml": {"kind": "hosts", "content": hosts_text, "sha256": RH.sha(hosts_text), "mode": "644", "size": 10}}
+    if ca:
+        files["ca.crt"] = {"kind": "ca", "content": ca, "sha256": RH.sha(ca), "mode": "644", "size": 10, "cert": RH.cert_info(ca)}
+    regs = {"docker.io": {"files": files}}
+    if extra_ns:
+        regs[extra_ns] = {"files": {"hosts.toml": {"kind": "hosts", "content": 'server = "https://x"\n', "sha256": "x", "mode": "644"}}}
+    return {"flat": C.parse_containerd_toml(CTD_V2), "registry_hosts": {"dirs": ["/etc/containerd/certs.d"], "error": None, "registries": regs}}
+
+
+def test_certs_d_import_view_save_compare_and_status(db, cluster):
+    from app.services.service_config import status as S
+    from app.services.service_config import view as V
+
+    ca = _pem(5)
+    _add_snap(db, cluster, "containerd_config:10.0.2.1", _regs_data(HOSTS_DOCKER, ca))
+    _add_snap(db, cluster, "containerd_config:10.0.2.2", _regs_data(HOSTS_DOCKER, ca))
+    _add_snap(db, cluster, "containerd_config:10.0.2.3", _regs_data(HOSTS_DOCKER.replace('"resolve"', '"push"'), ca))
+    out = V.import_v1(db, cluster, "containerd", "tester")
+    assert out["files"] == 2 and "certs.d/docker.io/hosts.toml" in out["mixed"]
+    v1 = V.list_versions(db, cluster.id, "containerd")[0]
+    assert v1.files["docker.io/hosts.toml"] == HOSTS_DOCKER  # 다수값
+
+    reg = V.build_view(db, cluster, "containerd")["registry"]
+    docker = next(r for r in reg["registries"] if r["ns"] == "docker.io")
+    assert docker["drift_nodes"] == ["10.0.2.3"] and len(docker["node_groups"]) == 2
+    assert docker["form"]["server"] == "https://registry-1.docker.io"
+    ca_row = next(f for f in docker["files"] if f["name"] == "ca.crt")
+    assert ca_row["expiry_level"] == "warning" and ca_row["same_as_version"] is True
+
+    st = S.service_status(db, cluster, "containerd")
+    assert "certs.d/docker.io/hosts.toml" in st["drift"]["keys"] and st["drift"]["nodes"] == ["10.0.2.3"]
+    assert st["level"] == "warning" and st["cert_expiry"][0]["days_left"] <= 5
+    assert any("만료 임박 인증서" in r for r in st["reasons"])
+
+    # 설정 탭 저장(files 없음)은 파일을 이어받는다
+    vals = dict(v1.values)
+    V.save_version(db, cluster, "containerd", None, 1, {**vals, "max_concurrent_downloads": "5"}, None, "tester")
+    v2 = V.list_versions(db, cluster.id, "containerd")[0]
+    assert v2.files == v1.files
+    # 레지스트리 편집 + 새 레지스트리 + 저장 거절(개인 키)
+    edited = {**v1.files, "docker.io/hosts.toml": HOSTS_DOCKER.replace('"resolve"', '"push"'),
+              "harbor.local:5000/hosts.toml": 'server = "https://harbor.local:5000"\n'}
+    with pytest.raises(V.ServiceConfigError):
+        V.save_version(db, cluster, "containerd", None, 2, dict(v2.values), None, "tester", files={**edited, "x/client.key": "k"})
+    r = V.save_version(db, cluster, "containerd", None, 2, dict(v2.values), "미러", "tester", files=edited)
+    assert sorted(c["key"] for c in r["changes"]) == ["certs.d/docker.io/hosts.toml", "certs.d/harbor.local:5000/hosts.toml"]
+    with pytest.raises(V.ServiceConfigError, match="바뀐 값"):
+        V.save_version(db, cluster, "containerd", None, 3, dict(v2.values), None, "tester", files=edited)
+    cmp = V.compare_versions(db, cluster, "containerd", None, 1, 3)
+    assert {row["key"]: row["change"] for row in cmp["rows"] if row["key"].startswith("certs.d/")} == {
+        "certs.d/docker.io/hosts.toml": "changed", "certs.d/harbor.local:5000/hosts.toml": "added"}
+    assert V.build_view(db, cluster, "containerd")["pending"]["count"] >= 2
+
+
+def test_certs_d_watch_diff_and_agent_ingest_keeps_registry(db, cluster):
+    from app.models import ClusterConfigSnapshot
+    from app.models.service_config import ServiceConfigChange
+    from app.services.service_config import view as V
+    from app.services.service_config import watch as W
+
+    items = V.load_items(db, "containerd")
+    comp = "containerd_config:10.0.3.1"
+    a, b = _regs_data(HOSTS_DOCKER), _regs_data(HOSTS_DOCKER.replace("true", "false"))
+    ch = W.diff_snapshots("containerd", items, comp, a, b)
+    assert [(c["key"], c["node"]) for c in ch] == [("certs.d/docker.io/hosts.toml", "10.0.3.1")]
+    # 에이전트 config.toml 보고는 certs.d 를 안 읽는다 — 직전 레지스트리 결과를 이어받아 '사라짐' 으로 보이지 않는다
+    W.store_and_watch(db, cluster, comp, "runtime", "2", a, datetime.utcnow() - timedelta(minutes=5), "ssh")
+    db.commit()
+    W.ingest_agent_files(db, cluster, "node-x", "10.0.3.1", {"containerd": {"content": CTD_V2.replace("3", "4"), "path": "/etc/containerd/config.toml"}})
+    last = (db.query(ClusterConfigSnapshot).filter(ClusterConfigSnapshot.cluster_id == cluster.id, ClusterConfigSnapshot.component == comp)
+            .order_by(ClusterConfigSnapshot.collected_at.desc()).first())
+    assert last.data["source"] == "agent" and last.data["registry_hosts"] == a["registry_hosts"]
+    keys = [r.key for r in db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == cluster.id).all()]
+    assert not any(k.startswith("certs.d/") for k in keys)
+    db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == cluster.id).delete(synchronize_session=False)
+    db.commit()
+
+
+class FakeCtdCerts(FakeCtd):
+    """config.toml 은 FakeCtd 처럼 흉내 내고, certs.d 명령은 노드마다 다른 실제 임시 디렉터리에서 실행한다."""
+
+    def __init__(self, hosts, events, root, stale=()):
+        super().__init__(hosts, events, stale=stale)
+        self.root = root
+
+    def __call__(self, target, cmd, connect_timeout=8, exec_timeout=30):
+        if self.root in cmd:
+            h = target.host
+            self.cmds.append((h, cmd))
+            local = cmd.replace(self.root, f"{self.root}-{h}")
+            if "<<'PEP_CFG_EOF'" in local:
+                self.events.append(("write-cert", h))
+            r = _sh(local)
+            from app.services.ssh_runner import SSHResult
+
+            return SSHResult(host=h, status="ok" if r.returncode == 0 else "error", exit_code=r.returncode,
+                             stdout=r.stdout.replace(f"{self.root}-{h}", self.root), stderr=r.stderr, duration_ms=1, error=None)
+        return super().__call__(target, cmd, connect_timeout, exec_timeout)
+
+
+async def test_apply_containerd_config_failure_restores_certs_d_too(db, cluster, monkeypatch, tmp_path):
+    """certs.d 를 먼저 쓰고 config.toml 확인이 실패하면 config 와 함께 certs.d(기록·옮김)도 백업으로 되돌린다."""
+    from app.models.service_config import ServiceConfigApplyRun
+    from app.services import ssh_runner
+    from app.services.service_config import apply as A
+    from app.services.service_config import registry_hosts as RH
+    from app.services.service_config import view as V
+
+    root = str(tmp_path / "certs.d")
+    h = "10.0.5.1"
+    _certs_tree(f"{root}-{h}")
+    os.makedirs(f"{root}-{h}/old.local", exist_ok=True)
+    with open(f"{root}-{h}/old.local/hosts.toml", "w") as f:
+        f.write('server = "https://old.local"\n')
+    regs = RH.parse_collect_output(_sh(RH.collect_script([f"{root}-{h}"])).stdout, [f"{root}-{h}"])
+    _add_snap(db, cluster, f"containerd_config:{h}", {"flat": C.parse_containerd_toml(CTD_V2), "registry_hosts": regs})
+    prev = A.get_settings(db)["containerd_certs_dir"]
+    A.set_settings(db, {"containerd_certs_dir": root})
+    try:
+        V.import_v1(db, cluster, "containerd", "tester")
+        v1 = V.list_versions(db, cluster.id, "containerd")[0]
+        files = {k: v for k, v in v1.files.items() if not k.startswith("old.local/")}
+        files["docker.io/hosts.toml"] = HOSTS_DOCKER.replace('"resolve"', '"push"')
+        files["harbor.local:5000/hosts.toml"] = 'server = "https://harbor.local:5000"\n'
+        V.save_version(db, cluster, "containerd", None, 1, {**dict(v1.values), "max_concurrent_downloads": "6"}, None,
+                       "tester", files=files)
+        events = []
+        core = FakeCore(events)
+        monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
+        fake = FakeCtdCerts([h], events, root, stale={h})  # 재시작해도 새 config 가 반영되지 않는 노드 → 확인 실패
+        monkeypatch.setattr(ssh_runner, "_exec_ssh", fake)
+        plan = A.plan_apply(db, cluster, "containerd", None, None)
+        assert plan["restart_needed"] is True and plan["removed_ns"] == ["old.local"]
+        out = await _run_apply(db, cluster, "containerd", plan, {"batch_size": 1, "pause_sec": 0, "poll_sec": 0})
+        assert out["status"] == "failed", out
+        err = out["node_results"][0]["error"]
+        assert "백업으로 복원함" in err and "certs.d 백업으로 복원함" in err
+        assert fake.files[h][FakeCtd.PATH] == CTD_V2  # config.toml 원래대로
+        with open(f"{root}-{h}/docker.io/hosts.toml") as f:
+            assert f.read() == HOSTS_DOCKER  # 수정한 hosts.toml 원래대로
+        assert not os.path.exists(f"{root}-{h}/harbor.local:5000/hosts.toml")  # 새로 만든 파일은 지움
+        assert os.path.exists(f"{root}-{h}/old.local/hosts.toml")  # 옮긴 레지스트리 제자리
+        assert not os.path.exists(f"{root}-{h}/old.local.pep-bak-v1")
+    finally:
+        A.set_settings(db, {"containerd_certs_dir": prev})
+        db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.cluster_id == cluster.id).delete(synchronize_session=False)
+        db.commit()
+
+
+async def test_apply_containerd_certs_d_only_writes_files_without_restart(db, cluster, monkeypatch, tmp_path):
+    from app.models import ClusterConfigSnapshot
+    from app.models.service_config import ServiceConfigApplyRun
+    from app.services import ssh_runner
+    from app.services.service_config import apply as A
+    from app.services.service_config import registry_hosts as RH
+    from app.services.service_config import view as V
+
+    root = str(tmp_path / "certs.d")
+    hosts = ("10.0.4.1", "10.0.4.2")
+    for h in hosts:
+        _certs_tree(f"{root}-{h}")
+        os.makedirs(f"{root}-{h}/old.local", exist_ok=True)
+        with open(f"{root}-{h}/old.local/hosts.toml", "w") as f:
+            f.write('server = "https://old.local"\n')
+        regs = RH.parse_collect_output(_sh(RH.collect_script([f"{root}-{h}"])).stdout, [f"{root}-{h}"])
+        _add_snap(db, cluster, f"containerd_config:{h}", {"flat": C.parse_containerd_toml(CTD_V2), "registry_hosts": regs})
+    prev = A.get_settings(db)["containerd_certs_dir"]
+    A.set_settings(db, {"containerd_certs_dir": root})
+    try:
+        V.import_v1(db, cluster, "containerd", "tester")
+        v1 = V.list_versions(db, cluster.id, "containerd")[0]
+        assert "old.local/hosts.toml" in v1.files and not any(k.endswith(".key") or k.endswith("client.pem") for k in v1.files)
+        new_hosts = HOSTS_DOCKER.replace('"resolve"', '"push"')
+        files = {k: v for k, v in v1.files.items() if not k.startswith("old.local/")}
+        files["docker.io/hosts.toml"] = new_hosts
+        V.save_version(db, cluster, "containerd", None, 1, dict(v1.values), None, "tester", files=files)
+        events = []
+        core = FakeCore(events)
+        monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
+        fake = FakeCtdCerts(list(hosts), events, root)
+        monkeypatch.setattr(ssh_runner, "_exec_ssh", fake)
+        plan = A.plan_apply(db, cluster, "containerd", None, None)
+        assert plan["restart_needed"] is False and plan["removed_ns"] == ["old.local"]
+        assert any(c["key"] == "certs.d/docker.io/hosts.toml" for c in plan["changes"])
+        assert any("pep-bak" in c and "old.local" in c for c in plan["commands"])
+        out = await _run_apply(db, cluster, "containerd", plan, {"batch_size": 2, "pause_sec": 0, "poll_sec": 0})
+        assert out["status"] == "succeeded", out
+        assert not any(e[0] in ("restart", "cordon", "write") for e in events)  # config.toml·재시작·cordon 없음
+        for h in hosts:
+            with open(f"{root}-{h}/docker.io/hosts.toml") as f:
+                assert f.read() == new_hosts
+            assert os.path.exists(f"{root}-{h}/docker.io/hosts.toml.pep-bak-v1")
+            assert not os.path.exists(f"{root}-{h}/old.local") and os.path.exists(f"{root}-{h}/old.local.pep-bak-v1")
+            assert os.path.exists(f"{root}-{h}/nexus.local:8443/client.key")  # 키는 건드리지 않는다
+        snap = (db.query(ClusterConfigSnapshot).filter(ClusterConfigSnapshot.cluster_id == cluster.id,
+                                                       ClusterConfigSnapshot.component == "containerd_config:10.0.4.1")
+                .order_by(ClusterConfigSnapshot.collected_at.desc()).first())
+        assert "old.local" not in snap.data["registry_hosts"]["registries"]
+        assert not any(".pep-bak-" in ns for ns in snap.data["registry_hosts"]["registries"])
+        assert "hosts.toml.pep-bak-v1" not in snap.data["registry_hosts"]["registries"]["docker.io"]["files"]
+        reg = V.build_view(db, cluster, "containerd")["registry"]
+        assert next(r for r in reg["registries"] if r["ns"] == "docker.io")["drift_nodes"] == []
+    finally:
+        A.set_settings(db, {"containerd_certs_dir": prev})
+        db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.cluster_id == cluster.id).delete(synchronize_session=False)
+
+
+# ── 컴포넌트 버전별 설정 키(version_rules) ──────────────────────────────
+
+def vsnap(component, version, data=None):
+    return SimpleNamespace(component=component, version=version, data=data or {}, collected_at=datetime(2026, 11, 18))
+
+
+def test_version_parse_and_range():
+    from app.services.service_config import version_rules as CV
+
+    assert CV.parse_version("v1.15.3") == (1, 15, 3)
+    assert CV.parse_version("3.5.12-0") == (3, 5, 12)
+    assert CV.parse_version("containerd://1.7.13") == (1, 7, 13)
+    assert CV.parse_version("5.14.0-362.el9.x86_64") == (5, 14, 0)
+    assert CV.parse_version("latest") is None
+    v = CV.parse_version
+    assert CV.in_range(v("1.14.2"), since="1.14") is True
+    assert CV.in_range(v("1.13.9"), since="1.14") is False
+    assert CV.in_range(v("1.15.0"), removed_in="1.15") is False
+    assert CV.in_range(v("1.14.9"), removed_in="1.15") is True
+    assert CV.in_range(None, since="1.14") is None
+    # 규칙이 없거나 버전을 모르면 숨기지 않는다
+    assert CV.item_applicable(None, "1.0") is True
+    assert CV.item_applicable({"note": "x"}, "1.0") is True
+    assert CV.item_applicable({"since": "1.27"}, None) is None
+    assert CV.describe({"removed_in": "1.15", "replaced_by": "routing-mode"}) == "1.15 에서 제거 · 대체: routing-mode"
+
+
+def test_detect_versions_per_service():
+    from app.services.service_config import version_rules as CV
+
+    nodes = [vsnap("kubelet:w1", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "containerd://1.7.13",
+                                             "kernelVersion": "5.14.0-362.el9"}),
+             vsnap("kubelet:w2", "v1.29.6", {"kubeletVersion": "v1.29.6", "containerRuntime": "containerd://2.0.1",
+                                             "kernelVersion": "5.14.0-362.el9"}),
+             vsnap("kubelet:w3", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "cri-o://1.30.0"})]
+    kl = CV.detect_versions("kubelet", nodes)
+    assert kl["nodes"] == {"w1": "1.30.2", "w2": "1.29.6", "w3": "1.30.2"} and kl["cluster"] == "1.30.2" and not kl["uniform"]
+    ctd = CV.detect_versions("containerd", nodes)
+    assert ctd["nodes"] == {"w1": "1.7.13", "w2": "2.0.1"}  # cri-o 노드는 빼고
+    assert ctd["cluster"] == "1.7.13"  # 동률이면 낮은 쪽(보수적으로)
+    assert CV.version_for(ctd, "10.0.0.9") == "1.7.13"  # SSH 호스트(IP)로 저장된 노드는 대표 버전
+    assert CV.detect_versions("linux", nodes)["cluster"] == "5.14.0"
+    cil = CV.detect_versions("cilium", [vsnap("cilium_agent", "v1.15.3"), vsnap("cilium_config", None)])
+    assert cil["nodes"] == {"(클러스터)": "1.15.3"}
+    # 노드별 정적 파드가 있으면 대표 파드 1개는 쓰지 않는다
+    api = CV.detect_versions("kube-apiserver", [vsnap("kube_apiserver", "v1.28.0", {"podName": "kube-apiserver-cp1"}),
+                                                vsnap("static_pod:kube-apiserver:cp1", "v1.30.2")])
+    assert api["nodes"] == {"cp1": "1.30.2"}
+    assert CV.detect_versions("nic", nodes)["cluster"] is None
+
+
+def test_versioned_source_keys_and_applicability():
+    from app.services.service_config import version_rules as CV
+
+    rule = {"since": "1.14", "source_keys_by_version": [{"since": None, "removed_in": "1.14", "source_keys": {"key": "tunnel"}}]}
+    item = SimpleNamespace(key="tunnel-protocol", source_keys={"key": "tunnel-protocol"}, versions=rule)
+    old = {"nodes": {"(클러스터)": "1.13.4"}, "cluster": "1.13.4"}
+    new = {"nodes": {"(클러스터)": "1.15.3"}, "cluster": "1.15.3"}
+    cm = [snap("cilium_config", {"data": {"tunnel": "geneve", "tunnel-protocol": "vxlan"}})]
+    assert C.current_values("cilium", cm, [item], old)["values"]["tunnel-protocol"] == {"(클러스터)": "geneve"}
+    assert C.current_values("cilium", cm, [item], new)["values"]["tunnel-protocol"] == {"(클러스터)": "vxlan"}
+    assert C.current_values("cilium", cm, [item])["values"]["tunnel-protocol"] == {"(클러스터)": "vxlan"}  # 감지 없음 = 기본
+
+    det = {"nodes": {"w1": "1.26.5", "w2": "1.27.1"}, "cluster": "1.26.5"}
+    assert CV.scope_applicability({"since": "1.27"}, det, ["w1", "w2"]) == {"state": "partial", "not_applicable_nodes": ["w1"]}
+    assert CV.scope_applicability({"since": "1.27"}, det, ["w1"])["state"] == "no"
+    assert CV.scope_applicability({"since": "1.27"}, {"nodes": {}, "cluster": None}, ["w1"])["state"] == "unknown"
+    assert CV.scope_applicability(None, det, ["w1"])["state"] == "yes"
+
+
+def test_validate_versions():
+    from app.services.service_config import version_rules as CV
+
+    assert CV.validate_versions(None) is None and CV.validate_versions({}) is None
+    assert CV.validate_versions({"since": "1.14", "replaced_by": "", "note": "n"}) == {"since": "1.14", "note": "n"}
+    for bad in ({"since": "x"}, {"since": "1.15", "removed_in": "1.14"}, {"foo": 1},
+                {"source_keys_by_version": [{"since": "1.0"}]}, "1.14"):
+        with pytest.raises(ValueError):
+            CV.validate_versions(bad)
+
+
+def _vsnap_db(db, cluster, component, version, data):
+    from app.models import ClusterConfigSnapshot
+
+    db.add(ClusterConfigSnapshot(cluster_id=cluster.id, component=component, category="cni", version=version, data=data,
+                                 content_hash=uuid.uuid4().hex, collected_at=datetime.utcnow()))
+    db.commit()
+
+
+def test_view_marks_keys_missing_in_running_version(db, cluster):
+    from app.services.service_config import view as V
+
+    _vsnap_db(db, cluster, "cilium_config", None, {"data": {"tunnel": "vxlan", "ipam": "cluster-pool"}})
+    _vsnap_db(db, cluster, "cilium_agent", "v1.13.4", {"image": "quay.io/cilium/cilium:v1.13.4"})
+    view = V.build_view(db, cluster, "cilium")
+    rows = {r["key"]: r for s in view["sections"] for r in s["items"]}
+    assert view["component_version"]["cluster"] == "1.13.4"
+    assert rows["routing-mode"]["status"] == "not_applicable" and rows["routing-mode"]["version_rule"] == "1.14 이상"
+    assert rows["tunnel"]["status"] == "same" and rows["tunnel"]["applicability"]["state"] == "yes"
+    assert rows["kube-proxy-replacement"]["status"] == "unknown"  # 메모만 있는 규칙은 판정하지 않는다
+    assert view["counts"]["not_applicable"] >= 2
+
+    _vsnap_db(db, cluster, "cilium_agent", "v1.15.3", {"image": "quay.io/cilium/cilium:v1.15.3"})
+    rows = {r["key"]: r for s in V.build_view(db, cluster, "cilium")["sections"] for r in s["items"]}
+    # 1.15 에 없는 키인데 값이 남아 있으면 상태는 그대로, 판정만 no — 화면이 '제거된 키 사용'으로 보여 준다
+    assert rows["tunnel"]["status"] == "same" and rows["tunnel"]["applicability"]["state"] == "no"
+    assert rows["routing-mode"]["status"] == "unknown"
+
+
+def test_plan_skips_keys_missing_in_version_and_evaluate_warns(db, cluster):
+    from app.models.service_config import ServiceConfigVersion
+    from app.services.service_config import apply as A
+    from app.services.service_config import view as V
+
+    _vsnap_db(db, cluster, "cilium_config", None, {"data": {"routing-mode": "tunnel"}})
+    _vsnap_db(db, cluster, "cilium_agent", "v1.15.3", {})
+    db.add(ServiceConfigVersion(cluster_id=cluster.id, service="cilium", version_no=1, status="imported",
+                                values={"routing-mode": "tunnel", "tunnel": "vxlan"}))
+    db.commit()
+    plan = A.plan_apply(db, cluster, "cilium", None, None)
+    assert "tunnel" not in plan["values"] and plan["values"]["routing-mode"] == "tunnel"
+    vc = plan["version_check"]
+    assert vc["detected"] == "1.15.3" and [s["key"] for s in vc["skipped"]] == ["tunnel"]
+    assert vc["skipped"][0]["replaced_by"] == "routing-mode · tunnel-protocol"
+    assert all(c["key"] != "tunnel" for c in plan["changes"])
+
+    lines = []
+    A.log_version_check(plan, SimpleNamespace(log=lambda lvl, msg: lines.append((lvl, msg))))
+    assert lines[0][1].startswith("CILIUM 버전 1.15.3") and any("건너뜀 — tunnel" in m for _, m in lines)
+
+    out = V.evaluate_draft(db, cluster, "cilium", None, {"routing-mode": "tunnel", "tunnel": "geneve"})
+    vr = [r for r in out["results"] if r["rule_type"] == "version_range"]
+    assert [r["source_key"] for r in vr] == ["tunnel"] and not vr[0]["blocking"] and out["blocking"] == 0
+
+
+def test_catalog_api_admin_edit_and_create(db, cluster):
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.main import app
+    from app.models.audit_log import AuditLog
+    from app.models.service_config import ServiceConfigItem
+    from app.services.service_config.catalog_seed import seed_catalog
+
+    viewer = SimpleNamespace(id=uuid.uuid4(), username="v", role="viewer", is_active=True, tenant_ids=[])
+    admin = SimpleNamespace(id=uuid.uuid4(), username="adm", role="admin", is_active=True, tenant_ids=[])
+    it = db.query(ServiceConfigItem).filter(ServiceConfigItem.service == "kubelet",
+                                            ServiceConfigItem.key == "maxParallelImagePulls").one()
+    new_key = f"testField{uuid.uuid4().hex[:6]}"
+    try:
+        app.dependency_overrides[get_current_user] = lambda: viewer
+        client = TestClient(app)
+        r = client.get("/api/v1/service-config/catalog/kubelet")
+        assert r.status_code == 200
+        row = next(i for i in r.json()["items"] if i["key"] == "maxParallelImagePulls")
+        assert row["versions"]["since"] == "1.27" and row["version_rule"] == "1.27 이상"
+        assert client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"versions": {}}).status_code == 403
+        assert client.get("/api/v1/service-config/catalog/nope").status_code == 404
+
+        app.dependency_overrides[get_current_user] = lambda: admin
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"versions": {"since": "x"}})
+        assert r.status_code == 422
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"source_keys": {"flag": "x"}})
+        assert r.status_code == 422 and "path" in r.json()["detail"]
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}",
+                       json={"versions": {"since": "1.28", "note": "알파"}, "label": "동시 이미지 받기"})
+        assert r.status_code == 200 and r.json()["versions"] == {"since": "1.28", "note": "알파"}
+        # 규칙을 지우면 {} 로 남아 부팅 시드가 되살리지 않는다
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"versions": None})
+        assert r.status_code == 200 and r.json()["versions"] == {}
+        seed_catalog(db)
+        db.refresh(it)
+        assert it.versions == {}
+        assert db.query(AuditLog).filter(AuditLog.action == "service_config.catalog.update",
+                                         AuditLog.target_id == str(it.id)).count() >= 2
+
+        r = client.post("/api/v1/service-config/catalog/kubelet",
+                        json={"key": new_key, "value_type": "int", "versions": {"since": "1.31"}})
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert body["source_keys"] == {"path": new_key} and body["restart_scope"] == "restart_kubelet"
+        assert client.post("/api/v1/service-config/catalog/kubelet", json={"key": new_key}).status_code == 409
+        r = client.post("/api/v1/service-config/catalog/kubelet", json={"key": "x2", "value_type": "enum"})
+        assert r.status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        db.rollback()
+        db.query(ServiceConfigItem).filter(ServiceConfigItem.service == "kubelet",
+                                           ServiceConfigItem.key == new_key).delete(synchronize_session=False)
+        it = db.query(ServiceConfigItem).filter(ServiceConfigItem.id == it.id).one()
+        it.versions, it.label = {"since": "1.27"}, "동시 이미지 받기 수"
+        db.commit()
+
+
+def test_component_versions_from_db(db, cluster):
+    """버전 탭 — 컴포넌트별 최신 스냅샷만 쓰고(DISTINCT ON), 버전 차이·레일 요약을 낸다."""
+    from app.models import ClusterConfigSnapshot
+    from app.services.service_config import component_versions as CV
+
+    def add(component, version, data=None, minutes=0):
+        db.add(ClusterConfigSnapshot(cluster_id=cluster.id, component=component, category="kubelet", version=version,
+                                     data=data or {}, content_hash=uuid.uuid4().hex,
+                                     collected_at=datetime.utcnow() - timedelta(minutes=minutes)))
+
+    add("static_pod:kube-apiserver:cp-01", "v1.30.2")
+    add("kubelet:w1", "v1.26.0", {"kubeletVersion": "v1.26.0"}, minutes=30)  # 옛 값 — 무시
+    add("kubelet:w1", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "containerd://1.7.13"})
+    add("kubelet:w2", "v1.26.1", {"kubeletVersion": "v1.26.1", "containerRuntime": "containerd://1.7.13"})
+    db.commit()
+
+    out = CV.service_versions(db, cluster, "kubelet")
+    nodes = {n["node"]: n["version"] for n in out["components"][0]["nodes"]}
+    assert nodes == {"w1": "v1.30.2", "w2": "v1.26.1"}
+    assert out["level"] == "critical" and out["api_reference"] == "v1.30.2"
+
+    summary = CV.all_versions(db, cluster)["services"]
+    assert summary["kubelet"]["level"] == "critical" and summary["kubelet"]["reasons"]
+    assert summary["containerd"] == {"primary": "1.7.13", "distinct": 1, "level": "ok", "reasons": []}
+    assert summary["nic"]["primary"] is None

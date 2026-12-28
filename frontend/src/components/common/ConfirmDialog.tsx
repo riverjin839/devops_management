@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useModalA11y } from './useModalA11y';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -19,6 +20,12 @@ interface ConfirmDialogProps {
   busy?: boolean;
   /** true = 확인 조건 미충족(예: 이름 재입력 불일치) — 확인 버튼·Enter 를 막는다. */
   confirmDisabled?: boolean;
+  /**
+   * 취소와 확인 사이의 안전한 대안(예: 덮어쓰기 대신 「먼저 게시」). 주면 첫 포커스가
+   * 위험한 확인 버튼이 아니라 이 버튼에 간다 — Enter 한 번으로 위험한 쪽이 실행되지 않게.
+   */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
 }
 
 /** 중요 액션(ssh/etcdctl 실행 등) 실행 전에 확인을 받는 모달.
@@ -27,7 +34,9 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   open, title, description, confirmLabel, cancelLabel,
   danger = false, onConfirm, onCancel, children, busy = false, confirmDisabled = false,
+  secondaryLabel, onSecondary,
 }: ConfirmDialogProps) {
+  const hasSecondary = Boolean(secondaryLabel && onSecondary);
   const { t } = useTranslation();
   // 확인 처리 중(busy)에는 Escape·뒤로가기·배경 클릭으로 닫지 않는다 — 맨 위 모달이 Escape 를 삼키므로
   // 부모 모달로 새지도 않는다(modalStack). 취소·X 버튼은 명시적 조작이라 그대로 둔다.
@@ -72,14 +81,14 @@ export function ConfirmDialog({
     // 클릭 전파를 여기서 끊는다 — 다른 모달 안에 중첩될 때 확인창 안의 클릭(취소·확인·배경)이
     // 바깥 모달의 "배경 클릭 = 닫기" 핸들러까지 올라가 바깥 모달까지 함께 닫히던 문제(D-029 실측).
     <div className="fixed inset-0 z-[60] flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
-      <div className="absolute inset-0 bg-black/60" onClick={dismiss} />
+      <div className="absolute inset-0 bg-black/50" onClick={dismiss} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-lg mx-4 overflow-hidden"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-lg mx-4 overflow-hidden"
       >
         <div className={`flex items-start gap-3 px-5 py-4 border-b border-border ${
           danger ? 'bg-status-critical/5' : 'bg-muted/30'
@@ -105,13 +114,23 @@ export function ConfirmDialog({
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button
             onClick={onCancel}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
           >
             {cancelLabel ?? t('common.action.cancel')}
           </button>
+          {hasSecondary && (
+            <button
+              onClick={onSecondary}
+              autoFocus
+              disabled={busy}
+              className={buttonVariants()}
+            >
+              {secondaryLabel}
+            </button>
+          )}
           <button
             onClick={fire}
-            autoFocus
+            autoFocus={!hasSecondary}
             disabled={busy || confirmDisabled}
             aria-busy={busy || undefined}
             className={`px-4 py-1.5 text-sm font-semibold rounded-xl text-primary-foreground disabled:opacity-60 ${busy ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'} ${

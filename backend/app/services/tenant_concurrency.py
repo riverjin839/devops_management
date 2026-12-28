@@ -1,6 +1,6 @@
 """테넌트별 백그라운드 실행 동시성 상한 — 멀티테넌시 5단계.
 
-왜 필요한가: Celery 워커는 모든 테넌트가 함께 쓴다. 한 팀이 배치잡·운영 점검·효율화 적용을 한꺼번에
+왜 필요한가: Celery 워커는 모든 테넌트가 함께 쓴다. 한 팀이 배치잡·효율화 적용을 한꺼번에
 수십 건 걸면 워커가 그 팀 작업으로 꽉 차 다른 팀의 실행이 줄을 선다. ``tenants.max_concurrent_runs``
 로 "이 테넌트 클러스터에 대해 동시에 도는 실행 수"를 묶고, 넘치는 실행은 워커를 붙잡지 않고
 **재시도 큐로 돌려보내** 기다리게 한다(워커 슬롯을 비워 다른 테넌트 작업이 돈다).
@@ -9,8 +9,8 @@
 - 실행이 어느 테넌트 몫인지는 **대상 클러스터의 소유 테넌트**로 정한다(``owner_tenant``):
   바인딩된 테넌트 중 operate 우선, 같은 등급이면 이름순 첫 번째. 바인딩이 없으면 제한 없음.
 - ``max_concurrent_runs`` 가 NULL/0 이면 제한 없음(기존 설치 영향 없음).
-- 적용 대상은 사용자·스케줄이 거는 **실행형** 태스크다(배치잡, 운영 점검 묶음, 점검 매트릭스 일괄
-  수행 셀, 클러스터 심층 점검, 효율화 적용/롤백). 주기 모니터링(core bundle·매트릭스 cron 셀)과
+- 적용 대상은 사용자·스케줄이 거는 **실행형** 태스크다(배치잡, 효율화 적용/롤백,
+  NS 마이그레이션). 주기 모니터링(인스펙터 정기 실행)과
   수집(리소스 카운트·효율화 샘플)은 막지 않는다 — 모니터링이 한 팀의 부하 때문에 밀리면 안 된다.
 - 슬롯은 Redis ZSET 세마포어(``tenantrun:slots:{tenant}``, 점수=만료 시각)다. 워커가 죽어 반납하지
   못한 슬롯은 ``SLOT_HOLD`` 뒤 자동 회수된다. Redis 가 없으면 **제한하지 않는다**(fail-open, 경고 로그).
@@ -40,9 +40,6 @@ WAIT_LOG_EVERY = 20         # 대기 로그는 첫 대기 + 이 재시도 횟수
 
 KIND_LABELS = {
     "batch_job": "배치잡",
-    "ops_check": "운영 점검",
-    "check_matrix_run": "점검 매트릭스 수행",
-    "deep_check": "심층 점검",
     "k8s_efficiency_run": "효율화 적용",
     "ns_migration_run": "NS 마이그레이션",
 }
@@ -256,15 +253,13 @@ def acquire_run_slot(
     label: Optional[str] = None,
     on_wait: Optional[Callable[[str], None]] = None,
     slots: Optional[TenantRunSlots] = None,
-    max_wait_retries: int = MAX_WAIT_RETRIES,
 ) -> RunSlot:
     """Celery 태스크 시작부에서 호출 — 슬롯을 얻으면 ``RunSlot``, 못 얻으면 재시도 예외를 raise.
 
     - 제한이 없으면(바인딩 없음 / 상한 NULL·0 / Redis 불가) no-op ``RunSlot`` 을 돌려준다.
     - 상한에 걸리면 ``on_wait(메시지)`` 로 실행 로그에 대기 사유를 남기고 ``task.retry`` 를 raise 한다.
       재시도는 같은 task id 로 돌아오므로 대기 등록·로그가 한 실행에 이어진다.
-    - ``max_wait_retries``(기본 ``MAX_WAIT_RETRIES``) 를 넘기면 ``TenantRunLimitTimeout``. 실행 기록에
-      자체 stale 스위퍼가 있는 경우(점검 매트릭스 30분) 그보다 짧게 넘긴다.
+    - ``MAX_WAIT_RETRIES`` 를 넘기면 ``TenantRunLimitTimeout``.
     """
     slots = slots or tenant_run_slots
     tenant = owner_tenant(db, cluster_id)
@@ -285,7 +280,7 @@ def acquire_run_slot(
         return RunSlot(tenant_id=tid, tenant_name=tenant.name, token=token, slots=slots)
 
     kind_label = KIND_LABELS.get(kind, kind)
-    if retries >= max_wait_retries:
+    if retries >= MAX_WAIT_RETRIES:
         slots.clear_waiting(tid, token)
         raise TenantRunLimitTimeout(
             f"테넌트 '{tenant.name}' 의 동시 실행 상한({limit}건)이 {retries * WAIT_INTERVAL // 60}분 넘게 "
@@ -296,9 +291,9 @@ def acquire_run_slot(
         _safe(on_wait, (
             f"테넌트 '{tenant.name}' 의 동시 실행 상한({limit}건)이 차 있어 대기 중이다 "
             f"— {WAIT_INTERVAL}초마다 다시 시도한다 (경과 {retries * WAIT_INTERVAL}초, 최대 "
-            f"{max_wait_retries * WAIT_INTERVAL // 60}분)."
+            f"{MAX_WAIT_RETRIES * WAIT_INTERVAL // 60}분)."
         ))
-    raise task.retry(countdown=WAIT_INTERVAL, max_retries=max_wait_retries + 1)
+    raise task.retry(countdown=WAIT_INTERVAL, max_retries=MAX_WAIT_RETRIES + 1)
 
 
 def _safe(fn: Callable[[str], None], msg: str) -> None:

@@ -73,18 +73,6 @@ export function useDeletePlaybook() {
   });
 }
 
-export function useDashboardPlaybooks(clusterId: string) {
-  return useQuery({
-    queryKey: playbookKeys.dashboard(clusterId),
-    queryFn: async () => {
-      const { data } = await playbooksApi.getDashboard(clusterId);
-      return data?.data ?? [];
-    },
-    enabled: !!clusterId,
-    refetchInterval: 15000,
-  });
-}
-
 export function useToggleDashboard() {
   const queryClient = useQueryClient();
   const toast = useToastSafe();
@@ -115,7 +103,7 @@ export function useRunPlaybook() {
   return useMutation({
     mutationFn: async ({ id, creds, run, prefix = '' }: {
       id: string;
-      creds?: import('@/types').PlaybookSshCreds;
+      creds?: import('@/types').PlaybookRunOptions;
       run?: Pick<RunLogHandle, 'log'>;
       /** 여러 플레이북을 한 로그에 쌓을 때 줄 앞에 붙일 이름. */
       prefix?: string;
@@ -124,7 +112,6 @@ export function useRunPlaybook() {
       const p = prefix ? `[${prefix}] ` : '';
       const { data: started } = await playbooksApi.startRun(id, creds);
       setActiveRun(id, started.runId);
-      run?.log('info', `${p}서버 실행 시작 · run ${started.runId.slice(0, 8)}`);
       let since = 0;
       let warned = false;
       for (;;) {

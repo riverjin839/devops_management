@@ -49,3 +49,19 @@ def decrypt(ciphertext: Optional[str]) -> Optional[str]:
         return _fernet().decrypt(payload.encode("ascii")).decode("utf-8")
     except InvalidToken as exc:  # wrong key, tampered, etc.
         raise ValueError("decryption failed — secret_key may have changed") from exc
+
+
+def is_undecryptable(value: Optional[str]) -> bool:
+    """`EncryptedText` 가 복호화에 실패해 **암호문을 그대로** 돌려준 값인지.
+
+    `EncryptedText` 는 레거시 평문 호환 때문에 복호화 실패 시 원본을 반환한다 — 그래서
+    SECRET_KEY 가 바뀌면 `v1:gAAAA…` 암호문이 평문처럼 흘러나온다. 평문 kubeconfig 는
+    `v1:` 로 시작하지 않으므로 이 접두사 + 복호화 실패로 구분한다.
+    """
+    if not value or not value.startswith(f"{_VERSION}:"):
+        return False
+    try:
+        decrypt(value)
+    except ValueError:
+        return True
+    return False

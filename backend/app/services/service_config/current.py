@@ -11,6 +11,9 @@
 - kube-apiserver·kube-controller-manager·kube-scheduler(·etcd): ``static_pod:{service}:{node}``(서비스 구성의 K8S API 수집 —
   컨트롤 플레인 노드마다 ``data.flags``) 우선, 없으면 버전 수집의 대표 파드 1개(``kube_apiserver`` 등)
 - kubelet    : ``kubelet_config:{host}``(SSH ``data.config_content`` — KubeletConfiguration YAML 을 평탄화)
+- nic        : ``nic:{node}``(``data.flat`` — 에이전트 보고·SSH 수집을 ``services/nic_watch/snapshot.py`` 가 평탄화).
+  ring·채널 값은 ``현재/최대``(예 ``1024/8192``), 인터페이스마다 다르면 ``ens1f0=1024/8192 ens1f1=4096/8192``.
+  버전 값(숫자 또는 ``max``)과는 ``same_value`` 로 비교한다.
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ class SnapLike(Protocol):
 class ItemLike(Protocol):
     key: str
     source_keys: Any
+    # ``versions``(버전별 source_keys, ``version_rules``)는 선택 속성 — 없으면 source_keys 그대로 읽는다.
 
 
 # 서비스별로 읽어야 할 스냅샷 컴포넌트 — 정확히 같은 이름(exact) 또는 접두어(prefix).
@@ -42,7 +46,12 @@ SERVICE_COMPONENTS: dict[str, dict[str, tuple[str, ...]]] = {
     "containerd": {"exact": (), "prefix": ("containerd_config:",)},
     "cilium": {"exact": ("cilium_config",), "prefix": ()},
     "linux": {"exact": (), "prefix": ("node_params:", "kernel_params:")},
+    "nic": {"exact": (), "prefix": ("nic:",)},
 }
+
+_CUR_MAX = re.compile(r"^(\d+)/(\d+)$")
+_IFACE_PART = re.compile(r"^[^=\s]+=(\S+)$")
+_NIC_SOURCE = {"agent": "노드 에이전트", "ssh": "SSH 수집", "apply": "PEP 적용"}
 
 STATIC_POD_PREFIX = "static_pod:"
 CLUSTER_NODE = "(클러스터)"  # 노드 구분 없이 클러스터에 하나뿐인 값(cilium-config)
@@ -62,6 +71,48 @@ def norm(value: Any) -> Optional[str]:
     if isinstance(value, (list, dict)):
         return json.dumps(value, ensure_ascii=False, sort_keys=True)
     return " ".join(str(value).split())
+
+
+def _parts(value: str) -> list[str]:
+    """인터페이스별 값 ``a=x b=y`` → [x, y]. 아니면 [value]."""
+    toks = value.split()
+    if len(toks) > 1 and all(_IFACE_PART.match(t) for t in toks):
+        return [_IFACE_PART.match(t).group(1) for t in toks]  # type: ignore[union-attr]
+    return [value]
+
+
+def same_value(expected: Any, current: Any) -> bool:
+    """기대(버전) 값과 노드 현재 값이 같은가. 일반 값은 정규화 문자열 비교.
+
+    NIC 표기: 현재 값 ``N/M``(현재/최대)은 기대 ``N`` 또는 ``max``(N == M)와 같다. 인터페이스별 값 ``a=x b=y`` 는
+    모든 인터페이스가 같아야 같다."""
+    e, c = norm(expected), norm(current)
+    if e == c:
+        return True
+    if e is None or c is None:
+        return False
+    parts = _parts(c)
+    if len(parts) > 1:
+        return all(same_value(e, p) for p in parts)
+    m = _CUR_MAX.match(c)
+    if m:
+        return e == m.group(1) or (e == "max" and m.group(1) == m.group(2))
+    return False
+
+
+def to_version_value(current: Any) -> Optional[str]:
+    """노드 현재 값 → 버전에 저장할 값(V1 가져오기). ``N/M`` → ``N``, 인터페이스별 값은 가장 많은 값."""
+    c = norm(current)
+    if c is None:
+        return None
+    parts = _parts(c)
+    if len(parts) > 1:
+        counts: dict[str, int] = {}
+        for p in parts:
+            counts[p] = counts.get(p, 0) + 1
+        c = max(sorted(counts), key=lambda k: counts[k])
+    m = _CUR_MAX.match(c)
+    return m.group(1) if m else c
 
 
 # ── 파서 ─────────────────────────────────────────────────────────────────────
@@ -162,8 +213,19 @@ def _src(component: str, node: str, source: str, snap: SnapLike) -> dict[str, An
     }
 
 
-def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[ItemLike]) -> dict[str, Any]:
+def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[ItemLike],
+                   detected: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """``detected``(``version_rules.detected_from``)를 주면 노드 버전에 맞는 ``source_keys`` 로 읽는다."""
+    from app.services.service_config import version_rules as CV
+
     items = list(items)
+
+    def sk(it: ItemLike, node: str) -> dict[str, Any]:
+        base = it.source_keys or {}
+        if not detected:
+            return base
+        return CV.resolve_source_keys(base, getattr(it, "versions", None), CV.version_for(detected, node)) or {}
+
     snaps = [s for s in snaps if wants_component(service, s.component)]
     values: dict[str, dict[str, str]] = {it.key: {} for it in items}
     sources: list[dict[str, Any]] = []
@@ -182,7 +244,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             label = "K8S API · 정적 파드 플래그" + ("" if s.component.startswith(STATIC_POD_PREFIX) else " (대표 파드 1개)")
             sources.append(_src(s.component, node, label, s))
             for it in items:
-                f = (it.source_keys or {}).get("flag") or it.key
+                f = sk(it, node).get("flag") or it.key
                 if f in flags:
                     put(it.key, node, flags[f])
 
@@ -193,7 +255,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             flat = parse_kubelet_yaml(data.get("config_content"))
             sources.append(_src(s.component, node, f"SSH · {data.get('config_file') or 'kubelet 설정 파일'}", s))
             for it in items:
-                path = (it.source_keys or {}).get("path") or it.key
+                path = sk(it, node).get("path") or it.key
                 if path in flat:
                     put(it.key, node, flat[path])
 
@@ -213,11 +275,11 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
                 env = parse_env_text(data.get("env_content"))
                 sources.append(_src(s.component, node, f"SSH · systemd env {data.get('env_file') or ''}".strip(), s))
             for it in items:
-                sk = it.source_keys or {}
-                if sk.get("flag") in flags:
-                    put(it.key, node, flags[sk["flag"]])
-                elif sk.get("env") in env:
-                    put(it.key, node, env[sk["env"]])
+                keys = sk(it, node)
+                if keys.get("flag") in flags:
+                    put(it.key, node, flags[keys["flag"]])
+                elif keys.get("env") in env:
+                    put(it.key, node, env[keys["env"]])
 
     elif service == "containerd":
         for s in snaps:
@@ -225,7 +287,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             flat = (s.data or {}).get("flat") or {}
             sources.append(_src(s.component, node, f"SSH · {(s.data or {}).get('source_label') or 'containerd config'}", s))
             for it in items:
-                for path in (it.source_keys or {}).get("paths") or []:
+                for path in sk(it, node).get("paths") or []:
                     if path in flat:
                         put(it.key, node, flat[path])
                         break
@@ -235,7 +297,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             cm = (s.data or {}).get("data") or {}
             sources.append(_src(s.component, CLUSTER_NODE, "K8S API · kube-system/cilium-config", s))
             for it in items:
-                k = (it.source_keys or {}).get("key") or it.key
+                k = sk(it, CLUSTER_NODE).get("key") or it.key
                 if k in cm:
                     put(it.key, CLUSTER_NODE, cm[k])
 
@@ -248,9 +310,20 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             params = ((s.data or {}).get("runtime") if is_agent else (s.data or {}).get("params")) or {}
             sources.append(_src(s.component, node, "노드 에이전트" if is_agent else "SSH 수집(sysctl)", s))
             for it in items:
-                k = (it.source_keys or {}).get("key") or it.key
+                k = sk(it, node).get("key") or it.key
                 if k in params:
                     put(it.key, node, params[k])
+
+    elif service == "nic":
+        for s in snaps:
+            node = s.component.split(":", 1)[1]
+            data = s.data or {}
+            flat = data.get("flat") or {}
+            sources.append(_src(s.component, node, f"NIC · {_NIC_SOURCE.get(str(data.get('source')), '수집')}", s))
+            for it in items:
+                k = sk(it, node).get("key") or it.key
+                if k in flat:
+                    put(it.key, node, flat[k])
 
     return {"values": values, "sources": sources}
 
@@ -274,7 +347,10 @@ def item_status(version_value: Optional[str], summary: dict[str, Any]) -> str:
     if not summary["groups"]:
         return "unknown"
     if not summary["uniform"]:
+        # 노드 값 표기가 달라도(NIC 최대값이 노드마다 다름) 모두 버전 값과 같으면 같은 것으로 본다
+        if version_value is not None and all(same_value(version_value, g["value"]) for g in summary["groups"]):
+            return "same"
         return "mixed"
-    if version_value is not None and norm(version_value) != summary["value"]:
+    if version_value is not None and not same_value(version_value, summary["value"]):
         return "differs"
     return "same"

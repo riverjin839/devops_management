@@ -11,6 +11,8 @@ import { useLogTheme } from '@/hooks/useTerminalAppearance';
 import { classifyLine, stripAnsi, tokenize } from '@/components/common/logLine';
 import { ErrorState } from '@/components/common/EmptyState';
 import { useToastSafe } from '@/components/common/Toast';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
 
 const MAX_LINES = 20_000; // 가상화 — 뷰포트 행만 렌더되므로 안전. 넘치면 링 버퍼가 오래된 줄부터 덮어쓴다.
 const FLUSH_MS = 100;     // 수신 줄을 모아 화면에 반영하는 주기(D-187 ④ — 줄마다 setState 금지)
@@ -221,7 +223,7 @@ function renderHighlighted(body: string, re: RegExp): React.ReactNode[] {
   while ((m = re.exec(body)) !== null) {
     if (m.index > last) out.push(body.slice(last, m.index));
     out.push(
-      <mark key={m.index} className="bg-status-warning/50 text-inherit rounded-sm px-px">
+      <mark key={m.index} className="bg-status-warning/50 text-inherit rounded px-px">
         {m[0]}
       </mark>,
     );
@@ -651,12 +653,12 @@ export function PodLogStream({
             id={`${fid}-container`}
             value={container}
             onChange={(e) => setContainer(e.target.value)}
-            className="rounded-xl border border-border bg-card px-2 py-1.5 text-sm min-w-[180px]"
+            className={cn(fieldClass, 'h-8 px-2 text-sm min-w-[180px]')}
           >
             {containers.length === 0 && <option value="">(기본 컨테이너)</option>}
             {normals.map((c) => (
               <option key={c.name} value={c.name}>
-                {c.name}{c.restartCount > 0 ? ` (재시작 ${c.restartCount}회)` : ''}
+                {c.name}{c.restartCount > 0 ? ` (재시작 ${formatNumber(c.restartCount)}회)` : ''}
               </option>
             ))}
             {inits.length > 0 && (
@@ -676,7 +678,7 @@ export function PodLogStream({
             max={5000}
             onChange={(e) => setTail(Number(e.target.value) || 200)}
             title="시작할 때 먼저 받아 올 최근 줄 수(최대 5,000)"
-            className="rounded-xl border border-border bg-card px-2 py-1.5 text-sm w-24"
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-24')}
           />
         </div>
         <label
@@ -697,7 +699,7 @@ export function PodLogStream({
           <button
             type="button"
             onClick={stop}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary text-foreground px-3 py-1.5 text-sm font-medium hover:bg-muted"
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary text-foreground px-3 text-sm font-medium hover:bg-muted"
           >
             <Square className="w-3.5 h-3.5" aria-hidden="true" /> 중지
           </button>
@@ -706,7 +708,7 @@ export function PodLogStream({
             type="button"
             onClick={() => start('fresh')}
             disabled={!pod}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90"
           >
             <Play className="w-3.5 h-3.5" aria-hidden="true" /> 스트림 시작
           </button>
@@ -716,7 +718,7 @@ export function PodLogStream({
           onClick={clearLines}
           title="화면 지우기"
           aria-label="화면 지우기"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border px-2 py-1.5 text-sm hover:bg-secondary"
+          className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border px-2 text-sm hover:bg-secondary"
         >
           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -736,7 +738,7 @@ export function PodLogStream({
               }}
               placeholder="검색…"
               aria-label="로그 검색 (Enter 다음 · Shift+Enter 이전)"
-              className="pl-7 pr-2 py-1.5 rounded-xl border border-border bg-card text-sm w-44"
+              className={cn(fieldClass, 'h-8 pl-7 pr-2 text-sm w-44')}
             />
           </div>
           <button
@@ -751,7 +753,7 @@ export function PodLogStream({
           </button>
           {query.trim() && (
             <span className="text-xs text-muted-foreground min-w-[52px] text-center" aria-live="polite">
-              {view.matchCount > 0 ? `${activeMatch + 1}/${view.matchCount}` : '0/0'}
+              {view.matchCount > 0 ? `${formatNumber(activeMatch + 1)}/${formatNumber(view.matchCount)}` : '0/0'}
             </span>
           )}
           <button
@@ -814,7 +816,7 @@ export function PodLogStream({
             disabled={downloadingAll || !pod}
             title="전체 로그 다운로드 (서버, 최대 10MB)"
             aria-label="전체 로그 다운로드"
-            className="px-2 py-1.5 rounded-xl border border-border hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed text-xs text-muted-foreground inline-flex items-center gap-1"
+            className="h-7 px-2 rounded-xl border border-border hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed text-xs text-muted-foreground inline-flex items-center gap-1"
           >
             {downloadingAll
               ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -840,7 +842,7 @@ export function PodLogStream({
       {status?.kind === 'error' && (
         <div
           role="alert"
-          className="mb-2 flex items-center gap-2 flex-wrap rounded-md border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm"
+          className="mb-2 flex items-center gap-2 flex-wrap rounded-xl border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm"
         >
           <AlertTriangle className="w-4 h-4 text-status-critical shrink-0" aria-hidden="true" />
           <span className="font-medium text-status-critical">스트림 오류</span>
@@ -848,7 +850,7 @@ export function PodLogStream({
           <button
             type="button"
             onClick={() => start('fresh')}
-            className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+            className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" /> 다시 시도
           </button>
@@ -857,7 +859,7 @@ export function PodLogStream({
       {status?.kind === 'end' && (
         <div
           role="status"
-          className="mb-2 flex items-center gap-2 flex-wrap rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm"
+          className="mb-2 flex items-center gap-2 flex-wrap rounded-xl border border-border bg-secondary/40 px-3 py-2 text-sm"
         >
           <Info className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
           <span className="font-medium text-foreground">
@@ -877,7 +879,7 @@ export function PodLogStream({
               type="button"
               onClick={() => start('resume')}
               title="화면의 줄을 유지하고 마지막 수신 시각 이후부터 이어 받습니다"
-              className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+              className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"
             >
               <StepForward className="w-3 h-3" aria-hidden="true" /> 이어 받기
             </button>
@@ -886,7 +888,7 @@ export function PodLogStream({
             type="button"
             onClick={() => start('fresh')}
             title="화면을 비우고 마지막 N줄부터 다시 받습니다"
-            className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+            className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" /> 처음부터 다시
           </button>
@@ -927,7 +929,7 @@ export function PodLogStream({
         role="log"
         aria-live="off"
         aria-label="파드 로그 출력"
-        className={`${heightClass} rounded-md border border-border bg-background text-foreground text-xs leading-relaxed font-mono overflow-hidden`}
+        className={`${heightClass} rounded-xl border border-border bg-background paper text-foreground text-xs leading-relaxed font-mono overflow-hidden`}
       >
         {view.count === 0 ? (
           <div className="p-3 text-muted-foreground">

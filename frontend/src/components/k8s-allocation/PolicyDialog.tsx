@@ -11,12 +11,14 @@ import {
 } from '@/hooks/useK8sEfficiency';
 import type { EffCustomTarget, EffNamespacePolicy, EffPolicyDefaults } from '@/types';
 import { SegTabs } from './primitives';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
 
 type Tab = 'defaults' | 'namespace' | 'schedule';
 
-const INPUT = 'w-full text-sm px-2 py-1 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
-const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
+const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
@@ -114,7 +116,7 @@ function DefaultsTab() {
         <Field label="opt-out annotation 키" help='값이 off/false 면 NS·워크로드 제외'><input className={INPUT} value={form.optoutAnnotation} onChange={(e) => set('optoutAnnotation', e.target.value)} /></Field>
       </div>
       <Field label="시스템 네임스페이스(쉼표 구분, 항상 제외)">
-        <textarea className={`${INPUT} min-h-14`} value={form.systemNamespaces.join(', ')}
+        <textarea className={cn(INPUT, 'h-auto py-1', 'min-h-14')} value={form.systemNamespaces.join(', ')}
           onChange={(e) => set('systemNamespaces', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
       </Field>
       <div className="flex flex-wrap gap-4">
@@ -245,7 +247,7 @@ function NamespaceTab({ clusterId, initialNamespace }: { clusterId: string; init
           {(policiesQ.data?.items ?? []).map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => setNs(p.namespace)}
-                className={`w-full text-left px-2 py-1 hover:bg-muted/10 ${p.namespace === ns ? 'bg-primary/5' : ''}`}>
+                className={`w-full text-left px-2 py-1 hover:bg-row-hover ${p.namespace === ns ? 'bg-primary/5' : ''}`}>
                 <span className="truncate block">{p.namespace}</span>
                 <span className="text-xs text-muted-foreground">
                   {[p.autoRightsize ? '자동 right-size' : '', p.quotaElastic ? 'Quota 탄력' : '', p.customTargets.length ? `CR ${p.customTargets.length}개` : '']
@@ -273,7 +275,7 @@ function NamespaceTab({ clusterId, initialNamespace }: { clusterId: string; init
                   disabled={quotasQ.isFetching} title="클러스터에서 현재 Quota 를 읽어 기본값 채우기">
                   <Download className="w-3.5 h-3.5" /> 라이브 Quota 불러오기
                 </button>
-                {liveQuota && <span className="text-xs text-muted-foreground">현재 {liveQuota.name}: CPU {liveQuota.hardCpuM == null ? '—' : `${liveQuota.hardCpuM / 1000}코어`} · MEM {liveQuota.hardMemB == null ? '—' : `${(liveQuota.hardMemB / GI).toFixed(1)}Gi`}</span>}
+                {liveQuota && <span className="text-xs text-muted-foreground">현재 {liveQuota.name}: CPU {liveQuota.hardCpuM == null ? '—' : `${formatNumber(liveQuota.hardCpuM / 1000)}코어`} · MEM {liveQuota.hardMemB == null ? '—' : `${(liveQuota.hardMemB / GI).toFixed(1)}Gi`}</span>}
               </div>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
                 <Field label="Quota 이름"><input className={INPUT} value={form.quotaName} onChange={(e) => set('quotaName', e.target.value)} placeholder="자동 감지" /></Field>
@@ -399,9 +401,9 @@ export function PolicyDialog({ clusterId, open, onClose, initialTab = 'namespace
   const ref = useModalA11y(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4" data-export-ignore>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" data-export-ignore>
       <div ref={ref} role="dialog" aria-modal="true" aria-label="자원 효율화 정책 설정"
-        className="w-full max-w-5xl max-h-[90vh] overflow-auto rounded-md border border-border bg-card shadow-xl">
+        className="w-full max-w-5xl max-h-[90vh] overflow-auto rounded-xl border border-border bg-card shadow-xl">
         <div className="flex items-center gap-2 px-4 py-2 border-b border-border sticky top-0 bg-card z-10">
           <span className="font-semibold">자원 효율화 정책</span>
           <SegTabs<Tab> mode="tabs" className="ml-2" label="정책 구분" value={tab} onChange={setTab}

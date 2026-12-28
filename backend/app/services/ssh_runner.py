@@ -17,7 +17,7 @@ from typing import Any, Literal, Optional
 
 import paramiko
 
-from app.services import command_trace
+from app.services import command_trace, ssh_session
 from app.services.command_trace import ContextThreadPoolExecutor
 from app.services.ssh_host_keys import TofuHostKeyPolicy, apply_known_key
 
@@ -96,7 +96,7 @@ def _build_client(tgt: SSHTarget, connect_timeout: int) -> paramiko.SSHClient:
             raise ValueError("개인키 형식을 인식할 수 없습니다 (RSA/Ed25519/ECDSA/DSS 중 하나여야 함)")
         kwargs["pkey"] = key
     elif tgt.password is not None:
-        kwargs["password"] = tgt.password
+        kwargs["password"] = ssh_session.reveal(tgt.password, tgt.username, tgt.host)
     else:
         raise ValueError("password 또는 private_key 중 하나는 필수입니다")
 
@@ -108,7 +108,9 @@ def _build_client(tgt: SSHTarget, connect_timeout: int) -> paramiko.SSHClient:
         kwargs["sock"] = sock
     try:
         client.connect(**kwargs)
-    except BaseException:
+    except BaseException as exc:
+        if isinstance(exc, paramiko.AuthenticationException) and "password" in kwargs:
+            ssh_session.auth_failed(tgt.password, tgt.host)
         if sock is not None:
             try:
                 client.close()
@@ -116,6 +118,8 @@ def _build_client(tgt: SSHTarget, connect_timeout: int) -> paramiko.SSHClient:
             except Exception:  # noqa: BLE001
                 pass
         raise
+    if "password" in kwargs:
+        ssh_session.auth_succeeded(tgt.password, tgt.username, [tgt.host])
     return client
 
 

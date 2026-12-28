@@ -5,8 +5,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigGroupInfo } from '@/types';
 import { matchNodes } from './matchNodes';
+import { fieldClass } from '@/components/ui/input';
+import { cn, formatNumber } from '@/lib/utils';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm');
 
 interface Props {
   open: boolean;
@@ -48,12 +50,12 @@ export function GroupDialog({ open, group, allNodes, busy, onClose, onSave }: Pr
             <span className="block mt-1 text-muted-foreground">노드 이름(SSH 로 수집한 서비스는 접속 주소)에 맞추는 glob, 쉼표로 여러 개.</span>
           </label>
           <div className="text-xs">
-            <span className="text-muted-foreground">일치하는 노드 {matched.length}/{allNodes.length}</span>
+            <span className="text-muted-foreground">일치하는 노드 {formatNumber(matched.length)}/{formatNumber(allNodes.length)}</span>
             <p className="mt-1 font-mono break-all text-foreground">{matched.length ? matched.join(', ') : '—'}</p>
           </div>
           <label className="block text-xs">
             <span className="text-muted-foreground">설명 (선택)</span>
-            <textarea className={`${INPUT} mt-1 min-h-[56px]`} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label="그룹 설명" />
+            <textarea className={cn(INPUT, 'h-auto py-1.5', 'mt-1 min-h-[56px]')} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label="그룹 설명" />
           </label>
         </div>
         <DialogFooter>

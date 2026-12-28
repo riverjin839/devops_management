@@ -25,7 +25,7 @@ export function NsRecentChips({ clusterId, selected, onPick, className = '' }: P
             onClick={() => onPick(ns)}
             aria-pressed={active}
             title={`${ns} 선택`}
-            className={`max-w-[160px] truncate rounded-xl border px-2 py-1 text-xs transition-colors ${
+            className={`inline-flex items-center h-7 max-w-[160px] truncate rounded-xl border px-2 text-xs transition-colors ${
               active
                 ? 'border-primary/40 bg-primary/10 text-foreground'
                 : 'border-border bg-card text-muted-foreground hover:bg-secondary/60 hover:text-foreground'

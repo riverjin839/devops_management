@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { confluenceDocsApi, workGuidesApi } from '@/services/api';
 import { workGuideKeys } from '@/hooks/useWorkGuide';
 import type {
@@ -11,6 +11,7 @@ import type {
 export const confluenceDocsKeys = {
   settings: ['confluence-docs', 'settings'] as const,
   guideSearch: (q: string) => ['work-guides', 'search', q] as const,
+  remote: (guideId: string) => ['confluence-docs', 'remote', guideId] as const,
 };
 
 /** Confluence 페이지 검색 (가져오기 위저드 1단계) */
@@ -21,6 +22,12 @@ export function useConfluenceDocSearch() {
   });
 }
 
+// 문서 허브 색인(/documents 표)도 문서 동기화 상태를 담으므로 같이 새로 읽는다.
+function invalidateGuides(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: workGuideKeys.all });
+  qc.invalidateQueries({ queryKey: ['doc-index'] });
+}
+
 /** 가져오기 — dryRun 프리뷰와 커밋 모두 이 훅으로 호출한다 */
 export function useConfluenceDocImport() {
   const qc = useQueryClient();
@@ -28,7 +35,7 @@ export function useConfluenceDocImport() {
     mutationFn: async (data: ConfluenceDocImportRequest) =>
       (await confluenceDocsApi.import(data)).data,
     onSuccess: (result) => {
-      if (!result.dryRun) qc.invalidateQueries({ queryKey: workGuideKeys.all });
+      if (!result.dryRun) invalidateGuides(qc);
     },
   });
 }
@@ -39,16 +46,29 @@ export function useConfluenceDocExport() {
   return useMutation({
     mutationFn: async ({ guideId, data }: { guideId: string; data?: ConfluenceDocExportRequest }) =>
       (await confluenceDocsApi.export(guideId, data)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: workGuideKeys.all }),
+    onSuccess: () => invalidateGuides(qc),
   });
 }
 
-/** 연결된 Confluence 페이지 내용으로 다시 가져오기 (로컬 덮어쓰기) */
+/** 연결된 Confluence 페이지 내용으로 다시 가져오기 (로컬 덮어쓰기).
+ *  게시 안 한 PEP 수정본이 있으면 force 없이는 status `conflict` 로 돌아온다. */
 export function useConfluenceDocPull() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (guideId: string) => (await confluenceDocsApi.pull(guideId)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: workGuideKeys.all }),
+    mutationFn: async ({ guideId, force = false }: { guideId: string; force?: boolean }) =>
+      (await confluenceDocsApi.pull(guideId, force)).data,
+    onSuccess: () => invalidateGuides(qc),
+  });
+}
+
+/** 연결된 페이지의 지금 원격 버전·수정자 — 게시·덮어쓰기 확인 화면이 열릴 때만 조회 */
+export function useConfluenceDocRemote(guideId: string | null | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: confluenceDocsKeys.remote(guideId ?? ''),
+    queryFn: async () => (await confluenceDocsApi.remote(guideId as string)).data,
+    enabled: enabled && Boolean(guideId),
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 

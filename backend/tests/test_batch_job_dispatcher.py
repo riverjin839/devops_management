@@ -7,7 +7,7 @@ Plan SC:
 
 These tests are DB-free — they exercise the pure helper / time logic
 without spinning up Postgres. End-to-end 422 verification is covered by
-manual L2/L3 in docs/02-design/features/batch-jobs-cron-fix.design.md §6.
+manual L2/L3 in the batch-jobs-cron-fix design §6 (removed from docs/, see git history).
 
 Design Ref: §6.1 — L1 Backend Unit Tests
 """

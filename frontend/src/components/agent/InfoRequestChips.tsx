@@ -3,6 +3,8 @@ import { Code2, History, ScrollText, Settings2, Loader2, Search } from 'lucide-r
 import { llmApi } from '@/services/api';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import type { AgentInfoRequest, RagCitation } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const KIND_META: Record<AgentInfoRequest['kind'], { label: string; icon: typeof Code2 }> = {
   github_code: { label: '코드 붙여넣기', icon: Code2 },
@@ -41,7 +43,7 @@ export function InfoRequestChips({
               type="button"
               onClick={() => setActive(r)}
               title={r.detail}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border border-primary/40 text-primary hover:bg-primary/10"
+              className="inline-flex h-7 items-center gap-1 px-2.5 rounded text-xs border border-primary/40 text-primary hover:bg-primary/10"
             >
               <Icon className="w-3.5 h-3.5" aria-hidden /> {meta.label}
             </button>
@@ -69,8 +71,8 @@ function PasteModal({
   const meta = KIND_META[request.kind];
   const label = request.kind === 'github_code' ? '관련 코드' : request.kind === 'logs' ? '로그' : '설정 값';
   return (
-    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label={meta.label}>
-      <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-lg p-5 space-y-3">
+    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label={meta.label}>
+      <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg p-5 space-y-3">
         <h3 className="text-sm font-semibold">{meta.label}</h3>
         <p className="text-xs text-muted-foreground whitespace-pre-wrap">요청 사유: {request.detail || '(설명 없음)'}</p>
         <textarea
@@ -78,7 +80,7 @@ function PasteModal({
           onChange={(e) => setText(e.target.value)}
           rows={10}
           placeholder={`${label}를 붙여넣으세요 — 민감정보(비밀번호/토큰)는 제거하고 제공하세요.`}
-          className="w-full bg-secondary border border-border rounded-xl px-3 py-2 text-xs font-mono"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono')}
         />
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-xl text-sm text-muted-foreground hover:bg-secondary">취소</button>
@@ -89,7 +91,7 @@ function PasteModal({
               onProvide(`요청하신 ${label}입니다:\n\`\`\`\n${text.trim()}\n\`\`\``);
               onClose();
             }}
-            className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             대화에 첨부
           </button>
@@ -125,8 +127,8 @@ function HistorySearchModal({
   };
 
   return (
-    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label="트러블슈팅 이력 첨부">
-      <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-lg p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label="트러블슈팅 이력 첨부">
+      <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg p-5 space-y-3 max-h-[80vh] overflow-y-auto">
         <h3 className="text-sm font-semibold">트러블슈팅 이력 첨부</h3>
         <p className="text-xs text-muted-foreground whitespace-pre-wrap">요청 사유: {request.detail || '(설명 없음)'}</p>
         <div className="flex gap-2">
@@ -135,14 +137,14 @@ function HistorySearchModal({
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
             placeholder="증상/키워드로 사내 지식 검색 (가이드·업무 이력·운영 노트)"
-            className="flex-1 bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+            className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm')}
           />
           <button
             type="button"
             onClick={() => void search()}
             disabled={loading || !q.trim()}
             aria-label="검색"
-            className="px-3 py-2 rounded-xl bg-secondary border border-border hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 rounded-xl bg-secondary border border-border hover:bg-muted disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
           </button>
@@ -161,7 +163,7 @@ function HistorySearchModal({
                   }}
                   className="text-left w-full hover:bg-secondary rounded-xl px-2 py-1"
                 >
-                  <p className="text-sm text-primary">{r.title}</p>
+                  <p className="text-sm font-medium text-foreground">{r.title}</p>
                   <p className="text-xs text-muted-foreground line-clamp-2">{r.snippet}</p>
                 </button>
               </li>

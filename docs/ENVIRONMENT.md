@@ -48,13 +48,9 @@
 | `LOG_STREAM_MAX_DURATION_SECONDS` | `1800` | `follow=True` pod 로그·클러스터 이벤트 스트림 최대 수명(초). 초과 시 `event: end`(`max_duration`)를 보내고 끊는다 — 화면 상태 줄의 "이어 받기"로 `since_seconds` 기준 재개 (D-187) |
 | `SYNC_THREADPOOL_SIZE` | `100` | sync 라우트(전체의 대다수)가 공유하는 anyio 스레드풀 총량. 기본값(40)은 kubectl subprocess·SSH·로그 스트림처럼 오래 걸리는 sync 요청 비중이 높은 이 앱에는 작아서 부팅 시 lifespan 에서 이 값으로 올린다 |
 | `KUBECONFIG_STORE_DIR` | `/tmp/k8s-monitor/kubeconfigs` | content 방식 kubeconfig 저장 위치 |
-| `KUBEWATCH_TOKEN` | *(empty)* | kubewatch 웹훅 Bearer 토큰. **fail-closed** — 미설정 시 웹훅 수신 자체를 503 으로 거부(deep_check ingest 의 `SUPERPOD_INGEST_TOKEN` 과 동일 정책) |
-| `ALERT_INGEST_TOKEN` | *(empty)* | 인시던트 알람 수신(Alertmanager webhook · 사내 alert-forwarder) Bearer 토큰. **fail-closed** — 미설정 시 `POST /observability/alerts/ingest` 및 `/observability/snapshot/ingest` 를 503 으로 거부 |
-| `NODE_PARAM_INGEST_TOKEN` | *(empty)* | 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰. **fail-closed** — 미설정 시 `POST /node-params/agent/report` 를 503 으로 거부. 에이전트 Secret(`deploy/k8s/node-param-agent/`)에 같은 값을 넣는다. 보고 주기·무응답 기준·에이전트 이미지는 환경변수가 아니라 화면 설정(AppSetting `node_param_watch.settings`) |
+| `ALERT_INGEST_TOKEN` | *(empty)* | push 모드 관측 스냅샷 수신 Bearer 토큰(이름은 2026-12 에 없앤 알람 수신구에서 이어받음). **fail-closed** — 미설정 시 `POST /observability/snapshot/ingest` 를 503 으로 거부 |
+| `NODE_PARAM_INGEST_TOKEN` | *(empty)* | 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰. **fail-closed** — 미설정 시 `POST /node-params/agent/report` 를 503 으로 거부. 직접 만들어 앱 Secret 과 에이전트 Secret(`deploy/k8s/node-param-agent/`)에 같은 값을 넣는다(`NODE_AGENT_GUIDE.md`). 보고 주기·무응답 기준·에이전트 이미지는 환경변수가 아니라 화면 설정(AppSetting `node_param_watch.settings`) |
 | `MGMT_NAMESPACE` | `k8s-monitor` | 관리 네임스페이스 (K8sEvent 채널) |
-| `SUPERPOD_MODE` | `centralized` | `in_cluster` \| `centralized` — deep check 실행 모드 |
-| `SUPERPOD_INGEST_URL` / `SUPERPOD_INGEST_TOKEN` | *(empty)* | in-cluster CronJob 결과 push 대상. 토큰은 fail-closed |
-| `SUPERPOD_CLUSTER_ID` | *(empty)* | in_cluster 모드에서 자기 클러스터 식별자 |
 
 ## AI / LLM / Embedding
 
@@ -86,11 +82,7 @@
 | `GRAFANA_RENDERER_URL` | `http://grafana-renderer:8081` | 패널 이미지 렌더러 |
 | `PROMETHEUS_NODE_LABEL` | `instance` | node-exporter 노드 식별 라벨의 **배포 전역 fallback**. 클러스터별 `clusters.trend_node_label`(클러스터 정보 수정 화면 "추이 노드 라벨 (선택)")이 우선하고, 그 값이 비었거나 `auto` 면 `node` → `kubernetes_node` → `instance` 순으로 자동 탐지한다 — 이 값이 표준 후보 밖의 이름이면 자동 탐지에서 가장 먼저 시도 (D-185) |
 | `TRENDS_MAX_NODES` | `30` | 추이 조회 최대 노드 수 |
-| `TRENDS_GITHUB_API_URL` | `https://api.github.com` | 트렌드 수집 GitHub API (폐쇄망: 내부 GHE) — **배포 전역 fallback**. 기술 동향 화면 "수집 설정"(AppSetting `trends.settings.github_api_url`, admin 저장)이 우선하고, 비어 있을 때만 이 값을 쓴다. 설정한 API 주소의 호스트는 SSRF 가드의 허용 호스트로 본다(연결은 검사한 IP 로 고정) |
-| `TRENDS_GITHUB_TOKEN` | *(empty)* | optional — rate limit 향상. **fallback** — 화면 "수집 설정"에 저장한 토큰(AppSetting `trends.settings`, `secret_box` 암호문·응답 미노출·백업 마스킹)이 우선한다 |
-| `TRENDS_COLLECT_HOUR` | `7` | 매일 자동 수집 시각 (KST) |
 
-> 기술 동향 RSS 수집은 매 hop 을 해석·검사한 IP 로 직접 연결해 DNS rebinding 을 막는다. 단 `HTTP(S)_PROXY`/`ALL_PROXY` 가 적용되면 접속 대상을 프록시가 해석하므로 주소 고정이 불가능하다 — **프록시를 쓰는 배포에서는 egress 프록시가 내부 주소(사설·루프백·링크로컬·메타데이터 대역) 차단을 강제해야 한다.**
 
 ## 알림 / 기타
 
@@ -110,8 +102,9 @@
 | Variable | Default | 읽는 곳 |
 |---|---|---|
 | `ALLOWED_ORIGINS` | *(empty)* | `main.py` — 추가 CORS origin (콤마 구분) |
+| `LLM_WIKI_PATH_ROOTS` | *(empty)* | `services/llm_wiki/sources.py` — LLM 위키 「서버 경로」 소스가 읽을 수 있는 디렉터리 허용 목록(콤마 구분). 비우면 제한 없음 — 운영에서는 문서 볼륨 마운트 경로만 적는 것을 권장 |
 | `PEP_K9S_SSH_ENABLED` | `true` | `routers/k9s_ssh.py` — k9s 콘솔(SSH 웹 터미널) on/off. `false`\|`0`\|`no` 면 WS 를 4403 으로 거부 |
-| `PEP_NODE_SSH_ENABLED` | `true` | `routers/node_ssh.py` — 노드 SSH 터미널 on/off (위와 동일 규칙) |
+| `PEP_NODE_SSH_ENABLED` | `true` | `routers/node_ssh.py`·`routers/nic_tune.py` — 노드 SSH 터미널·NIC 튜닝 창 on/off (위와 동일 규칙) |
 | `K8S_API_TIMEOUT` | `30.0` | `services/k8s_client_pool.py` — 대상 K8s 호출에서 `_request_timeout` 을 지정하지 않은 요청에 주입하는 기본 read timeout(초). watch·로그 follow(`_preload_content=False`)에는 주입하지 않음 |
 | `K8S_API_CONNECT_TIMEOUT` | `5.0` | 동일 — 기본 connect timeout(초) |
 | `K8S_CLIENT_CACHE_TTL` | `300` (5m) | 동일 — 클러스터별 공유 `ApiClient` 캐시 수명(초). exec/OIDC 토큰 만료보다 짧게 둔다. kubeconfig 내용이 바뀌면 TTL 과 무관하게 즉시 재생성 |
@@ -119,7 +112,7 @@
 | `K8S_CLIENT_POOL_MAXSIZE` | `8` | 동일 — 클러스터 1개당 동시 keep-alive 연결 상한(urllib3 풀 크기) |
 | `K8S_CLUSTER_MAX_INFLIGHT` | `8` | `services/k8s_concurrency.py` — 대상 apiserver(host) 1개로 PEP 전체(API replica + Celery 워커)가 동시에 보내는 요청 수 상한(Redis 세마포어, Redis 없으면 프로세스 단위). `0` 이면 비활성. 가이드: `docs/K8S_APISERVER_PROTECTION.md` |
 | `K8S_CLUSTER_SLOT_WAIT` | `20` | 동일 — 슬롯 대기 최대 시간(초). 넘으면 요청 포기(목록 API 는 503 + 사유) |
-| `K8S_DISPATCH_JITTER_SECONDS` | `20` | `celery_app.py` — 점검 매트릭스·K8S 효율화 수집 디스패처가 같은 분에 due 한 작업을 0~N초 랜덤 지연해 같은 클러스터로 동시에 몰리지 않게 함. `0` 이면 즉시 |
+| `K8S_DISPATCH_JITTER_SECONDS` | `20` | `celery_app.py` — K8S 효율화 수집 디스패처가 같은 분에 due 한 작업을 0~N초 랜덤 지연해 같은 클러스터로 동시에 몰리지 않게 함. `0` 이면 즉시 |
 | `K8S_LIST_CACHE_FRESH` | `5` | `services/k8s_list_cache.py` — `/k8s-manage` 목록(`resources/{kind}`·`nodes`·`pods`·객체 이벤트) 서버 캐시를 그대로 응답하는 시간(초) |
 | `K8S_LIST_CACHE_STALE` | `30` | 동일 — 이 시간(초)까지는 캐시를 즉시 응답하고 백그라운드에서 1회 갱신(SWR). 넘으면 동기 조회. 풀 클라이언트를 거치는 모든 쓰기(POST/PUT/PATCH/DELETE — 탐색기·효율화 적용·노드 라벨·RBAC 등)와 배치잡의 kubectl 삭제가 해당 apiserver 캐시를 즉시 무효화(Redis 세대 값 — replica·워커 공유) |
 | `K8S_LIST_CACHE_MAX` | `256` | 동일 — 프로세스당 캐시 항목 수 상한(apiserver × 종류 × 네임스페이스). STALE 을 넘긴 항목은 저장할 때마다 지운다 |

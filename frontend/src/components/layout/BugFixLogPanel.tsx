@@ -1,5 +1,6 @@
 import { Loader2, Bug } from 'lucide-react';
 import { useReleaseNotes } from '@/hooks/useReleaseNotes';
+import { formatNumber } from '@/lib/utils';
 
 // 사이드바 "버그 픽스 로그" SidePane 본문 — 릴리즈 노트와 같은 CHANGELOG 파싱 API 를
 // 재사용하되, 각 버전의 `Fixed`(버그 수정) 섹션 항목만 모아 최신 버전 순으로 나열한다.
@@ -56,7 +57,7 @@ export function BugFixLogPanel({ open }: Props) {
       <div className="flex items-center gap-2 px-4 py-3 border-b border-border text-sm text-muted-foreground">
         <Bug className="w-4 h-4 text-primary" />
         <span>
-          총 <span className="font-semibold text-foreground tabular-nums">{totalFixes}</span>건의 버그 수정
+          총 <span className="font-semibold text-foreground tabular-nums">{formatNumber(totalFixes)}</span>건의 버그 수정
           <span className="mx-1.5 text-faint">·</span>
           {versions.length}개 버전
         </span>
@@ -67,8 +68,8 @@ export function BugFixLogPanel({ open }: Props) {
           <header className="sticky top-0 z-[1] flex items-center gap-2 px-4 py-2 bg-muted">
             <span className="font-mono font-semibold text-sm">v{v.version}</span>
             <span className="text-xs text-muted-foreground">{v.date}</span>
-            <span className="ml-auto text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary tabular-nums">
-              {v.fixes.length}
+            <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary tabular-nums">
+              {formatNumber(v.fixes.length)}
             </span>
           </header>
           <ul className="divide-y divide-border/60">

@@ -48,7 +48,7 @@ export function IssuedCredentialCard({ clusterId }: { clusterId: string }) {
           onClick={() => setConfirmClose(true)}
           title="kubeconfig 닫기 — 닫으면 다시 볼 수 없습니다"
           aria-label="kubeconfig 닫기"
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary"
+          className="h-7 inline-flex items-center gap-1 px-3 rounded-xl border border-border text-xs hover:border-primary"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" /> 닫기
         </button>

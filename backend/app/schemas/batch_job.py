@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.services.ssh_session import SshPassword
+
 
 class BatchJobBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=150)
@@ -83,7 +85,7 @@ class BatchJobRunRequest(BaseModel):
     host: Optional[str] = Field(default=None, description="overrides default_host")
     port: Optional[int] = None
     username: Optional[str] = None
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     param_override: Optional[dict[str, Any]] = None
     timeout: int = Field(default=60, ge=1, le=600)
@@ -164,7 +166,7 @@ class BatchJobTestConnectionRequest(BaseModel):
     host: Optional[str] = Field(default=None, description="overrides default_host")
     port: Optional[int] = None
     username: Optional[str] = None
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     timeout: int = Field(default=8, ge=1, le=30)
 

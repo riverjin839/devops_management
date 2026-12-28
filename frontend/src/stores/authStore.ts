@@ -169,6 +169,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   clear: () => {
     // 로그아웃 직전 — 이 기기에서 바꾼 화면 설정을 아직 유효한 토큰으로 올려 둔다(keepalive, 기다리지 않음).
     void pushLocalPrefs(true);
+    // 서버에 보관된 SSH 계정과 그 키 쿠키를 폐기한다. 실패해도 로그아웃은 진행한다(토큰 만료와 함께 사라진다).
+    const token = useAuthStore.getState().token;
+    if (token) {
+      void fetch('/api/v1/auth/logout', {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true,
+      }).catch(() => undefined);
+    }
     clearSessionSecrets();
     clearTabScoped();
     try {

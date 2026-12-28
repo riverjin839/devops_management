@@ -5,6 +5,7 @@
  * 한 행을 펼치면 스택(LogViewer)과, 같은 요청이 남긴 감사 기록을 함께 보여준다.
  * 파드 로그는 재시작하면 사라지므로, 어디서 왜 실패했는지는 여기가 원천이다(보존 30일).
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, RefreshCw, Search } from 'lucide-react';
@@ -14,8 +15,10 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LogViewer } from '@/components/common/LogViewer';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { systemErrorsApi } from '@/services/api';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import type { SystemErrorLog } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const PAGE_SIZE = 50;
 
@@ -75,7 +78,7 @@ export function SystemErrorManager() {
             value={ridInput}
             onChange={(e) => setRidInput(e.target.value)}
             placeholder="앞부분만 넣어도 된다"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[220px] font-mono"
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[220px] font-mono')}
           />
         </div>
         <div className="flex flex-col">
@@ -84,13 +87,13 @@ export function SystemErrorManager() {
             id={`${f}-path`}
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            placeholder="/api/v1/check-matrix"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[240px] font-mono"
+            placeholder="/api/v1/inspector"
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[240px] font-mono')}
           />
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-sm"
+          className={buttonVariants()}
         >
           <Search className="w-4 h-4" aria-hidden="true" />찾기
         </button>
@@ -109,15 +112,15 @@ export function SystemErrorManager() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-muted-foreground text-left">
-              <tr className="border-b border-border">
-                <th className="py-1.5 pr-2 w-6" aria-label="펼치기" />
-                <th className="py-1.5 pr-2">시각</th>
-                <th className="py-1.5 pr-2">상태</th>
-                <th className="py-1.5 pr-2">요청</th>
-                <th className="py-1.5 pr-2">오류</th>
-                <th className="py-1.5 pr-2">사용자</th>
-                <th className="py-1.5 pr-2">파드·버전</th>
+            <thead>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2 w-6')} aria-label="펼치기" />
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>시각</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>상태</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>요청</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>오류</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>사용자</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>파드·버전</th>
               </tr>
             </thead>
             <tbody>
@@ -152,9 +155,9 @@ export function SystemErrorManager() {
         <div className="flex items-center justify-end gap-2 mt-3 text-sm">
           <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}
             className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">이전</button>
-          <span className="text-muted-foreground tabular-nums">{page} / {totalPages}</span>
+          <span className="text-muted-foreground tabular-nums">{formatNumber(page)} / {formatNumber(totalPages)}</span>
           <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
-            className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">다음</button>
+            className="inline-flex items-center h-7 px-2 rounded-xl border border-border disabled:opacity-50">다음</button>
         </div>
       )}
     </MacCard>
@@ -165,7 +168,7 @@ function ErrorRow({ row, open, onToggle }: { row: SystemErrorLog; open: boolean;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <>
-      <tr className="border-b border-border align-top hover:bg-secondary/40 cursor-pointer" onClick={onToggle}>
+      <tr className="border-b border-border align-top hover:bg-row-hover cursor-pointer" onClick={onToggle}>
         <td className="py-1.5 pr-2">
           <button type="button" aria-expanded={open} aria-label={open ? '접기' : '펼치기'} title={open ? '접기' : '펼치기'}
             onClick={(e) => { e.stopPropagation(); onToggle(); }}>
@@ -176,16 +179,16 @@ function ErrorRow({ row, open, onToggle }: { row: SystemErrorLog; open: boolean;
         <td className="py-1.5 pr-2 text-status-critical tabular-nums">{row.statusCode}</td>
         <td className="py-1.5 pr-2 font-mono text-xs break-all">
           {row.method} {row.path}
-          <div className="text-muted-foreground">req {row.requestId ?? '-'}</div>
+          <div className="text-muted-foreground">req {row.requestId ?? '—'}</div>
         </td>
         <td className="py-1.5 pr-2 break-all">
           {row.errorType && <span className="font-mono text-xs">{row.errorType} </span>}
-          <span className="line-clamp-2">{row.message ?? '-'}</span>
+          <span className="line-clamp-2">{row.message ?? '—'}</span>
         </td>
-        <td className="py-1.5 pr-2">{row.username ?? '-'}</td>
+        <td className="py-1.5 pr-2">{row.username ?? '—'}</td>
         <td className="py-1.5 pr-2 font-mono text-xs">
-          {row.pod ?? '-'}
-          <div className="text-muted-foreground">v{row.appVersion ?? '?'}{row.durationMs != null ? ` · ${row.durationMs}ms` : ''}</div>
+          {row.pod ?? '—'}
+          <div className="text-muted-foreground">v{row.appVersion ?? '?'}{row.durationMs != null ? ` · ${formatNumber(row.durationMs)}ms` : ''}</div>
         </td>
       </tr>
       {open && (

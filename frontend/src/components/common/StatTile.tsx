@@ -1,5 +1,6 @@
 import { type ComponentType, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { CountUp } from './CountUp';
 
 type StatTone = 'neutral' | 'info' | 'warning' | 'critical';
 
@@ -39,7 +40,7 @@ function isZero(v: ReactNode): boolean {
 /**
  * 요약 수치 타일 표준 (DESIGN_SYSTEM.md §12.12-2, D-118).
  * 14개 화면이 각자 "아이콘 타일 + 큰 숫자" 를 손으로 그려(3곳은 바이트 동일 복붙) 랜딩 페이지 문법이 됐다.
- * 여기서는 라벨 `text-xs`, 값 `text-xl tabular-nums`, 카드 `rounded-md` 로 고정하고 색은 비정상에만 준다.
+ * 여기서는 라벨 `text-xs`, 값 `text-xl tabular-nums`, 카드 `rounded-xl` 로 고정하고 색은 비정상에만 준다.
  * 한 줄에 4개 이하. 페이지 상단 KPI 행 자체는 두지 않는 것이 원칙이다.
  */
 export function StatTile({ label, value, hint, icon: Icon, tone, onClick, active, children, className }: StatTileProps) {
@@ -51,20 +52,20 @@ export function StatTile({ label, value, hint, icon: Icon, tone, onClick, active
         {Icon && <Icon className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
       </div>
       <p className={cn('text-xl font-semibold tabular-nums leading-tight mt-0.5', toned ? TONE_TEXT[tone] : 'text-foreground')}>
-        {value}
+        {typeof value === 'number' ? <CountUp value={value} /> : value}
         {hint != null && <span className="ml-1 text-xs font-normal text-muted-foreground">{hint}</span>}
       </p>
       {children}
     </>
   );
-  const base = cn('rounded-md border bg-card px-4 py-3 text-left min-w-0', toned ? TONE_BORDER[tone] ?? 'border-border' : 'border-border', className);
+  const base = cn('rounded-xl border bg-card px-4 py-3 text-left min-w-0', toned ? TONE_BORDER[tone] ?? 'border-border' : 'border-border', className);
   if (onClick) {
     return (
       <button
         type="button"
         onClick={onClick}
         aria-pressed={active}
-        className={cn(base, 'w-full hover:bg-secondary/50 transition-colors', active && 'ring-1 ring-primary/40')}
+        className={cn(base, 'w-full hover:bg-row-hover transition-colors', active && 'ring-1 ring-primary/40')}
       >
         {body}
       </button>

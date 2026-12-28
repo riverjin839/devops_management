@@ -1,30 +1,32 @@
-"""Helm 릴리스 뷰어 (읽기 전용).
+"""Helm 릴리스 — 목록·리비전·values·리비전 비교(읽기)와 롤백(쓰기).
 
-`helm` 바이너리를 클러스터 kubeconfig 로 실행해 릴리스/히스토리/values 를 조회한다.
-install/upgrade/rollback 같은 쓰기 동작은 이 스코프에 포함하지 않는다(추후 require_operator
-+ 감사 로그로 확장 가능). helm 미설치 시 503 으로 graceful degrade.
+읽기는 helm 바이너리 없이 릴리스 저장소를 K8S API 로 읽는다(``services/helm_releases.py``).
+롤백만 helm CLI 를 쓴다 — 리비전 번호·훅·저장소 갱신을 helm 과 같게 하려면 helm 이 해야 한다.
+helm 이 없으면 롤백만 503 이고 나머지는 그대로 동작한다.
 """
 from __future__ import annotations
 
-import json
-import logging
 import os
 import shutil
 import subprocess
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.auth.deps import require_operator
 from app.database import get_db
-from app.models import Cluster
+from app.models import Cluster, User
+from app.services import audit_logger
+from app.services import helm_releases as H
+from app.services.k8s_client_pool import K8sClientError, get_api_client
 from app.services.kubeconfig import ensure_kubeconfig_file
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/k8s", tags=["k8s-helm"])
 
-_HELM_TIMEOUT = 30
+_ROLLBACK_TIMEOUT = 120
 
 
 def _require_cluster(cluster_id: UUID, db: Session) -> Cluster:
@@ -34,92 +36,88 @@ def _require_cluster(cluster_id: UUID, db: Session) -> Cluster:
     return c
 
 
-def _kubeconfig_or_422(cluster: Cluster) -> str:
-    kc = ensure_kubeconfig_file(cluster)
-    if not kc or not os.path.exists(kc):
-        raise HTTPException(status_code=422, detail="kubeconfig 가 등록되지 않은 클러스터입니다.")
-    return kc
-
-
-def _run_helm(args: list[str], kubeconfig: str) -> tuple[int, str, str]:
-    helm_bin = shutil.which("helm")
-    if not helm_bin:
-        raise HTTPException(status_code=503, detail="helm 바이너리가 설치되어 있지 않습니다(백엔드 이미지).")
-    cmd = [helm_bin, *args, "--kubeconfig", kubeconfig]
+def _read(cluster: Cluster, fn: Any, *args: Any) -> Any:
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=_HELM_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        raise HTTPException(status_code=504, detail="helm 명령이 시간 초과되었습니다.")
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"helm 실행 실패: {str(e)[:200]}")
-    return proc.returncode, proc.stdout, proc.stderr
+        return fn(get_api_client(cluster), *args)
+    except K8sClientError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:300]) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"helm 릴리스 조회 실패: {str(exc)[:300]}") from exc
 
 
-def _parse_json(stdout: str):
-    try:
-        return json.loads(stdout) if stdout.strip() else []
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"helm 출력 파싱 실패: {str(e)[:200]}")
+def _history(cluster: Cluster, namespace: str, name: str) -> list[dict[str, Any]]:
+    revs = _read(cluster, H.history, namespace, name)
+    if not revs:
+        raise HTTPException(status_code=404, detail=f"helm 릴리스 {namespace}/{name} 이(가) 없습니다.")
+    return revs
+
+
+def _revision(revs: list[dict[str, Any]], revision: int | None) -> dict[str, Any]:
+    if revision is None:
+        return revs[0]
+    for r in revs:
+        if r.get("version") == revision:
+            return r
+    raise HTTPException(status_code=404, detail=f"리비전 {revision} 이(가) 없습니다(보관된 리비전만 볼 수 있습니다).")
 
 
 @router.get("/{cluster_id}/helm/releases")
 def list_helm_releases(cluster_id: UUID, namespace: str | None = None, db: Session = Depends(get_db)):
-    """모든(또는 특정 네임스페이스) Helm 릴리스 목록."""
-    cluster = _require_cluster(cluster_id, db)
-    kc = _kubeconfig_or_422(cluster)
-    args = ["list", "-o", "json"]
-    if namespace:
-        args += ["-n", namespace]
-    else:
-        args += ["-A"]
-    rc, out, err = _run_helm(args, kc)
-    if rc != 0:
-        raise HTTPException(status_code=502, detail=f"helm list 실패: {err[:200]}")
-    data = _parse_json(out)
-    items = [
-        {
-            "name": r.get("name"),
-            "namespace": r.get("namespace"),
-            "revision": r.get("revision"),
-            "status": r.get("status"),
-            "chart": r.get("chart"),
-            "appVersion": r.get("app_version"),
-            "updated": r.get("updated"),
-        }
-        for r in (data or [])
-    ]
+    items = _read(_require_cluster(cluster_id, db), H.list_releases, namespace)
     return {"count": len(items), "items": items}
 
 
 @router.get("/{cluster_id}/helm/releases/{namespace}/{name}/history")
 def helm_release_history(cluster_id: UUID, namespace: str, name: str, db: Session = Depends(get_db)):
-    """릴리스 리비전 히스토리."""
-    cluster = _require_cluster(cluster_id, db)
-    kc = _kubeconfig_or_422(cluster)
-    rc, out, err = _run_helm(["history", name, "-n", namespace, "-o", "json"], kc)
-    if rc != 0:
-        raise HTTPException(status_code=502, detail=f"helm history 실패: {err[:200]}")
-    data = _parse_json(out)
-    items = [
-        {
-            "revision": r.get("revision"),
-            "status": r.get("status"),
-            "chart": r.get("chart"),
-            "appVersion": r.get("app_version"),
-            "updated": r.get("updated"),
-            "description": r.get("description"),
-        }
-        for r in (data or [])
-    ]
+    items = [H.summary(r) for r in _history(_require_cluster(cluster_id, db), namespace, name)]
     return {"count": len(items), "items": items}
 
 
 @router.get("/{cluster_id}/helm/releases/{namespace}/{name}/values")
-def helm_release_values(cluster_id: UUID, namespace: str, name: str, db: Session = Depends(get_db)):
-    """릴리스의 사용자 지정 values (YAML)."""
+def helm_release_values(cluster_id: UUID, namespace: str, name: str, revision: int | None = None,
+                        db: Session = Depends(get_db)):
+    """사용자 지정 values(YAML). ``revision`` 을 주지 않으면 최신 리비전."""
+    rel = _revision(_history(_require_cluster(cluster_id, db), namespace, name), revision)
+    return {"name": name, "namespace": namespace, "revision": rel.get("version"), "yaml": H.values_yaml(rel)}
+
+
+@router.get("/{cluster_id}/helm/releases/{namespace}/{name}/diff")
+def helm_release_diff(cluster_id: UUID, namespace: str, name: str,
+                      from_rev: int = Query(..., alias="from"), to_rev: int = Query(..., alias="to"),
+                      db: Session = Depends(get_db)):
+    revs = _history(_require_cluster(cluster_id, db), namespace, name)
+    return H.diff_revisions(_revision(revs, from_rev), _revision(revs, to_rev))
+
+
+class RollbackBody(BaseModel):
+    revision: int = Field(..., ge=1)
+
+
+@router.post("/{cluster_id}/helm/releases/{namespace}/{name}/rollback")
+def helm_release_rollback(cluster_id: UUID, namespace: str, name: str, body: RollbackBody,
+                          db: Session = Depends(get_db), user: User = Depends(require_operator)):
     cluster = _require_cluster(cluster_id, db)
-    kc = _kubeconfig_or_422(cluster)
-    rc, out, err = _run_helm(["get", "values", name, "-n", namespace, "-o", "yaml"], kc)
-    if rc != 0:
-        raise HTTPException(status_code=502, detail=f"helm get values 실패: {err[:200]}")
-    return {"name": name, "namespace": namespace, "yaml": out}
+    revs = _history(cluster, namespace, name)
+    _revision(revs, body.revision)
+    current = revs[0].get("version")
+    if body.revision == current:
+        raise HTTPException(status_code=409, detail=f"리비전 {current} 이(가) 이미 현재 리비전입니다.")
+    helm_bin = shutil.which("helm")
+    if not helm_bin:
+        raise HTTPException(status_code=503, detail="백엔드 이미지에 helm 이 없어 롤백할 수 없습니다(이미지 빌드 HELM_VERSION·HELM_MIRROR_URL).")
+    kc = ensure_kubeconfig_file(cluster)
+    if not kc or not os.path.exists(kc):
+        raise HTTPException(status_code=422, detail="kubeconfig 가 등록되지 않은 클러스터입니다.")
+    cmd = [helm_bin, "rollback", name, str(body.revision), "-n", namespace, "--kubeconfig", kc]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=_ROLLBACK_TIMEOUT)
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(status_code=504, detail=f"helm rollback 이 {_ROLLBACK_TIMEOUT}초 안에 끝나지 않았습니다.") from exc
+    ok = proc.returncode == 0
+    audit_logger.record(db, action="helm.rollback", actor=user, target_type="helm_release",
+                        target_id=f"{cluster.name}/{namespace}/{name}",
+                        details={"from": current, "to": body.revision, "ok": ok,
+                                 "error": None if ok else (proc.stderr or proc.stdout)[:500]})
+    if not ok:
+        raise HTTPException(status_code=502, detail=f"helm rollback 실패: {(proc.stderr or proc.stdout).strip()[:300]}")
+    return {"ok": True, "from": current, "to": body.revision, "output": proc.stdout.strip()[:2000]}

@@ -7,19 +7,27 @@
  * 없는 리소스엔 적용되지 않는다) — Role/ClusterRole 탭에서 규칙만 추가해선 끝나지 않는
  * 케이스라 이 폼이 그 마지막 조각을 메운다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { Link2, Plus, Search, Trash2 } from 'lucide-react';
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, useToastSafe } from '@/components/common';
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  SearchableSelect,
+  useToastSafe,
+} from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useCreateBinding, useDeleteBinding } from '@/hooks/useK8sRbac';
-import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { RbacBinding, RbacNamespace, RbacRole, RbacServiceAccount } from '@/types';
 import { GrantRiskDialog } from './GrantRiskDialog';
 import { grantRiskReasons, isWriteVerb } from './rbacShared';
 import { Tag } from './RbacTags';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   clusterId: string;
@@ -40,7 +48,7 @@ type BindingKind = 'RoleBinding' | 'ClusterRoleBinding';
 type RoleKind = 'Role' | 'ClusterRole';
 
 const inputCls =
-  'px-3 py-2 bg-card border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50';
+  cn(fieldClass, 'h-8 px-3 text-sm');
 
 export function BindingPanel({
   clusterId,
@@ -63,7 +71,6 @@ export function BindingPanel({
   const create = useCreateBinding(clusterId);
   // 실행 로그(D-089) — 바인딩 생성·삭제는 곧바로 권한을 주고 거두는 클러스터 변경이다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('k8s-rbac-bindings');
 
   const [creating, setCreating] = useState(false);
   const [kind, setKind] = useState<BindingKind>('RoleBinding');
@@ -127,11 +134,9 @@ export function BindingPanel({
   const handleCreate = async () => {
     setConfirmCreate(false);
     if (problems.length > 0 || !subject) return;
-    const where = kind === 'RoleBinding' ? namespace : '전체 네임스페이스';
     const link = `${subject.namespace}/${subject.name} → ${effectiveRoleKind}/${roleName}`;
     const r = await runLogged(runLog, {
       title: `${kind} 생성`,
-      first: `${kind} ${name.trim()} (${where}) — ${link}`,
       fn: () =>
         create.mutateAsync({
           kind,
@@ -140,8 +145,7 @@ export function BindingPanel({
           roleKind: effectiveRoleKind,
           roleName,
           subjects: [{ kind: 'ServiceAccount', name: subject.name, namespace: subject.namespace }],
-        }),
-      summarize: () => [['info', `생성됨 · ${kind} ${name.trim()} — ${where} 에서 권한 발동`]],
+        })
     });
     if (r.ok) {
       toast.success(`${kind} 생성됨`, link);
@@ -168,12 +172,9 @@ export function BindingPanel({
     const b = pendingDelete;
     if (!b) return;
     setPendingDelete(null);
-    const target = `${b.kind} ${b.namespace ? `${b.namespace}/` : ''}${b.name}`;
     const r = await runLogged(runLog, {
       title: '바인딩 삭제',
-      first: `${target} 삭제 요청 — 대상 ${b.subjects.length}개가 ${b.namespace ?? '모든 네임스페이스'} 에서 권한을 잃습니다`,
-      fn: () => remove.mutateAsync({ kind: b.kind, name: b.name, namespace: b.namespace }),
-      summarize: () => [['info', `삭제됨 · ${target}`]],
+      fn: () => remove.mutateAsync({ kind: b.kind, name: b.name, namespace: b.namespace })
     });
     if (r.ok) toast.success('바인딩 삭제됨', b.name);
     else if (!r.aborted) toast.error('삭제 실패', formatApiError(r.error));
@@ -191,7 +192,7 @@ export function BindingPanel({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ServiceAccount / 롤 / 네임스페이스 검색…"
-            className="w-full pl-9 pr-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
           />
         </div>
         <button
@@ -200,7 +201,7 @@ export function BindingPanel({
           aria-pressed={includeSystem}
           title="쿠버네티스 빌트인(system:*) 바인딩도 함께 보기"
           aria-label="빌트인 바인딩 포함"
-          className={`px-3 py-2 rounded-xl border text-xs ${
+          className={`inline-flex items-center h-8 px-3 rounded-xl border text-xs ${
             includeSystem ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'
           }`}
         >
@@ -212,21 +213,17 @@ export function BindingPanel({
           disabled={!canOperate}
           title={withHint('새 바인딩 추가 — 기존 ServiceAccount 에 기존 Role/ClusterRole 을 묶습니다')}
           aria-label={ariaWithHint('새 바인딩 추가')}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" /> 바인딩 추가
         </button>
       </>}
     >
-      {(runLog.running || runLog.lines.length > 0) && (
-        <div className="mb-3">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-        </div>
-      )}
+
       {creating && (
         <div className="mb-3 p-3 rounded-xl border border-border bg-secondary space-y-3">
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               종류
               <select
                 id="rbac-new-binding-kind"
@@ -247,27 +244,26 @@ export function BindingPanel({
               </select>
             </label>
             {kind === 'RoleBinding' && (
-              <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+              <label htmlFor="rbac-new-binding-namespace" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
                 네임스페이스
-                <select
+                <SearchableSelect
                   id="rbac-new-binding-namespace"
+                  ariaLabel="네임스페이스"
                   value={namespace}
-                  onChange={(e) => {
-                    setNamespace(e.target.value);
+                  onChange={(v) => {
+                    setNamespace(v);
                     setRoleName('');
                   }}
-                  className={`${inputCls} font-mono`}
-                >
-                  <option value="">선택…</option>
-                  {namespaces.map((ns) => (
-                    <option key={ns.name} value={ns.name}>
-                      {ns.name}
-                    </option>
-                  ))}
-                </select>
+                  options={namespaces}
+                  getKey={(ns) => ns.name}
+                  getLabel={(ns) => ns.name}
+                  placeholder="네임스페이스 검색…"
+                  clearable={false}
+                  className="min-w-[220px]"
+                />
               </label>
             )}
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               바인딩 이름
               <input
                 id="rbac-new-binding-name"
@@ -282,7 +278,7 @@ export function BindingPanel({
 
           <div className="flex flex-wrap items-end gap-2">
             {kind === 'RoleBinding' && (
-              <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+              <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
                 참조 롤 종류
                 <select
                   id="rbac-new-binding-rolekind"
@@ -298,38 +294,36 @@ export function BindingPanel({
                 </select>
               </label>
             )}
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-rolename" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               {effectiveRoleKind} 선택
-              <select
+              <SearchableSelect
                 id="rbac-new-binding-rolename"
+                ariaLabel={`${effectiveRoleKind} 선택`}
                 value={roleName}
-                onChange={(e) => setRoleName(e.target.value)}
+                onChange={setRoleName}
+                options={roleOptions}
+                getKey={(r) => r.name}
+                getLabel={(r) => r.name}
+                placeholder="롤 검색…"
                 disabled={effectiveRoleKind === 'Role' && !namespace}
-                className={`${inputCls} font-mono disabled:opacity-50`}
-              >
-                <option value="">선택…</option>
-                {roleOptions.map((r) => (
-                  <option key={r.name} value={r.name}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+                clearable={false}
+                className="min-w-[220px]"
+              />
             </label>
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-subject" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               대상 ServiceAccount
-              <select
+              <SearchableSelect
                 id="rbac-new-binding-subject"
+                ariaLabel="대상 ServiceAccount"
                 value={subjectKey}
-                onChange={(e) => setSubjectKey(e.target.value)}
-                className={`${inputCls} font-mono`}
-              >
-                <option value="">선택…</option>
-                {subjectOptions.map((sa) => (
-                  <option key={`${sa.namespace}/${sa.name}`} value={`${sa.namespace}/${sa.name}`}>
-                    {sa.namespace} / {sa.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSubjectKey}
+                options={subjectOptions}
+                getKey={(sa) => `${sa.namespace}/${sa.name}`}
+                getLabel={(sa) => `${sa.namespace} / ${sa.name}`}
+                placeholder="ServiceAccount 검색…"
+                clearable={false}
+                className="min-w-[220px]"
+              />
             </label>
             <button
               type="button"
@@ -337,7 +331,7 @@ export function BindingPanel({
               disabled={!canOperate || problems.length > 0 || create.isPending}
               title={!canOperate ? withHint('바인딩 생성') : problems.length > 0 ? problems[0] : '바인딩 생성'}
               aria-label={ariaWithHint('바인딩 생성')}
-              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
+              className="inline-flex items-center h-8 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
             >
               {create.isPending ? '생성 중…' : '생성'}
             </button>
@@ -381,14 +375,14 @@ export function BindingPanel({
           compact
         />
       ) : (
-        <div className="overflow-x-auto border border-border rounded-md">
+        <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
-              <tr className="bg-secondary">
+              <tr>
                 {['종류', '이름', '적용 범위', '대상(subject)', '참조 롤', ''].map((h, i) => (
                   <th
                     key={h || i}
-                    className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                    className={SHEET_TH}
                   >
                     {h || <span className="sr-only">작업</span>}
                   </th>
@@ -399,7 +393,7 @@ export function BindingPanel({
               {rows.map((b) => (
                 <tr
                   key={`${b.kind}:${b.namespace ?? '—'}:${b.name}`}
-                  className="border-t border-border hover:bg-secondary/60"
+                  className="border-t border-border hover:bg-row-hover"
                 >
                   <td className="px-3 py-2">
                     <Tag>{b.kind}</Tag>

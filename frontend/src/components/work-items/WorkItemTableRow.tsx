@@ -5,14 +5,15 @@ import { CSS } from '@dnd-kit/utilities';
 import type { WorkItem, Cluster, WorkItemUpdate, KanbanStatus } from '@/types';
 import { useUpdateWorkItem } from '@/hooks/useWorkItems';
 import { Badge } from '@/components/ui/badge';
-import { stripHtml, formatApiError } from '@/lib/utils';
+import { stripHtml, formatApiError, cn } from '@/lib/utils';
 import { useToast } from '@/components/common';
 import { ConfluenceLinkCell } from './ConfluenceLinkCell';
 import { JiraIssueChip } from './JiraIssueChip';
 import { WorkItemActionsMenu } from './WorkItemActionsMenu';
 import type { WorkItemColumnKey } from './workItemColumns';
+import { fieldClass } from '@/components/ui/input';
 
-// 업무 단계는 상태가 아니라 종류라 chart 토큰(lib/statusColors.ts 와 같은 매핑), 완료는 무채색(D-119).
+// 업무 단계는 상태가 아니라 종류라 chart 토큰, 완료는 무채색(D-119).
 const KS_DOT: Record<string, string> = {
   backlog: 'bg-chart-8', todo: 'bg-chart-1', in_progress: 'bg-chart-3',
   review_test: 'bg-chart-4', done: 'bg-muted-foreground/40',
@@ -53,7 +54,7 @@ function jiraTypeClass(type: string): string {
 
 /** 컴포넌트/라벨 같은 문자열 목록을 작은 칩으로. 비면 '-'. */
 function ChipList({ values, className = '' }: { values?: string[] | null; className?: string }) {
-  if (!values || values.length === 0) return <span className="text-muted-foreground">-</span>;
+  if (!values || values.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <div className="flex items-center gap-1 flex-wrap">
       {values.map((v) => (
@@ -175,7 +176,7 @@ function TextInlineInput({
       }}
       onBlur={commit}
       placeholder={placeholder}
-      className={`w-full px-2 py-1 text-sm bg-background border border-primary/40 rounded focus:outline-none focus:border-primary ${className}`}
+      className={cn(fieldClass, 'w-full px-2 text-sm border-primary/40 h-7', className)}
     />
   );
 }
@@ -287,7 +288,7 @@ export function WorkItemTableRow({
           <td key="project" data-col="project" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
             {item.projectId
               ? (projectNameById.get(item.projectId) ?? '—')
-              : <span className="text-muted-foreground">-</span>}
+              : <span className="text-muted-foreground">—</span>}
           </td>
         );
 
@@ -296,7 +297,7 @@ export function WorkItemTableRow({
           <td key="sprint" data-col="sprint" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
             {item.sprintId
               ? (sprintNameById?.get(item.sprintId) ?? '—')
-              : <span className="text-muted-foreground">-</span>}
+              : <span className="text-muted-foreground">—</span>}
           </td>
         );
 
@@ -383,7 +384,7 @@ export function WorkItemTableRow({
                 className="text-sm"
               />
             ) : (
-              <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-secondary-foreground border border-border">
+              <span className="px-2 py-0.5 text-xs rounded bg-secondary text-secondary-foreground border border-border">
                 {item.primaryAssignee || item.assignee || '—'}
               </span>
             )}
@@ -412,7 +413,7 @@ export function WorkItemTableRow({
             ) : (
               item.clusterName
                 ? <>{item.clusterName}{item.clusterIds && item.clusterIds.length > 1 && <span className="text-primary"> +{item.clusterIds.length - 1}</span>}</>
-                : '-'
+                : '—'
             )}
           </EditableCell>
         );
@@ -429,7 +430,7 @@ export function WorkItemTableRow({
               />
             ) : (
               <div className="flex items-center gap-1 flex-wrap">
-                <span className="px-2 py-0.5 text-sm rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
+                <span className="px-2 py-0.5 text-sm rounded bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
                   {item.category}
                 </span>
               </div>
@@ -441,11 +442,11 @@ export function WorkItemTableRow({
         // 제목만 표시(Jira 키·Confluence 문서 링크는 DL/WIKI 컬럼으로 분리됨). 클릭 → 상세
         // 보기. title 미설정 레거시 항목은 내용 첫 줄로 대체.
         return (
-          <td key="title" data-col="title" className="px-4 py-1.5 max-w-xs">
+          <td key="title" data-col="title" className="px-4 py-1.5">
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onOpenDetail(item); }}
-              className="text-left w-full min-w-0 text-foreground/90 hover:text-primary transition-colors"
+              className="block text-left w-full min-w-0 text-foreground hover:text-primary transition-colors"
               title="클릭하여 상세 보기"
               aria-label={`${item.title?.trim() || stripHtml(item.content) || '업무'} — 클릭하여 상세 보기`}
             >
@@ -497,7 +498,7 @@ export function WorkItemTableRow({
 
       case 'startedAt':
         return (
-          <EditableCell key="startedAt" dataCol="startedAt" isEditing={editing === 'startedAt'} onEnter={() => setEditing('startedAt')} className="text-muted-foreground whitespace-nowrap font-mono text-sm">
+          <EditableCell key="startedAt" dataCol="startedAt" isEditing={editing === 'startedAt'} onEnter={() => setEditing('startedAt')} className="text-muted-foreground whitespace-nowrap tabular-nums text-sm">
             {editing === 'startedAt' ? (
               <input
                 autoFocus
@@ -541,7 +542,7 @@ export function WorkItemTableRow({
           && toDateInput(item.dueDate) < todayDateInput();
         return (
           <EditableCell key="dueDate" dataCol="dueDate" isEditing={editing === 'dueDate'} onEnter={() => setEditing('dueDate')}
-            className={`whitespace-nowrap font-mono text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
+            className={`whitespace-nowrap tabular-nums text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
             {editing === 'dueDate' ? (
               <input
                 autoFocus
@@ -582,7 +583,7 @@ export function WorkItemTableRow({
                 {item.jiraIssueKey}
               </a>
             ) : (
-              <span className="text-muted-foreground text-sm">-</span>
+              <span className="text-muted-foreground text-sm">—</span>
             )}
           </td>
         );
@@ -604,7 +605,7 @@ export function WorkItemTableRow({
             {(() => {
               const hasEpic = !!(item.jiraEpicKey || item.jiraEpic);
               const hasParent = !!item.jiraParentKey && item.jiraParentKey !== item.jiraEpicKey;
-              if (!hasEpic && !hasParent) return <span className="text-muted-foreground">-</span>;
+              if (!hasEpic && !hasParent) return <span className="text-muted-foreground">—</span>;
               const jiraKeyUrl = (key: string) =>
                 item.jiraUrl ? item.jiraUrl.replace(/\/browse\/.*$/, `/browse/${key}`) : undefined;
               return (
@@ -641,7 +642,7 @@ export function WorkItemTableRow({
                 {item.jiraIssueType}
               </span>
             ) : (
-              <span className="text-muted-foreground">-</span>
+              <span className="text-muted-foreground">—</span>
             )}
           </td>
         );
@@ -707,7 +708,7 @@ export function WorkItemTableRow({
   };
 
   return (
-    <tr ref={setNodeRef} style={style} className="border-b border-border last:border-b-0 hover:bg-muted/20 transition-colors">
+    <tr ref={setNodeRef} style={style} className="border-b border-border last:border-b-0 hover:bg-row-hover transition-colors">
       <td className="px-2 py-1.5 w-7">
         {!isDragDisabled && (
           <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-faint hover:text-muted-foreground p-0.5 rounded">

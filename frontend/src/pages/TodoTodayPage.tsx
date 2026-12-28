@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import { Link, useNavigate } from 'react-router-dom';
@@ -16,9 +17,11 @@ import {
   ViewModeBar, useToast, PageHeader, PageShell, EmptyState, LoadingState, ErrorState,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { stripHtml, formatApiError } from '@/lib/utils';
+import { stripHtml, formatApiError, formatNumber } from '@/lib/utils';
 import { isAssignedTo, isMyDueTodo, itemDateKey } from '@/lib/workItems';
 import type { WorkItem, KanbanStatus } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 function todayStr(): string {
@@ -144,14 +147,14 @@ function ItemCard({ item, busy, onToggleDone, onOpen }: ItemProps) {
   const done = item.kanbanStatus === 'done';
   return (
     // D-165: 카드 전체 <div onClick> 대신 제목 버튼이 카드 면적을 덮는다(stretched button) — 키보드로 열 수 있다.
-    <div className="group relative rounded-md border border-border bg-card hover:border-primary/30 focus-within:border-primary/40 p-2 transition-colors">
+    <div className="group relative rounded-xl border border-border bg-card hover:border-primary/30 focus-within:border-primary/40 p-2 transition-colors">
       <div className="flex items-start gap-2">
         <CompleteBtn item={item} busy={busy} onToggleDone={onToggleDone} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 mb-1">
             <PriorityDot priority={item.priority} />
             <button type="button" onClick={() => onOpen(item)} title={`${displayTitle(item)} 상세 열기`}
-              className={`min-w-0 text-left text-sm font-medium truncate focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-primary/50 ${done ? 'line-through text-muted-foreground' : ''}`}>
+              className={`min-w-0 text-left text-sm font-medium truncate focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary/50 ${done ? 'line-through text-muted-foreground' : ''}`}>
               {displayTitle(item)}
             </button>
           </div>
@@ -159,7 +162,7 @@ function ItemCard({ item, busy, onToggleDone, onOpen }: ItemProps) {
             <span className={`px-1.5 py-0.5 rounded border ${STATUS_META[item.kanbanStatus]?.cls ?? STATUS_META.todo.cls}`}>
               {STATUS_META[item.kanbanStatus]?.label ?? '할일'}
             </span>
-            <span className="px-1.5 py-0.5 rounded-full bg-secondary">{item.category}</span>
+            <span className="px-1.5 py-0.5 rounded bg-secondary">{item.category}</span>
             <span className="inline-flex items-center gap-0.5"><Clock className="w-2.5 h-2.5" />{fmtDue(item)}</span>
             {cl && <span className="inline-flex items-center gap-0.5"><Server className="w-2.5 h-2.5" />{cl}</span>}
           </div>
@@ -207,7 +210,7 @@ function Section({
       titleExtra={
         <span className="inline-flex items-center gap-1.5">
           <span className={`w-2 h-2 rounded-full ${t.dot}`} aria-hidden />
-          <span className={`text-xs tabular-nums ${tone === 'overdue' ? t.text : 'text-muted-foreground'}`}>{items.length}</span>
+          <span className={`text-xs tabular-nums ${tone === 'overdue' ? t.text : 'text-muted-foreground'}`}>{formatNumber(items.length)}</span>
         </span>
       }
       actions={
@@ -217,7 +220,7 @@ function Section({
           aria-expanded={open}
           aria-label={open ? `${title} 접기` : `${title} 펼치기`}
           title={open ? '접기' : '펼치기'}
-          className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+          className="p-1 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
         >
           <ChevronRight className={`w-4 h-4 transition-transform ${open ? 'rotate-90' : ''}`} />
         </button>
@@ -376,7 +379,7 @@ export function TodoTodayPage() {
       <PageHeader
         icon={CalendarCheck2}
         title={myName ? `${myName}님의 오늘 할일` : '오늘 할일'}
-        description="내 일정·할일만 모아 봅니다 (다른 사람 일정은 표시되지 않습니다)."
+        hint="내 일정·할일만 모아 봅니다 (다른 사람 일정은 표시되지 않습니다)."
         actions={<>
           <ViewModeBar
             modes={[
@@ -391,7 +394,7 @@ export function TodoTodayPage() {
           />
           <Link
             to="/tasks-mgmt"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
           >
             업무 게시판 <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -400,14 +403,14 @@ export function TodoTodayPage() {
             disabled={!canOperate}
             title={withHint('업무 추가')}
             aria-label={ariaWithHint('업무 추가')}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-8 items-center gap-1.5 px-3 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" /> 업무 추가
           </button>
           <button
             onClick={() => { void refetch(); void allAttendQuery.refetch(); void sprintQuery.refetch(); }}
             disabled={isFetching}
-            className="p-2 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+            className="p-2 rounded-xl bg-secondary hover:bg-secondary/80 border border-border text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
             title="새로고침"
             aria-label="새로고침"
           >
@@ -460,14 +463,14 @@ export function TodoTodayPage() {
                 disabled={createSprint.isPending || !canOperate}
                 title={withHint('2주 스프린트 시작')}
                 aria-label={ariaWithHint('2주 스프린트 시작')}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className={cn(buttonVariants(), 'flex')}
               >
                 {createSprint.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 2주 스프린트 시작
               </button>
               <button
                 onClick={() => navigate('/sprints')}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="h-8 flex items-center gap-1.5 px-4 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 기간 직접 설정
               </button>
@@ -493,8 +496,8 @@ export function TodoTodayPage() {
               }
               actions={
                 <div className="flex items-center gap-3 text-sm tabular-nums">
-                  <span className="text-muted-foreground">완료 {sprint.doneCount}</span>
-                  <span className="text-muted-foreground">전체 {sprint.total}</span>
+                  <span className="text-muted-foreground">완료 {formatNumber(sprint.doneCount)}</span>
+                  <span className="text-muted-foreground">전체 {formatNumber(sprint.total)}</span>
                   {sprint.effort > 0 && <span className="text-muted-foreground">{sprint.effort}h</span>}
                   <span className="text-primary font-semibold">{sprint.pct}%</span>
                 </div>
@@ -506,7 +509,7 @@ export function TodoTodayPage() {
                 </p>
               )}
               <div className="h-2 rounded-full bg-secondary overflow-hidden">
-                <div className="h-full bg-primary rounded-full transition-[width] duration-300" style={{ width: `${sprint.pct}%` }} />
+                <div className="h-full w-full origin-left bg-primary transition-transform duration-300" style={{ transform: `scaleX(${sprint.pct / 100})` }} />
               </div>
             </MacCard>
 
@@ -527,7 +530,7 @@ export function TodoTodayPage() {
                   <MacCard
                     title="스프린트에 추가"
                     icon={Plus}
-                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{sprint.candidates.length}</span>}
+                    titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(sprint.candidates.length)}</span>}
                     description="미배정 · 미완료 내 할일"
                     bodyPadding="px-2 py-1"
                   >
@@ -546,7 +549,7 @@ export function TodoTodayPage() {
                               disabled={busyId === t.id || !canOperate}
                               title={withHint('스프린트에 추가')}
                               aria-label={ariaWithHint(`${displayTitle(t)} 스프린트에 추가`)}
-                              className="flex-shrink-0 flex items-center gap-1 px-2 py-1 text-xs rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="flex-shrink-0 flex h-7 items-center gap-1 px-2 text-xs rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               {busyId === t.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}추가
                             </button>
@@ -576,7 +579,7 @@ export function TodoTodayPage() {
               </span>
               <button onClick={() => setScheduleDate((d) => addDaysStr(d, 1))} className="p-1 rounded hover:bg-secondary text-muted-foreground" aria-label="다음 날" title="다음 날"><ChevronRight className="w-4 h-4" /></button>
               {scheduleDate !== today && (
-                <button onClick={() => setScheduleDate(today)} className="text-sm px-2 py-0.5 rounded-full border border-primary/30 text-primary hover:bg-primary/10 transition-colors">오늘로</button>
+                <button onClick={() => setScheduleDate(today)} className="text-sm px-2 py-0.5 rounded border border-primary/30 text-primary hover:bg-primary/10 transition-colors">오늘로</button>
               )}
             </div>
           }
@@ -587,13 +590,13 @@ export function TodoTodayPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-muted/40 border-b border-border text-xs font-medium text-muted-foreground">
-                    <th className="text-left px-3 py-2 w-16">시간</th>
-                    <th className="text-left px-3 py-2">업무</th>
-                    <th className="text-left px-3 py-2 w-20">상태</th>
-                    <th className="text-center px-2 py-2 w-12">우선</th>
-                    <th className="text-left px-3 py-2 w-32">클러스터</th>
-                    <th className="w-10"><span className="sr-only">작업</span></th>
+                  <tr>
+                    <th className={cn(SHEET_TH, 'w-16')}>시간</th>
+                    <th className={SHEET_TH}>업무</th>
+                    <th className={cn(SHEET_TH, 'w-20')}>상태</th>
+                    <th className={cn(SHEET_TH, 'text-center px-2 w-12')}>우선</th>
+                    <th className={cn(SHEET_TH, 'w-32')}>클러스터</th>
+                    <th className={cn(SHEET_TH, 'px-0 w-10')}><span className="sr-only">작업</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
@@ -601,7 +604,7 @@ export function TodoTodayPage() {
                     const done = t.kanbanStatus === 'done';
                     const cl = clusterLabel(t);
                     return (
-                      <tr key={t.id} onClick={() => onOpen(t)} className="cursor-pointer hover:bg-secondary/40 transition-colors">
+                      <tr key={t.id} onClick={() => onOpen(t)} className="cursor-pointer hover:bg-row-hover transition-colors">
                         <td className="px-3 py-2 font-mono text-sm text-muted-foreground whitespace-nowrap">{timeLabel(t)}</td>
                         <td className="px-3 py-2">
                           {/* D-165: 행 클릭은 마우스 편의 — 키보드는 제목 버튼으로 연다. */}
