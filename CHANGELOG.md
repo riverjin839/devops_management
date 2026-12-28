@@ -9,7 +9,12 @@
 
 ## [Unreleased]
 
-2.42.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.42.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.42.2] - 2026-12-28
+
+### Fixed
+- **시트 xlsx 가져오기 — 1000번째 행·열 밖 틀 고정이 조용히 사라지던 문제** — 원본의 틀 고정이 한도(행·열 각각 1000) 밖이면 그 방향 고정만 풀고, 가져오기 호환 보고서와 문서의 「가져올 때 빠짐」에 「틀 고정」 항목(원본 위치·행·열 수)으로 남긴다. 한도 안쪽 방향(예: 열 고정)은 그대로 둔다. Backend: `services/spreadsheet/model.py` `MAX_FREEZE`, `xlsx_io.import_xlsx`. Frontend: `SheetImportDialog` 경고 종류 이름.
 
 ## [2.42.1] - 2026-12-28
 
@@ -35,9 +40,6 @@
   클러스터 목록으로는 셀렉트의 「<지역> 클러스터」·「전체 클러스터」로 돌아간다 (D-333).
 
 ## [2.40.1] - 2026-12-28
-
-### Fixed
-- **시트 xlsx 가져오기 — 1000번째 행·열 밖 틀 고정이 조용히 사라지던 문제** — 원본의 틀 고정이 한도(행·열 각각 1000) 밖이면 그 방향 고정만 풀고, 가져오기 호환 보고서와 문서의 「가져올 때 빠짐」에 「틀 고정」 항목(원본 위치·행·열 수)으로 남긴다. 한도 안쪽 방향(예: 열 고정)은 그대로 둔다. Backend: `services/spreadsheet/model.py` `MAX_FREEZE`, `xlsx_io.import_xlsx`. Frontend: `SheetImportDialog` 경고 종류 이름.
 
 ### Fixed
 - **시트 xlsx 가져오기 — 1000번째 행·열 밖 틀 고정이 조용히 사라지던 문제** — 원본의 틀 고정이 한도(행·열 각각 1000) 밖이면 그 방향 고정만 풀고, 가져오기 호환 보고서와 문서의 「가져올 때 빠짐」에 「틀 고정」 항목(원본 위치·행·열 수)으로 남긴다. 한도 안쪽 방향(예: 열 고정)은 그대로 둔다. Backend: `services/spreadsheet/model.py` `MAX_FREEZE`, `xlsx_io.import_xlsx`. Frontend: `SheetImportDialog` 경고 종류 이름.
