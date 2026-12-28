@@ -18,7 +18,7 @@ export function CmdCell({ item }: { item: InspectorItem }) {
 
 export function PassCell({ item }: { item: InspectorItem }) {
   return (
-    <td className={cn(SHEET_TD, 'truncate')} title={`${item.condition} 이면 통과 · 아니면 ${SEVERITY_LABEL[item.severity]}`}>
+    <td className={cn(SHEET_TD, 'max-w-[240px] truncate')} title={`${item.condition} 이면 통과 · 아니면 ${SEVERITY_LABEL[item.severity]}`}>
       {item.condition}
     </td>
   );
@@ -37,11 +37,12 @@ function NodeHits({ nodes }: { nodes: InspectorNodeHit[] }) {
   );
 }
 
-/** 결과 행을 펼쳤을 때 — 상태·시각·명령·노드별 값·조치. */
+/** 결과 행을 펼쳤을 때 — 상태·시각·명령·통과 조건·노드별 값·조치. */
 export function ResultDetail({ item, result }: { item: InspectorItem; result: InspectorResult }) {
   return (
     <div className="space-y-1.5 py-1 text-xs">
       <p className="text-muted-foreground">{STATUS_LABEL[result.status]}{result.checkedAt ? ` · ${fmtTime(result.checkedAt)}` : ''} · <span className="font-mono text-foreground">{item.command}</span></p>
+      <p><span className="text-muted-foreground">통과 조건 </span>{item.condition}</p>
       {result.nodes.length > 0 && <NodeHits nodes={result.nodes} />}
       {item.remediation && (result.status === 'fail' || result.status === 'warn') && (
         <p><span className="text-muted-foreground">조치 </span><code className="select-all rounded bg-secondary px-1 font-mono">{item.remediation}</code></p>
