@@ -12,7 +12,7 @@ import { fieldClass } from '@/components/ui/input';
 const KIND_LABEL: Record<string, string> = {
   chart: '차트', chartsheet: '차트 시트', image: '그림', pivot: '피벗 표', conditional_format: '조건부 서식',
   data_validation: '데이터 유효성', comment: '메모', theme_color: '테마 색', auto_filter: '자동 필터',
-  macro: '매크로', defined_names: '이름 정의', too_many_sheets: '시트 수 초과',
+  macro: '매크로', defined_names: '이름 정의', too_many_sheets: '시트 수 초과', freeze: '틀 고정',
 };
 
 const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
