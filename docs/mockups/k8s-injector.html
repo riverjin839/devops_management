@@ -149,17 +149,24 @@ find {backup_dir} -name 'etcd-*.db' -mtime +{keep_days} -delete</pre></dd>
 </div>
 </section>
 
-<section data-view="exec" hidden>
+<section data-view="exec" class="cols" hidden>
 <div class="card">
 <div class="ch">EXECUTOR</div>
 <div class="scroll"><table>
-<thead><tr><th>EXECUTOR</th><th>실행 위치</th><th>권한</th><th class="n">제한 시간</th><th>켜짐</th></tr></thead>
-<tbody>
-<tr><td>Bash</td><td>노드 (SSH)</td><td>SSH 계정 · sudo</td><td class="n">600s</td><td>켬</td></tr>
-<tr><td>Ansible</td><td>PEP 워커 → 노드</td><td>SSH 계정 · become</td><td class="n">1,800s</td><td>켬</td></tr>
-<tr><td>Pod exec</td><td>파드 컨테이너</td><td><code>pods/exec</code></td><td class="n">600s</td><td class="mut">끔</td></tr>
-<tr><td>K8S API</td><td>api-server 쓰기</td><td>kubeconfig RBAC</td><td class="n">60s</td><td class="mut">끔</td></tr>
-</tbody></table></div>
+<thead><tr><th>EXECUTOR</th><th>실행 위치</th><th>켜짐</th><th>확인</th></tr></thead>
+<tbody id="exrows"></tbody></table></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+<div class="card">
+<div class="ch"><span id="exname"></span><div class="r"><button class="btn">저장</button></div></div>
+<dl id="exform"></dl>
+</div>
+<div class="card">
+<div class="ch" title="접속·권한만 조회 — 클러스터와 노드를 바꾸지 않음">기능 확인<div class="r"><button class="btn p" id="chk">확인</button></div></div>
+<div class="scroll"><table>
+<thead><tr><th>대상</th><th>항목</th><th>결과</th><th class="n">소요</th></tr></thead>
+<tbody id="chkrows"></tbody></table></div>
+</div>
 </div>
 </section>
 
@@ -188,6 +195,28 @@ $('#tabs').onclick=e=>e.target.dataset.v&&show(e.target.dataset.v);
 $('#open').onclick=()=>{$('#name').value='';$('#go').disabled=true;$('#confirm').showModal()};
 $('#cancel').onclick=$('#go').onclick=()=>$('#confirm').close();
 $('#name').oninput=e=>$('#go').disabled=e.target.value!=='prd';
+const EX=[
+{n:'Bash',loc:'노드 (SSH)',on:true,form:[['접속 주소','internal_ip'],['동시 접속','10'],['제한 시간','600초'],['sudo','사용']],
+ checks:[['cp-01','SSH 접속','정상','0.4s'],['cp-01','sudo','정상','0.2s'],['cp-01','etcdctl','3.5.21','0.1s']]},
+{n:'Ansible',loc:'PEP 워커 → 노드',on:true,form:[['바이너리','ansible-playbook'],['forks','10'],['제한 시간','1,800초']],
+ checks:[['PEP 워커','ansible-playbook','정상','0.6s'],['PEP 워커','sshpass','없음 — 키 접속만 가능','0.1s',1],['cp-01','ping','정상','1.3s']]},
+{n:'Pod exec',loc:'파드 컨테이너',on:false,form:[['허용 네임스페이스','database'],['제한 시간','600초']],
+ checks:[['database','pods/exec 권한','없음 — create pods/exec 거부','0.3s',1]]},
+{n:'K8S API',loc:'api-server 쓰기',on:false,form:[['dry-run','먼저 실행'],['제한 시간','60초']],
+ checks:[['api-server','readyz','ok','0.1s'],['kube-system','daemonsets patch 권한','정상','0.2s'],['kube-system','server dry-run','정상','0.3s']]}];
+let cur=0,done={};
+const tr=c=>'<tr>'+c.join('')+'</tr>';
+function renderEx(){const e=EX[cur];
+$('#exrows').innerHTML=EX.map((x,i)=>{const d=done[i],bad=d&&x.checks.filter(c=>c[4]).length;
+return `<tr data-i="${i}" tabindex="0" class="${i===cur?'sel':''}" style="cursor:pointer"><td class="lnk">${x.n}</td><td>${x.loc}</td><td class="${x.on?'':'mut'}">${x.on?'켬':'끔'}</td><td class="${bad?'crit':'mut'}">${d?(bad?'실패 '+bad:'정상'):'—'}</td></tr>`}).join('');
+$('#exname').textContent=e.n;
+$('#exform').innerHTML=e.form.map(f=>`<dt>${f[0]}</dt><dd><code>${f[1]}</code></dd>`).join('');
+$('#chkrows').innerHTML=done[cur]?e.checks.map(c=>tr([`<td>${c[0]}</td>`,`<td>${c[1]}</td>`,`<td class="${c[4]?'crit':''}">${c[2]}</td>`,`<td class="n">${c[3]}</td>`])).join(''):'<tr><td colspan="4" class="mut">확인 전</td></tr>'}
+const pick=e=>{const r=e.target.closest('tr[data-i]');if(r){cur=+r.dataset.i;renderEx()}};
+$('#exrows').onclick=pick;$('#exrows').onkeydown=e=>e.key==='Enter'&&pick(e);
+$('#chk').onclick=()=>{const i=cur,b=$('#chk');b.disabled=true;b.textContent='확인 중';
+setTimeout(()=>{done[i]=true;b.disabled=false;b.textContent='확인';renderEx()},600)};
+renderEx();
 if(location.hash)show(location.hash.slice(1));
 </script>
 </body>
