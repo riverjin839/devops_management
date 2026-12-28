@@ -1,4 +1,4 @@
-// K8S 인스펙터 「모범 사례」 — 워크로드 파드 템플릿을 규칙으로 판정(조회 전용). 문제(위험·주의)만 시트로 보이고 정상은 접는다.
+// K8S 인스펙터 「권장 설정 점검」 — 워크로드 파드 템플릿을 규칙으로 판정(조회 전용). 문제(위험·주의)만 시트로 보이고 정상은 접는다.
 import { useMemo, useState } from 'react';
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/common';
@@ -41,7 +41,7 @@ export function AuditTab({ clusterId }: { clusterId: string }) {
   );
 
   return (
-    <MacCard title="모범 사례" bodyPadding="p-0" actions={actions}
+    <MacCard title="권장 설정 점검" bodyPadding="p-0" actions={actions}
       titleExtra={(
         <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
           <InfoHint text="Deployment·StatefulSet·DaemonSet·CronJob 의 파드 템플릿을 보안·안정성·자원 규칙으로 판정합니다. 클러스터에 쓰지 않습니다. 규칙 끄기·제외 네임스페이스는 「규칙」에서." />

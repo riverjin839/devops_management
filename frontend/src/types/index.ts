@@ -7886,7 +7886,7 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
-// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
+// ── K8S 인스펙터 「권장 설정 점검」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
 export type K8sAuditLevel = 'crit' | 'warn';
 export interface K8sAuditRule { key: string; label: string; category: string; help: string }
 export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }

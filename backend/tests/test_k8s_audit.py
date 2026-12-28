@@ -1,4 +1,4 @@
-"""모범 사례 감사·업그레이드 영향·서비스 경로 진단(순수 함수)."""
+"""권장 설정 점검·업그레이드 영향·서비스 경로 진단(순수 함수)."""
 from app.services.k8s_audit import best_practice as B
 from app.services.k8s_audit import service_path as P
 from app.services.k8s_audit import upgrade as U

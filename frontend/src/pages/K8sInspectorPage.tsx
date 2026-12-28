@@ -3,7 +3,7 @@
 // - 실행: 내가 만든 그룹 단위 실행 · 실행기 단계 바(`components/k8s-inspector/RunTab.tsx`)
 // - 항목: 점검 항목 시트 + 편집기(실행기별 명령·파일 가져오기·통과 조건·시험) · 그룹: 항목 보기·넣고 빼기·최근 결과·이력·설정, DAY 전환 관문 · 정기 실행: 그룹별 주기·JOB 성공 이력 · 실행기: 실행기별 설정
 // - 노드: 노드 추가 전 검사·노드 검사 관리(옛 노드 인스펙터 — `NodeInspectorView`). 옛 `?scope=node` 링크도 여기로 온다.
-// - 모범 사례: 워크로드 규칙 감사(`AuditTab`) · 업그레이드 영향: 제거 API·kubelet 차이(`UpgradeTab`) — 둘 다 K8S API 조회 전용.
+// - 권장 설정 점검: 워크로드 규칙 감사(`AuditTab`) · 업그레이드 영향: 제거 API·kubelet 차이(`UpgradeTab`) — 둘 다 K8S API 조회 전용.
 import { useState } from 'react';
 import { ArrowLeft, ScanSearch } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
@@ -98,7 +98,7 @@ export function K8sInspectorPage() {
                 <SegTabs mode="tabs" label="인스펙터 보기" value={scope} onChange={switchScope} size="md"
                   options={[['run', '실행', '내가 만든 그룹 실행·결과'], ['items', '항목', '점검 항목 — EXECUTOR 별 명령·통과 조건'],
                     ['groups', '그룹', '그룹 항목 관리·최근 결과·이력·DAY 전환'], ['schedule', '정기 실행', '그룹별 주기·JOB 성공 이력'], ['exec', 'EXECUTOR', 'Bash·Ansible·Python·K8S API 설정'],
-                    ['node', '노드', '노드 추가 전 검사·노드 검사 관리'], ['audit', '모범 사례', '워크로드 보안·안정성·자원 규칙 감사'],
+                    ['node', '노드', '노드 추가 전 검사·노드 검사 관리'], ['audit', '권장 설정 점검', '워크로드 보안·안정성·자원 규칙 감사'],
                     ['upgrade', '업그레이드 영향', '목표 버전에서 제거되는 API·kubelet 버전 차이']] as const} />
                 {nodeActions}
               </span>
