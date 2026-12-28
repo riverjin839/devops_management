@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigApplyRun
 from app.services import ssh_runner
+from app.services.number_format import fmt_num
 from app.services.service_config import apply as A
 from app.services.service_config import version_label as VL
 from app.services.service_config import current as C
@@ -293,7 +294,7 @@ def etcd_commands(cfg: dict[str, Any], base: int) -> list[str]:
         f"[정적 파드] tee {cfg['etcd_manifest']}  # '- --flag=값' 줄만 교체·추가, kubelet 이 etcd 재시작",
         f"[systemd] cat {cfg['etcd_env_file']} → cp -p {cfg['etcd_env_file']} {bd}/{os.path.basename(cfg['etcd_env_file'])}.pep-bak-v{base}",
         f"[systemd] tee {cfg['etcd_env_file']}  # ETCD_* 줄만 교체·추가 → systemctl restart {cfg['etcd_service']}",
-        f"{cfg['etcd_health_cmd']}  # 정상('{cfg['etcd_health_expect']}')이 될 때까지 대기(최대 {cfg['etcd_health_timeout_sec']}초)",
+        f"{cfg['etcd_health_cmd']}  # 정상('{cfg['etcd_health_expect']}')이 될 때까지 대기(최대 {fmt_num(cfg['etcd_health_timeout_sec'])}초)",
         "실행 중인 etcd 프로세스의 플래그·환경변수 다시 읽어 확인 · 실패 시 백업 복원",
     ]
 
@@ -306,7 +307,7 @@ def containerd_commands(cfg: dict[str, Any], base: int, files: Optional[dict[str
         d = cfg["containerd_certs_dir"]
         out += [
             f"find {d} -mindepth 2 -maxdepth 2 -type f  # 노드 certs.d 현재 파일(키는 내용 없이) — 바뀐 파일만 쓴다",
-            f"mkdir -p {d}/<레지스트리> · cp -p <파일> <파일>.pep-bak-v{base} → tee <파일>  # hosts.toml·인증서 {len(files)}개 중 다른 것",
+            f"mkdir -p {d}/<레지스트리> · cp -p <파일> <파일>.pep-bak-v{base} → tee <파일>  # hosts.toml·인증서 {len(files):,}개 중 다른 것",
             "chmod 0644 <파일> → cat <파일>  # 다시 읽어 확인 · 다르면 이번에 바꾼 파일을 백업으로 복원",
         ]
         for ns in removed_ns or []:
@@ -319,7 +320,7 @@ def containerd_commands(cfg: dict[str, Any], base: int, files: Optional[dict[str
             f"cp -p {f} {f}.pep-bak-v{base} → tee {f}",
             f"{cfg['containerd_restart_cmd']} → systemctl is-active {cfg['containerd_service']}",
             "containerd config dump  # 값 확인",
-            f"K8S API: 노드 Ready 대기(최대 {cfg['node_ready_timeout_sec']}초) → uncordon · 실패 시 백업 복원",
+            f"K8S API: 노드 Ready 대기(최대 {fmt_num(cfg['node_ready_timeout_sec'])}초) → uncordon · 실패 시 백업 복원",
         ]
     else:
         out.append(f"cat {f}  # config.toml 값 확인(버전과 같으면 쓰지 않음, 다르면 cordon·재시작 경로)")
@@ -386,7 +387,7 @@ async def _run_batches(db: Session, run: ServiceConfigApplyRun, targets: list[di
                 results.append({"node": t["node"], "host": t["host"], "status": "skipped", "before": {}, "after": {},
                                 "error": "중지" if stopped else "앞 노드 실패로 중단", "duration_ms": 0})
             if not stopped:
-                log.log("warn", f"앞 노드에서 실패 — 남은 {len(targets) - i}개 노드는 건너뜁니다.")
+                log.log("warn", f"앞 노드에서 실패 — 남은 {len(targets) - i:,}개 노드는 건너뜁니다.")
             break
         chunk = targets[i:i + batch]
         done = list(await asyncio.gather(*[loop.run_in_executor(None, worker, t) for t in chunk]))
@@ -396,7 +397,7 @@ async def _run_batches(db: Session, run: ServiceConfigApplyRun, targets: list[di
         A._flush(db, run, log, results)  # noqa: SLF001
         will_stop = stop_on_failure and any(r["status"] == "failed" for r in results)
         if i + batch < len(targets) and pause and not will_stop:
-            log.log("info", f"대기 {pause}초 (다음 노드 전)")
+            log.log("info", f"대기 {pause:,}초 (다음 노드 전)")
             await asyncio.sleep(pause)
     return results, stopped
 
@@ -483,7 +484,7 @@ def _etcd_node(t: dict[str, str], values: dict[str, str], items: dict[str, Any],
                 log.log("info", f"[{node}] 매니페스트가 이미 이 버전과 같습니다 — 건드리지 않습니다.")
                 res["after"] = dict(res["before"])
             else:
-                log.log("info", f"[{node}] 바뀔 플래그 {len(diff)}개: " + ", ".join(f"--{f} {cur.get(f, '없음')}→{want[f]}" for f in diff[:8]))
+                log.log("info", f"[{node}] 바뀔 플래그 {len(diff):,}개: " + ", ".join(f"--{f} {cur.get(f, '없음')}→{want[f]}" for f in diff[:8]))
                 new = edit_etcd_manifest(text, want)
                 backup = f"{bd}/etcd.yaml.pep-bak-v{base}"
                 sh.run(f"{sudo}mkdir -p {bd} && {sudo}cp -p {path} {backup}", "백업")
@@ -493,7 +494,7 @@ def _etcd_node(t: dict[str, str], values: dict[str, str], items: dict[str, Any],
                     sh.run(f"{sudo}cp -p {backup} {path}", "복원")
 
                 sh.write(path, new, "매니페스트 기록")
-                log.log("info", f"[{node}] 기록 {path} — kubelet 이 etcd 를 다시 띄우기를 기다립니다(최대 {timeout}초)")
+                log.log("info", f"[{node}] 기록 {path} — kubelet 이 etcd 를 다시 띄우기를 기다립니다(최대 {timeout:,}초)")
                 _sleep(opts, "settle_sec", 10)
                 deadline = time.monotonic() + timeout
                 while True:
@@ -503,7 +504,7 @@ def _etcd_node(t: dict[str, str], values: dict[str, str], items: dict[str, Any],
                     if applied and ok:
                         break
                     if time.monotonic() > deadline:
-                        raise RuntimeError(f"{timeout}초 안에 새 설정으로 정상 기동하지 않았습니다 — {out}")
+                        raise RuntimeError(f"{timeout:,}초 안에 새 설정으로 정상 기동하지 않았습니다 — {out}")
                     _sleep(opts)
                 res["after"] = {k: want[f] for k, f in zip(values, want)}
         else:
@@ -526,7 +527,7 @@ def _etcd_node(t: dict[str, str], values: dict[str, str], items: dict[str, Any],
                 log.log("info", f"[{node}] env 파일이 이미 이 버전과 같습니다 — 재시작하지 않습니다.")
                 res["after"] = dict(res["before"])
             else:
-                log.log("info", f"[{node}] 바뀔 값 {len(diff)}개: " + ", ".join(f"{e} {cur.get(e, '없음')}→{want[e]}" for e in diff[:8]))
+                log.log("info", f"[{node}] 바뀔 값 {len(diff):,}개: " + ", ".join(f"{e} {cur.get(e, '없음')}→{want[e]}" for e in diff[:8]))
                 new = edit_env_file(text, want)
                 backup = f"{bd}/{os.path.basename(path)}.pep-bak-v{base}"
                 if existed:
@@ -539,14 +540,14 @@ def _etcd_node(t: dict[str, str], values: dict[str, str], items: dict[str, Any],
 
                 sh.write(path, new, "env 파일 기록")
                 sh.run(f"{sudo}systemctl restart {svc}", "재시작", 120)
-                log.log("info", f"[{node}] 기록 {path} · systemctl restart {svc} — 정상이 될 때까지 대기(최대 {timeout}초)")
+                log.log("info", f"[{node}] 기록 {path} · systemctl restart {svc} — 정상이 될 때까지 대기(최대 {timeout:,}초)")
                 deadline = time.monotonic() + timeout
                 while True:
                     ok, out = _health(sh, cfg)
                     if ok:
                         break
                     if time.monotonic() > deadline:
-                        raise RuntimeError(f"{timeout}초 안에 정상으로 돌아오지 않았습니다 — {out}")
+                        raise RuntimeError(f"{timeout:,}초 안에 정상으로 돌아오지 않았습니다 — {out}")
                     _sleep(opts)
                 env_now = _running_env(sh, svc)
                 if env_now:
@@ -592,7 +593,7 @@ async def run_etcd(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pl
         raise A.ApplyError(422, f"알 수 없는 etcd 설정: {', '.join(unknown)}")
     targets = plan["targets"]
     base = plan["baseline_version_no"] or 0
-    log.log("info", f"시작 — ETCD {plan['group']['name']} {VL.plan_name(plan)} · 멤버 {len(targets)}개 · 한 대씩(고정)"
+    log.log("info", f"시작 — ETCD {plan['group']['name']} {VL.plan_name(plan)} · 멤버 {len(targets):,}개 · 한 대씩(고정)"
                     f" · 실패 시 중단(고정) · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
 
@@ -612,7 +613,7 @@ async def run_etcd(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pl
         log.log("info" if ok else "error", f"[{n}] health {'정상' if ok else '비정상'} — {out}")
     if bad:
         log.step("preflight", "사전 점검", "failed")
-        log.log("error", f"사전 점검 실패 — 비정상 멤버 {len(bad)}개. 쿼럼 보호를 위해 시작하지 않습니다.")
+        log.log("error", f"사전 점검 실패 — 비정상 멤버 {len(bad):,}개. 쿼럼 보호를 위해 시작하지 않습니다.")
         results = [{"node": t["node"], "host": t["host"], "status": "skipped", "before": {}, "after": {},
                     "error": "사전 점검 실패로 시작 안 함", "duration_ms": 0} for t in targets]
         return A._finish(db, cluster, run, log, results, False)  # noqa: SLF001
@@ -660,7 +661,7 @@ def _drain(core: Any, name: str, timeout: int, opts: dict[str, Any], log: A.RunL
         return out
 
     pods = evictable()
-    log.log("info", f"[{node}] drain — 내보낼 파드 {len(pods)}개(DaemonSet·미러 파드 제외)")
+    log.log("info", f"[{node}] drain — 내보낼 파드 {len(pods):,}개(DaemonSet·미러 파드 제외)")
     for p in pods:
         body = {"apiVersion": "policy/v1", "kind": "Eviction",
                 "metadata": {"name": p.metadata.name, "namespace": p.metadata.namespace}}
@@ -668,7 +669,7 @@ def _drain(core: Any, name: str, timeout: int, opts: dict[str, Any], log: A.RunL
     deadline = time.monotonic() + timeout
     while pods:
         if time.monotonic() > deadline:
-            raise RuntimeError(f"drain 이 {timeout}초 안에 끝나지 않았습니다(남은 파드 {len(pods)}개 — PDB 를 확인하세요)")
+            raise RuntimeError(f"drain 이 {timeout:,}초 안에 끝나지 않았습니다(남은 파드 {len(pods):,}개 — PDB 를 확인하세요)")
         _sleep(opts)
         pods = evictable()
     log.log("info", f"[{node}] drain 완료")
@@ -719,9 +720,9 @@ def _certs_d_node(sh: "NodeShell", node: str, cfg: dict[str, Any], files: dict[s
             to_write.append((ns, name, content, info is not None))
     to_move = [ns for ns in removed_ns if ns in cur]
     if not to_write and not to_move:
-        log.log("info", f"[{node}] certs.d 파일 {len(files)}개가 이미 버전과 같습니다.")
+        log.log("info", f"[{node}] certs.d 파일 {len(files):,}개가 이미 버전과 같습니다.")
         return 0, {"dirs": [d], "error": None, "registries": cur}, {"base": base, "done": [], "moved": []}
-    log.log("info", f"[{node}] certs.d 바뀔 파일 {len(to_write)}개" + (f" · 옮길 레지스트리 {len(to_move)}개" if to_move else "")
+    log.log("info", f"[{node}] certs.d 바뀔 파일 {len(to_write):,}개" + (f" · 옮길 레지스트리 {len(to_move):,}개" if to_move else "")
             + ": " + ", ".join(f"{ns}/{name}" for ns, name, _c, _e in to_write[:6]) + (" …" if len(to_write) > 6 else ""))
     done: list[tuple[str, bool]] = []   # (경로, 백업 있음)
     moved: list[str] = []
@@ -810,7 +811,7 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
             log.step(node, node, "done")
             res["duration_ms"] = int((time.monotonic() - t0) * 1000)
             return res
-        log.log("info", f"[{node}] 바뀔 값 {len(diff)}개: " + ", ".join(f"{k} {flat.get(chosen[k], '없음')}→{values[k]}" for k in diff[:8]))
+        log.log("info", f"[{node}] 바뀔 값 {len(diff):,}개: " + ", ".join(f"{k} {flat.get(chosen[k], '없음')}→{values[k]}" for k in diff[:8]))
         new = edit_containerd_toml(text, updates)
         log.log("info", f"[{node}] 편집본 TOML 재해석 확인 완료(경로: {', '.join(chosen[k] for k in diff[:3])}{' …' if len(diff) > 3 else ''})")
         defer = not opts.get("restart", True)  # 파일만 바꾸고 재시작은 나중(노드 탭 롤링 재시작) — '설정 대기 · 재시작 필요'
@@ -864,13 +865,13 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
             deadline = time.monotonic() + ready_timeout
             while not _node_ready(core, k8s_name):
                 if time.monotonic() > deadline:
-                    raise RuntimeError(f"노드 {k8s_name} 가 {ready_timeout}초 안에 Ready 가 되지 않았습니다.")
+                    raise RuntimeError(f"노드 {k8s_name} 가 {ready_timeout:,}초 안에 Ready 가 되지 않았습니다.")
                 _sleep(opts)
             log.log("info", f"[{node}] 노드 Ready")
         uncordon()
         res["_flat"] = after_flat
         res["status"] = "ok"
-        log.log("info", f"[{node}] 확인 {len(values)}/{len(values)} 일치 — 완료")
+        log.log("info", f"[{node}] 확인 {len(values):,}/{len(values):,} 일치 — 완료")
         log.step(node, node, "done")
     except Exception as exc:  # noqa: BLE001
         res["error"] = str(exc)[:500]
@@ -927,7 +928,7 @@ async def run_containerd(db: Session, cluster: Cluster, run: ServiceConfigApplyR
             plan["files"] = RH.validate_files(plan["files"])
         except ValueError as exc:
             raise A.ApplyError(422, f"certs.d 파일 검사 실패: {exc}") from exc
-    log.log("info", f"시작 — CONTAINERD {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
+    log.log("info", f"시작 — CONTAINERD {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets):,}개 · {batch:,}대씩"
                     f" · cordon {'켬' if opts.get('cordon', True) else '끔'} · drain {'켬' if opts.get('drain') else '끔'}"
                     f" · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
@@ -991,7 +992,7 @@ def static_pod_commands(cfg: dict[str, Any], service: str, base: int) -> list[st
         f"{hc}  # 사전 점검 — 대상 전 컨트롤 플레인, 하나라도 비정상이면 시작 안 함",
         f"cat {m} → mkdir -p {bd} && cp -p {m} {bd}/{service}.yaml.pep-bak-v{base}",
         f"tee {m}  # '- --flag=값' 줄만 교체·추가, kubelet 이 {service} 재시작",
-        f"실행 중 {service} 프로세스 플래그 확인 + {hc}(정상: '{cfg['control_plane_health_expect']}', 최대 {cfg['control_plane_health_timeout_sec']}초)",
+        f"실행 중 {service} 프로세스 플래그 확인 + {hc}(정상: '{cfg['control_plane_health_expect']}', 최대 {fmt_num(cfg['control_plane_health_timeout_sec'])}초)",
         "실패 시 백업 복원 후 나머지 노드 건너뜀(한 대씩 고정)",
     ]
 
@@ -1019,13 +1020,13 @@ def _static_pod_node(t: dict[str, str], service: str, values: dict[str, str], it
             log.log("info", f"[{node}] 매니페스트가 이미 이 버전과 같습니다 — 건드리지 않습니다.")
             res["after"] = dict(res["before"])
         else:
-            log.log("info", f"[{node}] 바뀔 플래그 {len(diff)}개: " + ", ".join(f"--{f} {cur.get(f, '없음')}→{want[f]}" for f in diff[:8]))
+            log.log("info", f"[{node}] 바뀔 플래그 {len(diff):,}개: " + ", ".join(f"--{f} {cur.get(f, '없음')}→{want[f]}" for f in diff[:8]))
             new = edit_etcd_manifest(text, want, service)
             sh.run(f"{sudo}mkdir -p {bd} && {sudo}cp -p {path} {backup}", "백업")
             log.log("info", f"[{node}] 백업 {path} → {backup}")
             sh.write(path, new, "매니페스트 기록")
             written = True
-            log.log("info", f"[{node}] 기록 {path} — kubelet 이 {service} 를 다시 띄우기를 기다립니다(최대 {timeout}초)")
+            log.log("info", f"[{node}] 기록 {path} — kubelet 이 {service} 를 다시 띄우기를 기다립니다(최대 {timeout:,}초)")
             _sleep(opts, "settle_sec", 10)
             deadline = time.monotonic() + timeout
             while True:
@@ -1035,7 +1036,7 @@ def _static_pod_node(t: dict[str, str], service: str, values: dict[str, str], it
                 if applied and ok:
                     break
                 if time.monotonic() > deadline:
-                    raise RuntimeError(f"{timeout}초 안에 새 설정으로 정상 기동하지 않았습니다 — {out}")
+                    raise RuntimeError(f"{timeout:,}초 안에 새 설정으로 정상 기동하지 않았습니다 — {out}")
                 _sleep(opts)
             res["after"] = {k: want[f] for k, f in zip(values, want)}
         res["status"] = "ok"
@@ -1075,7 +1076,7 @@ async def run_static_pod(db: Session, cluster: Cluster, run: ServiceConfigApplyR
         raise A.ApplyError(422, f"알 수 없는 {service} 설정: {', '.join(unknown)}")
     targets = plan["targets"]
     base = plan["baseline_version_no"] or 0
-    log.log("info", f"시작 — {plan['service']['label']} {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개"
+    log.log("info", f"시작 — {plan['service']['label']} {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets):,}개"
                     f" · 한 대씩(고정) · 실패 시 중단(고정) · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
     log.step("preflight", "사전 점검", "running")
@@ -1157,7 +1158,7 @@ def kubelet_commands(cfg: dict[str, Any], base: int) -> list[str]:
         f"cat {f}  # KubeletConfiguration 편집 + 재해석 검증(노드에 쓰기 전)",
         f"cp -p {f} {f}.pep-bak-v{base} → tee {f}",
         f"{cfg['kubelet_restart_cmd']} → systemctl is-active {cfg['kubelet_service']}",
-        f"K8S API: 노드 Ready 대기(최대 {cfg['node_ready_timeout_sec']}초) → /api/v1/nodes/<노드>/proxy/configz 로 실효 값 확인",
+        f"K8S API: 노드 Ready 대기(최대 {fmt_num(cfg['node_ready_timeout_sec'])}초) → /api/v1/nodes/<노드>/proxy/configz 로 실효 값 확인",
         "실패 시 백업 복원·재시작",
     ]
 
@@ -1201,7 +1202,7 @@ def _kubelet_node(t: dict[str, str], values: dict[str, str], items: dict[str, An
             log.step(node, node, "done")
             res["duration_ms"] = int((time.monotonic() - t0) * 1000)
             return res
-        log.log("info", f"[{node}] 바뀔 값 {len(diff)}개: " + ", ".join(f"{k} {flat.get(paths[k], '없음')}→{values[k]}" for k in diff[:8]))
+        log.log("info", f"[{node}] 바뀔 값 {len(diff):,}개: " + ", ".join(f"{k} {flat.get(paths[k], '없음')}→{values[k]}" for k in diff[:8]))
         new = edit_kubelet_config(text, {paths[k]: (values[k], items[k].value_type or "string") for k in values})
         sh.run(f"{sudo}cp -p {path} {backup}", "백업")
         log.log("info", f"[{node}] 백업 {path} → {backup}")
@@ -1226,7 +1227,7 @@ def _kubelet_node(t: dict[str, str], values: dict[str, str], items: dict[str, An
             deadline = time.monotonic() + ready_timeout
             while not _node_ready(core, k8s_name):
                 if time.monotonic() > deadline:
-                    raise RuntimeError(f"노드 {k8s_name} 가 {ready_timeout}초 안에 Ready 가 되지 않았습니다.")
+                    raise RuntimeError(f"노드 {k8s_name} 가 {ready_timeout:,}초 안에 Ready 가 되지 않았습니다.")
                 _sleep(opts)
             log.log("info", f"[{node}] 노드 Ready")
             try:
@@ -1245,7 +1246,7 @@ def _kubelet_node(t: dict[str, str], values: dict[str, str], items: dict[str, An
             raise RuntimeError("재시작 뒤 실효 설정이 기대와 다릅니다: " + ", ".join(f"{k}={effective.get(paths[k], '없음')}" for k in bad[:8]))
         res["_content"] = new
         res["status"] = "ok"
-        log.log("info", f"[{node}] 확인 {len(values)}/{len(values)} 일치 — 완료")
+        log.log("info", f"[{node}] 확인 {len(values):,}/{len(values):,} 일치 — 완료")
         log.step(node, node, "done")
     except Exception as exc:  # noqa: BLE001
         res["error"] = str(exc)[:500]
@@ -1282,7 +1283,7 @@ async def run_kubelet(db: Session, cluster: Cluster, run: ServiceConfigApplyRun,
     base = plan["baseline_version_no"] or 0
     batch = max(1, min(int(opts.get("batch_size") or 1), 50))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
-    log.log("info", f"시작 — KUBELET {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
+    log.log("info", f"시작 — KUBELET {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets):,}개 · {batch:,}대씩"
                     f" · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
     core = None
@@ -1356,7 +1357,7 @@ def _restart_node(t: dict[str, str], service: str, cfg: dict[str, Any], opts: di
             deadline = time.monotonic() + ready_timeout
             while not _node_ready(core, k8s_name):
                 if time.monotonic() > deadline:
-                    raise RuntimeError(f"노드 {k8s_name} 가 {ready_timeout}초 안에 Ready 가 되지 않았습니다.")
+                    raise RuntimeError(f"노드 {k8s_name} 가 {ready_timeout:,}초 안에 Ready 가 되지 않았습니다.")
                 _sleep(opts)
             log.log("info", f"[{node}] 노드 Ready")
         if service == "containerd":
@@ -1389,7 +1390,7 @@ async def run_restart(db: Session, cluster: Cluster, run: ServiceConfigApplyRun,
     targets = plan["targets"]
     batch = max(1, min(int(opts.get("batch_size") or 1), 50))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
-    log.log("info", f"시작 — {plan['service']['label']} 재시작 · 노드 {len(targets)}개 · {batch}대씩 · 대기 {pause}초"
+    log.log("info", f"시작 — {plan['service']['label']} 재시작 · 노드 {len(targets):,}개 · {batch:,}대씩 · 대기 {pause:,}초"
                     f" · cordon {'켬' if opts.get('cordon', True) else '끔'} · drain {'켬' if opts.get('drain') else '끔'}"
                     f" · 실패 시 중단 {'켬' if opts.get('stop_on_failure', True) else '끔'}")
     loop = asyncio.get_running_loop()

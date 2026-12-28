@@ -79,7 +79,7 @@ class ControlPlaneChecker(BaseChecker):
 
         return CheckResult(
             status=overall,
-            message=f"Control Plane {healthy_count}/{len(components)} healthy, API {api_latency}ms",
+            message=f"Control Plane {healthy_count:,}/{len(components):,} healthy, API {api_latency:,}ms",
             response_time=elapsed,
             details=details,
         )

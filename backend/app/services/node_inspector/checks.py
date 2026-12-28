@@ -109,7 +109,7 @@ def _str_list(v: Any, field: str, errors: dict[str, str], *, max_items: int = 50
         errors[field] = "문자열 목록이어야 합니다"
         return []
     if len(v) > max_items or any(len(x) > max_len for x in v):
-        errors[field] = f"최대 {max_items}개, 항목당 {max_len}자"
+        errors[field] = f"최대 {max_items:,}개, 항목당 {max_len:,}자"
     return [x for x in v if x.strip()]
 
 
@@ -161,7 +161,7 @@ def validate(defn: dict[str, Any]) -> dict[str, str]:
         if not isinstance(v, str) or not v.strip():
             errors[f] = "비울 수 없습니다"
         elif len(v) > mx:
-            errors[f] = f"{mx}자 이내"
+            errors[f] = f"{mx:,}자 이내"
 
     # 사실 경로 · 명령
     fact = defn.get("fact") or ""

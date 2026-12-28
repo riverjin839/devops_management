@@ -13,6 +13,7 @@ from typing import Any, Callable, Optional
 from sqlalchemy.orm import Session
 
 from app.models.k8s_efficiency import K8sNamespacePolicy, K8sRightsizeRecommendation
+from app.services.number_format import fmt_num
 
 from . import history as _hist
 from .apply import targets_from_recommendations
@@ -77,14 +78,14 @@ def dispatch_auto(db: Session, cluster, defaults: dict[str, Any], *, enqueue: Ca
                     db.commit()
                     enqueue(run.id)
                     created.append(str(run.id))
-                    log(f"{p.namespace}: 자동 right-size run {run.id} ({len(targets)} 대상)")
+                    log(f"{p.namespace}: 자동 right-size run {run.id} ({len(targets):,} 대상)")
         # ── ResourceQuota 탄력 ─────────────────────────────────────────────────
         if p.quota_elastic:
             qp = merge_quota_params(defaults, p.quota_params)
             samples = _hist.ns_samples_window(db, cluster.id, p.namespace, hours=max(float(qp["sustain_hours"]), 1.0) + 1)
             dec = quota_evaluate(p, samples, qp, now)
             if dec.get("skipped"):
-                log(f"{p.namespace}: quota 평가 건너뜀({dec['skipped']})")
+                log(f"{p.namespace}: quota 평가 건너뜀({fmt_num(dec['skipped'])})")
             else:
                 hard: dict[str, str] = {}
                 notes = []

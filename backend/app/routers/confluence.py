@@ -412,7 +412,7 @@ async def import_docs(
     )
     return ConfluenceDocImportResult(
         status="ok", dry_run=False,
-        detail=f"가져옴 {imported} · 갱신 {updated} · 건너뜀 {skipped}",
+        detail=f"가져옴 {imported:,} · 갱신 {updated:,} · 건너뜀 {skipped:,}",
         imported=imported, updated=updated, skipped=skipped,
         errors=errors, warnings=all_warnings, items=previews)
 

@@ -210,7 +210,7 @@ KIND_MAP: dict[str, dict[str, Any]] = {
         "list_ns": lambda a, ns, **kw: a.list_namespaced_config_map(ns, **{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_namespaced_config_map(n, ns),
         "delete": lambda a, ns, n: a.delete_namespaced_config_map(n, ns),
-        "summary": lambda o: f"{len(o.data or {})} keys",
+        "summary": lambda o: f"{len(o.data or {}):,} keys",
     },
     "secrets": {
         "namespaced": True,
@@ -219,7 +219,7 @@ KIND_MAP: dict[str, dict[str, Any]] = {
         "list_ns": lambda a, ns, **kw: a.list_namespaced_secret(ns, **{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_namespaced_secret(n, ns),
         "delete": lambda a, ns, n: a.delete_namespaced_secret(n, ns),
-        "summary": lambda o: f"{o.type} · {len(o.data or {})} keys",
+        "summary": lambda o: f"{o.type} · {len(o.data or {}):,} keys",
     },
     "persistentvolumeclaims": {
         "namespaced": True,
@@ -279,7 +279,7 @@ KIND_MAP: dict[str, dict[str, Any]] = {
         "list_all": lambda a, **kw: a.list_service_account_for_all_namespaces(**{"limit": _LIST_LIMIT, **kw}),
         "list_ns": lambda a, ns, **kw: a.list_namespaced_service_account(ns, **{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_namespaced_service_account(n, ns),
-        "summary": lambda o: f"{len(o.secrets or [])} secrets",
+        "summary": lambda o: f"{len(o.secrets or []):,} secrets",
     },
     "roles": {
         "namespaced": True,
@@ -287,7 +287,7 @@ KIND_MAP: dict[str, dict[str, Any]] = {
         "list_all": lambda a, **kw: a.list_role_for_all_namespaces(**{"limit": _LIST_LIMIT, **kw}),
         "list_ns": lambda a, ns, **kw: a.list_namespaced_role(ns, **{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_namespaced_role(n, ns),
-        "summary": lambda o: f"{len(o.rules or [])} rules",
+        "summary": lambda o: f"{len(o.rules or []):,} rules",
     },
     "rolebindings": {
         "namespaced": True,
@@ -295,21 +295,21 @@ KIND_MAP: dict[str, dict[str, Any]] = {
         "list_all": lambda a, **kw: a.list_role_binding_for_all_namespaces(**{"limit": _LIST_LIMIT, **kw}),
         "list_ns": lambda a, ns, **kw: a.list_namespaced_role_binding(ns, **{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_namespaced_role_binding(n, ns),
-        "summary": lambda o: f"→ {o.role_ref.kind}/{o.role_ref.name} · {len(o.subjects or [])} subj",
+        "summary": lambda o: f"→ {o.role_ref.kind}/{o.role_ref.name} · {len(o.subjects or []):,} subj",
     },
     "clusterroles": {
         "namespaced": False,
         "api": lambda c: k8s_client.RbacAuthorizationV1Api(c),
         "list_all": lambda a, **kw: a.list_cluster_role(**{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_cluster_role(n),
-        "summary": lambda o: f"{len(o.rules or [])} rules",
+        "summary": lambda o: f"{len(o.rules or []):,} rules",
     },
     "clusterrolebindings": {
         "namespaced": False,
         "api": lambda c: k8s_client.RbacAuthorizationV1Api(c),
         "list_all": lambda a, **kw: a.list_cluster_role_binding(**{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_cluster_role_binding(n),
-        "summary": lambda o: f"→ {o.role_ref.kind}/{o.role_ref.name} · {len(o.subjects or [])} subj",
+        "summary": lambda o: f"→ {o.role_ref.kind}/{o.role_ref.name} · {len(o.subjects or []):,} subj",
     },
     # ── OpenLens 파리티 추가 종류 ────────────────────────────────────────────
     # Workloads
@@ -386,7 +386,7 @@ KIND_MAP: dict[str, dict[str, Any]] = {
         "list_ns": lambda a, ns, **kw: a.list_namespaced_endpoints(ns, **{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_namespaced_endpoints(n, ns),
         "delete": lambda a, ns, n: a.delete_namespaced_endpoints(n, ns),
-        "summary": lambda o: f"{sum(len(s.addresses or []) for s in (o.subsets or []))} addresses",
+        "summary": lambda o: f"{sum(len(s.addresses or []) for s in (o.subsets or [])):,} addresses",
     },
     "networkpolicies": {
         "namespaced": True,
@@ -437,7 +437,7 @@ KIND_MAP: dict[str, dict[str, Any]] = {
         "list_all": lambda a, **kw: a.list_endpoint_slice_for_all_namespaces(**{"limit": _LIST_LIMIT, **kw}),
         "list_ns": lambda a, ns, **kw: a.list_namespaced_endpoint_slice(ns, **{"limit": _LIST_LIMIT, **kw}),
         "read": lambda a, ns, n: a.read_namespaced_endpoint_slice(n, ns),
-        "summary": lambda o: f"{o.address_type} · {len(o.endpoints or [])} endpoints",
+        "summary": lambda o: f"{o.address_type} · {len(o.endpoints or []):,} endpoints",
     },
     "runtimeclasses": {
         "namespaced": False,
@@ -743,7 +743,7 @@ def _parse_quantity(v: Any) -> Optional[float]:
 def _fmt_quantity(v: float, unit: str) -> str:
     if unit == "cpu":
         if v >= 1 or v == 0:
-            return f"{v:.2f}".rstrip("0").rstrip(".")
+            return f"{v:,.2f}".rstrip("0").rstrip(".")
         return f"{int(round(v * 1000))}m"
     if unit == "mem":
         for suf, mul in (("Ti", 2**40), ("Gi", 2**30), ("Mi", 2**20), ("Ki", 2**10)):
@@ -1007,14 +1007,14 @@ def _build_detail_sections(kind: str, data: dict) -> list[dict[str, Any]]:
     if kind == "configmaps":
         d = data.get("data") or {}
         if d:
-            sections.append({"title": f"Data ({len(d)} keys)", "type": "kv",
+            sections.append({"title": f"Data ({len(d):,} keys)", "type": "kv",
                              "items": [{"k": k, "v": v if isinstance(v, str) else str(v)} for k, v in d.items()]})
         bd = data.get("binaryData") or {}
         if bd:
-            sections.append({"title": f"BinaryData ({len(bd)} keys)", **_kv([(k, "<binary>") for k in bd])})
+            sections.append({"title": f"BinaryData ({len(bd):,} keys)", **_kv([(k, "<binary>") for k in bd])})
     elif kind == "secrets":
         d = data.get("data") or {}
-        sections.append({"title": f"Data ({len(d)} keys)", "type": "kv",
+        sections.append({"title": f"Data ({len(d):,} keys)", "type": "kv",
                          "items": [{"k": k, "v": "***REDACTED***"} for k in d.keys()]})
         sections.insert(0, {"title": "Type", "type": "text", "text": str(data.get("type", "-"))})
     elif kind == "pods":

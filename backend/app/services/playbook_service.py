@@ -90,7 +90,7 @@ class RunLogBuffer:
     def snapshot(self) -> list[list[Any]]:
         with self._lock:
             self.dirty = False
-            head = [[self._lines[0][0], "warn", f"앞부분 {self._dropped}줄 생략(상한 {self._limit}줄)"]] if self._dropped and self._lines else []
+            head = [[self._lines[0][0], "warn", f"앞부분 {self._dropped:,}줄 생략(상한 {self._limit:,}줄)"]] if self._dropped and self._lines else []
             return head + [list(x) for x in self._lines]
 
 
@@ -230,7 +230,7 @@ def perform_playbook_run(
         buf.add("info", "인벤토리가 없어 클러스터 노드 목록으로 동적 인벤토리를 만든다")
         inventory_hosts = cluster_node_hosts(playbook.cluster) or None
         buf.add("info" if inventory_hosts else "warn",
-                f"동적 인벤토리 호스트 {len(inventory_hosts or [])}개" if inventory_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 인벤토리로 실행")
+                f"동적 인벤토리 호스트 {len(inventory_hosts or []):,}개" if inventory_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 인벤토리로 실행")
     else:
         buf.add("info", f"인벤토리: {playbook.inventory.name if playbook.inventory else playbook.inventory_path}")
     if partial:

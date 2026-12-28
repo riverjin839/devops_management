@@ -145,7 +145,7 @@ def merge_config(cfg: dict[str, Any], patch: dict[str, Any]) -> tuple[dict[str, 
             except (TypeError, ValueError):
                 raise ValueError(f"{key} 는 숫자여야 합니다.") from None
             if not lo <= value <= hi:
-                raise ValueError(f"{key} 는 {lo}~{hi} 사이여야 합니다.")
+                raise ValueError(f"{key} 는 {lo:,}~{hi:,} 사이여야 합니다.")
         elif key == "allowed_email_domains":
             if not isinstance(value, list):
                 raise ValueError("allowed_email_domains 는 목록이어야 합니다.")
@@ -190,7 +190,7 @@ def _clean(value: str | None, *, max_len: int, field: str, required: bool, multi
     if required and not v:
         raise SignupError("invalid_input", f"{field} 을(를) 입력하세요.")
     if len(v) > max_len:
-        raise SignupError("invalid_input", f"{field} 은(는) {max_len}자 이하로 입력하세요.")
+        raise SignupError("invalid_input", f"{field} 은(는) {max_len:,}자 이하로 입력하세요.")
     return v or None
 
 
@@ -226,7 +226,7 @@ def password_problems(password: str, *, username: str, min_length: int) -> list[
     problems: list[str] = []
     pw = password or ""
     if len(pw) < min_length:
-        problems.append(f"{min_length}자 이상이어야 합니다.")
+        problems.append(f"{min_length:,}자 이상이어야 합니다.")
     if len(pw) > 128:
         problems.append("128자 이하여야 합니다.")
     if not re.search(r"[A-Za-z]", pw) or not re.search(r"\d", pw):

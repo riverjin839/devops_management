@@ -107,8 +107,8 @@ class ExternalToPodChecker(DeepCheckerBase):
         return DeepCheckOutcome(
             status=status,
             message=(
-                f"{caller_label} → {total}개 endpoint 호출, "
-                f"성공 {succ} / 실패 {fail} (실패율 {fail_pct}%)"
+                f"{caller_label} → {total:,}개 endpoint 호출, "
+                f"성공 {succ:,} / 실패 {fail:,} (실패율 {fail_pct}%)"
             ),
             details={
                 "caller": caller_label,

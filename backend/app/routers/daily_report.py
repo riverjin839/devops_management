@@ -212,7 +212,7 @@ async def refresh_owner_labels(request: Request, db: Session = Depends(get_db), 
         from app.models import Cluster
         clusters = sdb.query(Cluster).filter(Cluster.id.in_(list(ids))).order_by(Cluster.name).all() if ids else []
         keys = ns_owners.get_settings(sdb)["label_keys"]
-        log_evt(emit, "info", f"NS 담당자 라벨 다시 읽기 — 클러스터 {len(clusters)}개, 라벨 키 {', '.join(keys) or '(없음)'}")
+        log_evt(emit, "info", f"NS 담당자 라벨 다시 읽기 — 클러스터 {len(clusters):,}개, 라벨 키 {', '.join(keys) or '(없음)'}")
         loop = asyncio.get_running_loop()
         ok = found = 0
         for c in clusters:
@@ -223,7 +223,7 @@ async def refresh_owner_labels(request: Request, db: Session = Depends(get_db), 
             ok += 1 if r.get("ok") else 0
             found += r.get("found") or 0
         log_evt(emit, "info" if ok == len(clusters) else "warn",
-                f"완료 — 성공 {ok}/{len(clusters)} 클러스터 · 담당자 라벨 {found}개")
+                f"완료 — 성공 {ok:,}/{len(clusters):,} 클러스터 · 담당자 라벨 {found:,}개")
         return {"clusters": len(clusters), "ok": ok, "found": found}
 
     return stream_async_job(job, name="ns-owner-labels-refresh")
