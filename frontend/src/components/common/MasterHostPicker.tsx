@@ -36,7 +36,7 @@ export function MasterHostPicker({
   compact = false,
 }: MasterHostPickerProps) {
   const mastersQ = useQuery({
-    queryKey: ['batchjobs', 'masters', clusterId],
+    queryKey: ['etcd-masters', clusterId],
     queryFn: () => etcdctlApi.masters(clusterId).then((r) => r.data),
     enabled: !!clusterId,
     staleTime: 60_000,

@@ -882,7 +882,7 @@ runLog.begin('K8s 동기화', '요청 전송'); … runLog.log('info', '생성 3
     진행 중인 실행 모두의 줄·단계 앞에 `[제목]` 을 붙인다. `running` 은 진행 중인 실행이 하나라도 있으면 참, 헤더는 "첫 실행 외 N건".
     핸들 없는 `runLog.log`·`runLog.end` 는 단일 실행 화면의 하위 호환이다(`runLog.end` 는 진행 중인 실행 전부를 끝낸다).
   - 적용 레퍼런스: versions 수집 모달 5종(`streamLogged` — 호스트가 끝날 때마다 줄, `…/collect-*/stream`), `/clusters/:id` 점검 실행(애드온별 줄 —
-    `POST /health/check/{id}` 응답 `addons[]`), 배치잡 일괄 실행·리소스 추세 지금 스냅샷(`pollIntoRunLog`).
+    `POST /health/check/{id}` 응답 `addons[]`), 리소스 추세 지금 스냅샷(`pollIntoRunLog`).
 - 모달이 페이지의 실행 로그 패널을 가리는 실행(예: 노드 검증)은 모달 안에도 같은 `RunLogPanel` 을 렌더한다.
   실행 직후 닫히는 모달(자격증명 입력 등)은 **페이지** 실행 로그에 기록한다.
 - **적용 범위(D-135)** — 필수: 클러스터·노드·외부 시스템에 명령을 보내거나 수 초 이상 걸리는 실행·수집·점검·배포·적용·복구·분석·
@@ -926,8 +926,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 | **1024~1279px** (`lg`) | 축약 | 홈 등 `xl:` 전용 그리드는 이 구간에서 단일 열로 스택(기존 동작, 변경 없음). (상단바 업무 버튼을 `Menu` 트리거로 접던 동작은 2026-12-14 상단바 앱 제거로 없어졌다) |
 | **<1024px** | 미지원 | `ViewportSupportBanner`(`components/layout/ViewportSupportBanner.tsx`, `PageStyleProvider` 최상단에 전역 마운트)가 "권장 지원 범위 밖" 경고를 띄운다 — **막지는 않는다**, 세션당 1회 닫기 가능(`sessionStorage`). 사이드바(고정 56px)·데이터 테이블(자체 `overflow-x-auto`)은 이 구간에서도 그대로 동작한다 |
 
-- 새 breakpoint 로직은 `matchMedia` + `useEffect`(리사이즈 시 재평가) 패턴을 쓴다 — `BatchJobsPage.tsx`
-  의 `OVERLAY_BREAKPOINT = '(max-width: 1279px)'` 가 레퍼런스.
+- 새 breakpoint 로직은 `matchMedia` + `useEffect`(리사이즈 시 재평가) 패턴을 쓴다.
 - "접는" 대상을 늘릴 땐 새 `<nav>`/버튼 그룹을 만들지 말고 §12.8 의 `FlyoutShell`/
   `FlyoutLink` 를 그대로 재사용한다(`Sidebar.tsx` 의 레일 flyout 이 예시).
 - 이 표는 검증 매트릭스의 원천이다 — 새 화면을 QA 할 때 1280/1024/768px 세 폭에서 최소 한 번씩
@@ -1047,7 +1046,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
-| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`hint`·`description`·`icon`·`back`·`titleExtra`·`actions`·`tabs`). 1280px 이상이면 머리 줄은 전역 상단바에 그려진다(D-342) — 하위 탭은 따로 그리지 말고 `tabs` 로 넘긴다. 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
+| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`hint`·`description`·`icon`·`back`·`titleExtra`·`actions`·`tabs`). 1280px 이상이면 머리 줄은 전역 상단바에 그려진다(D-343) — 하위 탭은 따로 그리지 말고 `tabs` 로 넘긴다. 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만), 목록·간트 위 요약은 한 줄 `StatLine`(D-336), 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
 | 4 | **카드는 섹션 1단, `rounded-lg` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, 카드에 `rounded-xl`(버튼·입력용), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250) (hover-lift·큰 그림자·blur·그라디언트·`transition-all` 금지는 D-277 로 걷었다) | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-lg` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외) |

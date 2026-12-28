@@ -43,7 +43,6 @@ from app.models.config_snapshot import ClusterConfigSnapshot
 from app.models.node_server_spec import NodeServerSpec
 from app.models.cluster_custom_field import ClusterCustomField
 from app.models.cluster_item import ClusterItem
-from app.models.batch_job import BatchJob, BatchJobRun
 from app.models.user import User
 from app.models.signup_request import SignupRequest
 from app.models.user_setting import UserSetting
@@ -93,7 +92,6 @@ from app.models.common_service import (
     CommonServiceRun,
     CommonServiceSnapshot,
 )
-from app.models.sprint import Sprint
 from app.models.project import Project
 from app.models.work_item_time_block import WorkItemTimeBlock
 from app.models.user_jira_credential import UserJiraCredential
@@ -163,8 +161,6 @@ __all__ = [
     "NodeServerSpec",
     "ClusterCustomField",
     "ClusterItem",
-    "BatchJob",
-    "BatchJobRun",
     "User",
     "UserSetting",
     "AuditLog",
@@ -219,7 +215,6 @@ __all__ = [
     "CommonServiceSnapshot",
     "CommonServiceChange",
     "CommonServiceRun",
-    "Sprint",
     "Project",
     "WorkItemTimeBlock",
     "UserJiraCredential",
