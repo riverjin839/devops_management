@@ -102,6 +102,7 @@ def test_kubeadm_certs_stream_reports_each_host_then_result(client, world, db):
     assert any(BAD_HOST in m and "connection refused" in m for m in logs)
     steps = {(e["name"], e["status"]) for e in evts if e["type"] == "step"}
     assert {(OK_HOST, "running"), (OK_HOST, "done"), (BAD_HOST, "failed")} <= steps
+    assert [(e["done"], e["total"]) for e in evts if e["type"] == "progress"] == [(0, 2), (1, 2), (2, 2)]
     # 자격증명은 어떤 이벤트에도 실리지 않는다
     assert '"pw"' not in res.text
 

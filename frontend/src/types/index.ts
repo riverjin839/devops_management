@@ -3521,7 +3521,6 @@ export interface K8sQuotaUsageCell {
 }
 export interface K8sNamespaceQuotaRow {
   namespace: string;
-  quotaCount: number;
   cells: Record<string, K8sQuotaUsageCell>;
   maxRatio: number | null;
 }

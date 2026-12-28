@@ -70,13 +70,13 @@ class CaptureSession:
     def run(self) -> dict[str, Any] | None:
         """캡처 시작 → 테스트 호출 → 판정. 전체 종료로 끊겼으면 None. 캡처는 돌아온 뒤에도 계속된다."""
         total = len(self.caps)
-        self._step("capture", f"캡처 시작 0/{total}", "running")
+        self._step("capture", f"캡처 시작 0/{total:,}", "running")
         ready = TM.open_captures(self.caps, self.target_for, self.opts, self.planned["filter"], self.connect_timeout)
         for c in self.caps:
             self._state(c, "running" if c in ready else "failed")
             if c in ready and c.ended.is_set():  # 접속하는 동안 종료를 눌렀거나 바로 끝났다
                 self._state(c, "stopped")
-        self._step("capture", f"캡처 시작 {len(ready)}/{total}", "done" if len(ready) == total else "failed")
+        self._step("capture", f"캡처 시작 {len(ready):,}/{total:,}", "done" if len(ready) == total else "failed")
         if not ready:
             raise TM.TcpdumpMultiError("어느 지점에서도 캡처가 시작되지 않았습니다 — "
                                        + "; ".join(f"{c.point.name}: {c.error}" for c in self.caps))
@@ -85,7 +85,7 @@ class CaptureSession:
             return None
 
         test = self.test
-        self._step("calls", f"테스트 호출 {test.count}회", "running")
+        self._step("calls", f"테스트 호출 {test.count:,}회", "running")
         sender = next(p for p in self.points if p.name == test.sender)
         res = _exec_ssh(self.target_for(sender.host), TM.build_test_command(test), self.connect_timeout,
                         TM.min_duration(test) + 10, max_stdout_chars=20000, cancel_token=self._calls)
@@ -97,7 +97,7 @@ class CaptureSession:
             self._step("calls", "테스트 호출 실패", "failed")
             raise TM.TcpdumpMultiError(
                 f"테스트 호출 출력이 없습니다 — {res.error or res.stderr.strip()[:200] or res.status}")
-        self._step("calls", f"테스트 호출 {len(calls)}/{test.count}", "done")
+        self._step("calls", f"테스트 호출 {len(calls):,}/{test.count:,}", "done")
 
         self._step("analyze", "판정", "running")
         time.sleep(TM.STOP_GRACE_SEC)
@@ -193,8 +193,8 @@ class CaptureSession:
                 if full:
                     self._exec_lines(name, full)
                 if size > MAX_EXEC_CHARS:
-                    return None, f"출력이 {MAX_EXEC_CHARS // 1000}KB 를 넘어 멈춤"
-        return None, f"{self.opts.duration}초 안에 끝나지 않아 멈춤"
+                    return None, f"출력이 {MAX_EXEC_CHARS // 1000:,}KB 를 넘어 멈춤"
+        return None, f"{self.opts.duration:,}초 안에 끝나지 않아 멈춤"
 
     def _exec_lines(self, name: str, raw: list[bytes]) -> None:
         self.emit({"type": "lines", "point": name, "lines": [b.decode("utf-8", "replace").rstrip("\r") for b in raw]})

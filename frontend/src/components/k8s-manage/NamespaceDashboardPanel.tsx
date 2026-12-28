@@ -25,6 +25,7 @@ import type {
 } from '@/types';
 import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_HEAD } from '@/components/ui/sheet';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type CatId = 'workload' | 'config' | 'network' | 'storage' | 'access' | 'custom' | 'helm' | 'events';
 interface CatDef { id: CatId; label: string; icon: React.ComponentType<{ className?: string }>; chartVar: string; kinds: string[] }
@@ -332,7 +333,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
         <EmptyState title="네임스페이스를 선택하세요" description="위에서 네임스페이스를 고르면 그 안의 workload/config/network/storage/access control/custom resource/helm/events 가 한 화면에 모입니다." />
       ) : (() => {
         const inventoryCard = (
-          <MacCard title="리소스 인벤토리" description="행 클릭 시 해당 종류의 상세 목록으로 이동 · 0개인 종류도 셋업 확인용으로 표시" bodyPadding="p-0">
+          <MacCard title="리소스 인벤토리" titleExtra={<InfoHint text="행을 누르면 그 종류의 상세 목록으로 갑니다. 0개인 종류도 셋업 확인용으로 표시합니다." />} bodyPadding="p-0">
             <div className={cn('grid gap-2 px-4 py-1', SHEET_HEAD)}
               style={{ gridTemplateColumns: GRID }}>
               <span>종류</span><span>구분</span><span className="text-right">개수</span>

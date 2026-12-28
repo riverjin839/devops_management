@@ -1,6 +1,7 @@
 // 설정 ▸ MCP — MCP 서버 켜기·도구 허용(관리자)과 접속 토큰 발급·폐기(각자, 관리자는 전체).
 import { useState } from 'react';
 import { Copy, Plus } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, useToast } from '@/components/common';
 import { LevelSr } from '@/components/manager/badges';
@@ -222,7 +223,7 @@ function IssueDialog({ maxDays, onClose }: { maxDays: number; onClose: () => voi
           <button type="button" className={BTN} onClick={onClose}>닫기</button>
           {!raw && (
             <button type="button" className={BTN_PRIMARY} onClick={issue}
-              disabled={!name.trim() || days < 1 || days > maxDays || createM.isPending}>발급</button>
+              disabled={!name.trim() || days < 1 || days > maxDays || createM.isPending} aria-busy={createM.isPending}><BusyLabel busy={createM.isPending}>발급</BusyLabel></button>
           )}
         </DialogFooter>
       </DialogContent>

@@ -381,7 +381,7 @@ def _notify_admins_locked(db: Session, user: User, ip: str, failures: int) -> No
             db,
             type="account_locked",
             title=f"계정 잠금: {user.display_name or user.username} ({user.username})",
-            body=f"요청 IP {ip} 에서 비밀번호 {failures}회 실패",
+            body=f"요청 IP {ip} 에서 비밀번호 {failures:,}회 실패",
             link="/settings?tab=assignee",
             roles=("admin",),
         )

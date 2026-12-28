@@ -77,7 +77,7 @@ def _cell(v: Any) -> str | None:
 def rows_from_file(content: bytes, filename: str) -> list[list[Any]]:
     """Excel(첫 시트 — 헤더에 '호스트명' 이 있는 시트 우선) 또는 CSV → 행 목록."""
     if len(content) > MAX_FILE_BYTES:
-        raise FileError(f"파일이 너무 큽니다 (최대 {MAX_FILE_BYTES // 1024 // 1024}MB)", 413)
+        raise FileError(f"파일이 너무 큽니다 (최대 {MAX_FILE_BYTES // 1024 // 1024:,}MB)", 413)
     lower = (filename or "").lower()
     if lower.endswith(".csv") or lower.endswith(".tsv") or lower.endswith(".txt"):
         try:

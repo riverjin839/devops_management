@@ -6,7 +6,7 @@ import { EmptyState, ErrorState, Skeleton, SnapshotProgressCard } from '@/compon
 import { useAllocNamespaces, useRefreshAllocNamespace } from '@/hooks/useK8sAllocation';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import type { AllocNamespaceRow } from '@/types';
-import { csvCluster, fmtN, today, utilPct } from './format';
+import { csvCluster, csvQty, fmtN, today, utilPct } from './format';
 import {
   CsvButton, PageSizeSelect, Pager, ReqUseCell, SearchInput, SortableTh, StatTooltip, UtilPct,
 } from './primitives';
@@ -67,7 +67,7 @@ export function NamespacesView({ clusterId, clusterName, onOpenDetail }: {
     const pct = (v: number | null) => (v == null ? '' : `${v}%`);
     const data2 = rows.map((ns) => [
       ns.namespace, ns.podCount, ns.workloadCount, ns.noRequestPods,
-      ns.cpuReqDisplay, ns.cpuUsageDisplay ?? '', pct(utilPct(ns.cpuUsageM, ns.cpuReqM)), pct(utilPct(ns.cpuUsageM, ns.cpuLimM)),
+      csvQty(ns.cpuReqDisplay), csvQty(ns.cpuUsageDisplay), pct(utilPct(ns.cpuUsageM, ns.cpuReqM)), pct(utilPct(ns.cpuUsageM, ns.cpuLimM)),
       ns.memReqDisplay, ns.memUsageDisplay ?? '', pct(utilPct(ns.memUsageB, ns.memReqB)), pct(utilPct(ns.memUsageB, ns.memLimB)),
     ]);
     downloadCsv(`k8s-alloc-namespaces-${csvCluster(clusterName)}-${today()}.csv`, buildCsv(headers, data2));

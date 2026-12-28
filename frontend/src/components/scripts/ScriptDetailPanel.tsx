@@ -13,9 +13,10 @@ import {
 } from '@/hooks/useScripts';
 import { ScriptKindBadge } from './ScriptListPanel';
 import { fieldClass } from '@/components/ui/input';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type Tab = 'edit' | 'versions' | 'test-run' | 'usage';
 const TABS: { value: Tab; label: string }[] = [
@@ -248,8 +249,9 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                   title={withHint(nameDraft.trim() ? '이름/설명/태그 저장' : '이름은 비울 수 없습니다')}
                   aria-label={ariaWithHint('저장')}
                   className={cn(buttonVariants({ size: 'sm' }), 'h-7')}
+                  aria-busy={updateScript.isPending}
                 >
-                  저장
+                  <BusyLabel busy={updateScript.isPending}>저장</BusyLabel>
                 </button>
                 <button onClick={() => setEditingMeta(false)} className="inline-flex items-center h-7 px-2 text-xs border border-border rounded-lg hover:bg-secondary">취소</button>
               </>
@@ -487,7 +489,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
           ) : (
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">
-                배치잡 {script.usedByCount}건이 참조합니다. "항상 최신" 참조는 저장·롤백하면 다음 실행부터 바뀐 버전을 씁니다.
+                배치잡 {script.usedByCount}건이 참조 <InfoHint text="「항상 최신」 참조는 저장·롤백하면 다음 실행부터 바뀐 버전을 씁니다." />
               </p>
               {usedBy.length > 0 && (
                 <table className="w-full text-xs">

@@ -231,7 +231,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
       <ConfirmDialog
         open
         title="배치 잡 즉시 실행"
-        description={`"${job.name}" 을(를) ${clusterName} 클러스터에서 지금 실행합니다. 대상: ${runTarget}. 실행 로그는 표 위 패널에 남습니다.`}
+        description={`"${job.name}" 을(를) ${clusterName} 클러스터에서 지금 실행합니다. 대상: ${runTarget}. 결과는 잡 상세의 실행 이력에 남습니다.`}
         confirmLabel="실행"
         danger
         busy={runMut.isPending}

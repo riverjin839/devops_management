@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Play, Check, X, Loader2, Circle, ChevronDown } from 'lucide-react';
 import type { DeepCheckExecStep, DeepCheckStepPlanItem } from '@/types';
 import { formatNumber } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   stepPlan?: DeepCheckStepPlanItem[];
@@ -148,8 +149,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
       )}
 
       <div className="mt-2 text-xs text-muted-foreground">
-        ● 초록=성공 · 빨강=실패 · 노랑=진행 · 회색=대기 — 계측되지 않은 항목은 단계 흐름(설계)만 표시됩니다.
-        아이콘을 클릭하면 그 단계의 상세 로그를 볼 수 있습니다.
+        ● 초록=성공 · 빨강=실패 · 노랑=진행 · 회색=대기 <InfoHint text="계측되지 않은 항목은 단계 흐름(설계)만 표시됩니다. 아이콘을 누르면 그 단계의 상세를 봅니다." />
       </div>
     </div>
   );

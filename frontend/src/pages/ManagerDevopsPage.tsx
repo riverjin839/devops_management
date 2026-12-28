@@ -1,12 +1,12 @@
 // DevOps 관리 서비스 상세(`/manager/devops/:kind/:id`) — Jenkins·ArgoCD·Keycloak·Nexus(공통 서비스 인스턴스)와 Isilon NAS(Isilon 서버).
 // 연결·사용 클러스터·담당자, 공통 서비스는 수집한 설정(컴포넌트별)·변경 이력·수집 이력, Isilon 은 쿼터 사용률·NFS 내보내기·명령 결과.
-// 「지금 수집」은 SSE 실시간 로그(RunLogPanel) — 관리자는 실제로 나간 명령 줄도 본다.
+// 「지금 수집」은 SSE 실행 — 오류는 토스트로 알린다(D-261).
 import { CLUSTER_BASE } from '@/lib/clusterHref';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, ExternalLink, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ConfirmDialog, useToast } from '@/components/common';
+import { ConfirmDialog, RunProgress, useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -111,7 +111,6 @@ export function ManagerDevopsPage() {
   const ov = useManagerOverview();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const abortRef = useRef<AbortController | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const del = useDeleteManagerDevops();
@@ -136,28 +135,21 @@ export function ManagerDevopsPage() {
   const collect = async () => {
     const title = `${s.name} 지금 수집`;
     const run = runLog.begin(title, '요청 전송');
-    const ac = new AbortController();
-    abortRef.current = ac;
     let error: string | null = null;
     try {
       await postSse(managerApi.devopsCollectStreamUrl(kind, s.id), {}, (evt) => {
         if (evt.type === 'result') {
           const r = camelizeKeys<{ status?: string; ok?: boolean; connectionOk?: boolean }>(evt.result);
           const ok = r.ok ?? (r.status ? r.status === 'succeeded' : true);
-          run.log(ok ? 'info' : 'warn', ok ? '완료' : '완료 — 일부 실패, 로그 확인');
+          if (!ok) error = '일부 항목을 수집하지 못했습니다';
         } else if (evt.type === 'error') error = String(evt.message ?? '실행 실패');
         else if (evt.type !== 'run') applyRunEvent(run, evt);
-      }, ac.signal);
+      });
     } catch (e) {
-      if (!ac.signal.aborted) error = e instanceof Error ? e.message : String(e);
-      else run.log('warn', '로그 보기만 멈춤 — 서버 쪽 수집은 끝까지 진행된다');
-    } finally {
-      abortRef.current = null;
+      error = e instanceof Error ? e.message : String(e);
     }
-    if (error) {
-      run.log('error', error);
-      toast.error('수집 실패', error);
-    } else toast.success('수집 완료', s.name);
+    if (error) run.fail(error);
+    else toast.success('수집 완료', s.name);
     run.end();
     void qc.invalidateQueries({ queryKey: ['manager', 'devops'] });
   };
@@ -193,6 +185,7 @@ export function ManagerDevopsPage() {
         )}
         actions={(
           <>
+            {busy && <RunProgress />}
             <button type="button" className={BTN} disabled={!canOperate || busy} onClick={() => void collect()}
               title={withHint(kind === 'isilon' ? '읽기 전용 isi 명령으로 쿼터·NFS 내보내기 수집' : '설정값 수집 — 바뀐 값은 변경 이력으로')}
               aria-label={ariaWithHint('지금 수집')}>

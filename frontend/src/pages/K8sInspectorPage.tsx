@@ -5,7 +5,7 @@
 // - 노드: 노드 추가 전 검사·노드 검사 관리(옛 노드 인스펙터 — `NodeInspectorView`). 옛 `?scope=node` 링크도 여기로 온다.
 // - 모범 사례: 워크로드 규칙 감사(`AuditTab`) · 업그레이드 영향: 제거 API·kubelet 차이(`UpgradeTab`) — 둘 다 K8S API 조회 전용.
 import { useState } from 'react';
-import { ArrowLeft, ListChecks, ScanSearch, ServerCog } from 'lucide-react';
+import { ArrowLeft, ScanSearch } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
@@ -65,10 +65,10 @@ export function K8sInspectorPage() {
       <>
         <button type="button" onClick={() => setParams({ mode: 'prejoin', run: null })} className={HEAD_BTN}
           title="클러스터에 넣기 전 새 호스트를 검사(노드 지정 → 접속 정보 → 검사 → 노드 그룹)">
-          <ServerCog className="h-4 w-4" aria-hidden /> 노드 추가 전
+          노드 추가 전
         </button>
         <button type="button" onClick={() => setParams({ panel: 'checks' })} className={HEAD_BTN}>
-          <ListChecks className="h-4 w-4" aria-hidden /> 검사 관리
+          검사 관리
         </button>
       </>
     ) : (

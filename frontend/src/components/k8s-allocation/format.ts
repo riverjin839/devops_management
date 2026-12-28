@@ -24,6 +24,8 @@ export const fmtGi = (b: number): string => {
   const mi = abs / 1024 ** 2;
   return `${sign}${formatNumber(mi, 0)}Mi`;
 };
+/** CSV 셀용 — 화면 표기에서 천 단위 쉼표를 뺀다(D-334). */
+export const csvQty = (s: string | null) => (s ?? '').replace(/,/g, '');
 export const fmtN = (n: number) => n.toLocaleString();
 // 과할당 노드는 slack(alloc-req) 이 음수가 될 수 있다 — 초록 "여유"로 표시하면 실제로는
 // 부족한 노드가 정상처럼 보인다. 부호에 따라 라벨/색을 함께 바꾼다.

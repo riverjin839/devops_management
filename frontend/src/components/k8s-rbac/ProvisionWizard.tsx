@@ -25,6 +25,7 @@ import { PresetList } from './PresetList';
 import { RuleEditor } from './RuleEditor';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface ProvisionWizardProps {
   /** 테넌트 바인딩까지 반영한 실행 권한 판정용(§12.9). */
@@ -256,7 +257,7 @@ export function ProvisionWizard({
 
         <div className="mt-3">
           <div className="text-xs text-muted-foreground font-medium mb-1.5">
-            추가 네임스페이스 <span className="font-normal">— 같은 권한을 함께 붙입니다</span>
+            추가 네임스페이스 <InfoHint text="같은 권한을 함께 붙입니다." />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {primaryNs && (
@@ -341,7 +342,7 @@ export function ProvisionWizard({
             <ChevronRight className={`w-4 h-4 text-muted-foreground transition-transform ${rulesOpen ? 'rotate-90' : ''}`} aria-hidden="true" />
             규칙 {rules.length}개 · {writes ? '쓰기 포함' : '읽기 전용'}
             <span className="text-xs font-normal text-muted-foreground">
-              {rulesTouched ? '프리셋에서 수정됨' : `프리셋 ${preset?.name ?? '—'} 그대로`} — 눈으로 확인하거나 고치려면 펼치세요
+              {rulesTouched ? '프리셋에서 수정됨' : `프리셋 ${preset?.name ?? '—'} 그대로`}
             </span>
           </summary>
           <div className="mt-3">

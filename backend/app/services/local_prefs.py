@@ -110,7 +110,7 @@ def apply_delta(db: Session, user_id, set_values: Any, remove: Any) -> dict:
         if len(values) > MAX_KEYS or len(json.dumps(values, ensure_ascii=False)) > MAX_TOTAL_CHARS:
             db.rollback()
             raise LocalPrefsTooLarge(
-                f"로컬 개인 설정이 너무 크다(최대 {MAX_KEYS}개·{MAX_TOTAL_CHARS // 1024}KB)"
+                f"로컬 개인 설정이 너무 크다(최대 {MAX_KEYS:,}개·{MAX_TOTAL_CHARS // 1024:,}KB)"
             )
         changed = values != state["values"]
         new_state = {

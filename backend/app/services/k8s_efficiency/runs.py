@@ -48,6 +48,18 @@ class RunLogger:
         self.run.log_lines = (self.run.log_lines or "") + f"[{ts}] {line}\n"
         self._flush()
 
+    def log_cmd(self, command_line: str) -> None:
+        """실제로 나간 명령(command_trace — ``$ [k8s-api host] PATCH …``) 한 줄. 조회 시 관리자에게만 보인다
+        (``command_trace.visible_text``). 여러 줄 명령은 줄마다 표식을 붙여 비관리자 필터가 빠짐없이 거르게 한다."""
+        lines = command_line.split("\n")
+        self.log("CMD " + lines[0] + "".join(f"\n    CMD $ [..] {ln}" for ln in lines[1:]))
+
+    def bind_commands(self):
+        """이 실행 동안 나가는 명령을 이 run 의 로그에 남기는 컨텍스트(``with rl.bind_commands(): …``)."""
+        from app.services import command_trace
+
+        return command_trace.bind(self.log_cmd)
+
     def step(self, step_id: str, status: str, detail: Optional[str] = None,
              label: Optional[str] = None) -> None:
         # 사본으로 고친다 — 로드된 dict 를 제자리 변경하면 JSONB 변경 감지가 안 돼 커밋되지 않는다.

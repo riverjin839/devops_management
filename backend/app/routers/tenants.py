@@ -321,7 +321,7 @@ def delete_tenant(tenant_id: UUID, request: Request, db: Session = Depends(get_d
     # (FK RESTRICT) 삭제가 실패하거나, 풀어 버리면 전체 공개로 바뀌기 때문이다. 먼저 옮기게 한다.
     in_use = _tenant_data_counts(db, t.id)
     if in_use:
-        summary = ", ".join(f"{k} {v}건" for k, v in in_use.items())
+        summary = ", ".join(f"{k} {v:,}건" for k, v in in_use.items())
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"이 테넌트로 제한된 데이터가 남아 있어 삭제할 수 없습니다 ({summary}). "

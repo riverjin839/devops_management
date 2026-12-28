@@ -235,10 +235,10 @@ export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props
                     onChange={(e) => setPresetName(e.target.value)} />
                   <Button type="button" variant="outline" disabled={!canOperate || !presetName.trim() || savePresets.isPending}
                     title={withHint('이 설정을 프리셋으로 저장 — 자격증명은 저장하지 않는다')} aria-label={ariaWithHint('프리셋 저장')}
-                    onClick={savePreset}>저장</Button>
+                    onClick={savePreset} loading={savePresets.isPending}>저장</Button>
                   <Button type="button" variant="outline" className="ml-auto" aria-expanded={!!plan} disabled={!canOperate || showPlan.isPending}
                     title={withHint('노드에 접속하지 않고 나갈 명령만 본다')} aria-label={ariaWithHint('명령 보기')}
-                    onClick={() => (plan ? setPlan(null) : showPlan.mutate())}>명령</Button>
+                    onClick={() => (plan ? setPlan(null) : showPlan.mutate())} loading={showPlan.isPending}>명령</Button>
                 </div>
                 {plan && <div className="max-h-48 overflow-auto"><CommandsSheet commands={plan} /></div>}
               </div>

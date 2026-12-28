@@ -10,7 +10,7 @@ import { useAllocNodes, useRefreshAllocNode } from '@/hooks/useK8sAllocation';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import type { AllocNodeRow } from '@/types';
 import {
-  calcGridCols, csvCluster, fmtCores, fmtGi, isProblemNode, nodeRisk, ratio, slackCls, slackLabel, today, utilPct,
+  calcGridCols, csvCluster, csvQty, fmtCores, fmtGi, isProblemNode, nodeRisk, ratio, slackCls, slackLabel, today, utilPct,
 } from './format';
 import { fmtMetric, useMetricMode } from './metricMode';
 import type { MetricUnit } from './metricMode';
@@ -221,7 +221,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
     if (id) writeAllocPref('nodeSort', id);
     return s;
   });
-  const [viewStyle, setViewStyleState] = useState<'table' | 'card'>(() => readAllocPref('nodeView', 'card', VIEW_STYLES));
+  const [viewStyle, setViewStyleState] = useState<'table' | 'card'>(() => readAllocPref('nodeView', 'table', VIEW_STYLES));
   const setViewStyle = (v: 'table' | 'card') => { setViewStyleState(v); writeAllocPref('nodeView', v); };
   const [colMode, setColMode] = useState<ColMode>('auto');
   const [q, setQ] = useState('');
@@ -256,9 +256,9 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
     const data2 = rows.map((n) => [
       n.name, n.roles.join(' '), n.unschedulable ? 'Y' : '',
       n.podCount,
-      n.cpuAllocDisplay, n.cpuReqDisplay, n.cpuUsageDisplay ?? '', fmtCores(n.cpuSlackM),
+      csvQty(n.cpuAllocDisplay), csvQty(n.cpuReqDisplay), csvQty(n.cpuUsageDisplay), csvQty(fmtCores(n.cpuSlackM)),
       pct(utilPct(n.cpuUsageM, n.cpuReqM)), pct(utilPct(n.cpuUsageM, n.cpuLimM)),
-      n.memAllocDisplay, n.memReqDisplay, n.memUsageDisplay ?? '', fmtGi(n.memSlackB),
+      n.memAllocDisplay, n.memReqDisplay, n.memUsageDisplay ?? '', csvQty(fmtGi(n.memSlackB)),
       pct(utilPct(n.memUsageB, n.memReqB)), pct(utilPct(n.memUsageB, n.memLimB)),
     ]);
     downloadCsv(`k8s-alloc-nodes-${csvCluster(clusterName)}-${today()}.csv`, buildCsv(headers, data2));

@@ -26,9 +26,9 @@ export function mountFlow(host: HTMLElement, markup: string): (t: number) => voi
   const move = (x: number, y: number, z: number) => `translate(${(x * ax + y * bx).toFixed(2)} ${(x * ay + y * by + z * cz).toFixed(2)})`;
   const point = (x: number, y: number, z: number) => `${(ox + x * ax + y * bx).toFixed(1)} ${(oy + x * ay + y * by + z * cz).toFixed(1)}`;
 
-  const [ball, body, shade, turn, lamp, loss] = ['ball', 'body', 'shade', 'turn', 'lamp', 'loss'].map(part);
+  const [ball, body, shade, turn, lamp, loss, sheet, scope, look, cause] = ['ball', 'body', 'shade', 'turn', 'lamp', 'loss', 'sheet', 'scope', 'look', 'cause'].map(part);
   const slots = Object.fromEntries(all('slot').map(({ el, key }) => [key, el]));
-  const [probes, windows, rows, counts] = [all('probe'), all('window'), all('row'), all('count')];
+  const [probes, windows, rows, counts, syns, cols] = ['probe', 'window', 'row', 'count', 'syn', 'col'].map(all);
   const [cx, cy] = point(0, 0, rail).split(' ');
   const branch = Math.atan2(LANE.a, NODE_IN - X.lb);
 
@@ -64,5 +64,15 @@ export function mountFlow(host: HTMLElement, markup: string): (t: number) => voi
     }
     lamp.style.opacity = loss.style.opacity = String(s.verdict);
     svg.toggleAttribute('data-lost', s.verdict > 0.5);
+    sheet.style.opacity = String(s.sheet);
+    for (const { el, key } of syns) {
+      const n = `${s.syn(key)}/2`;
+      if (el.textContent !== n) el.textContent = n;
+    }
+    for (const { el, key } of cols) el.style.opacity = String(s.cols[key]);
+    attr(scope, 'transform', move(0, 0, (lift / 3) * (1 - s.scope)));
+    look.style.opacity = String(s.scope);
+    cause.style.opacity = String(s.cause);
+    svg.toggleAttribute('data-cause', s.cause > 0.5);
   };
 }

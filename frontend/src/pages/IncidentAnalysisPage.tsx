@@ -11,6 +11,7 @@ import {
   SearchableSelect,
   PageHeader,
   PageShell,
+  RunProgress,
 } from '@/components/common';
 import { PodLogStream } from '@/components/k8s';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
@@ -30,6 +31,7 @@ import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { SHEET_HEAD } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
 const SEVERITY_STYLE: Record<string, { icon: React.ComponentType<{ className?: string }>; text: string; label: string }> = {
@@ -589,7 +591,7 @@ export function IncidentAnalysisPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div>
                     <label htmlFor={f('nsPattern')} className={lc}>
-                      Namespace 패턴 (선택)
+                      Namespace 패턴 (선택) <InfoHint text="쉼표로 구분하고 * ? 와일드카드를 씁니다. 비우면 전체 네임스페이스를 스캔합니다. Namespace 를 선택하면 그 네임스페이스만 스캔합니다." />
                     </label>
                     <input
                       id={f('nsPattern')}
@@ -601,7 +603,7 @@ export function IncidentAnalysisPage() {
                   </div>
                   <div>
                     <label htmlFor={f('podPattern')} className={lc}>
-                      파드 이름 패턴 (선택)
+                      파드 이름 패턴 (선택) <InfoHint text="쉼표로 구분하고 * ? 와일드카드를 씁니다." />
                     </label>
                     <input
                       id={f('podPattern')}
@@ -612,10 +614,6 @@ export function IncidentAnalysisPage() {
                     />
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  콤마 구분, <code>*</code> <code>?</code> 와일드카드. 비워두면 전체 ns 스캔.
-                  Namespace 를 선택하면 이 입력은 사라지고 그 ns 만 스캔합니다.
-                </p>
               </div>
             )}
 
@@ -973,10 +971,10 @@ export function IncidentAnalysisPage() {
               ) : (
                 <MacCard title="분석 결과" bodyPadding="p-5">
                   {analyzing ? (
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      분석기 응답을 기다리는 중입니다(최대 2분 30초). 중지하려면 "중지"를 누르세요.
-                    </p>
+                    <div className="flex items-center gap-2" title="최대 2분 30초">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" aria-hidden />
+                      <RunProgress />
+                    </div>
                   ) : analyzeMut.isError ? (
                     isCanceled(analyzeMut.error) ? (
                       <p className="text-sm text-muted-foreground">분석을 중지했습니다. 다시 시작하려면 "장애 분석 시작"을 누르세요.</p>

@@ -13,6 +13,7 @@ import {
   ErrorState,
   LoadingState,
   ConfirmDialog,
+  RunProgress,
 } from '@/components/common';
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { runLogged, streamLogged, useRunLog } from '@/hooks/useRunLog';
@@ -26,6 +27,7 @@ import type {
   WeeklyPublishResult, WeeklyReport, WeeklyReportSettings, WeeklyDetailRow, WeeklyOwnerRow, WeeklyProgressRow,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
@@ -623,6 +625,7 @@ export function WeeklyReportPage() {
                     <X className="w-4 h-4" /> 중지
                   </button>
                 )}
+                {publishing && <RunProgress />}
               </div>
               {publishBlockedReason && !publishing && (
                 <p id={`${formId}-blocked`} className="mt-2 text-sm text-muted-foreground">
@@ -692,7 +695,7 @@ export function WeeklyReportPage() {
                     value={form.ganttUrl} onChange={(e) => setForm({ ...form, ganttUrl: e.target.value })} />
                 </div>
                 <div>
-                  <label htmlFor={`${formId}-s-titleTemplate`} className="block text-sm font-medium text-muted-foreground mb-1">제목 형식</label>
+                  <label htmlFor={`${formId}-s-titleTemplate`} className="block text-sm font-medium text-muted-foreground mb-1">제목 형식 <InfoHint text={'{start} · {end} 를 쓰면 주차 날짜로 바뀝니다.'} /></label>
                   <input id={`${formId}-s-titleTemplate`} className={inputCls} value={form.titleTemplate}
                     onChange={(e) => setForm({ ...form, titleTemplate: e.target.value })} />
                 </div>
@@ -705,15 +708,10 @@ export function WeeklyReportPage() {
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" className="rounded border-border" checked={form.autoEnabled}
                       onChange={(e) => setForm({ ...form, autoEnabled: e.target.checked })} />
-                    자동 생성·게시 사용
+                    자동 생성·게시 사용 <InfoHint text="Confluence 세션이 저장된 사용자의 권한으로 게시합니다." />
                   </label>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                제목 형식에 <code className="px-1 rounded bg-secondary">{'{start}'}</code> /
-                <code className="px-1 rounded bg-secondary">{'{end}'}</code> 를 쓰면 주차 날짜로 치환됩니다.
-                자동 게시는 Confluence 세션이 저장된 사용자의 권한으로 수행됩니다.
-              </p>
               <div className="mt-3">
                 <button onClick={() => void saveSettings()} disabled={updateSettings.isPending}
                   className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">

@@ -190,7 +190,7 @@ def apply_rules(obj: dict, rules: list[dict], source_ns: str, target_ns: str) ->
                         c["image"] = to + img[len(frm):]
                         hit += 1
             if hit:
-                notes.append(f"이미지 레지스트리 {frm} → {to} ({hit}개)")
+                notes.append(f"이미지 레지스트리 {frm} → {to} ({hit:,}개)")
         elif rtype == "string" and frm:
             # Secret 의 data 는 base64 라 문자열 치환 대상에서 제외(stringData 없음).
             target = {k: v for k, v in out.items() if not (kind == "Secret" and k == "data")}

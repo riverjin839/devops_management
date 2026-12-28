@@ -331,7 +331,7 @@ async def probe_model_list(profile: LLMProfile, client: httpx.AsyncClient, heade
             res.attempts.append(f"GET {url} → HTTP 200 이지만 JSON 이 아니다: {r.text.strip()[:80]}")
             res.last_response = r
             continue
-        res.attempts.append(f"GET {url} → HTTP 200 · 모델 {len(models)}개")
+        res.attempts.append(f"GET {url} → HTTP 200 · 모델 {len(models):,}개")
         if models:
             res.models, res.source = models, url
             return res

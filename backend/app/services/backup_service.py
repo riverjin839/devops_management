@@ -398,7 +398,7 @@ def iter_export_json(
                 pass
             msg = f"{type(e).__name__}: {str(e)[:300]}"
             if n:
-                msg = f"partial ({n} rows written) — {msg}"
+                msg = f"partial ({n:,} rows written) — {msg}"
             _log.warning("backup: export %s failed — %s", t.name, msg)
             errors[t.name] = msg
             skipped.append(t.name)
@@ -538,7 +538,7 @@ class _ErrorLog(list):
     def finish(self) -> list[str]:
         out = list(self)
         if self.dropped:
-            out.append(f"… 외 {self.dropped}건 생략 (앞쪽 {self._limit}건만 표시)")
+            out.append(f"… 외 {self.dropped:,}건 생략 (앞쪽 {self._limit:,}건만 표시)")
         return out
 
 

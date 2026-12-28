@@ -21,6 +21,7 @@ import {
   ErrorState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -35,6 +36,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CIRCLE_ICON.healthy },
@@ -337,7 +339,7 @@ export function EtcdCtlPage() {
                   className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-row-hover"
                 >
                   {targetOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
-                  대상·인증
+                  <span className="shrink-0">대상·인증</span>
                   <span className="ml-auto text-xs font-mono font-normal text-muted-foreground truncate">
                     {effectiveHost ? `${target} · ${authMode === 'password' ? '비밀번호' : '개인키'}` : '대상 미선택'}
                   </span>
@@ -370,7 +372,7 @@ export function EtcdCtlPage() {
                       )}
                     </div>
                     <div>
-                      <label htmlFor={f('customHost')} className={LABEL}>호스트 직접 입력</label>
+                      <label htmlFor={f('customHost')} className={LABEL}>호스트 직접 입력 <InfoHint text="비우면 위 노드를 사용합니다." /></label>
                       <input
                         id={f('customHost')}
                         type="text"
@@ -379,7 +381,6 @@ export function EtcdCtlPage() {
                         placeholder="예: 192.168.10.11"
                         className={`${INPUT} font-mono`}
                       />
-                      <p className="mt-1 text-xs text-muted-foreground">비우면 위 노드를 사용합니다.</p>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
@@ -409,7 +410,7 @@ export function EtcdCtlPage() {
                     ) : (
                       <div>
                         <label htmlFor={f('pkey')} className={`${LABEL} flex items-center gap-1`}>
-                          <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM)
+                          <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM) <InfoHint text="이 실행에만 쓰이며 저장되지 않습니다." />
                         </label>
                         <textarea
                           id={f('pkey')}
@@ -417,7 +418,6 @@ export function EtcdCtlPage() {
                           placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" rows={4}
                           className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                         />
-                        <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                       </div>
                     )}
                   </div>
@@ -536,7 +536,7 @@ export function EtcdCtlPage() {
                     <label htmlFor={f('grep')} className={LABEL}>grep 필터 (대소문자 무시)</label>
                     <input id={f('grep')} type="text" value={grep} onChange={(e) => setGrep(e.target.value)} placeholder="예: error 또는 leader" className={`${INPUT} font-mono`} />
                   </div>
-                  <p className="text-xs text-muted-foreground">조회 전용 — 확인 없이 바로 실행됩니다.</p>
+                  <p className="text-xs text-muted-foreground">조회 전용 <InfoHint text="확인 없이 바로 실행됩니다." /></p>
                 </div>
               )}
             </div>
@@ -548,6 +548,7 @@ export function EtcdCtlPage() {
                   {formatApiError(runError)}
                 </div>
               )}
+              {activeMut.isPending && <RunProgress />}
               {activeMut.isPending ? (
                 <button
                   type="button"

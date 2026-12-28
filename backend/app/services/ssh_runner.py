@@ -281,7 +281,7 @@ def _exec_scp_push(tgt: SSHTarget, local_content: bytes, remote_path: str,
     """in-memory content → remote_path 로 업로드 (SCP/SFTP)."""
     start = time.monotonic()
     command_trace.record("scp", f"{tgt.username}@{tgt.host}:{tgt.port}",
-                         f"sftp put → {remote_path} ({len(local_content)} bytes, 상위 디렉터리 없으면 mkdir -p)")
+                         f"sftp put → {remote_path} ({len(local_content):,} bytes, 상위 디렉터리 없으면 mkdir -p)")
     client: Optional[paramiko.SSHClient] = None
     try:
         client = _build_client(tgt, connect_timeout)
@@ -311,7 +311,7 @@ def _exec_scp_push(tgt: SSHTarget, local_content: bytes, remote_path: str,
         elapsed = int((time.monotonic() - start) * 1000)
         return SSHResult(
             host=tgt.host, status="ok", exit_code=0,
-            stdout=f"{len(local_content)} bytes → {remote_path}",
+            stdout=f"{len(local_content):,} bytes → {remote_path}",
             stderr="", duration_ms=elapsed, error=None,
         )
     except paramiko.AuthenticationException as e:
@@ -489,11 +489,11 @@ def fetch_remote_file(tgt: SSHTarget, remote_path: str, connect_timeout: int,
         text = raw.decode("utf-8")
     except UnicodeDecodeError:
         add_step("read", "파일 읽기", "failed", "텍스트(UTF-8) 파일만 불러올 수 있습니다.", t0)
-        add_command("sftp", read_cmd, t0, exit_code=0, stdout=f"{len(raw)} bytes (non-utf8)")
+        add_command("sftp", read_cmd, t0, exit_code=0, stdout=f"{len(raw):,} bytes (non-utf8)")
         return failure("error", "텍스트(UTF-8) 파일만 불러올 수 있습니다.")
 
     add_step("read", "파일 읽기", "success", f"{len(raw):,} bytes 읽음", t0)
-    add_command("sftp", read_cmd, t0, exit_code=0, stdout=f"{len(raw)} bytes")
+    add_command("sftp", read_cmd, t0, exit_code=0, stdout=f"{len(raw):,} bytes")
 
     return FetchFileResult(
         result=SSHResult(

@@ -64,7 +64,7 @@ class CustomPromqlChecker(DeepCheckerBase):
         with self._step("parse", "결과 집계") as st:
             samples = self._extract_samples(body.get("data") or {})
             value = self._aggregate(samples, aggregate)
-            st.detail = f"{len(samples)}개 시리즈 → {aggregate}={value}"
+            st.detail = f"{len(samples):,}개 시리즈 → {aggregate}={value}"
             st.metrics = {"series": len(samples), "value": value}
         if value is None:
             return DeepCheckOutcome(
@@ -87,11 +87,11 @@ class CustomPromqlChecker(DeepCheckerBase):
                 else StatusEnum.warning if is_warning
                 else StatusEnum.healthy
             )
-            st.detail = f"value={value} ({op} warn {warning_value} / crit {critical_value}) → {status.value}"
+            st.detail = f"value={value:,} ({op} warn {warning_value:,} / crit {critical_value:,}) → {status.value}"
 
         return DeepCheckOutcome(
             status=status,
-            message=f"PromQL {aggregate}={round(value, 4)} (경고 {op}{warning_value}, 심각 {op}{critical_value})",
+            message=f"PromQL {aggregate}={round(value, 4):,} (경고 {op}{warning_value:,}, 심각 {op}{critical_value:,})",
             details={
                 "prometheus_url": base_url,
                 "query": query,

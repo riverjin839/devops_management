@@ -33,6 +33,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface ClusterOption {
   id: string;
@@ -221,9 +222,9 @@ export function ImageDistributeDialog({
         {/* 헤더 */}
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <div className="flex-1 min-w-0">
-            <h2 id={f('title')} className="text-sm font-semibold flex items-center gap-1.5">
+            <h2 id={f('title')} className="text-base font-semibold flex items-center gap-1.5">
               <Send className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden />
-              이미지 배포 (다른 노드로 prepull)
+              이미지 배포 (다른 노드로 prepull) <InfoHint text="대상 노드에 SSH 로 접속해 컨테이너 런타임(crictl/nerdctl/ctr)으로 이미지를 pull 합니다. 대상 노드가 이미지 레지스트리에 닿아야 합니다." />
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5 font-mono break-all">{image}</p>
           </div>
@@ -234,10 +235,6 @@ export function ImageDistributeDialog({
         </div>
 
         <div className="px-5 py-4 overflow-y-auto space-y-4">
-          <p className="text-xs text-muted-foreground">
-            대상 노드에 SSH 접속 후 컨테이너 런타임(crictl/nerdctl/ctr)으로 이미지를 레지스트리에서
-            pull 합니다. 대상 노드가 이미지 레지스트리에 도달 가능해야 합니다.
-          </p>
 
           {/* 대상 클러스터 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -426,7 +423,7 @@ export function ImageDistributeDialog({
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border flex-wrap">
-                <span className="text-sm font-semibold">배포 결과</span>
+                <span className="text-sm font-semibold">배포 결과 <InfoHint text="성공의 verified present 는 노드에서 실제 적재를 확인한 것입니다. 이미지 목록의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다." /></span>
                 <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {formatNumber(result.okCount)}</span>
                 {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
                 <span className={`text-xs px-2 py-0.5 rounded border ${
@@ -436,10 +433,6 @@ export function ImageDistributeDialog({
                 }`}>실패 {formatNumber(result.errorCount)}</span>
                 <span className="text-xs text-muted-foreground">총 {formatNumber(result.totalDurationMs)}ms</span>
               </div>
-              <p className="px-3 py-1.5 text-xs text-muted-foreground bg-muted/10 border-b border-border">
-                성공 결과의 <span className="font-mono">verified present</span> 는 노드에서 실제 적재를 확인한 것입니다.
-                노드 이미지 목록(K8S API)의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다.
-              </p>
               <DoubleScrollX>
                 <table className="w-full text-sm">
                   <thead>

@@ -80,7 +80,7 @@ function Form({ clusterId, initial, onClose }: { clusterId: string; initial: Dro
       </fieldset>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose}>취소</Button>
-        <Button type="submit" disabled={!isAdmin || save.isPending} title={isAdmin ? undefined : '관리자만 저장할 수 있습니다'}>저장</Button>
+        <Button type="submit" disabled={!isAdmin || save.isPending} title={isAdmin ? undefined : '관리자만 저장할 수 있습니다'} loading={save.isPending}>저장</Button>
       </div>
     </form>
   );
