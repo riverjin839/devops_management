@@ -3,6 +3,7 @@ import logging
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,6 +39,7 @@ from app.schemas.auth import (
     LockoutSettingsOut,
     SshSessionOut,
 )
+from app.services import client_ip
 from app.services import account_lockout
 from app.services import command_trace
 from app.services import audit_logger
@@ -811,6 +813,59 @@ def put_lockout_settings(
         )
     return LockoutSettingsOut(**after, bounds=account_lockout.bounds(),
                               mail_ready=account_lockout._email_channel(db) is not None)
+
+
+class ClientIpCandidate(BaseModel):
+    hops: int
+    ip: str
+
+
+class ClientIpSettingsOut(BaseModel):
+    trusted_proxy_hops: int
+    min_hops: int
+    max_hops: int
+    # 진단 — 지금 이 요청(설정 화면을 연 관리자 자신)이 어떻게 보이는지.
+    resolved_ip: str
+    peer_ip: str
+    forwarded_for: list[str]
+    candidates: list[ClientIpCandidate]
+
+
+class ClientIpSettingsIn(BaseModel):
+    trusted_proxy_hops: int = Field(..., ge=client_ip.MIN_HOPS, le=client_ip.MAX_HOPS)
+
+
+def _client_ip_out(request: Request, hops: int) -> ClientIpSettingsOut:
+    return ClientIpSettingsOut(min_hops=client_ip.MIN_HOPS, max_hops=client_ip.MAX_HOPS,
+                               **client_ip.explain(request, hops))
+
+
+@router.get("/client-ip/settings", response_model=ClientIpSettingsOut)
+def get_client_ip_settings(request: Request, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    """클라이언트 IP 판정 설정 + 이 요청의 진단(X-Forwarded-For 체인·TCP 접속 IP·단계 수별 판정 결과)."""
+    return _client_ip_out(request, client_ip.load_hops(db))
+
+
+@router.put("/client-ip/settings", response_model=ClientIpSettingsOut)
+def put_client_ip_settings(
+    payload: ClientIpSettingsIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_admin),
+):
+    before = client_ip.load_hops(db)
+    try:
+        after = client_ip.save_hops(db, payload.trusted_proxy_hops)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    if before != after:
+        audit_logger.record(
+            db, action="settings.client_ip.update", actor=actor, status="success",
+            target_type="app_setting", target_id=client_ip.SETTING_KEY,
+            details={"before": before, "after": after}, request=request,
+        )
+    return _client_ip_out(request, after)
 
 
 @router.post("/users/{user_id}/password", response_model=UserOut)

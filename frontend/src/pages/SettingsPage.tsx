@@ -13,6 +13,7 @@ import { ClusterEndpointAllowlistSetting } from '@/components/settings/ClusterEn
 import { OidcSettingsPanel } from '@/components/settings/OidcSettingsPanel';
 import { TokenSsoSettingsPanel } from '@/components/settings/TokenSsoSettingsPanel';
 import { AccountLockoutSettings } from '@/components/settings/AccountLockoutSettings';
+import { ClientIpSettings } from '@/components/settings/ClientIpSettings';
 import { LdapSettingsPanel } from '@/components/settings/LdapSettingsPanel';
 import { JiraIntegrationPanel } from '@/components/settings/JiraIntegrationPanel';
 import { ServiceNowIntegrationPanel } from '@/components/settings/ServiceNowIntegrationPanel';
@@ -1182,6 +1183,7 @@ export function SettingsPage() {
             <ClusterViewerMaskSetting />
             <ClusterEndpointAllowlistSetting />
             <AccountLockoutSettings />
+            <ClientIpSettings />
             <OidcSettingsPanel />
             <TokenSsoSettingsPanel />
             <LdapSettingsPanel />

@@ -84,6 +84,9 @@ python3 scripts/ui/check_sheets.py                                 # 표 공용 
 python3 scripts/ui/check_page_pattern.py                           # 기본 화면 패턴 검사(D-311)
 ```
 
+- 브랜치에 변경이 있으면 Claude 가 작업을 끝낼 때 프로젝트 훅(`.claude/hooks/stop-gates.py`)이 빠른 정적 검사(문서·모달·표·화면 패턴·버전·CHANGELOG)를
+  돌리고, 실패하면 한 번 되돌린다. lint·tsc·build·pytest 는 직접 돌린다.
+- 작업 브랜치에 최신 `main` 을 병합할 때는 `sync-main` 스킬을 따른다.
 - 로컬 DB 를 따로 쓰려면 `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/k8s_monitor_test pytest -v`.
 - 프론트엔드 단위 테스트(Jest/Vitest)는 없다 — CI 는 lint + type-check + build 로만 검증한다.
 

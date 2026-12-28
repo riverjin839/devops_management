@@ -30,12 +30,12 @@ def _extract_client(request: Request | None) -> tuple[str | None, str | None]:
         return None, None
     ip: str | None = None
     try:
-        # X-Forwarded-For (proxy/ingress 뒤일 때) 우선, 없으면 client.host
-        xff = request.headers.get("x-forwarded-for")
-        if xff:
-            ip = xff.split(",")[0].strip()[:64] or None
-        elif request.client:
-            ip = request.client.host[:64]
+        # 로그인 레이트리밋과 같은 판정 — X-Forwarded-For 를 신뢰 프록시 단계 수만큼 오른쪽에서 읽는다
+        # (`services/client_ip.py`). 첫 값을 쓰면 요청자가 감사 로그 IP 를 꾸밀 수 있었다.
+        from app.services import client_ip as _client_ip
+
+        resolved = _client_ip.resolve(request)
+        ip = resolved[:64] if resolved and resolved != "unknown" else None
     except Exception:  # noqa: BLE001
         ip = None
     ua: str | None = None

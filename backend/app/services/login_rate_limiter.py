@@ -115,8 +115,8 @@ def record_success(ip: str, username: str) -> None:
 
 
 def client_ip(request) -> str:
-    """nginx 뒤에서 실제 클라이언트 IP — X-Forwarded-For 첫 hop 우선."""
-    xff = request.headers.get("x-forwarded-for", "")
-    if xff:
-        return xff.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    """요청의 클라이언트 IP — 신뢰하는 프록시 단계 수로 X-Forwarded-For 를 오른쪽부터 읽는다
+    (`services/client_ip.py`). 예전의 "첫 번째 값" 은 요청자가 헤더로 바꿀 수 있었다."""
+    from app.services import client_ip as _client_ip
+
+    return _client_ip.resolve(request)
