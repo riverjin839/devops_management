@@ -72,7 +72,7 @@ export function CalcSteps({ data, metric }: { data: NodeMetricProcess; metric: P
       </Step>
       {data.checks.length > 0 && (
         <Step label="확인" hint="노드 셸에서 같은 값을 꺼내는 명령입니다.">
-          {data.checks.map((c) => <code key={c.name} className="block break-all font-mono text-xs text-muted-foreground">{c.command}</code>)}
+          {data.checks.map((c) => <code key={c.name} className="block break-all font-mono text-xs">{c.command}</code>)}
         </Step>
       )}
     </>

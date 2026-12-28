@@ -202,7 +202,7 @@ status: {
 
 - 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 npm 패키지(`@fontsource`·`pretendard`)로 번들한다.
 - 숫자는 `font-mono` 가 아니라 `tabular-nums` 로 자리를 맞춘다(코드·로그·PromQL 만 mono).
-- 수량은 세 자리마다 쉼표 — `lib/utils` `formatNumber(n, 소수자릿수?)` 로 그린다(D-328, `StatTile` 숫자 값은 자동). 포트·버전·PID·연도·행 번호, 실행 명령·CSV·셀 복사 값, 그대로 입력받는 확인 숫자에는 쓰지 않는다.
+- 수량은 세 자리마다 쉼표 — `lib/utils` `formatNumber(n, 소수자릿수?)` 로 그린다(D-334, `StatTile` 숫자 값은 자동). 포트·버전·PID·연도·행 번호, 실행 명령·CSV·셀 복사 값, 그대로 입력받는 확인 숫자에는 쓰지 않는다.
 
 #### 3.1 타입 스케일 (§12.12-10)
 
@@ -210,7 +210,7 @@ Tailwind 기본 스케일을 그대로 쓰고, 역할마다 한 단계만 쓴다
 
 | 역할 | 클래스 | 비고 |
 |---|---|---|
-| 페이지 제목(h1) | `text-xl font-semibold` | `PageHeader` 만 그린다 — 화면당 1개 |
+| 페이지 제목(h1) | `text-xl font-semibold` | `PageHeader` 만 그린다 — 화면당 1개. 두 테마 모두 600 이라 카드 제목보다 먼저 읽힌다(D-332) |
 | 카드 제목 | `text-sm font-semibold text-foreground` (MacCard 헤더 내장) | 카드 안에 `<h2>` 를 중복하지 않는다 |
 | 본문 | `text-sm` | 표·목록·폼 |
 | 보조·라벨 | `text-xs text-muted-foreground` | 최소 12px — `text-xs` 는 화면 밀도 설정(기본 13px)을 따른다. `text-[11px]` 금지 |
@@ -360,6 +360,8 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
   - `.mi-pop` 팝업(팝오버·툴팁·다이얼로그·Select): Base UI `--transform-origin`(트리거 쪽)에서 `scale .96 → 1` + 페이드. `.mi-fade` 는 배경막
   - `SegTabs` 선택 배경은 표시자 하나가 선택된 탭으로 미끄러진다(`.mi-seg-ind`)
   - 숫자 요약(`StatTile` 숫자 값)은 값이 바뀌면 이전 값에서 굴러간다(`common/CountUp`, 600ms, 처음 그릴 땐 굴리지 않음)
+  - 표·범례의 실시간 수치는 `common/MorphText` 로 바뀐 자리만 밀려 바뀐다(300ms, D-328) — 노드 메트릭 현황·추이 범례. 중간값이 보이는 `CountUp` 은 표에 쓰지 않는다.
+    문장 속 숫자, 경과 시간(「N초 전」), 전환보다 빨리 갱신되는 값(TCPDUMP 패킷 수)에는 쓰지 않는다
   - `.mi-neon` 네온 테두리: 타일에 hover·포커스하면 테두리가 `--primary` 로 은은하게 빛나며 숨 쉰다(홈 런처 타일, 고대비 테마는 테두리만)
   - 아이콘 변신(`common/MorphChevron`, `.mi-dpath`·`.mi-d-*`): 아이콘을 바꿔 끼우거나 돌리지 않고 선 모양(SVG `d`)이 바뀐다 — 레일 접기 ≫ ↔ ≪, 하위 메뉴 › ↔ ⌄(2026-12-20). CSS `d` 를 모르는 브라우저는 바로 바뀐다
   - `common/ExpandButton` 펼쳐지는 버튼: 「+」가 hover·포커스 때 라벨을 옆으로 펼친다(라벨은 aria-label·title 로도 붙는다)
@@ -438,15 +440,15 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ### 12.0 기본 화면 패턴 — 회색 바탕 위 흰 면 (D-311, 전 화면 공통)
 
-모든 화면과 새 화면의 기본 모양이다. 색은 화면에서 정하지 않고 아래 공용 부품·클래스에서만 나온다(라이트 값은 D-309, 다크는 같은 클래스가 다크 값을 쓴다).
+모든 화면과 새 화면의 기본 모양이다. 색은 화면에서 정하지 않고 아래 공용 부품·클래스에서만 나온다(라이트 값은 D-309·D-329, 다크는 같은 클래스가 다크 값을 쓴다).
 
 | 자리 | 모양(라이트) | 쓰는 것 |
 |---|---|---|
-| 바탕 | 연회색 | `bg-background` + `PageShell` |
+| 바탕 | 고스트 그레이(D-329) | `bg-background` + `PageShell` |
 | 카드 | 흰 면 + 1~2px 그림자 | `MacCard`. 직접 그린 `border bg-card rounded-*` 상자는 `index.css` 「박스 입체감」이 자동으로 입힌다(§12.17, D-312) |
 | 바탕 없는 테두리 상자 | 흰 면 | 자동(`index.css`) — `bg-*` 를 주면 그 값이 이긴다 |
 | 카드·대화상자·패널의 머리 줄 | 바탕보다 진한 회색 | `MacCard` 헤더, 직접 그리면 `bg-surface-container-high` |
-| 표 머리글(항목명) | 진한 회색, `text-sm` 굵게, 가운데 | `SHEET_TH`. 격자(div) 목록·촘촘한 표는 여백 + `SHEET_HEAD` |
+| 표 머리글(항목명) | 진한 회색, `text-sm` 굵게, 값과 같은 쪽 정렬(D-331) | `SHEET_TH`. 격자(div) 목록·촘촘한 표는 여백 + `SHEET_HEAD` |
 | 행 hover | 연한 바이올렛 | 시트 표는 자동. 격자 목록·누르는 줄은 `hover:bg-row-hover` |
 
 - 메뉴·드롭다운 항목과 버튼은 행이 아니다 — `hover:bg-secondary` 를 쓴다.
@@ -458,7 +460,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 | `<html>` 클래스 | 성격 |
 |---|---|
-| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 97%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 고스트 그레이 바탕(`#F1F1F6`, D-329) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
@@ -1065,7 +1067,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
   ② **diff·변경량의 "추가(+)"** ③ **범례가 있는 차트 시리즈**(정상 비율 막대·불릿 차트 구간). 공용 `StatusBadge`·`StatusDot`·`ClusterSidebar` 가 이 기준을 이미 따른다.
   업무 칸반 단계(backlog·todo·진행중·검토)는 상태가 아니라 종류라 `chart-*`, 완료는 무채색(`work-items/WorkItemTableRow.tsx`). 목록은 비정상 우선 정렬.
 - **4 라운딩**: 카드는 `rounded-lg` 하나(입력·버튼은 `rounded-xl`, §12.2). 상자 그림자는 `index.css` 가 입힌다(§12.17). 그림자·blur·hover-lift·그라디언트·`transition-all` 제한은 D-277(2026-12-20)로 걷었다.
-- **8 아이브로우**: `uppercase tracking-wide*` 는 쓰지 않는다(MacCard·Card 헤더 내장도 Phase 3 에서 제거 — 제목 슬롯에 데이터가 들어온다). 표 머리글은 `SHEET_TH`(`text-sm` 굵게·가운데, D-309·D-311), 대소문자는 그대로.
+- **8 아이브로우**: `uppercase tracking-wide*` 는 쓰지 않는다(MacCard·Card 헤더 내장도 Phase 3 에서 제거 — 제목 슬롯에 데이터가 들어온다). 표 머리글은 `SHEET_TH`(`text-sm` 굵게, D-309·D-311), 대소문자는 그대로.
 - **9 이모지 예외**: 사용자가 고르고 DB 에 저장하는 값은 데이터다 — `lib/clusterIcons.ts` 피커, `hooks/useOperationLevels.ts` 운영레벨 아이콘, 문서 템플릿·사용자 콘텐츠.
   UI 크롬·상태·카테고리 표시에 쓰인 이모지와 ⚠/✓/✗ 문자 접두는 lucide 아이콘 + 상태 토큰.
 - **동적 폭 막대**: 값에 따라 폭이 바뀌는 막대는 인라인 `style` 대신 SVG `<rect width>`(viewBox 고정 + `preserveAspectRatio="none"`, `fill-*` 토큰)로 그린다 — 레퍼런스 `components/service-config/NumericBars.tsx`.
@@ -1173,7 +1175,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 상수 | 클래스 | 쓰임 |
 |---|---|---|
 | `SHEET_TH` | `sheet-cell whitespace-nowrap px-3 py-1.5` + `SHEET_HEAD` | 모든 표 머리글 |
-| `SHEET_HEAD` | `sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자·가운데 정렬(D-309, `.sheet-head` 가 열의 `text-right` 를 이긴다) — 격자(div) 목록의 머리글 줄 |
+| `SHEET_HEAD` | `sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자. 정렬은 기본 왼쪽이고 값이 오른쪽·가운데인 열은 머리글에도 같은 `text-right`·`text-center` 를 준다(D-331) — 격자(div) 목록의 머리글 줄 |
 | `SHEET_TD` | `sheet-cell px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
 | `SHEET_TD_TOP` | `sheet-cell px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
 
@@ -1307,7 +1309,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 편집기 도구 막대 / 본문 | `#333` / `#000` | `.editor-toolbar` / 자동 |
 | 링크 | `hsl(240 100% 47%)` 파랑 | `text-primary` |
 | 액션·hover | `#5c51d6` 보라 | 면·테두리는 `bg-primary`·`border-primary`, **글자에는 hover 때만**(자동) |
-| 기본 버튼 | 테두리 `#8f9094` · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
+| 기본 버튼 | 테두리 입력칸과 같은 `--input`(라이트 `#82828C`, D-330) · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
 | 주 버튼 | 바탕 `#5c51d6` · hover `#342e73` | `Button`·`BTN_PRIMARY` — `bg-primary` 버튼이면 자동 |
 | 모달 안 버튼 모서리 | 4px | 자동 |
 | 상세 섹션(키 = 값) | 테두리 `#d0d1d6` · 8px · 바탕 `#f7f8fd` · 안쪽 여백 16px 24px · 구분선 `#e8e8e8` · 라벨 13px 65% · 값 14px 굵게 | `<dl className="detail-section">` + `dt`·`dd` (묶을 때는 `<div className="contents">`) |

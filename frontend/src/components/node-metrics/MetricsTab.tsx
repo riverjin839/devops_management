@@ -151,7 +151,7 @@ function MetricEditor({ clusterId, common, defs, item, base, source, isAdmin, no
               <input className={INPUT} value={d.name} maxLength={100} onChange={(e) => set({ name: e.target.value })} /></label>
             {!item && (
               <label className="space-y-1"><span className={LABEL}>키 <InfoHint text="영문 소문자로 시작, 소문자·숫자·밑줄. 만든 뒤에는 바꿀 수 없습니다." /></span>
-                <input className={cn(INPUT, 'font-mono')} value={key} maxLength={64} aria-invalid={!!key && !KEY_RE.test(key)} onChange={(e) => setKey(e.target.value)} /></label>
+                <input className={cn(INPUT, 'font-mono text-xs')} value={key} maxLength={64} aria-invalid={!!key && !KEY_RE.test(key)} onChange={(e) => setKey(e.target.value)} /></label>
             )}
             <label className="space-y-1"><span className={LABEL}>영역</span>
               <select className={INPUT} value={d.area} onChange={(e) => set({ area: e.target.value })}>

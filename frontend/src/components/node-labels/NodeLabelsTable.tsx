@@ -169,7 +169,7 @@ function LabelView({
           <tr>
             <th className={cn(SHEET_TH, 'px-4 w-12')}>#</th>
             <th className={cn(SHEET_TH, 'px-4')}>라벨(키=값)</th>
-            <th className={cn(SHEET_TH, 'px-4 w-16')}>노드 수</th>
+            <th className={cn(SHEET_TH, 'px-4 w-16 text-center')}>노드 수</th>
             <th className={cn(SHEET_TH, 'px-4')}>적용된 노드</th>
           </tr>
         </thead>

@@ -39,7 +39,7 @@ export function ManifestCard({ clusterId, clusterName }: { clusterId: string; cl
       )}>
       {q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : q.isLoading ? <LoadingState compact /> : (
         <textarea ref={areaRef} value={text} onChange={(e) => setDraft(e.target.value)} spellCheck={false} wrap="off" aria-label="에이전트 매니페스트"
-          className={cn(INPUT, 'block h-[calc(100vh-16rem)] min-h-80 resize-y p-3 font-mono leading-5')} />
+          className={cn(INPUT, 'block h-[calc(100vh-16rem)] min-h-80 resize-y p-3 font-mono text-xs leading-5')} />
       )}
     </MacCard>
   );

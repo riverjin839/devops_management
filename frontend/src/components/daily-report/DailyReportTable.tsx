@@ -7,6 +7,7 @@ import type { DailyReportItem, DailyReportRankBy, DailyReportResource, DailyRepo
 import { DASH, cores, gi, pct, rateCls } from './format';
 
 const TH = `px-2 py-1.5 whitespace-nowrap ${SHEET_HEAD}`;
+const NUM_TH = `${TH} text-right`;
 const TD = 'px-2 py-1.5 whitespace-nowrap tabular-nums text-right';
 const GROUP_BORDER = 'border-l border-border';
 
@@ -33,7 +34,7 @@ function ResourceCells({ r, fmt, rankBy, res }: {
 
 function GroupHead({ label, span, note }: { label: string; span: number; note?: ReactNode }) {
   return (
-    <th colSpan={span} className={cn(TH, GROUP_BORDER)}>
+    <th colSpan={span} className={cn(TH, GROUP_BORDER, 'text-center')}>
       {label}{note && <span className="ml-1 font-normal text-muted-foreground">{note}</span>}
     </th>
   );
@@ -72,22 +73,22 @@ export function DailyReportTable({ items, rankBy }: { items: Row[]; rankBy: Dail
       <table className="w-full text-sm">
         <thead className="border-b border-border">
           <tr>
-            <th rowSpan={2} className={TH}>순위</th>
+            <th rowSpan={2} className={NUM_TH}>순위</th>
             <th rowSpan={2} className={TH}>네임스페이스</th>
-            <th rowSpan={2} className={TH} title="당일 평균 파드 수">파드</th>
+            <th rowSpan={2} className={NUM_TH} title="당일 평균 파드 수">파드</th>
             <GroupHead label="CPU" span={SUB_HEADS.length} />
             <GroupHead label="메모리" span={SUB_HEADS.length} />
             <GroupHead label="GPU" span={2} note="(예정)" />
           </tr>
           <tr>
             {SUB_HEADS.map((h, i) => (
-              <th key={`c-${h}`} className={cn(TH, i === 0 && GROUP_BORDER)}>{h}</th>
+              <th key={`c-${h}`} className={cn(NUM_TH, i === 0 && GROUP_BORDER)}>{h}</th>
             ))}
             {SUB_HEADS.map((h, i) => (
-              <th key={`m-${h}`} className={cn(TH, i === 0 && GROUP_BORDER)}>{h}</th>
+              <th key={`m-${h}`} className={cn(NUM_TH, i === 0 && GROUP_BORDER)}>{h}</th>
             ))}
-            <th className={cn(TH, GROUP_BORDER)}>Request</th>
-            <th className={TH}>Limit</th>
+            <th className={cn(NUM_TH, GROUP_BORDER)}>Request</th>
+            <th className={NUM_TH}>Limit</th>
           </tr>
         </thead>
         <tbody>

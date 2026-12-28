@@ -110,7 +110,7 @@ export function parseUTC(dateString: string): Date {
 }
 
 /**
- * 화면에 보이는 수량의 표준 표기 — 세 자리마다 쉼표(D-328). 값이 없으면 「—」.
+ * 화면에 보이는 수량의 표준 표기 — 세 자리마다 쉼표(D-334). 값이 없으면 「—」.
  * `digits` 를 주면 소수 자릿수를 고정한다. 포트·버전·PID·행 번호 같은 식별자에는 쓰지 않는다.
  */
 export function formatNumber(n: number | null | undefined, digits?: number): string {

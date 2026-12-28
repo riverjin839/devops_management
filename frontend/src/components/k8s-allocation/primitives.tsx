@@ -27,7 +27,7 @@ export function SortableTh({ label, k, sort, onSort, align = 'left', title }: {
   const active = sort.key === k;
   const Icon = !active ? ChevronsUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
-    <th className={`border px-1.5 py-0.5 ${SHEET_HEAD}`} title={title}
+    <th className={`border px-1.5 py-0.5 ${SHEET_HEAD} ${align === 'right' ? 'text-right' : ''}`} title={title}
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button
         type="button"

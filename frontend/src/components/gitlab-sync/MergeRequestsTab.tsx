@@ -28,7 +28,7 @@ export function MergeRequestsTab({ clusterId, onImport }: { clusterId: string; o
       {!rows.length ? <EmptyState compact title="MR 없음" /> : (
         <table className={TABLE}>
           <thead><tr><th className={SHEET_TH}>MR</th><th className={SHEET_TH}>제목</th><th className={SHEET_TH}>방향</th><th className={SHEET_TH}>상태</th>
-            <th className={SHEET_TH} title={`작성자·요청자를 뺀 승인 수 / 필요한 수(${need}). 마지막 커밋 뒤의 승인만 셉니다`}>승인</th><th className={SHEET_TH}>변경</th><th className={SHEET_TH}>작성자</th><th className={SHEET_TH}>시각</th><th className={SHEET_TH} aria-label="동작" /></tr></thead>
+            <th className={cn(SHEET_TH, 'text-right')} title={`작성자·요청자를 뺀 승인 수 / 필요한 수(${need}). 마지막 커밋 뒤의 승인만 셉니다`}>승인</th><th className={cn(SHEET_TH, 'text-right')}>변경</th><th className={SHEET_TH}>작성자</th><th className={SHEET_TH}>시각</th><th className={SHEET_TH} aria-label="동작" /></tr></thead>
           <tbody>{rows.map((m) => (
             <tr key={m.iid} className={ROW}>
               <td className={SHEET_TD}><a href={m.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">!{m.iid}<ExternalLink className="h-3.5 w-3.5" aria-label="GitLab 에서 열기" /></a></td>

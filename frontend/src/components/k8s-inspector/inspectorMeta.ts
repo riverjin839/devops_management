@@ -30,7 +30,7 @@ export const LAYOUT = 'grid grid-cols-1 gap-3 lg:h-[calc(100vh-var(--topbar-h)-1
 
 export const JOB_LABEL: Record<InspectorJobStatus, string> = { done: '성공', partial: '일부 수집 실패', failed: '실패', running: '실행 중', queued: '대기', cancelled: '중지' };
 export const JOB_TEXT: Record<InspectorJobStatus, string> = {
-  done: 'text-foreground', partial: 'text-status-warning', failed: 'text-status-critical', running: 'text-primary', queued: 'text-muted-foreground', cancelled: 'text-muted-foreground',
+  done: 'text-foreground', partial: 'text-status-warning', failed: 'text-status-critical', running: 'text-foreground', queued: 'text-muted-foreground', cancelled: 'text-muted-foreground',
 };
 export const TRIGGER_LABEL: Record<InspectorRun['trigger'], string> = { manual: '실행 탭', schedule: '주기', job: '지금 실행' };
 

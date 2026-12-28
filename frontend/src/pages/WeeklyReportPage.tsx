@@ -31,6 +31,7 @@ const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const th = cn(SHEET_TH, 'px-2 select-none');
+const numTh = cn(SHEET_TH, 'px-2 select-none text-right');
 const td = 'px-2 py-1.5 align-top';
 const num = cn(td, 'text-right align-middle tabular-nums');
 
@@ -76,11 +77,11 @@ function useSort<T extends Record<string, unknown>>(rows: T[], initialKey: keyof
 }
 
 function SortHeader<T extends Record<string, unknown>>(
-  { label, hint, col, sort }: { label: string; hint?: string; col: keyof T; sort: ReturnType<typeof useSort<T>> },
+  { label, hint, col, sort, numeric }: { label: string; hint?: string; col: keyof T; sort: ReturnType<typeof useSort<T>>; numeric?: boolean },
 ) {
   const active = sort.key === col;
   return (
-    <th className={th}>
+    <th className={cn(SHEET_TH, 'px-2 select-none', numeric && 'text-right')}>
       <button type="button" onClick={() => sort.toggle(col)}
         className={`inline-flex items-center gap-1 hover:text-foreground ${active ? 'text-foreground' : ''}`}
         title={hint ? `${label} — ${hint}` : `${label} 정렬`} aria-label={`${label} 정렬`}>
@@ -426,8 +427,8 @@ export function WeeklyReportPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr>
-                  <th className={th}>전체 업무</th><th className={th}>진행중</th>
-                  <th className={th}>완료</th><th className={th}>지연</th><th className={th}>비고</th>
+                  <th className={numTh}>전체 업무</th><th className={numTh}>진행중</th>
+                  <th className={numTh}>완료</th><th className={numTh}>지연</th><th className={cn(SHEET_TH, 'pl-8 pr-2')}>비고</th>
                 </tr>
               </thead>
               <tbody>
@@ -436,7 +437,7 @@ export function WeeklyReportPage() {
                   <td className={num}>{formatNumber(summary.inProgress)}</td>
                   <td className={num}>{formatNumber(summary.done)}</td>
                   <td className={`${num} ${summary.delayed > 0 ? 'text-status-critical' : ''}`}>{formatNumber(summary.delayed)}</td>
-                  <td className={td}>{filterActive ? '필터 적용된 집계' : (report?.summary.note ?? '')}</td>
+                  <td className={cn(td, 'pl-8')}>{filterActive ? '필터 적용된 집계' : (report?.summary.note ?? '')}</td>
                 </tr>
               </tbody>
             </table>
@@ -465,12 +466,12 @@ export function WeeklyReportPage() {
                 <tr className="border-b border-border">
                   <SortHeader label="분류" col="category" sort={progressSort} />
                   <SortHeader label="업무(Epic)" col="epic" sort={progressSort} />
-                  <SortHeader label="계획진도율(%)" hint="일정 경과 비율" col="plannedRate" sort={progressSort} />
-                  <SortHeader label="실적진도율(%)" hint="완료 비율" col="actualRate" sort={progressSort} />
-                  <SortHeader label="달성률(%)" hint="실적 ÷ 계획" col="achievementRate" sort={progressSort} />
-                  <SortHeader label="완료" col="doneCount" sort={progressSort} />
-                  <SortHeader label="진행중" col="inProgressCount" sort={progressSort} />
-                  <SortHeader label="전체" col="totalCount" sort={progressSort} />
+                  <SortHeader label="계획진도율(%)" hint="일정 경과 비율" col="plannedRate" sort={progressSort} numeric />
+                  <SortHeader label="실적진도율(%)" hint="완료 비율" col="actualRate" sort={progressSort} numeric />
+                  <SortHeader label="달성률(%)" hint="실적 ÷ 계획" col="achievementRate" sort={progressSort} numeric />
+                  <SortHeader label="완료" col="doneCount" sort={progressSort} numeric />
+                  <SortHeader label="진행중" col="inProgressCount" sort={progressSort} numeric />
+                  <SortHeader label="전체" col="totalCount" sort={progressSort} numeric />
                 </tr>
               </thead>
               <tbody>

@@ -41,7 +41,7 @@ export function SettingsTab({ settings }: { settings: GitlabSettings }) {
     onSuccess: (r) => (r.ok ? toast.success('연결됨', r.detail) : toast.error('연결 확인 실패', r.detail)), onError: (e) => toast.error('연결 확인 실패', formatApiError(e)),
   });
   const text = (key: 'url' | 'project' | 'branch' | 'workBranch', label: string, mono = false) => (
-    <input className={cn(INPUT, mono && 'font-mono')} value={d[key]} aria-label={label} spellCheck={false} onChange={(e) => set({ [key]: e.target.value })} />
+    <input className={cn(INPUT, mono && 'font-mono text-xs')} value={d[key]} aria-label={label} spellCheck={false} onChange={(e) => set({ [key]: e.target.value })} />
   );
   const number = (key: 'approvals' | 'intervalMin', label: string, min: number, max: number) => (
     <input className={cn(INPUT, 'max-w-24')} type="number" min={min} max={max} value={d[key]} aria-label={label} onChange={(e) => set({ [key]: Math.min(max, Math.max(min, Number(e.target.value) || min)) })} />
