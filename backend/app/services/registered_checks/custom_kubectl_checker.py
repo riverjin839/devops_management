@@ -111,11 +111,11 @@ class CustomKubectlChecker(DeepCheckerBase):
                 else StatusEnum.warning if is_warning
                 else StatusEnum.healthy
             )
-            st.detail = f"value={value} ({op} warn {warning_value} / crit {critical_value}) → {status.value}"
+            st.detail = f"value={value:,} ({op} warn {warning_value:,} / crit {critical_value:,}) → {status.value}"
 
         return DeepCheckOutcome(
             status=status,
-            message=f"kubectl {args[0]} — 측정값 {value} (경고 {op}{warning_value}, 심각 {op}{critical_value})",
+            message=f"kubectl {args[0]} — 측정값 {value:,} (경고 {op}{warning_value:,}, 심각 {op}{critical_value:,})",
             details={
                 "args": args,
                 "parse_mode": parse_mode,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DownloadCloud, FileArchive, Loader2, Save, Settings2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { MacCard } from '@/components/ui/MacCard';
 import { SHEET_TD } from '@/components/ui/sheet';
 import { fieldClass } from '@/components/ui/input';
@@ -127,8 +128,8 @@ export function DocHubSettingsPage() {
 
       <MacCard title="메신저 · 편집기" bodyPadding="p-0"
         actions={(
-          <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!isAdmin || !form || save.isPending} title={adminHint ?? '저장'}>
-            <Save className="h-4 w-4" aria-hidden /> 저장
+          <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!isAdmin || !form || save.isPending} title={adminHint ?? '저장'} aria-busy={save.isPending}>
+            <BusyLabel busy={save.isPending}><Save className="h-4 w-4" aria-hidden /> 저장</BusyLabel>
           </button>
         )}>
         {settings.isLoading || !form ? (settings.isError

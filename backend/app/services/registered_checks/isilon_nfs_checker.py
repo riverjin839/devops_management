@@ -53,7 +53,7 @@ class IsilonNfsChecker(DeepCheckerBase):
                 snap = isilon_service.collect_nfs_snapshot(db, server, force=False)
                 st.detail = (
                     f"{server.name} · {'cache' if snap.get('from_cache') else 'live'} · "
-                    f"명령 {len(snap.get('results', []))}건"
+                    f"명령 {len(snap.get('results', [])):,}건"
                 )
                 st.metrics = {"from_cache": bool(snap.get("from_cache"))}
 
@@ -72,7 +72,7 @@ class IsilonNfsChecker(DeepCheckerBase):
 
             with self._step("match_k8s_pv", "K8s NFS PV ↔ export 매칭") as st:
                 k8s_nfs, missing = self._match_k8s(ctx, exports)
-                st.detail = f"K8s NFS PV {len(k8s_nfs)}건 · export 누락 {len(missing)}건"
+                st.detail = f"K8s NFS PV {len(k8s_nfs):,}건 · export 누락 {len(missing):,}건"
                 st.metrics = {"k8s_nfs_pvs": len(k8s_nfs), "missing_exports": len(missing)}
 
             with self._step("verdict", "가용성 · 쿼터 · health 판정") as st:
@@ -80,7 +80,7 @@ class IsilonNfsChecker(DeepCheckerBase):
                 reasons: list[str] = []
                 if nfs_pv_only and missing:
                     status = StatusEnum.critical
-                    reasons.append(f"K8s 가 쓰는 export 누락 {len(missing)}건")
+                    reasons.append(f"K8s 가 쓰는 export 누락 {len(missing):,}건")
                 if nfs_disabled:
                     status = StatusEnum.critical
                     reasons.append("NFS 서비스 비활성")

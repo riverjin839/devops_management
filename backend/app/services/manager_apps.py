@@ -153,7 +153,7 @@ def _extra_row(kind: str, o) -> dict[str, Any]:
             hosts = [r.host for r in (o.spec.rules or []) if r.host]
             row["summary"] = ", ".join(hosts[:3]) + (" · TLS" if o.spec.tls else "")
         elif kind == "configmaps":
-            row["summary"] = f"키 {len(o.data or {})}개"
+            row["summary"] = f"키 {len(o.data or {}):,}개"
     except Exception:  # noqa: BLE001
         pass
     return row
@@ -452,7 +452,7 @@ def wait_rollout(cluster: Cluster, namespace: str, targets: list[tuple[str, str]
         if pending == 0:
             return True
         if time.monotonic() >= deadline:
-            log("warn", f"{int(timeout)}초 안에 Ready 가 되지 않은 워크로드 {pending}개 — 계속 진행 중일 수 있음")
+            log("warn", f"{int(timeout):,}초 안에 Ready 가 되지 않은 워크로드 {pending:,}개 — 계속 진행 중일 수 있음")
             return False
         sleep(interval)
 
@@ -539,25 +539,25 @@ def judge_nodes(nodes: list[dict[str, Any]], settings: Optional[ManagerOsService
         if ins:
             if ins["fail"]:
                 lv.append("critical")
-                why.append(f"인스펙터 실패 {ins['fail']}")
+                why.append(f"인스펙터 실패 {ins['fail']:,}")
                 counts["insp_fail"] += 1
             elif ins["warn"]:
                 lv.append("warning")
-                why.append(f"인스펙터 경고 {ins['warn']}")
+                why.append(f"인스펙터 경고 {ins['warn']:,}")
                 counts["insp_warn"] += 1
         from app.services.manager_overview import worst
 
         rows.append({**n, "level": worst(lv) if lv else "ok", "reasons": why, "agent": ag, "inspector": ins})
     summary = []
     if counts["notready"]:
-        summary.append(f"NotReady {counts['notready']}대")
+        summary.append(f"NotReady {counts['notready']:,}대")
     for key in ("os_image", "kernel", "runtime"):
         if counts[key]:
-            summary.append(f"{label[key]} 버전 불일치 {counts[key]}대")
+            summary.append(f"{label[key]} 버전 불일치 {counts[key]:,}대")
     if counts["param"]:
-        summary.append(f"OS 파라미터 위반 노드 {counts['param']}대")
+        summary.append(f"OS 파라미터 위반 노드 {counts['param']:,}대")
     if counts["offline"]:
-        summary.append(f"에이전트 무응답 {counts['offline']}대")
+        summary.append(f"에이전트 무응답 {counts['offline']:,}대")
     return rows, {**base, "source": source}, summary
 
 

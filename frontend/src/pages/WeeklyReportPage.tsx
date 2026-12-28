@@ -13,6 +13,7 @@ import {
   ErrorState,
   LoadingState,
   ConfirmDialog,
+  RunProgress,
 } from '@/components/common';
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { runLogged, streamLogged, useRunLog } from '@/hooks/useRunLog';
@@ -623,6 +624,7 @@ export function WeeklyReportPage() {
                     <X className="w-4 h-4" /> 중지
                   </button>
                 )}
+                {publishing && <RunProgress />}
               </div>
               {publishBlockedReason && !publishing && (
                 <p id={`${formId}-blocked`} className="mt-2 text-sm text-muted-foreground">

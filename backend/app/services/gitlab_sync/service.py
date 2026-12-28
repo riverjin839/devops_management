@@ -320,7 +320,7 @@ def _actions(tree: dict[str, str], want: dict[str, Optional[str]]) -> list[dict[
 def _refuse_secrets(rows: list[Row]) -> None:
     found = [(F.name_of(r.path, r.pep_obj), r.secret) for r in rows if r.secret]
     if found:
-        more = f" 외 {len(found) - 1}건" if len(found) > 1 else ""
+        more = f" 외 {len(found) - 1:,}건" if len(found) > 1 else ""
         raise GitlabError(f"「{found[0][0]}」{more}: {found[0][1]}", 422)
 
 
@@ -356,7 +356,7 @@ def export_mr(db: Session, gl: Gitlab, cfg: dict[str, Any], cluster: Cluster, pa
     _refuse_secrets(rows)
     want = {r.path: F.text_of(r.path, r.pep.obj) if r.pep else None for r in rows} | {F.MANIFEST: F.manifest(cluster)}
     lines = [f"{F.name_of(r.path, r.pep_obj, r.git)}: {F.summary(r.path, r.git, r.pep_obj)}" for r in rows]
-    title = _one_line(title) or _one_line(lines[0])[:180] + (f" 외 {len(lines) - 1}건" if len(lines) > 1 else "")
+    title = _one_line(title) or _one_line(lines[0])[:180] + (f" 외 {len(lines) - 1:,}건" if len(lines) > 1 else "")
     mr = _push(w, "export", want, title, lines, [r.path for r in rows], user, req, mr)
     db.commit()
     return {"iid": mr["iid"], "url": mr["web_url"], "updated": req is not None, "count": len(rows)}
@@ -370,7 +370,7 @@ def _push(w: Work, kind: str, want: dict[str, Optional[str]], title: str, lines:
     # 같은 초에 MR 을 둘 만들어도 이름이 겹치지 않게 임의 문자를 붙인다
     stamp = f"{datetime.now(ZoneInfo(timezone_name())):%y%m%d-%H%M%S}-{secrets.token_hex(3)}"
     branch = req.branch if req else w.cfg["work_branch"].replace("{cluster}", slug).replace("{time}", stamp)
-    body = "\n".join(f"- {_code(ln)}" for ln in lines[:100]) + (f"\n- 외 {len(lines) - 100}건" if len(lines) > 100 else "")
+    body = "\n".join(f"- {_code(ln)}" for ln in lines[:100]) + (f"\n- 외 {len(lines) - 100:,}건" if len(lines) > 100 else "")
     note = f"{body}\n\nPEP {KIND_LABEL[kind]} · 클러스터 {_code(w.cluster.name)} · 요청 {_code(user)}"
     w.gl.commit(branch, f"{title}\n\n{note}", acts, start_sha=w.snap.head, force=req is not None)
     if req:
@@ -419,7 +419,7 @@ def check_approved(w: Work, is_admin: bool) -> None:
         seen.add(mr["iid"])
         n = len(approvers(w.gl, mr, ours.get(mr["iid"])))
         if n < w.cfg["approvals"]:
-            raise GitlabError(f"!{mr['iid']} 승인이 모자랍니다({n}/{w.cfg['approvals']}) — 작성자·요청자와 마지막 푸시 전 승인은 세지 않습니다", 409)
+            raise GitlabError(f"!{mr['iid']} 승인이 모자랍니다({n:,}/{w.cfg['approvals']}) — 작성자·요청자와 마지막 푸시 전 승인은 세지 않습니다", 409)
 
 
 def approvers(gl: Gitlab, mr: dict[str, Any], req: Optional[GitlabSyncRequest]) -> list[str]:

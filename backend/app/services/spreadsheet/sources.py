@@ -98,5 +98,5 @@ async def prom_value(db: Session, user: User, query: str, cluster_name: str | No
     if not results:
         return {"value": None, "error": "결과가 비어 있습니다 — 쿼리 대상이 없습니다"}
     if len(results) > 1:
-        return {"value": None, "error": f"결과가 {len(results)}개입니다 — sum() 등으로 값 하나가 되게 묶어 주세요"}
+        return {"value": None, "error": f"결과가 {len(results):,}개입니다 — sum() 등으로 값 하나가 되게 묶어 주세요"}
     return {"value": results[0].get("value"), "error": None}

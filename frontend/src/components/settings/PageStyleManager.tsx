@@ -13,7 +13,7 @@ import {
 import type { PageStyle } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 
 /** 빈 문자열 / scale 1 / undefined 제거 → 실제 지정된 필드만 남긴다. */
 function cleanStyle(s: PageStyle): PageStyle {
@@ -168,8 +168,9 @@ export function PageStyleManager() {
             onClick={save}
             disabled={!dirty || updateSettings.isPending}
             className={buttonVariants()}
+            aria-busy={updateSettings.isPending}
           >
-            <Save className="w-3.5 h-3.5" /> 저장
+            <BusyLabel busy={updateSettings.isPending}><Save className="w-3.5 h-3.5" /> 저장</BusyLabel>
           </button>
           <button
             type="button"

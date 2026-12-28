@@ -3,7 +3,7 @@
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useRef, useState } from 'react';
 import { FlaskConical, Square } from 'lucide-react';
-import { InfoHint } from '@/components/common';
+import { InfoHint, RunProgress } from '@/components/common';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { nodeInspectorApi } from '@/services/api';
 import type { NodeInspectCheckInput, NodeInspectCheckTestResult } from '@/types';
@@ -75,6 +75,7 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
         </p>
       )}
       {isSsh && <SshAccessFields value={ssh} onChange={onSshChange} sshCheckCount={1} />}
+      {running && <RunProgress />}
       {running ? (
         <button type="button" onClick={() => abortRef.current?.abort()}
           className="h-8 flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 text-sm font-medium text-foreground hover:bg-secondary/80">

@@ -103,7 +103,7 @@ def parse(command: str) -> Read:
     if not text:
         raise CommandError("명령을 입력하세요")
     if len(text) > COMMAND_MAX or "\n" in text:
-        raise CommandError(f"명령은 한 줄, {COMMAND_MAX}자까지입니다")
+        raise CommandError(f"명령은 한 줄, {COMMAND_MAX:,}자까지입니다")
     try:
         words = shlex.split(text)
     except ValueError as exc:
@@ -152,7 +152,7 @@ def parse(command: str) -> Read:
     if name == "pep":
         hours = re.fullmatch(r"([1-9]\d{0,3})h", args[1]) if len(args) == 2 and args[0] == "health" else None
         if not hours or int(hours[1]) > HEALTH_HOURS_MAX:
-            raise CommandError(f"pep 은 pep health <시간>h 만 쓸 수 있습니다 (1h~{HEALTH_HOURS_MAX}h)")
+            raise CommandError(f"pep 은 pep health <시간>h 만 쓸 수 있습니다 (1h~{HEALTH_HOURS_MAX:,}h)")
         return Read(SERVER_KIND, [hours[1]])
     raise CommandError(f"쓸 수 없는 명령입니다: {name} — cat · grep · sysctl · stat -f · getent hosts · nproc · curl · pep-agent · pep health 만 됩니다")
 

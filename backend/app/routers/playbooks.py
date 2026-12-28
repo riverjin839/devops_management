@@ -27,6 +27,7 @@ from app.services.playbook_service import begin_playbook_run, execute_playbook_r
 from app.services.playbook_run_jobs import start_background_run
 from app.services import audit_logger
 from app.services.cluster_access import require_cluster_access
+from app.services.number_format import fmt_num
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/playbooks", tags=["playbooks"])
@@ -155,7 +156,7 @@ def _format_stats(last_result: dict | None) -> str:
         parts.append(f"hosts={host_count}")
     duration = last_result.get("duration_ms")
     if duration is not None:
-        parts.append(f"{duration}ms")
+        parts.append(f"{fmt_num(duration)}ms")
     return ", ".join(parts)
 
 

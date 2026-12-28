@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Copy, Plus, Trash2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { MacCard } from '@/components/ui/MacCard';
 import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { fieldClass } from '@/components/ui/input';
@@ -146,8 +147,8 @@ export function DocTemplatesPage() {
             <>
               <button type="button" className={BTN} onClick={() => setDraft(null)}>닫기</button>
               <button type="button" className={BTN_PRIMARY} onClick={onSave}
-                disabled={!canOperate || save.isPending || !draft.name.trim()} title={withHint('저장')}>
-                저장
+                disabled={!canOperate || save.isPending || !draft.name.trim()} title={withHint('저장')} aria-busy={save.isPending}>
+                <BusyLabel busy={save.isPending}>저장</BusyLabel>
               </button>
             </>
           ) : undefined}>

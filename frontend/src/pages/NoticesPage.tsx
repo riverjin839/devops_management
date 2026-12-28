@@ -2,6 +2,7 @@
 // 고치거나 지운다. DevOps 홈 롤링 공지가 같은 목록을 읽는다.
 import { useState } from 'react';
 import { Pin, Plus } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { cn, formatApiError } from '@/lib/utils';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -110,7 +111,7 @@ function NoticeDialog({ notice, onClose }: { notice?: Notice; onClose: () => voi
             <>
               <button type="button" className={BTN} onClick={notice ? () => setEditing(false) : onClose}>취소</button>
               <button type="button" className={BTN_PRIMARY} disabled={!form.title.trim() || save.isPending}
-                onClick={() => void submit()}>{notice ? '저장' : '등록'}</button>
+                onClick={() => void submit()} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>{notice ? '저장' : '등록'}</BusyLabel></button>
             </>
           )}
         </DialogFooter>

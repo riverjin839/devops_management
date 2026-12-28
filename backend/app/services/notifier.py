@@ -23,6 +23,7 @@ from app.models import (
     NotificationLog,
     StatusEnum,
 )
+from app.services.number_format import fmt_num
 
 logger = logging.getLogger(__name__)
 
@@ -204,8 +205,8 @@ def notify_for_inspector_run(db: Session, run: Any) -> list[NotificationLog]:
     cluster = db.get(Cluster, run.cluster_id)
     titles = {it.key: it.title for it in cluster_view(db, run.cluster_id).items}
     lines = [f"클러스터: {cluster.name}", f"그룹: {', '.join(run.group_keys)} · 실행 #{run.seq}",
-             f"실패 {counts.get('fail', 0)} · 경고 {counts.get('warn', 0)} · 수집 실패 {counts.get('error', 0)}"
-             f" · 통과 {counts.get('pass', 0) + counts.get('na', 0)}"]
+             f"실패 {fmt_num(counts.get('fail', 0))} · 경고 {fmt_num(counts.get('warn', 0))} · 수집 실패 {fmt_num(counts.get('error', 0))}"
+             f" · 통과 {fmt_num(counts.get('pass', 0) + counts.get('na', 0))}"]
     if run.error:
         lines.append(f"JOB 실패: {run.error}")
     label = {"fail": "실패", "warn": "경고", "error": "수집 실패"}

@@ -3,6 +3,7 @@
 // 클러스터 노드 OS 를 하나의 서비스로 본다: 기준(설정, 없으면 노드 다수결) · 기준 벗어난 노드 · 전체 노드(접힘)
 // · OS 커널 파라미터·NIC 서비스 구성 상태 · 최근 OS 파라미터 변경. 조회만 한다 — 실행(인스펙터·파라미터 적용)은
 // 실시간 로그가 있는 기존 화면으로 보낸다.
+import { BusyLabel } from '@/components/ui/button';
 import { clusterHref } from '@/lib/clusterHref';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -79,7 +80,7 @@ function OsSettingsDialog({ d, onClose }: { d: ManagerOsDetail; onClose: () => v
         </div>
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>
-          <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={save.isPending}>저장</button>
+          <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={save.isPending} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

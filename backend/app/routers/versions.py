@@ -38,7 +38,7 @@ from app.services.config_snapshot import (
     record_cluster_meta_snapshots,
 )
 from app.services.k8s_client_pool import get_api_client_for_path
-from app.services.sse import Emit, log_evt, noop_emit, step_evt, stream_async_job
+from app.services.sse import Emit, log_evt, noop_emit, progress_evt, step_evt, stream_async_job
 from app.services.ssh_session import SshPassword
 
 router = APIRouter(prefix="/clusters", tags=["versions"])
@@ -321,7 +321,10 @@ def _host_line(entry: dict) -> tuple[str, str]:
 
 def _report_host_done(index: int, total: int, entry: Any) -> None:
     emit = _collect_emit.get()
-    if emit is noop_emit or not isinstance(entry, dict):
+    if emit is noop_emit:
+        return
+    progress_evt(emit, index, total)
+    if not isinstance(entry, dict):
         return
     level, line = _host_line(entry)
     log_evt(emit, level, f"[{index}/{total}] {line}")
@@ -334,7 +337,8 @@ def _report_hosts_start(hosts: list[str]) -> None:
     emit = _collect_emit.get()
     if emit is noop_emit:
         return
-    log_evt(emit, "info", f"노드 {len(hosts)}대 SSH 수집 시작")
+    log_evt(emit, "info", f"노드 {len(hosts):,}대 SSH 수집 시작")
+    progress_evt(emit, 0, len(hosts))
     if len(hosts) <= _STEP_CHIP_MAX_HOSTS:
         for h in hosts:
             step_evt(emit, h, h, "running")
@@ -2489,7 +2493,7 @@ def _collect_stream(
     async def job(sdb: Session, emit: Emit) -> Any:
         token = _collect_emit.set(emit)
         try:
-            log_evt(emit, "info", f"{label} 수집 요청 — 대상 노드 {len(payload.hosts)}대")
+            log_evt(emit, "info", f"{label} 수집 요청 — 대상 노드 {len(payload.hosts):,}대")
             result = run(sdb, user)
             if asyncio.iscoroutine(result):
                 result = await result
@@ -2497,7 +2501,7 @@ def _collect_stream(
             failed = sum(1 for h in hosts if h.get("error") or (h.get("status") not in (None, "ok")))
             log_evt(
                 emit, "warn" if failed else "info",
-                f"완료 — 호스트 {len(hosts)}대 · 변경 {result.get('changed', 0)} · 실패 {failed}",
+                f"완료 — 호스트 {len(hosts):,}대 · 변경 {result.get('changed', 0)} · 실패 {failed:,}",
             )
             return result
         finally:

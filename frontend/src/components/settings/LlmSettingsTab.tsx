@@ -1,3 +1,4 @@
+import { BusyLabel } from '@/components/ui/button';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -702,8 +703,9 @@ export function LlmSettingsTab() {
                   }
                 }}
                 className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                aria-busy={createCredMut.isPending}
               >
-                저장
+                <BusyLabel busy={createCredMut.isPending}>저장</BusyLabel>
               </button>
             </div>
           </div>

@@ -62,7 +62,7 @@ class NodeChecker(BaseChecker):
         if ready_count == 0 and total > 0:
             return CheckResult(
                 status=StatusEnum.critical,
-                message=f"All {total} nodes NotReady",
+                message=f"All {total:,} nodes NotReady",
                 response_time=elapsed,
                 details=details,
             )
@@ -70,14 +70,14 @@ class NodeChecker(BaseChecker):
         if not_ready_nodes or issues:
             return CheckResult(
                 status=StatusEnum.warning,
-                message=f"Nodes {ready_count}/{total} Ready, {len(issues)} pressure issues",
+                message=f"Nodes {ready_count:,}/{total:,} Ready, {len(issues):,} pressure issues",
                 response_time=elapsed,
                 details=details,
             )
 
         return CheckResult(
             status=StatusEnum.healthy,
-            message=f"All {total} nodes Ready",
+            message=f"All {total:,} nodes Ready",
             response_time=elapsed,
             details=details,
         )

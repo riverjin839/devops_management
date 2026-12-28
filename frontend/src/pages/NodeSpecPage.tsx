@@ -22,6 +22,7 @@ import {
   useModalA11y,
   PageHeader,
   PageShell,
+  RunProgress,
 } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
@@ -536,6 +537,7 @@ export function NodeSpecPage() {
                   title: clusterOp.withHint('kubeconfig 로 노드 메타데이터 임포트'),
                 }] : []),
               ]} />
+              {clusterId && importMut.isPending && <RunProgress />}
               {clusterId && importMut.isPending && (
                 <button onClick={importMut.abort}
                   className={cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'flex h-7 gap-1')}>

@@ -115,7 +115,7 @@ class ClusterSlots:
         return f"k8sslot:{key}"
 
     def _msg(self, key: str) -> str:
-        return (f"대상 클러스터({key}) 동시 호출 상한 {self.limit}건을 {self.wait:.0f}초 안에 얻지 못했습니다 "
+        return (f"대상 클러스터({key}) 동시 호출 상한 {self.limit:,}건을 {self.wait:,.0f}초 안에 얻지 못했습니다 "
                 "— 클러스터 응답이 느리거나 PEP 요청이 몰린 상태입니다(K8S_CLUSTER_MAX_INFLIGHT).")
 
     def _acquire_redis(self, r, key: str, hold: float) -> Optional[str]:

@@ -234,7 +234,7 @@ async def register_work_item(
 
     fields = _build_fields(item, cfg)
     steps.append(ServiceNowRegisterStep(
-        step="payload", status="ok", message=f"필드 {len(fields)}개 매핑 완료 (Jira {item.jira_issue_key})",
+        step="payload", status="ok", message=f"필드 {len(fields):,}개 매핑 완료 (Jira {item.jira_issue_key})",
     ))
 
     res = await svc.create_record(cfg.get("table_name") or "incident", fields)

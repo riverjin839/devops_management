@@ -20,6 +20,7 @@ from typing import Any, Callable, Iterable, Optional
 from app.services import command_trace
 from app.services.command_trace import ContextThreadPoolExecutor
 from app.services.node_param_watch.rules import node_matches
+from app.services.number_format import fmt_num
 
 MAX_HOSTS = 200
 _RANGE = re.compile(r"\[(\d+)-(\d+)\]")
@@ -108,7 +109,7 @@ def probe_host(host: str, port: int, timeout: float) -> dict[str, Any]:
             row["port_open"] = True
             row["latency_ms"] = int((time.monotonic() - t0) * 1000)
     except (socket.timeout, TimeoutError):
-        row["error"] = f"{port} 포트 응답 없음 (시간 초과 {timeout:g}초)"
+        row["error"] = f"{port} 포트 응답 없음 (시간 초과 {timeout:,g}초)"
     except OSError as e:
         row["error"] = f"{port} 포트 접속 실패: {e.strerror or str(e)[:80]}"
     return row
@@ -139,7 +140,7 @@ def resolve_hosts(hosts: list[str], *, port: int, timeout: float, parallel: int,
                 tail.append(r["error"])
             lvl = "info" if r["ok"] else "warn"
             log(lvl, f"{h} → {r.get('address') or '해석 안 됨'}"
-                     + (f" · {port} 응답 {r['latency_ms']}ms" if r["port_open"] else "")
+                     + (f" · {port} 응답 {fmt_num(r['latency_ms'])}ms" if r["port_open"] else "")
                      + (f" — {' · '.join(tail)}" if tail else ""))
             rows[h] = r
     return [rows[h] for h in hosts]
@@ -159,7 +160,7 @@ def gate(run: Any, *, max_age_hours: Optional[int] = None, now: Optional[datetim
     if run.status != "done":
         return {**base, "state": "blocked", "ready": False, "reason": f"실행 #{run.seq} 이 끝나지 않음 ({run.status})"}
     if fail:
-        return {**base, "state": "blocked", "ready": False, "reason": f"실패 {fail}건 — 고친 뒤 다시 검사하세요"}
+        return {**base, "state": "blocked", "ready": False, "reason": f"실패 {fail:,}건 — 고친 뒤 다시 검사하세요"}
     if run.mode == "prejoin" and not int(getattr(run, "inspected_count", 0) or 0):
         # 새 호스트를 한 대도 읽지 못했으면 확인으로 넘길 수 없다(수집 실패만으로 통과 방지).
         return {**base, "state": "blocked", "ready": False, "reason": "검사한 호스트가 없음 — 접속 정보·주소를 확인하고 다시 검사하세요"}
@@ -167,11 +168,11 @@ def gate(run: Any, *, max_age_hours: Optional[int] = None, now: Optional[datetim
         age = (now or datetime.utcnow()) - run.finished_at
         if age > timedelta(hours=max_age_hours):
             return {**base, "state": "stale", "ready": False,
-                    "reason": f"마지막 검사가 {int(age.total_seconds() // 3600)}시간 전 — {max_age_hours}시간 안에 다시 검사하세요"}
+                    "reason": f"마지막 검사가 {int(age.total_seconds() // 3600):,}시간 전 — {max_age_hours:,}시간 안에 다시 검사하세요"}
     if attention and not (run.ack and int(run.ack.get("count", -1)) >= attention):
-        return {**base, "state": "needs_ack", "ready": False, "reason": f"경고·수집 실패 {attention}건 확인 필요"}
+        return {**base, "state": "needs_ack", "ready": False, "reason": f"경고·수집 실패 {attention:,}건 확인 필요"}
     return {**base, "state": "ready", "ready": True,
-            "reason": f"경고 {attention}건 확인됨 — {run.ack.get('by')}" if attention else "실패·경고 없음"}
+            "reason": f"경고 {attention:,}건 확인됨 — {run.ack.get('by')}" if attention else "실패·경고 없음"}
 
 
 # ── 노드 그룹(마법사 4단계) ───────────────────────────────────────────────────

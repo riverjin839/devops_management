@@ -529,7 +529,7 @@ def test_parsers():
     assert P.etc_hosts(hosts + "entry 10.9.9.9\n", {})["display"].endswith("(노드 IP 아님)")
     assert P.etc_hosts(hosts + "entry 10.0.0.1\n", {})["value"] == "ok"
     pr = P.peer_resolve("a 10.0.0.1 3\nb - 5\nc 10.0.0.3 2500\n", {"slow_ms": 2000})
-    assert pr["value"] == "bad" and "못 풂 1: b" in pr["display"] and "c(2500ms)" in pr["display"]
+    assert pr["value"] == "bad" and "못 풂 1: b" in pr["display"] and "c(2,500ms)" in pr["display"]
     assert P.peer_resolve("a 10.0.0.1 3\n", {})["value"] == "ok"
     assert P.nofile("containerd infinity", {})["value"] == str(P.INFINITY)
     assert P.nofile("shell 1024", {}) == {"value": "1024", "display": "ulimit -Hn = 1024"}

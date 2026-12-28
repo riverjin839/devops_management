@@ -127,4 +127,4 @@ def summarize(changes: list[dict[str, Any]], limit: int = 3) -> str:
         if short not in seen:
             seen.append(short)
     head = " · ".join(seen[:limit])
-    return (head + (f" 외 {len(seen) - limit}" if len(seen) > limit else ""))[:500]
+    return (head + (f" 외 {len(seen) - limit:,}" if len(seen) > limit else ""))[:500]

@@ -5,7 +5,7 @@ import { InfoHint, useToast } from '@/components/common';
 import { useClusterEndpointAllowlist, useUpdateClusterEndpointAllowlist } from '@/hooks/useUiSettings';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 
 /** Settings → 접근 제어 — 클러스터 API 엔드포인트 허용 대역. 클러스터 등록·수정·연결 검증은 서버가
  *  api_endpoint 로 직접 요청을 보내므로, 폐쇄망 운영 정책에 맞춰 도달 가능한 대역을 제한한다.
@@ -62,9 +62,10 @@ export function ClusterEndpointAllowlistSetting() {
             onClick={save}
             disabled={!dirty || update.isPending}
             className={buttonVariants()}
+            aria-busy={update.isPending}
           >
-            <Save className="w-4 h-4" aria-hidden />
-            저장
+            <BusyLabel busy={update.isPending}><Save className="w-4 h-4" aria-hidden />
+            저장</BusyLabel>
           </button>
         </div>
       </div>

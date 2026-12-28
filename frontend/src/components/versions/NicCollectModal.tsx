@@ -9,7 +9,7 @@ import type { NicCollectRequest, NicCollectResponse } from '@/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useToast, DoubleScrollX } from '@/components/common';
+import { DoubleScrollX, RunProgress, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
@@ -289,6 +289,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
+          {collectMut.isPending && <RunProgress progress={runLog.progress} className="mr-auto min-w-40 self-center" />}
           <button onClick={onClose} disabled={collectMut.isPending}
             className={buttonVariants({ variant: result ? 'default' : 'outline' })}>
             {result ? '완료' : '닫기'}
