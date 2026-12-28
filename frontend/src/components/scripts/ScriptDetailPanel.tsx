@@ -16,6 +16,7 @@ import { fieldClass } from '@/components/ui/input';
 import { BusyLabel, buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type Tab = 'edit' | 'versions' | 'test-run' | 'usage';
 const TABS: { value: Tab; label: string }[] = [
@@ -488,7 +489,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
           ) : (
             <div className="space-y-2">
               <p className="text-xs text-muted-foreground">
-                배치잡 {script.usedByCount}건이 참조합니다. "항상 최신" 참조는 저장·롤백하면 다음 실행부터 바뀐 버전을 씁니다.
+                배치잡 {script.usedByCount}건이 참조 <InfoHint text="「항상 최신」 참조는 저장·롤백하면 다음 실행부터 바뀐 버전을 씁니다." />
               </p>
               {usedBy.length > 0 && (
                 <table className="w-full text-xs">

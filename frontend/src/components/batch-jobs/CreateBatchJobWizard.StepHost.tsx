@@ -5,6 +5,7 @@ import { MasterHostPicker } from '@/components/common';
 import type { WizardState } from './CreateBatchJobWizard.shared';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface StepHostProps {
   types: BatchJobTypeDescriptor[];
@@ -60,8 +61,7 @@ export function StepHost({ types, state, onChange, requiresSsh = true }: StepHos
         </>
       ) : (
         <div className="text-sm text-muted-foreground bg-secondary/30 border border-border rounded-xl px-3 py-2.5">
-          이 잡 타입은 SSH 접속이 필요 없습니다 — 클러스터에 등록된 kubeconfig 로
-          백엔드에서 직접 실행됩니다. 파라미터만 확인하면 됩니다.
+          SSH 접속 불필요 <InfoHint text="클러스터에 등록된 kubeconfig 로 백엔드에서 직접 실행됩니다. 파라미터만 확인하면 됩니다." />
         </div>
       )}
 

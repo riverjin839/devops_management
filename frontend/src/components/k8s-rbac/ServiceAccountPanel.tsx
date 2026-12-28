@@ -34,6 +34,7 @@ import { buildRevokePlan, grantRiskReasons, isWriteVerb, shortDate } from './rba
 import { Tag } from './RbacTags';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   clusterId: string;
@@ -271,6 +272,7 @@ export function ServiceAccountPanel({
     <div className="space-y-3">
       <MacCard
         title="ServiceAccount"
+        titleExtra={<InfoHint text="「회수」는 이 ServiceAccount 에만 묶인 바인딩과 PEP 가 만든 롤까지 함께 지우고, 휴지통은 ServiceAccount 만 지웁니다." />}
         actions={<>
           <div className="relative flex-1 min-w-[180px] max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -495,10 +497,6 @@ export function ServiceAccountPanel({
             </table>
           </div>
         )}
-        <p className="mt-2 text-xs text-muted-foreground">
-          <span className="text-foreground">회수</span>는 이 ServiceAccount 에만 묶인 바인딩과 PEP 가 만든 롤까지 함께 지웁니다.
-          휴지통은 ServiceAccount 만 지웁니다.
-        </p>
       </MacCard>
 
       {/* 만료 없는 토큰은 발급 마법사와 같은 위험 판정(grantRiskReasons) — danger + 이름 재입력. */}

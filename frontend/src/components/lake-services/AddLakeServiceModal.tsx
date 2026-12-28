@@ -11,6 +11,7 @@ import type { LakeServiceType } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface AddLakeServiceModalProps {
   open: boolean;
@@ -202,7 +203,7 @@ export function AddLakeServiceModal({
               aria-label="TLS 인증서 검증"
               className="w-4 h-4"
             />
-            <span className="text-sm">TLS 인증서 검증 (폐쇄망 자체 인증서면 끄세요 — 기본 off)</span>
+            <span className="text-sm">TLS 인증서 검증 <InfoHint text="폐쇄망 자체 인증서면 끕니다. 기본은 꺼짐입니다." /></span>
           </label>
 
           {error && (

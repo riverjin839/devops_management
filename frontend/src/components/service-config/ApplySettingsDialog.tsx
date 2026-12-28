@@ -11,15 +11,16 @@ import {
 import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigApplySettings, ServiceConfigWatchSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-mono disabled:opacity-60');
 
-function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+function Field({ label, help, note, children }: { label: string; help?: string; note?: string; children: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{help && <InfoHint text={help} />}</span>
       <div className="mt-1">{children}</div>
-      {help && <span className="block mt-1 text-muted-foreground">{help}</span>}
+      {note && <span className="block mt-1 text-muted-foreground">{note}</span>}
     </label>
   );
 }
@@ -90,7 +91,7 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
               </Field>
               <p className="pt-2 text-xs font-semibold text-foreground">{serviceLabel} 적용</p>
               {service === 'linux' && (
-              <Field label="LINUX 관리 sysctl 파일" help="PEP 가 통째로 쓰는 파일. /etc/sysctl.d/99-sysctl.conf 보다 뒤에 읽히는 이름이어야 부팅 때 덮이지 않는다.">
+              <Field label="LINUX 관리 sysctl 파일" help="PEP 가 통째로 쓰는 파일." note="/etc/sysctl.d/99-sysctl.conf 보다 뒤에 읽히는 이름이어야 부팅 때 덮이지 않는다.">
                 <input className={INPUT} disabled={!isAdmin} value={form.sysctlFile} onChange={(e) => set({ sysctlFile: e.target.value })} aria-label="관리 sysctl 파일" />
               </Field>
               )}
@@ -118,7 +119,7 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                 <Field label="정적 파드 매니페스트"><input className={INPUT} disabled={!isAdmin} value={form.etcdManifest} onChange={(e) => set({ etcdManifest: e.target.value })} aria-label="etcd 매니페스트 경로" /></Field>
                 <Field label="systemd env 파일"><input className={INPUT} disabled={!isAdmin} value={form.etcdEnvFile} onChange={(e) => set({ etcdEnvFile: e.target.value })} aria-label="etcd env 파일 경로" /></Field>
               </div>
-              <Field label="백업 디렉터리(정적 파드 공용)" help="매니페스트 디렉터리 밖이어야 한다 — 안에 두면 kubelet 이 백업본을 정적 파드로 띄운다.">
+              <Field label="백업 디렉터리(정적 파드 공용)" note="매니페스트 디렉터리 밖이어야 한다 — 안에 두면 kubelet 이 백업본을 정적 파드로 띄운다.">
                 <input className={INPUT} disabled={!isAdmin} value={form.etcdBackupDir} onChange={(e) => set({ etcdBackupDir: e.target.value })} aria-label="etcd 백업 디렉터리" />
               </Field>
               <Field label="health 확인 명령" help="노드에서 실행해 아래 문자열이 출력에 있으면 정상. 사전 점검·재시작 뒤 대기에 쓴다.">
@@ -136,7 +137,7 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
               <Field label="매니페스트 디렉터리" help="<디렉터리>/<서비스>.yaml 을 고친다. 세 컨트롤 플레인 서비스가 같은 값을 쓴다.">
                 <input className={INPUT} disabled={!isAdmin} value={form.staticPodManifestDir} onChange={(e) => set({ staticPodManifestDir: e.target.value })} aria-label="정적 파드 매니페스트 디렉터리" />
               </Field>
-              <Field label="백업 디렉터리(정적 파드 공용)" help="ETCD 와 같은 값을 쓴다. 매니페스트 디렉터리 밖이어야 한다 — 안에 두면 kubelet 이 백업본을 정적 파드로 띄운다.">
+              <Field label="백업 디렉터리(정적 파드 공용)" help="ETCD 와 같은 값을 쓴다." note="매니페스트 디렉터리 밖이어야 한다 — 안에 두면 kubelet 이 백업본을 정적 파드로 띄운다.">
                 <input className={INPUT} disabled={!isAdmin} value={form.etcdBackupDir} onChange={(e) => set({ etcdBackupDir: e.target.value })} aria-label="정적 파드 백업 디렉터리" />
               </Field>
               {service === 'kube-apiserver' && (

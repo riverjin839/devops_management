@@ -2,6 +2,7 @@ import { Plus, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { LlmExtraHeader, LlmProfile } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // ── 게이트웨이 고급 옵션 ────────────────────────────────────────────────
 // GPU 클러스터의 모델 서버를 Gateway API HTTPRoute 로 노출한 경우, DNS·포트는 열려도
@@ -24,30 +25,23 @@ export function GatewayOptionsFields({
     <div className="mt-3 grid grid-cols-2 gap-3">
       {isOpenAi && (
         <label className="block text-xs text-foreground col-span-2 font-semibold">
-          API 경로
+          <span>API 경로 <InfoHint text="엔드포인트 URL 뒤에 붙는 OpenAI 호환 접두사. 호출 URL = URL + API 경로 + /models·/chat/completions. URL 이 이미 /v1 로 끝나면 중복으로 붙이지 않는다. 게이트웨이가 경로를 다시 쓴다면 비운다." /></span>
           <input
             value={form.apiPath ?? '/v1'}
             onChange={(e) => setForm({ ...form, apiPath: e.target.value })}
             placeholder="/v1"
             className={inputCls}
           />
-          <span className={helpCls}>
-            엔드포인트 URL 뒤에 붙는 OpenAI 호환 접두사. 호출 URL = URL + API 경로 + /models·/chat/completions.
-            URL 이 이미 /v1 로 끝나면 중복으로 붙이지 않는다. 게이트웨이가 경로를 다시 쓴다면 비운다.
-          </span>
         </label>
       )}
       <label className="block text-xs text-foreground col-span-2 font-semibold">
-        Host 헤더
+        <span>Host 헤더 <InfoHint text="Gateway IP 나 다른 이름으로 붙을 때 HTTPRoute 의 hostnames 값을 넣는다. 비우면 URL 의 호스트를 쓴다." /></span>
         <input
           value={form.hostHeader ?? ''}
           onChange={(e) => setForm({ ...form, hostHeader: e.target.value })}
           placeholder="qwen3.llm.gpu.example.internal"
           className={inputCls}
         />
-        <span className={helpCls}>
-          Gateway IP 나 다른 이름으로 붙을 때 HTTPRoute 의 hostnames 값을 넣는다. 비우면 URL 의 호스트를 쓴다.
-        </span>
       </label>
       <label className="flex items-center gap-2 text-sm col-span-1">
         <input
@@ -65,14 +59,13 @@ export function GatewayOptionsFields({
           onChange={(e) => setForm({ ...form, useEnvProxy: e.target.checked })}
           className="rounded"
         />
-        환경 프록시 사용
+        환경 프록시 사용 <InfoHint text="파드의 HTTP(S)_PROXY·NO_PROXY 를 따른다. 내부 GPU 게이트웨이가 프록시 밖이면 끈다." />
       </label>
       <span className={`${helpCls} col-span-2 -mt-2`}>
-        검증을 끄는 것은 임시 조치다 — 사내 CA 는 아래 CA 번들 경로로 지정한다. 프록시는 파드의 HTTP(S)_PROXY·NO_PROXY 를
-        따른다. 내부 GPU 게이트웨이가 프록시 밖이면 끈다.
+        검증을 끄는 것은 임시 조치다 — 사내 CA 는 아래 CA 번들 경로로 지정한다.
       </span>
       <label className="block text-xs text-foreground col-span-2 font-semibold">
-        CA 번들 경로
+        <span>CA 번들 경로 <InfoHint text="backend·celery 파드 안 경로(Secret/ConfigMap 마운트). 비우면 기본 CA 를 쓴다." /></span>
         <input
           value={form.caBundle ?? ''}
           onChange={(e) => setForm({ ...form, caBundle: e.target.value })}
@@ -80,10 +73,9 @@ export function GatewayOptionsFields({
           disabled={form.tlsVerify === false}
           className={`${inputCls} disabled:opacity-50`}
         />
-        <span className={helpCls}>backend·celery 파드 안 경로(Secret/ConfigMap 마운트). 비우면 기본 CA 를 쓴다.</span>
       </label>
       <label className="block text-xs text-foreground col-span-1 font-semibold">
-        인증 헤더 이름
+        <span>인증 헤더 이름 <InfoHint text="API 키가 있을 때만 붙는다. 게이트웨이가 「api-key: 키」 형태를 요구하면 이름을 api-key, 스킴을 비운다." /></span>
         <input
           value={form.authHeader ?? 'Authorization'}
           onChange={(e) => setForm({ ...form, authHeader: e.target.value })}
@@ -100,12 +92,8 @@ export function GatewayOptionsFields({
           className={inputCls}
         />
       </label>
-      <span className={`${helpCls} col-span-2 -mt-2`}>
-        API 키가 있을 때만 붙는다. 게이트웨이가 api-key: 키 형태를 요구하면 이름을 api-key, 스킴을 비운다.
-      </span>
       <div className="col-span-2">
-        <p className="text-xs text-muted-foreground">추가 헤더</p>
-        <span className={helpCls}>HTTPRoute 헤더 매칭(x-model 등)용. 비밀 값은 넣지 않는다 — 키는 위 'API 키' 로만.</span>
+        <p className="text-xs text-muted-foreground">추가 헤더 <InfoHint text="HTTPRoute 헤더 매칭(x-model 등)용" /></p>
         <div className="mt-1 space-y-1.5">
           {headers.map((h, i) => (
             <div key={i} className="flex gap-2">
