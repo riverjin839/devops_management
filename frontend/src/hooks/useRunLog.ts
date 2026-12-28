@@ -1,6 +1,6 @@
 // 실행 추적 — "실행" 버튼의 진행 여부와 오류만 다룬다(CLAUDE.md riverjin839 요청, 2026-12-14 변경).
 // 실행 로그 화면(RunLogPanel·「로그 보기」)은 없앴다. 실행 1건(`begin` → `end`) 동안 남긴 error/warn 줄을 모아
-// 끝날 때 토스트 1개로 띄운다 — 오류가 있으면 오류 토스트(사유 앞 3줄 + 외 N건), 경고만 있으면 경고 토스트.
+// 끝날 때 토스트 1개로 띄운다(같은 문장은 한 번만) — 최종 실패는 호출자가 `toast.error` 대신 `run.fail(사유)` 로 끝낸다. 오류가 있으면 오류 토스트(사유 앞 3줄 + 외 N건), 경고만 있으면 경고 토스트.
 // info·cmd 줄은 버린다(성공 알림은 호출자가 띄운다). 노드에 나간 명령은 서버 `services/command_trace.py` 가 계속 기록한다.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToastSafe } from '@/components/common/Toast';
@@ -20,6 +20,8 @@ export interface RunLogHandle {
   setStep: (name: string, label: string, status: RunStepStatus) => void;
   setProgress: (p: RunProgressCount) => void;
   end: () => void;
+  /** 실패로 끝낸다 — 서버가 보낸 오류 줄과 사유를 토스트 1개로 띄운다. 화면을 떠난 뒤에도 뜬다(`end` 는 안 뜬다). */
+  fail: (...reasons: string[]) => void;
   claim: () => void;
 }
 
@@ -63,8 +65,8 @@ export function useRunLog(): RunLog {
 
   const record = useCallback((r: ActiveRun | undefined, level: RunLogLevel, message: string) => {
     if (!r) return;
-    if (level === 'error') r.errors.push(message);
-    else if (level === 'warn') r.warns.push(message);
+    const lines = level === 'error' ? r.errors : level === 'warn' ? r.warns : null;
+    if (lines && !lines.includes(message)) lines.push(message);
   }, []);
 
   const finish = useCallback((id: number) => {
@@ -79,7 +81,8 @@ export function useRunLog(): RunLog {
 
   const begin = useCallback((title: string): RunLogHandle => {
     const id = ++seq.current;
-    active.current.set(id, { title, errors: [], warns: [] });
+    const r: ActiveRun = { title, errors: [], warns: [] };
+    active.current.set(id, r);
     last.current = id;
     setRunning(true);
     setProgress(null);
@@ -88,6 +91,11 @@ export function useRunLog(): RunLog {
       setStep: () => {},
       setProgress: (p) => { if (active.current.has(id)) setProgress(p); },
       end: () => finish(id),
+      fail: (...reasons) => {
+        reasons.forEach((m) => record(r, 'error', m));
+        active.current.set(id, r);
+        finish(id);
+      },
       claim: () => {},
     };
   }, [record, finish]);

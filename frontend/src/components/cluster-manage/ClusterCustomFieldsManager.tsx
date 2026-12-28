@@ -159,7 +159,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
         className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <Settings2 className="w-5 h-5 text-primary" />
-          <h2 id={titleId} className="text-sm font-semibold">클러스터 커스텀 컬럼 관리</h2>
+          <h2 id={titleId} className="text-base font-semibold">클러스터 커스텀 컬럼 관리</h2>
           <button onClick={onClose} title="닫기" aria-label="닫기"
             className="ml-auto p-1 rounded-xl hover:bg-secondary text-muted-foreground">
             <X className="w-4 h-4" />

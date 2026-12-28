@@ -39,7 +39,7 @@ export function ClusterUpdateDiffDialog({
       <div className="absolute inset-0 bg-black/50" onClick={() => !applying && onCancel()} />
       <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-3 border-b border-border">
-          <h2 className="text-sm font-semibold">재수집 미리보기 — {clusterName}</h2>
+          <h2 className="text-base font-semibold">재수집 미리보기 — {clusterName}</h2>
           <span className="text-xs tabular-nums text-muted-foreground">변경 {changed.length}</span>
           <InfoHint text="적용하면 서버가 한 번 더 수집해 반영한다. 미리보기와 달라진 값은 결과 알림에 따로 표시된다." />
           <span className="flex-1" />
