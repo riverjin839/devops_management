@@ -72,7 +72,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
   };
 
   const clusterCount = new Set(selected.map((t) => t.clusterId ?? 'manual')).size;
-  const summary = selected.length === 0 ? '고르세요' : `${selected.length}개 선택${clusterCount > 1 ? ` · 클러스터 ${clusterCount}` : ''}`;
+  const summary = selected.length === 0 ? '대상 노드' : `${selected.length}개 선택${clusterCount > 1 ? ` · 클러스터 ${clusterCount}` : ''}`;
 
   return (
     <div className="relative">
@@ -80,13 +80,14 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        title={selected.length === 0 ? summary : `대상 노드 ${summary}`}
+        aria-label={selected.length === 0 ? summary : `대상 노드 ${summary}`}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-2 min-w-[260px] px-3 py-1.5 text-sm rounded-xl border bg-card text-left transition-colors ${
+        className={`flex items-center gap-2 h-8 w-44 px-3 text-sm rounded-xl border bg-card text-left transition-colors ${
           open ? 'border-primary ring-1 ring-primary' : 'border-border hover:bg-secondary'
         }`}
       >
-        <span className="text-muted-foreground">대상 노드</span>
-        <span className="font-medium text-foreground truncate">{summary}</span>
+        <span className={cn('truncate', selected.length === 0 ? 'text-muted-foreground' : 'text-foreground')}>{summary}</span>
         <ChevronDown className="w-3.5 h-3.5 ml-auto text-muted-foreground" aria-hidden="true" />
       </button>
 
