@@ -11,8 +11,10 @@ from typing import Any, NamedTuple, Optional
 
 from sqlalchemy.orm import Session
 
+from app.services import cdp_checks as CDP
 from app.services import cluster_defs as CD
 from app.services.inspector.cluster_build import VARS as BUILD_VARS
+from app.services.node_inspector.script import fill_placeholders
 
 AREAS = {"linux": "LINUX OS", "k8s": "K8S", "hw": "OS HW", "core": "코어 서비스", "ops": "운영 체계"}
 EXECUTOR_LABEL = {"bash": "Bash", "ansible": "Ansible", "python": "Python", "k8s_api": "K8S API"}
@@ -41,6 +43,7 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
     {"key": "build_remove", "name": "구축 · 노드 삭제 전", "stage": None, "hint": "대상 노드가 MR 과 같은지, 함께 사라지는 파드와 볼륨"},
     {"key": "build_conform", "name": "구성 대조", "stage": None, "hint": "Git 에 적은 구성과 실제 클러스터의 차이"},
     {"key": "build_after", "name": "구축 · 작업 후", "stage": None, "hint": "작업이 끝난 뒤 노드·컴포넌트·구성 대조"},
+    {"key": CDP.GROUP, "name": "CDP", "stage": None, "hint": "Cloudera Data Services 1.5.4 호스트 요구사항"},
 ]
 
 
@@ -329,10 +332,22 @@ def lifecycle_items() -> list[dict[str, Any]]:
     return out
 
 
+# 같은 뜻의 이름이 두 엔진에서 다르다 — 노드 인스펙터 → 인스펙터 항목.
+_CDP_PARSE = {"words": "text"}
+_CDP_OP = {"gte": "ge", "lte": "le", "nonempty": "not_empty"}
+
+
+def cdp_items() -> list[dict[str, Any]]:
+    return [{**_bash(c.key, c.title, c.area, fill_placeholders(c.command, c.params), _CDP_PARSE.get(c.extract, c.extract),
+                     _CDP_OP.get(c.op, c.op), c.expected, [CDP.GROUP], c.hint, severity=c.severity, remediation=c.remediation),
+             "enabled": c.enabled}
+            for c in CDP.CHECKS if not c.install_only]
+
+
 def all_default_items() -> list[dict[str, Any]]:
     from app.services.inspector.checks import default_items
 
-    out = DEFAULT_ITEMS + lifecycle_items() + default_items() + CILIUM_ITEMS + BUILD_ITEMS
+    out = DEFAULT_ITEMS + lifecycle_items() + default_items() + CILIUM_ITEMS + BUILD_ITEMS + cdp_items()
     return [{**it, "groups": [*it["groups"], *BUILD_SHARED[it["key"]]]} if it["key"] in BUILD_SHARED else it for it in out]
 
 
