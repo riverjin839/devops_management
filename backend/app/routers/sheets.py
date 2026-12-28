@@ -284,7 +284,7 @@ def save_content(doc_id: UUID, payload: SheetContent, db: Session = Depends(get_
 def _parse_upload(filename: str, data: bytes) -> dict:
     ext = os.path.splitext(filename or "")[1].lower()
     if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail=f"파일 {len(data) / 1048576:.1f}MB — 한도 {MAX_UPLOAD_BYTES // 1048576}MB 를 넘습니다")
+        raise HTTPException(status_code=413, detail=f"파일 {len(data) / 1048576:,.1f}MB — 한도 {MAX_UPLOAD_BYTES // 1048576:,}MB 를 넘습니다")
     if not data:
         raise HTTPException(status_code=422, detail="빈 파일입니다")
     try:

@@ -23,6 +23,7 @@ from app.config import settings
 from app.services.llm.base import LLMProfile
 from app.services.llm.ollama_provider import pick_ollama_model
 from app.services.llm.openai_provider import probe_model_list
+from app.services.number_format import fmt_num
 from app.services.sse import Emit, log_evt, step_evt
 
 _DIAG_PROMPT = "한 단어로만 답하라: 정상"
@@ -44,7 +45,7 @@ class _Diag:
         ms = int((time.monotonic() - t0) * 1000) if t0 is not None else None
         step_evt(self.emit, name, label, "failed" if status == "fail" else "done")
         level = {"ok": "info", "warn": "warn", "fail": "error"}[status]
-        suffix = f" ({ms}ms)" if ms is not None else ""
+        suffix = f" ({ms:,}ms)" if ms is not None else ""
         log_evt(self.emit, level, f"[{label}] {detail}{suffix}")
         if hint:
             log_evt(self.emit, level if status == "fail" else "warn", f"  └ 조치: {hint}")
@@ -73,7 +74,7 @@ async def diagnose_profile(
     # 1) 설정 원천 — DB 저장값이 있으면 env(OLLAMA_MODEL 등) 변경이 반영되지 않는다.
     t0 = d.start("config", "설정 확인")
     d.info(f"프로필 '{profile.name}' · provider={profile.provider} · base_url={profile.base_url} "
-           f"· model={profile.model or '(비어 있음)'} · timeout={profile.timeout_seconds}s")
+           f"· model={profile.model or '(비어 있음)'} · timeout={profile.timeout_seconds:,}s")
     _log_request_plan(profile, d)
     if not profile.enabled:
         d.finish("config", "설정 확인", "fail", "프로필이 비활성화돼 있다 — 연결 확인은 계속 진행한다.",
@@ -240,7 +241,7 @@ def _exc_hint(exc: Exception, profile: LLMProfile) -> str:
         return ("프록시 경유가 실패했다 — '프록시 경로' 단계를 확인하고, 내부 게이트웨이면 고급의 "
                 "'환경 프록시 사용' 을 끄거나 NO_PROXY 에 호스트를 넣는다.")
     if isinstance(exc, httpx.TimeoutException):
-        return (f"{profile.timeout_seconds}s 안에 응답이 없다 — 게이트웨이 timeout(HTTPRoute "
+        return (f"{profile.timeout_seconds:,}s 안에 응답이 없다 — 게이트웨이 timeout(HTTPRoute "
                 "timeouts.request) 이나 모델 콜드 로딩 시간을 확인하고 프로필 타임아웃을 늘린다.")
     if isinstance(exc, httpx.RemoteProtocolError):
         return "연결은 됐지만 HTTP 응답이 깨졌다 — http/https 스킴과 게이트웨이 리스너 프로토콜을 확인한다."
@@ -341,7 +342,7 @@ async def _diagnose_ollama(profile: LLMProfile, d: _Diag, headers: dict) -> tupl
         except Exception as exc:  # noqa: BLE001
             d.finish("models", "모델 확인", "fail", f"/api/tags 조회 실패: {exc}", t0=t0)
             return None, available
-        d.info(f"서버 모델 {len(available)}개: {', '.join(available) or '없음'}")
+        d.info(f"서버 모델 {len(available):,}개: {', '.join(available) or '없음'}")
         resolved = pick_ollama_model(profile.model, available)
         if not available:
             d.finish(
@@ -396,7 +397,7 @@ async def _diagnose_ollama(profile: LLMProfile, d: _Diag, headers: dict) -> tupl
     # 8) 실제 생성 — 콜드 로딩 시간(load_duration)과 생성 속도를 잰다.
     t0 = d.start("generate", "응답 테스트")
     d.info(f"짧은 프롬프트로 생성 테스트 — 첫 호출은 모델을 메모리에 올리느라 오래 걸릴 수 있다"
-           f"(최대 {profile.timeout_seconds}s 대기)")
+           f"(최대 {profile.timeout_seconds:,}s 대기)")
     try:
         async with httpx.AsyncClient(**profile.client_kwargs(profile.timeout_seconds), headers=headers) as client:
             gr = await client.post(f"{base}/api/generate", json={
@@ -413,18 +414,18 @@ async def _diagnose_ollama(profile: LLMProfile, d: _Diag, headers: dict) -> tupl
         eval_s = (g.get("eval_duration") or 0) / 1e9
         tps = f"{eval_n / eval_s:.1f} tok/s" if eval_s > 0 else "?"
         detail = (f"응답 \"{(g.get('response') or '').strip()[:40]}\" · 모델 로딩 {load_s:.1f}s · "
-                  f"생성 {eval_n} 토큰 {tps}")
+                  f"생성 {fmt_num(eval_n)} 토큰 {tps}")
         hint = ""
         status = "ok"
         if load_s > profile.timeout_seconds * 0.5:
-            status, hint = "warn", (f"모델 로딩이 타임아웃({profile.timeout_seconds}s)의 절반을 넘는다 — "
+            status, hint = "warn", (f"모델 로딩이 타임아웃({profile.timeout_seconds:,}s)의 절반을 넘는다 — "
                                     "프로필 타임아웃을 늘리거나 OLLAMA_KEEP_ALIVE=24h 로 모델을 메모리에 상주시킨다.")
         elif eval_s > 0 and eval_n / eval_s < 3:
             status, hint = "warn", ("생성 속도가 3 tok/s 미만이다 — CPU limit 을 늘리거나 더 작은 모델"
                                     "(qwen2.5-coder:3b)·더 강한 양자화(q4_K_M)를 쓴다.")
         d.finish("generate", "응답 테스트", status, detail, hint=hint, t0=t0)
     except httpx.TimeoutException:
-        d.finish("generate", "응답 테스트", "fail", f"{profile.timeout_seconds}s 안에 응답이 없다.",
+        d.finish("generate", "응답 테스트", "fail", f"{profile.timeout_seconds:,}s 안에 응답이 없다.",
                  hint=("CPU 노드에서 7B 모델 첫 로딩은 수십 초~수 분 걸린다. 프로필 타임아웃을 300s 로 늘리고, "
                        "OLLAMA_KEEP_ALIVE=24h·메모리 limit(≥8Gi)을 확인한다. OOMKilled 이력은 "
                        "`kubectl describe pod -l app=ollama` 로 본다."),
@@ -467,7 +468,7 @@ async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict,
                  hint=hint, t0=t0)
         return None, available
     if available:
-        d.info(f"서버 모델 {len(available)}개 ({probe.source}): {', '.join(available)}")
+        d.info(f"서버 모델 {len(available):,}개 ({probe.source}): {', '.join(available)}")
         missing = [f"{label}={m}" for label, m in route_models if m not in available]
         if not profile.model and not route_models:
             d.finish("models", "모델 확인", "warn",
@@ -484,7 +485,7 @@ async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict,
                      hint=f"서버 모델: {', '.join(available[:5])} — 라우팅 표의 모델 칸을 목록 이름과 맞춘다.",
                      t0=t0)
         else:
-            d.finish("models", "모델 확인", "ok", f"서버 모델 {len(available)}개 · 경로 {probe.source}", t0=t0)
+            d.finish("models", "모델 확인", "ok", f"서버 모델 {len(available):,}개 · 경로 {probe.source}", t0=t0)
     else:
         # 목록을 막아 둔 게이트웨이도 있어 응답 테스트는 계속한다.
         if probe.litellm:
@@ -515,7 +516,7 @@ async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict,
     chat_url = profile.api_url("/chat/completions")
     payload = {"model": model, "messages": [{"role": "user", "content": _DIAG_PROMPT}],
                "stream": False, "max_tokens": 16}
-    d.info(f"POST {chat_url} (model={model}, 최대 {profile.timeout_seconds}s 대기)")
+    d.info(f"POST {chat_url} (model={model}, 최대 {profile.timeout_seconds:,}s 대기)")
     try:
         async with httpx.AsyncClient(**profile.client_kwargs(profile.timeout_seconds)) as client:
             gr = await client.post(chat_url, json=payload, headers={**headers, "Content-Type": "application/json"})
@@ -578,7 +579,7 @@ def _summary(profile: LLMProfile, d: _Diag, resolved: Optional[str], available: 
     elif failed:
         log_evt(d.emit, "error", f"진단 결과: 실패 — '{failed[0]['label']}' 단계부터 막혀 있다.")
     elif warned:
-        log_evt(d.emit, "warn", f"진단 결과: 동작은 하지만 확인할 항목 {len(warned)}건")
+        log_evt(d.emit, "warn", f"진단 결과: 동작은 하지만 확인할 항목 {len(warned):,}건")
     else:
         log_evt(d.emit, "info", "진단 결과: 정상 — 챗봇이 이 프로필로 응답할 수 있다.")
     return {

@@ -838,7 +838,7 @@ class RbacService:
         )
         yield log(
             f"대상: ServiceAccount {namespace}/{sa_name} · 네임스페이스 {', '.join(target_namespaces)} "
-            f"· 방식 {binding_mode} · 규칙 {len(rules)}줄"
+            f"· 방식 {binding_mode} · 규칙 {len(rules):,}줄"
         )
 
         # 0) 네임스페이스 존재 확인
@@ -861,7 +861,7 @@ class RbacService:
                 created.append({"kind": "Namespace", "name": n, "namespace": None})
                 yield log(f"네임스페이스 '{n}' 생성 완료")
         else:
-            yield log(f"네임스페이스 {len(target_namespaces)}개 모두 존재 확인")
+            yield log(f"네임스페이스 {len(target_namespaces):,}개 모두 존재 확인")
         yield {"type": "step", "name": "namespace-check", "status": "done"}
 
         # 1) ServiceAccount
@@ -884,18 +884,18 @@ class RbacService:
         if binding_mode == "role-per-namespace":
             for n in target_namespaces:
                 if dry_run:
-                    yield log(f"[dry-run] Role {n}/{role_name} 적용 예정 ({len(rules)}줄)")
+                    yield log(f"[dry-run] Role {n}/{role_name} 적용 예정 ({len(rules):,}줄)")
                     continue
                 self.upsert_role(n, role_name, rules)
                 created.append({"kind": "Role", "name": role_name, "namespace": n})
-                yield log(f"Role {n}/{role_name} 적용 완료 ({len(rules)}줄)")
+                yield log(f"Role {n}/{role_name} 적용 완료 ({len(rules):,}줄)")
         else:
             if dry_run:
-                yield log(f"[dry-run] ClusterRole {role_name} 적용 예정 ({len(rules)}줄)")
+                yield log(f"[dry-run] ClusterRole {role_name} 적용 예정 ({len(rules):,}줄)")
             else:
                 self.upsert_cluster_role(role_name, rules)
                 created.append({"kind": "ClusterRole", "name": role_name, "namespace": None})
-                yield log(f"ClusterRole {role_name} 적용 완료 ({len(rules)}줄)")
+                yield log(f"ClusterRole {role_name} 적용 완료 ({len(rules):,}줄)")
         yield {"type": "step", "name": "role", "status": "done"}
 
         # 3) 바인딩
@@ -951,7 +951,7 @@ class RbacService:
                     + (f" — {r['reason']}" if r.get("reason") and not r["allowed"] else ""),
                     "info" if r["allowed"] else "warn",
                 )
-            yield log(f"권한 점검 {allowed}/{len(review)} 통과")
+            yield log(f"권한 점검 {allowed:,}/{len(review):,} 통과")
             yield {"type": "step", "name": "verify", "status": "done"}
 
         # 5) kubeconfig 발급
@@ -976,7 +976,7 @@ class RbacService:
             yield {"type": "step", "name": "kubeconfig", "status": "done"}
 
         elapsed = (datetime.now(timezone.utc) - started).total_seconds()
-        yield log(f"완료 — {elapsed:.1f}초, 생성/갱신 오브젝트 {len(created)}개")
+        yield log(f"완료 — {elapsed:,.1f}초, 생성/갱신 오브젝트 {len(created):,}개")
         yield {
             "type": "result",
             "namespace": namespace,

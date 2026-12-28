@@ -188,7 +188,7 @@ def fetch_ssh(targets: list[dict[str, Any]], target, command: str, timeout: int,
     from app.services.ssh_runner import _exec_ssh
     if not targets:
         return {}
-    emit("info", f"노드 {target.host} 에서 인증서 확인 {len(targets)}건(타임아웃 {timeout}s)")
+    emit("info", f"노드 {target.host} 에서 인증서 확인 {len(targets):,}건(타임아웃 {timeout:,}s)")
     res = _exec_ssh(target, build_tls_script(targets, command, timeout), connect_timeout=10,
                     exec_timeout=min(900, 10 + (timeout + 2) * len(targets)), max_stdout_chars=2_000_000)
     if res.status != "ok" and not res.stdout:

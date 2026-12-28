@@ -93,7 +93,7 @@ class PwruPod:
             except k8s.ApiException as e:
                 return f"추적 파드 조회 실패 — {_reason(e)}"
             time.sleep(1)
-        return f"추적 파드가 {int(timeout)}초 안에 시작되지 않음({state})"
+        return f"추적 파드가 {int(timeout):,}초 안에 시작되지 않음({state})"
 
     def logs(self) -> str:
         return self.v1.read_namespaced_pod_log(self.name, self.ns, limit_bytes=LOG_BYTES, _request_timeout=_TIMEOUT) or ""

@@ -372,9 +372,9 @@ def import_v1(db: Session, cluster: Cluster, service: str, username: Optional[st
         cluster_id=cluster.id, service=service, group_id=None, version_no=1, values=values, status="imported",
         version_label=new_label(db, [], now), created_at=now,
         files=files,
-        note=f"현재 값에서 가져옴 — 노드 {len(nodes)}개, 항목 {len(values)}/{len(items)}"
-             + (f", certs.d 파일 {len(files)}개" if files else "")
-             + (f", 노드 간 다른 값 {len(mixed)}개는 다수 값" if mixed else ""),
+        note=f"현재 값에서 가져옴 — 노드 {len(nodes):,}개, 항목 {len(values):,}/{len(items):,}"
+             + (f", certs.d 파일 {len(files):,}개" if files else "")
+             + (f", 노드 간 다른 값 {len(mixed):,}개는 다수 값" if mixed else ""),
         created_by=username,
     )
     db.add(row)

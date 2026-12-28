@@ -172,7 +172,7 @@ class CertExpiryChecker(DeepCheckerBase):
                             "source=snapshot 을 쓰세요).",
                     details={"returncode": proc.returncode, "stderr": (proc.stderr or "")[:1000]},
                 )
-            st.detail = f"exit 0 · {len(proc.stdout or '')} bytes 출력"
+            st.detail = f"exit 0 · {len(proc.stdout or ''):,} bytes 출력"
 
         with self._step("parse", "인증서 잔여일 파싱") as st:
             rows = _parse_kubeadm_output(proc.stdout)
@@ -184,16 +184,16 @@ class CertExpiryChecker(DeepCheckerBase):
                     message="kubeadm 출력 파싱 실패",
                     details={"raw": (proc.stdout or "")[:2000]},
                 )
-            st.detail = f"{len(rows)}개 인증서 파싱됨"
+            st.detail = f"{len(rows):,}개 인증서 파싱됨"
 
         with self._step("verdict", "최소 잔여일 임계 비교") as st:
             status_enum, min_days = _verdict(rows, warning_days, critical_days)
-            st.detail = f"최소 잔여일 {min_days} (warning={warning_days}, critical={critical_days}) → {status_enum.value}"
+            st.detail = f"최소 잔여일 {min_days:,} (warning={warning_days:,}, critical={critical_days:,}) → {status_enum.value}"
             st.metrics = {"min_residual_days": min_days, "status": status_enum.value}
 
         return DeepCheckOutcome(
             status=status_enum,
-            message=f"가장 짧은 인증서: {min_days}일 남음 ({len(rows)}개 점검, pod exec)",
+            message=f"가장 짧은 인증서: {min_days:,}일 남음 ({len(rows):,}개 점검, pod exec)",
             details={
                 "source": "pod",
                 "min_residual_days": min_days,
@@ -275,7 +275,7 @@ class CertExpiryChecker(DeepCheckerBase):
                     message=f"수집된 kubeadm 인증서 스냅샷이 없습니다. {collect_hint}",
                     details={"reason": "no_snapshot"},
                 )
-            st.detail = f"호스트 {len(latest_per_host)}개"
+            st.detail = f"호스트 {len(latest_per_host):,}개"
 
         with self._step("parse", "인증서 잔여일 파싱") as st:
             all_rows: list[dict[str, Any]] = []
@@ -304,7 +304,7 @@ class CertExpiryChecker(DeepCheckerBase):
                     message=f"스냅샷에서 인증서 정보를 파싱하지 못했습니다. {collect_hint}",
                     details={"source": "snapshot", "errors": per_host_errors},
                 )
-            st.detail = f"{len(all_rows)}개 인증서 파싱됨 ({len(latest_per_host)}개 호스트)"
+            st.detail = f"{len(all_rows):,}개 인증서 파싱됨 ({len(latest_per_host):,}개 호스트)"
 
         with self._step("verdict", "최소 잔여일 임계 비교") as st:
             age_hours: Optional[float] = None
@@ -316,10 +316,10 @@ class CertExpiryChecker(DeepCheckerBase):
                 status_enum = StatusEnum.pending
                 message = (
                     f"스냅샷이 {age_hours}시간 전 것이라 판정하지 않습니다"
-                    f"(허용 {max_age_hours}h). {collect_hint}"
+                    f"(허용 {max_age_hours:,}h). {collect_hint}"
                 )
             else:
-                message = f"가장 짧은 인증서: {min_days}일 남음 ({len(all_rows)}개 점검, snapshot)"
+                message = f"가장 짧은 인증서: {min_days:,}일 남음 ({len(all_rows):,}개 점검, snapshot)"
             st.detail = f"{message} → {status_enum.value}"
             st.metrics = {"min_residual_days": min_days, "status": status_enum.value}
 
