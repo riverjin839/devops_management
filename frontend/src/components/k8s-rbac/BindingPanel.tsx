@@ -28,6 +28,7 @@ import { GrantRiskDialog } from './GrantRiskDialog';
 import { grantRiskReasons, isWriteVerb } from './rbacShared';
 import { Tag } from './RbacTags';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   clusterId: string;
@@ -183,7 +184,12 @@ export function BindingPanel({
   return (
     <MacCard
       title="바인딩"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{rows.length}건</span>}
+      titleExtra={(
+        <>
+          <InfoHint text="같은 이름의 RoleBinding 이 네임스페이스마다 하나씩 있는 것은 정상입니다 — 하나의 ClusterRole 을 나눠 쓰는 구조입니다." />
+          <span className="text-xs text-muted-foreground tabular-nums">{rows.length}건</span>
+        </>
+      )}
       actions={<>
         <div className="relative flex-1 min-w-[180px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -438,10 +444,6 @@ export function BindingPanel({
           </table>
         </div>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">
-        같은 이름의 RoleBinding 이 네임스페이스마다 하나씩 있는 것은 정상입니다 — 하나의 ClusterRole 을 나눠
-        쓰는 구조입니다.
-      </p>
 
       <ConfirmDialog
         open={!!pendingDelete}

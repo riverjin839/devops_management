@@ -13,6 +13,7 @@ import {
   sortedFields,
 } from '@/hooks/useClusterCustomFields';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -159,7 +160,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
         className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <Settings2 className="w-5 h-5 text-primary" />
-          <h2 id={titleId} className="text-base font-semibold">클러스터 커스텀 컬럼 관리</h2>
+          <h2 id={titleId} className="text-base font-semibold">클러스터 커스텀 컬럼 관리 <InfoHint text="여기서 추가한 컬럼은 모든 클러스터 테이블에 공통으로 표시됩니다. 클러스터별 값은 해당 행의 셀에서 직접 수정할 수 있습니다." /></h2>
           <button onClick={onClose} title="닫기" aria-label="닫기"
             className="ml-auto p-1 rounded-xl hover:bg-secondary text-muted-foreground">
             <X className="w-4 h-4" />
@@ -167,10 +168,6 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
-          <p className="text-xs text-muted-foreground">
-            여기서 추가한 컬럼은 모든 클러스터 테이블에 공통으로 표시됩니다.
-            클러스터별 값은 해당 행의 셀에서 직접 수정할 수 있습니다.
-          </p>
 
           {/* 기존 필드 목록 */}
           <div className="border border-border rounded-xl overflow-hidden">

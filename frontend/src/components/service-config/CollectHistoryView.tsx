@@ -149,7 +149,6 @@ export function CollectHistoryView({ clusterId, service, serviceLabel, groupId, 
                 </table>
               </div>
             )}
-            <p className="mt-2 text-xs text-muted-foreground">원복은 그날 값으로 새 버전(저장됨·미적용)을 만들 뿐이고, 노드는 노드 탭에서 적용해야 바뀐다.</p>
           </>
         ) : null}
       </MacCard>
