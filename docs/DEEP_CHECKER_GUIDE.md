@@ -31,6 +31,7 @@
 | `pvc_health` | PVC/PV 상태 | ✅ | Pending/Lost PVC + orphan PV |
 | `image_pull` | ImagePull/CrashLoop | ✅ | ImagePullBackOff/ErrImagePull/CrashLoop 카운트 |
 | `audit_rbac` | Audit/RBAC sprawl | ✅ | audit policy CM 존재 + cluster-admin 수 |
+| `removed_api` | 제거되는 API | ✅ | 목표 버전까지 올리면 사라지는 API 를 쓰는 리소스·Helm 릴리스 |
 | `node_pressure` | 노드 Pressure/Condition | ✅ | Disk/Memory/PID Pressure·NotReady |
 | `coredns_health` | CoreDNS 상태 | ✅ | kube-dns Ready 비율 + 로그 에러율 |
 | `stuck_terminating` | Stuck Terminating Pods | ✅ | Terminating N분 이상 지연 파드 |

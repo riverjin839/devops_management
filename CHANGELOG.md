@@ -11,6 +11,13 @@
 
 2.45.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **K8S 인스펙터 기본 항목 「제거되는 API」** — 목표 버전까지 올리면 사라지는 API 를 쓰는 리소스와 Helm 릴리스를 정기 점검 그룹에서 경고로 알린다. 목표 버전은 항목의 기준 값에서 클러스터마다 정하고, 비우면 다음 minor 다 (D-341).
+
+### Removed
+- **K8S 인스펙터 ▸ 모범 사례·업그레이드 영향 탭** — 제거 API 검사는 위 점검 항목으로 옮겼다. 모범 사례 규칙과 설정, MCP 도구 `best_practices` 도 삭제했다. MCP 도구 `upgrade_impact` 는 그대로다 (D-341).
+  Backend: `GET /k8s/{id}/audit/best-practices` · `GET /k8s/{id}/audit/upgrade` · `GET|PUT /k8s-audit/settings` 삭제, AppSetting `k8s_audit.settings` 정리.
+
 ### Changed
 - **K8S 점검 첫 화면이 현재 DAY 그룹의 결과로 열린다** — 만든 그룹이 있으면 실패가 가려지고, 없으면 「실행」이 꺼져 있던 것을 고쳤다. 현재 DAY 그룹은 실행 조건 목록에 늘 보인다 (D-340).
 - K8S 인스펙터 결과 표는 결과·통과 조건을 항목 바로 옆에 두고, 긴 통과 조건은 줄여 1440px 에서 옆으로 밀리지 않는다.
