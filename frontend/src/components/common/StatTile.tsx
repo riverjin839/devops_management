@@ -74,6 +74,28 @@ export function StatTile({ label, value, hint, icon: Icon, tone, onClick, active
   return <div className={base}>{body}</div>;
 }
 
+interface StatLineItem {
+  label: string;
+  value: number | string;
+  tone?: StatTone;
+}
+
+/** 목록·간트 위 요약 수치 한 줄 — 본문을 밀어내지 않게 타일 대신 쓴다(D-336). 색 규칙은 `StatTile` 과 같다. */
+export function StatLine({ items, className }: { items: StatLineItem[]; className?: string }) {
+  return (
+    <dl className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums', className)}>
+      {items.map(({ label, value, tone }) => (
+        <div key={label} className="flex items-center gap-1">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className={cn('font-semibold', tone && !isZero(value) ? TONE_TEXT[tone] : 'text-foreground')}>
+            {typeof value === 'number' ? <CountUp value={value} /> : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** StatTile 묶음 — 2열(모바일)/4열 격자. 타일은 4개 이하로 둔다. */
 export function StatTileRow({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('grid grid-cols-2 md:grid-cols-4 gap-3', className)}>{children}</div>;
