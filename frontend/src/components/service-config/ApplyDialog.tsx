@@ -161,7 +161,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
           <DialogTitle>
             적용: {serviceLabel}{plan ? ` · ${plan.group.name}` : ''}{plan ? ` ${plan.baselineVersionNo ? `${versionName(plan.baselineVersionNo, plan.baselineVersionLabel)} → ` : ''}${versionName(plan.versionNo, plan.versionLabel)}` : ''}
           </DialogTitle>
-          <DialogDescription>저장된 설정 버전을 노드에 실제로 반영합니다. 실행 로그가 실시간으로 남고, 중간에 중지할 수 있습니다.</DialogDescription>
+          <DialogDescription>저장된 설정 버전을 노드에 실제로 반영합니다. 중간에 중지할 수 있고, 실행 로그는 적용 이력에 남습니다.</DialogDescription>
         </DialogHeader>
         <div className="max-h-[62vh] overflow-y-auto px-5">
           {planQ.isLoading ? <LoadingState /> : planQ.isError ? <ErrorState error={planQ.error} title="적용 계획을 만들지 못했습니다" /> : plan ? (

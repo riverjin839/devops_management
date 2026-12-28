@@ -141,7 +141,7 @@ export function CreateBatchJobWizard({
         onClick={(e) => e.stopPropagation()}
       >
         <header className="px-5 py-3 border-b border-border flex items-center justify-between">
-          <h3 id={`${uid}-title`} className="text-sm font-semibold">새 배치 잡 등록</h3>
+          <h3 id={`${uid}-title`} className="text-base font-semibold">새 배치 잡 등록</h3>
           <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">
             닫기
           </button>

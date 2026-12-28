@@ -221,7 +221,7 @@ export function ImageDistributeDialog({
         {/* 헤더 */}
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <div className="flex-1 min-w-0">
-            <h2 id={f('title')} className="text-sm font-semibold flex items-center gap-1.5">
+            <h2 id={f('title')} className="text-base font-semibold flex items-center gap-1.5">
               <Send className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden />
               이미지 배포 (다른 노드로 prepull)
             </h2>

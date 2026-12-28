@@ -86,7 +86,7 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
       <div ref={drawerRef} role="dialog" aria-modal="true" aria-label="리소스 상세" className="bg-card w-full max-w-2xl h-full overflow-auto border-l border-border" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 bg-card flex items-center gap-2 px-5 py-3 border-b border-border z-10">
           <FileCode className="w-4 h-4 text-primary" />
-          <span className="font-semibold text-sm truncate">
+          <span className="font-semibold text-base truncate">
             {detail.resourceKind || detail.plural}/{detail.namespace !== '-' ? `${detail.namespace}/` : ''}{detail.name}
           </span>
           {detail.editable && detail.kind === 'k8s' && !editing && (

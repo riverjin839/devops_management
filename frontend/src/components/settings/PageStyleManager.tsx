@@ -3,6 +3,7 @@ import { RotateCcw, Save, X } from 'lucide-react';
 import { useUiSettings, useUpdateUiSettings } from '@/hooks/useUiSettings';
 import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { formatApiError } from '@/lib/utils';
 import { NAV_MAP, GROUPS } from '@/components/layout/navConfig';
 import {
   PAGE_STYLE_DEFAULT_KEY,
@@ -71,7 +72,7 @@ export function PageStyleManager() {
     else delete next[target];
     updateSettings.mutate(
       { pageStyles: next },
-      { onSuccess: () => toast.success('화면 스타일이 저장됨'), onError: () => toast.error('저장에 실패했습니다.') },
+      { onSuccess: () => toast.success('화면 스타일이 저장됨'), onError: (e) => toast.error('화면 스타일 저장 실패', formatApiError(e)) },
     );
   };
 
