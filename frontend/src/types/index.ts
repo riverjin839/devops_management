@@ -696,49 +696,6 @@ export interface ProjectListResponse {
   total: number;
 }
 
-// ── Sprint (반복/iteration) ────────────────────────────────────────────────
-export type SprintStatus = 'planning' | 'active' | 'completed';
-
-export interface Sprint {
-  id: string;
-  name: string;
-  goal?: string;
-  jiraNo?: string;
-  confluenceLink?: string;
-  startDate: string;
-  endDate: string;
-  status: SprintStatus;
-  totalItems: number;
-  doneItems: number;
-  achievementRate: number;
-  totalEffortHours: number;
-  assignees: string[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface SprintCreate {
-  name: string;
-  goal?: string;
-  jiraNo?: string;
-  confluenceLink?: string;
-  startDate: string;
-  endDate: string;
-  status?: SprintStatus;
-}
-
-/** 수정 payload — 비운 선택 필드(목표·JIRA NO·Confluence)는 `null` 로 보내야 서버(`exclude_unset`)가 컬럼을 비운다(D-144). */
-export interface SprintUpdate extends Partial<Omit<SprintCreate, 'goal' | 'jiraNo' | 'confluenceLink'>> {
-  goal?: string | null;
-  jiraNo?: string | null;
-  confluenceLink?: string | null;
-}
-
-export interface SprintListResponse {
-  data: Sprint[];
-  total: number;
-}
-
 // Work Item Board — 업무 통합 모델. 선택 가능한 유형(라벨)은 이슈 대응(issue)/회의(meeting)/
 // 운영 대응(task)/기타(etc) 4종 — 값은 하위 호환을 위해 유지, 라벨만 workItemKanbanUtils.ts
 // WORK_ITEM_TYPE_CONFIG 에서 재정의했다. training(구 "교육")은 과거 데이터 호환용으로만 남음.
@@ -763,8 +720,6 @@ export interface WorkItem {
   clusterNames?: string[];
   /** 소속 프로젝트 ID (nullable). */
   projectId?: string;
-  /** 소속 스프린트 ID (nullable). */
-  sprintId?: string;
   /** 짧은 제목 (선택). 미설정 시 content 텍스트를 제목으로 표시. */
   title?: string;
   /** 분류/도메인 라벨. issue 의 issue_area / task 의 task_category 통합. */
@@ -1428,7 +1383,6 @@ export interface WorkItemCreate {
   clusterIds?: string[];
   customValues?: Record<string, unknown> | null;
   projectId?: string;
-  sprintId?: string | null;
   title?: string;
   category: string;
   content: string;
@@ -2442,9 +2396,6 @@ export interface ExecutableScript {
   isSystem: boolean;
   currentVersionId?: string | null;
   currentVersion?: ExecutableScriptVersion | null;
-  usedByCount: number;
-  /** 참조 배치잡 목록(D-146) — 저장·롤백 확인 문구와 "어디서 쓰이나" 표. 구버전 백엔드는 없을 수 있다. */
-  usedBy?: ScriptUsageRef[];
   createdBy?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -2465,18 +2416,6 @@ export interface ExecutableScriptUpdate {
   /** null = 설명 비우기(D-144). 생략하면 기존 값 유지. */
   description?: string | null;
   tags?: string[];
-}
-
-/** 스크립트를 참조하는 배치잡 1건(D-146). `pinned=false` 면 "항상 최신" — 저장·롤백이 다음 실행부터 반영된다. */
-export interface ScriptUsageRef {
-  jobId: string;
-  name: string;
-  clusterId: string;
-  clusterName?: string | null;
-  pinned: boolean;
-  pinnedVersion?: number | null;
-  enabled: boolean;
-  cron?: string | null;
 }
 
 export interface ExecutableScriptVersionCreate {
@@ -2513,7 +2452,7 @@ export interface ScriptExecutionStep {
   durationMs?: number;
 }
 
-// BatchJobCommandTrace 와 동일 shape — CommandTraceList(components/common/) 재사용.
+// CommandTrace 와 동일 shape — CommandTraceList(components/common/) 재사용.
 export interface ScriptExecutedCommand {
   kind: string;
   command: string;

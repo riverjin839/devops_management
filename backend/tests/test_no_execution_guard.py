@@ -31,7 +31,6 @@ EXECUTION_MODULE_NAMES = {
     "app.services.playbook_run_jobs",
     "app.services.ansible_adhoc",
     "app.services.kubectl_exec",
-    "app.services.batch_job_service",
     "app.services.tcpdump_runner",
     "app.routers.k8s_exec",
     "app.routers.k9s_ssh",

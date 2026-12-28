@@ -1,7 +1,5 @@
-"""k8s_list_cache — 쓰기 시 목록 캐시 자동 무효화 · 객체 이벤트 캐시 · kubectl 쓰기 무효화."""
-import asyncio
+"""k8s_list_cache — 쓰기 시 목록 캐시 자동 무효화 · 객체 이벤트 캐시."""
 import json
-import subprocess as sp
 import uuid
 from types import SimpleNamespace
 
@@ -168,29 +166,3 @@ def test_object_events_cached_and_invalidated(monkeypatch):
     cache.bump(str(cid))                       # 쓰기(재시작 등) 후 → 새로 조회
     kr.get_resource_events(cid, "pods", "ns-a", "p1", db=None)
     assert len(calls) == 3
-
-
-def test_kubectl_job_delete_invalidates(monkeypatch):
-    """배치잡의 kubectl delete job(풀 우회 쓰기)도 목록 캐시를 무효화한다."""
-    from app.services.batch_jobs import ExecutionContext, get_executor
-    from app.services.batch_jobs import k8s_job_cleanup as mod
-
-    job = {"metadata": {"name": "old", "namespace": "ns-a", "creationTimestamp": "2020-01-01T00:00:00Z"},
-           "status": {"completionTime": "2020-01-01T00:00:00Z",
-                      "conditions": [{"type": "Complete", "status": "True",
-                                      "lastTransitionTime": "2020-01-01T00:00:00Z"}]}}
-
-    def fake_kubectl(args, timeout, cancel_token=None):
-        if "delete" in args:
-            return sp.CompletedProcess(["kubectl", *args], 0, 'job.batch "old" deleted', "")
-        return sp.CompletedProcess(["kubectl", *args], 0, json.dumps({"items": [job]}), "")
-
-    seen = []
-    monkeypatch.setattr(mod, "_run_kubectl", fake_kubectl)
-    monkeypatch.setattr(mod, "invalidate_kubeconfig", lambda p: seen.append(p))
-    ex = get_executor("k8s_job_cleanup")
-    ctx = ExecutionContext(params={"dry_run": False, "delete_succeeded": True}, timeout=5,
-                           kubeconfig_path="/tmp/kc.yaml")
-    r = asyncio.run(ex.run(ctx))
-    assert r.status == "ok", (r.status, r.error)
-    assert seen == ["/tmp/kc.yaml"]
