@@ -15,6 +15,9 @@ export const STEPS = [
   { id: 'run', group: '실행', name: '테스트', sec: 13.6, say: '캡처가 준비되면 테스트 호출 4회' },
   { id: 'verdict', group: '실행', name: '판정', sec: 5, say: '2회 유실 · 마지막으로 보인 곳 node-b, 다음 api-b' },
   { id: 'stop', group: '실행', name: '종료', sec: 3.6, say: '전체 종료 · 노드에 남는 tcpdump 없음' },
+  { id: 'again', group: '드롭 추적', name: '재호출', sec: 6.6, say: '실패한 2회를 같은 출발 포트로 다시 보낸다 · 노드 전부에서 캡처' },
+  { id: 'kernel', group: '드롭 추적', name: '커널', sec: 6.6, say: 'SYN 이 온 노드에만 커널 추적(pwru)을 켜고 한 번 더 보낸다' },
+  { id: 'cause', group: '드롭 추적', name: '원인', sec: 5, say: 'node-b 커널 rp_filter 가 버림 2/2' },
 ] as const;
 export type StepId = (typeof STEPS)[number]['id'];
 
@@ -22,9 +25,11 @@ export type StepId = (typeof STEPS)[number]['id'];
 export const STARTS = STEPS.reduce<number[]>((list, step) => [...list, list[list.length - 1] + step.sec], [0]);
 export const TOTAL = STARTS[STEPS.length];
 export const POINTS = ['client', 'lb', 'node-a', 'node-b', 'api-a', 'api-b'];
+/** 드롭 추적 시트의 행 — 앱처럼 버린 노드가 맨 위. */
+export const NODES = ['node-b', 'client', 'lb', 'node-a', 'node-c'];
 
 /** 판 위 좌표(그림 단위). */
-export const X = { load: -158, client: -140, lb: -66, node: 12, drain: 72, gate: 90, pod: 122, cup: 158 };
+export const X = { load: -158, client: -140, lb: -66, node: 12, drain: 78, gate: 96, pod: 122, cup: 158 };
 export const LANE = { a: -54, b: 0, c: 54 };
 export const NODE_IN = X.node - 22;
 
@@ -51,10 +56,12 @@ const GAP = 3.2;
 const OUT = 1.7;
 const BACK = 1.15;
 const OUT_B = OUT * (lengthOf(ROUTE.b) / lengthOf(ROUTE.a));
-const callsFrom = (from: number, lanes: Lane[]): Call[] => lanes.map((lane, i) => ({ lane, at: from + 0.5 + i * GAP }));
+const callsFrom = (from: number, lanes: Lane[], gap = GAP): Call[] => lanes.map((lane, i) => ({ lane, at: from + 0.5 + i * gap }));
 const PROBE_CALLS = callsFrom(STARTS[1] + 0.6, ['a', 'b', 'a']);
 const RUN_CALLS = callsFrom(STARTS[5], ['a', 'b', 'a', 'b']);
-const CALLS = [...PROBE_CALLS, ...RUN_CALLS];
+const AGAIN_CALLS = callsFrom(STARTS[8] + 0.8, ['b', 'b'], 2.4);
+const KERNEL_CALLS = callsFrom(STARTS[9] + 0.8, ['b', 'b'], 2.4);
+const CALLS = [...PROBE_CALLS, ...RUN_CALLS, ...AGAIN_CALLS, ...KERNEL_CALLS];
 /** 창 한 칸에 그리는 줄 수 = 테스트 호출 횟수. */
 export const ROWS = RUN_CALLS.length;
 
@@ -82,6 +89,8 @@ function passAt(call: Call, name: string): number {
   return Infinity;
 }
 const perPoint = <T,>(make: (name: string) => T): Record<string, T> => Object.fromEntries(POINTS.map((name) => [name, make(name)]));
+/** 장전기에 구슬이 놓여 있는 동안(처음 ~ 마지막 호출). */
+const LOADED = [[0.9, RUN_CALLS[ROWS - 1].at], [STARTS[8] + 0.2, KERNEL_CALLS[1].at]];
 const PASS = perPoint((name) => CALLS.map((call) => passAt(call, name)));
 
 export function stateAt(time: number) {
@@ -91,19 +100,21 @@ export function stateAt(time: number) {
   const since = (i: number, lag = 0, sec = 0.7) => ease((t - STARTS[i] - lag) / sec);
   const end = 1 - since(7, 0.5);
   const node = since(1, 0, 0.6);
+  /** 드롭 추적 1차는 노드에서만 캡처하고, 2차(커널) 전에 거둔다. */
+  const again = since(8, 0.1) * (1 - since(9));
   // node-c 는 추천에서 빠져 올라갔다가, 추가 단계에서 넣을 수 있다는 뜻으로 한 번 내려온다.
   const extra = 0.45 * Math.sin(Math.PI * clamp01((t - STARTS[3] - 0.5) / 2));
   const down: Record<string, number> = {
-    client: node * end, lb: node * end, 'node-a': node * end, 'node-b': node * end,
-    'node-c': node * (1 - since(2, 0.5)) + extra,
+    client: node * end + again, lb: node * end + again, 'node-a': node * end + again, 'node-b': node * end + again,
+    'node-c': node * (1 - since(2, 0.5)) + extra + again,
     'api-a': since(2, 1.3) * end, 'api-b': since(2, 1.6) * end,
   };
   /** 구슬이 막 지난 탐침이 튀는 정도. */
   const hit = perPoint((name) => PASS[name].reduce((m, at) => (t >= at ? Math.max(m, Math.exp((at - t) / 0.22)) : m), 0));
   const rows = perPoint((name) => RUN_CALLS.map((_, i) => ease((t - PASS[name][PROBE_CALLS.length + i]) / 0.25)));
   const rolling = CALLS.reduce<Ball | null>((ball, call) => ball ?? ballOf(call, t), null);
-  const waiting: Ball | null = t < RUN_CALLS[ROWS - 1].at
-    ? { at: [X.load, 0], z: 34 * (1 - ease((t - 0.9) / 0.9)) ** 2, drop: 0 } : null;
+  const load = LOADED.find(([from, to]) => t < to && (from < 1 || t >= from));
+  const waiting: Ball | null = load ? { at: [X.load, 0], z: 34 * (1 - ease((t - load[0]) / 0.9)) ** 2, drop: 0 } : null;
   /** lb 분기 — 0 은 node-b 쪽, 1 은 node-a 쪽. */
   const turn = CALLS.reduce((now, call, i) => {
     if (t < call.at - 0.35) return now;
@@ -111,5 +122,13 @@ export function stateAt(time: number) {
     const to = call.lane === 'a' ? 1 : 0;
     return from + (to - from) * ease((t - call.at + 0.35) / 0.3);
   }, 0);
-  return { step, down, hit, rows, ball: rolling ?? waiting, turn, screen: since(4, 0.3), verdict: since(6, 0.2, 0.5) };
+  return {
+    step, down, hit, rows, ball: rolling ?? waiting, turn, screen: since(4, 0.3), verdict: since(6, 0.2, 0.5) * (1 - since(8)),
+    /** 창 자리에 뜨는 드롭 추적 시트와 그 열이 채워진 정도. */
+    sheet: since(8, 0.1),
+    syn: (name: string) => AGAIN_CALLS.filter((call) => t >= passAt(call, name)).length,
+    cols: { cilium: since(8, 5.6, 0.4), reason: ease((t - KERNEL_CALLS[0].at - OUT_B) / 0.4), rp: since(9, 5.6, 0.4) } as Record<string, number>,
+    scope: since(9, 0.1) * (1 - since(10, 1.2)),
+    cause: since(10, 0.2, 0.5),
+  };
 }
