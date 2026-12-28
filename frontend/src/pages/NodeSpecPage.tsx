@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ClipboardCheck, Plus, Search, RefreshCw, Download, Upload, Trash2, Pencil,
-  Server, Cpu, HardDrive, MapPin, Square, Copy, ClipboardPaste, FileDown, Terminal,
+  Cpu, HardDrive, MapPin, Square, Copy, ClipboardPaste, FileDown, Terminal,
   ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
@@ -22,6 +22,7 @@ import {
   useModalA11y,
   PageHeader,
   PageShell,
+  RunProgress,
 } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
@@ -536,6 +537,7 @@ export function NodeSpecPage() {
                   title: clusterOp.withHint('kubeconfig 로 노드 메타데이터 임포트'),
                 }] : []),
               ]} />
+              {clusterId && importMut.isPending && <RunProgress />}
               {clusterId && importMut.isPending && (
                 <button onClick={importMut.abort}
                   className={cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'flex h-7 gap-1')}>
@@ -876,11 +878,6 @@ export function NodeSpecPage() {
           </div>
           </MacCard>
 
-          <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
-            <Server className="w-3 h-3" />
-            "클러스터 임포트" 는 kubeconfig 로 hostname / IP / CPU / RAM / OS / kernel 등을 자동 채웁니다.
-            벤더/시리얼/랙/자산태그 등은 수기로 입력하세요.
-          </p>
         </div>
       </PageShell>
 

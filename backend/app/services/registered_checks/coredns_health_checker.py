@@ -73,7 +73,7 @@ class CoreDnsHealthChecker(DeepCheckerBase):
         err_rate = round((error_lines / total_lines) * 100, 2) if total_lines else 0.0
 
         status = StatusEnum.healthy
-        msg_parts: list[str] = [f"Ready {ready}/{len(pods.items)}"]
+        msg_parts: list[str] = [f"Ready {ready:,}/{len(pods.items):,}"]
         if not_ready:
             status = StatusEnum.critical
         if err_rate >= critical_err_rate:

@@ -46,6 +46,7 @@ from app.services import audit_logger
 from app.services.dc_inventory import bulk, crud, device_registry, exporter, importer, server_sheet, topology, validation
 from app.services.dc_inventory.changelog import Ctx
 from app.services.dc_inventory.errors import DcInvalid
+from app.services.number_format import fmt_num
 from app.services.sse import Emit, log_evt, step_evt, stream_async_job
 
 router = APIRouter(prefix="/dc", tags=["dc-inventory"])
@@ -193,7 +194,7 @@ def _link_apply(db: Session, payload: LinkApplyRequest, user: User, emit: Emit |
     if emit is not None:
         step_evt(emit, "link", "연결", "failed" if result["failed"] else "done")
         log_evt(emit, "error" if result["failed"] else "info",
-                f"연결 {result['linked']}건 · 실패 {result['failed']}건 · 건너뜀 {result['skipped']}건")
+                f"연결 {fmt_num(result['linked'])}건 · 실패 {fmt_num(result['failed'])}건 · 건너뜀 {fmt_num(result['skipped'])}건")
     return result
 
 
@@ -299,7 +300,7 @@ def bulk_ips(payload: BulkIpRequest, db: Session = Depends(get_db), user: User =
 async def _read_upload(file: UploadFile) -> bytes:
     content = await file.read(importer.MAX_FILE_BYTES + 1)
     if len(content) > importer.MAX_FILE_BYTES:
-        raise importer.FileError(f"파일이 너무 큽니다 (최대 {importer.MAX_FILE_BYTES // 1024 // 1024}MB)", 413)
+        raise importer.FileError(f"파일이 너무 큽니다 (최대 {importer.MAX_FILE_BYTES // 1024 // 1024:,}MB)", 413)
     if not content:
         raise importer.FileError("빈 파일입니다")
     return content
@@ -332,7 +333,7 @@ def _server_run(db: Session, rows: list[list], source: str, user: User, *, apply
     notes = [f"헤더 {info['header_row']}행 · 서버 {len(info['servers']):,}대 · 읽은 열: "
              + ", ".join(server_sheet.LABEL[k] for k in info["present"])]
     if created:
-        notes.append(f"새로 만들 위치 {len(created)}개 — " + ", ".join(created[:10]) + (" …" if len(created) > 10 else ""))
+        notes.append(f"새로 만들 위치 {len(created):,}개 — " + ", ".join(created[:10]) + (" …" if len(created) > 10 else ""))
     log = (lambda level, msg: log_evt(emit, level, msg)) if emit is not None else None
     result = importer.run_parsed(db, parsed, sha256=server_sheet.fingerprint(rows), filename=source, actor=user,
                                  apply=apply, emit=log, notes=notes)

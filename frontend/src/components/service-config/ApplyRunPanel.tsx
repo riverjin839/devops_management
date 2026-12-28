@@ -3,7 +3,7 @@
 import { X } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { StatusBadge } from '@/components/common';
+import { MorphText, StatusBadge } from '@/components/common';
 import type { StatusVariant } from '@/components/common';
 import type { ServiceConfigApplyRun } from '@/types';
 import { RUN_STATUS } from './runStatus';
@@ -81,7 +81,7 @@ export function ApplyRunPanel({ title, run, streaming, canStop, stopHint, stoppi
             <div className="h-2 mt-1 rounded-xl bg-secondary overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="적용 진행">
               <div className={`h-2 bg-primary ${pct >= 100 ? 'w-full' : pct >= 75 ? 'w-3/4' : pct >= 50 ? 'w-1/2' : pct >= 25 ? 'w-1/4' : pct > 0 ? 'w-1/12' : 'w-0'}`} />
             </div>
-            <span className="block mt-1 text-xs text-muted-foreground">{formatNumber(finished)} / {formatNumber(total)} 노드 처리</span>
+            <span className="block mt-1 text-xs tabular-nums text-muted-foreground"><MorphText text={`${formatNumber(finished)} / ${formatNumber(total)}`} /> 노드 처리</span>
           </div>
           <div><span className="block text-xs text-muted-foreground">상태</span>{st ? <StatusBadge variant={st.variant} label={st.label} /> : <StatusBadge variant="loading" label="시작 중" />}</div>
           {active && (
@@ -94,7 +94,7 @@ export function ApplyRunPanel({ title, run, streaming, canStop, stopHint, stoppi
       </MacCard>
       <div className="flex-[999_1_560px] min-w-0 flex flex-col gap-3">
         {run && (
-          <MacCard title="노드별 결과" titleExtra={<span className="text-xs text-muted-foreground">{formatNumber(finished)}/{formatNumber(total)}</span>} bodyPadding="p-0">
+          <MacCard title="노드별 결과" titleExtra={<span className="text-xs tabular-nums text-muted-foreground"><MorphText text={`${formatNumber(finished)}/${formatNumber(total)}`} /></span>} bodyPadding="p-0">
             <NodeResultsTable run={run} />
           </MacCard>
         )}

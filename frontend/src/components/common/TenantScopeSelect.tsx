@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react';
 import { useMyTenants } from '@/hooks/useTenants';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface TenantScopeSelectProps {
   /** null = 전체 공유, undefined = 아직 고르지 않음(선택 필수 폼 — "공유 범위를 선택하세요" 안내 항목을 보인다) */
@@ -40,7 +41,7 @@ export function TenantScopeSelect({
       <label htmlFor={id} className={labelClassName}>
         <span className="inline-flex items-center gap-1.5">
           <Lock className="w-3.5 h-3.5 text-muted-foreground" />
-          공유 범위
+          공유 범위 <InfoHint text="테넌트를 고르면 그 테넌트 멤버와 admin 만 볼 수 있습니다." />
         </span>
       </label>
       <select
@@ -56,9 +57,6 @@ export function TenantScopeSelect({
         ))}
         {value && !known && <option value={value}>현재 테넌트 (내 소속 아님)</option>}
       </select>
-      <p className="text-xs text-muted-foreground mt-1">
-        테넌트를 고르면 그 테넌트 멤버와 admin 만 볼 수 있습니다.
-      </p>
     </div>
   );
 }

@@ -103,6 +103,7 @@ from app.services import weekly_report_service
 from app.services.user_settings import get_user_setting, set_user_setting
 # 업무 삭제 권한 규칙(등록자/담당자/admin)을 게시판과 동일하게 적용하기 위해 재사용.
 from app.routers.work_items import _assert_ownership as _assert_work_item_ownership
+from app.services.number_format import fmt_num
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/jira", tags=["jira"])
@@ -978,7 +979,7 @@ async def sso_diagnose(db: Session = Depends(get_db), _: User = Depends(get_curr
             "'로컬 도우미'(내 PC 브라우저) 방식이나 PAT/세션 쿠키 등록을 사용하세요."
         )
     elif found:
-        detail = f"로그인 폼 발견 — {found.final_url} (password 입력 {found.password_inputs}개). SSO 로그인을 시도해도 됩니다."
+        detail = f"로그인 폼 발견 — {found.final_url} (password 입력 {found.password_inputs:,}개). SSO 로그인을 시도해도 됩니다."
     else:
         detail = ("어느 진입 경로에서도 password 입력을 찾지 못했습니다. 아래 표의 final_url 이 "
                   "IdP 주소가 아니면 리다이렉트가 안 걸린 것이고, IdP 인데도 폼이 0 이면 JS 렌더링입니다. "
@@ -1414,7 +1415,7 @@ async def refresh_work_item_from_jira(
         details={"jira_key": item.jira_issue_key, "changed": [c.field for c in changes]},
     )
     return JiraImportResult(
-        status="ok", detail=f"{len(changes)}개 필드가 갱신되었습니다.", total=1, updated=1,
+        status="ok", detail=f"{len(changes):,}개 필드가 갱신되었습니다.", total=1, updated=1,
         items=[JiraImportItemPreview(
             jira_key=item.jira_issue_key, title=fields["title"],
             kanban_status=fields["kanban_status"], action="update", changes=changes)],
@@ -1722,8 +1723,8 @@ async def verify_links(
                 detail=res.get("detail", ""),
             ))
 
-    detail = (f"{len(rows)}건 중 {len(missing)}건이 Jira 에서 확인되지 않습니다."
-              if missing else f"{len(rows)}건 모두 정상입니다.")
+    detail = (f"{len(rows):,}건 중 {len(missing):,}건이 Jira 에서 확인되지 않습니다."
+              if missing else f"{len(rows):,}건 모두 정상입니다.")
     return JiraVerifyLinksResult(status="ok", detail=detail, checked=len(rows),
                                  missing=missing, truncated=truncated)
 
@@ -2316,12 +2317,12 @@ async def _publish_weekly_steps(
         return fail("build", "보고서 빌드", f"보고서 빌드 실패: {str(exc)[:200]}")
     summary = report.get("summary") or {}
     log_evt(emit, "info",
-            f"기간 {report['period_start']} ~ {report['period_end']} · 전체 {summary.get('total', 0)}"
-            f" (진행 {summary.get('in_progress', 0)} · 완료 {summary.get('done', 0)}"
+            f"기간 {report['period_start']} ~ {report['period_end']} · 전체 {fmt_num(summary.get('total', 0))}"
+            f" (진행 {fmt_num(summary.get('in_progress', 0))} · 완료 {fmt_num(summary.get('done', 0))}"
             f" · 지연 {summary.get('delayed', 0)})")
     log_evt(emit, "info",
-            f"진척 {len(report.get('progress') or [])}행 · 구분별 상세 {len(report.get('details') or [])}행"
-            f" · 담당자별 {len(report.get('owners') or [])}행")
+            f"진척 {len(report.get('progress') or []):,}행 · 구분별 상세 {len(report.get('details') or []):,}행"
+            f" · 담당자별 {len(report.get('owners') or []):,}행")
     if not summary.get("total"):
         log_evt(emit, "warn", "해당 주에 집계된 업무가 없습니다 — 빈 표로 게시됩니다.")
     step_evt(emit, "build", "보고서 빌드", "done")
@@ -2365,9 +2366,9 @@ async def _publish_weekly_steps(
         logger.exception("weekly report render failed: %s", exc)
         return fail("render", "본문 렌더", f"본문 렌더 실패: {str(exc)[:200]}")
     log_evt(emit, "info",
-            f"표 4개 — 전체 요약 1행 · 진척률 {len(report.get('progress') or [])}행"
-            f" · 구분별 상세 {len(report.get('details') or [])}행 · 담당자별 {len(report.get('owners') or [])}행"
-            f" · 본문 {len(body.encode('utf-8')) / 1024:.1f} KB")
+            f"표 4개 — 전체 요약 1행 · 진척률 {len(report.get('progress') or []):,}행"
+            f" · 구분별 상세 {len(report.get('details') or []):,}행 · 담당자별 {len(report.get('owners') or []):,}행"
+            f" · 본문 {len(body.encode('utf-8')) / 1024:,.1f} KB")
     step_evt(emit, "render", "본문 렌더", "done")
 
     # 5) 기존 페이지 조회 → 생성/갱신
@@ -2779,7 +2780,7 @@ def _extract_jira_rows(tables: list[list[tuple]], db: Session) -> JiraExcelImpor
         scan_report.append(f"[표 {t_idx + 1}] {scanned_desc}")
 
     if header_row is None:
-        table_note = f"표 {len(tables)}개 확인 — " if len(tables) > 1 else ""
+        table_note = f"표 {len(tables):,}개 확인 — " if len(tables) > 1 else ""
         return JiraExcelImportResult(
             status="error",
             detail=(
@@ -3012,7 +3013,7 @@ def import_excel_save(
     if len(payload.rows) > _EXCEL_MAX_ROWS:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"한 번에 저장할 수 있는 행은 최대 {_EXCEL_MAX_ROWS}개입니다. 나눠서 저장하세요.",
+            detail=f"한 번에 저장할 수 있는 행은 최대 {_EXCEL_MAX_ROWS:,}개입니다. 나눠서 저장하세요.",
         )
     new_tenant_id = _resolve_import_tenant(
         db, scope, payload.tenant_id, require_choice=not payload.dry_run,

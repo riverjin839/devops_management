@@ -324,7 +324,7 @@ class HostUnresolvedError(HTTPException):
 
     def __init__(self, hosts: Iterable[str]):
         self.hosts = list(hosts)
-        shown = ", ".join(self.hosts[:5]) + (f" 외 {len(self.hosts) - 5}개" if len(self.hosts) > 5 else "")
+        shown = ", ".join(self.hosts[:5]) + (f" 외 {len(self.hosts) - 5:,}개" if len(self.hosts) > 5 else "")
         super().__init__(status_code=status.HTTP_403_FORBIDDEN,
                          detail=f"{HOST_UNRESOLVED_DETAIL} ({shown})")
 

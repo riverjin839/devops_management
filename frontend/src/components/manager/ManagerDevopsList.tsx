@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, Plus, Settings2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -76,7 +77,7 @@ function SettingsDialog({ cur, onClose }: { cur: ManagerDevopsSettings; onClose:
         </div>
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose}>취소</button>
-          <button type="button" className={BTN_PRIMARY} disabled={!valid || save.isPending} onClick={() => void submit()}>저장</button>
+          <button type="button" className={BTN_PRIMARY} disabled={!valid || save.isPending} onClick={() => void submit()} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

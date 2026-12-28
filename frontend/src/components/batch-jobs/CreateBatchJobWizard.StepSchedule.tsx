@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 import type { WizardState } from './CreateBatchJobWizard.shared';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface StepScheduleProps {
   state: WizardState;
@@ -23,7 +24,7 @@ export function StepSchedule({ state, onChange, requiresSsh = true }: StepSchedu
   return (
     <div className="space-y-4">
       <div>
-        <label htmlFor={f('cron')} className="block text-sm text-muted-foreground mb-1">cron 식 (선택)</label>
+        <label htmlFor={f('cron')} className="block text-sm text-muted-foreground mb-1">cron 식 (선택) <InfoHint text="비워두면 수동 실행 전용 잡이 됩니다." /></label>
         <input
           id={f('cron')}
           value={state.cron}
@@ -31,27 +32,20 @@ export function StepSchedule({ state, onChange, requiresSsh = true }: StepSchedu
           placeholder="0 3 * * *"
           className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
         />
-        <p className="mt-1 text-xs text-muted-foreground">
-          cron 을 비워두면 수동 실행 전용 잡이 됩니다.
-        </p>
       </div>
 
       {!requiresSsh && (
         <div className="text-sm text-muted-foreground bg-secondary/30 border border-border rounded-xl px-3 py-2.5">
-          이 잡 타입은 SSH 자격증명이 필요 없습니다 — 스케줄 실행도 클러스터
-          kubeconfig 로 동작합니다. cron 만 지정하면 됩니다.
+          SSH 자격증명 불필요 <InfoHint text="스케줄 실행도 클러스터 kubeconfig 로 동작합니다. cron 만 지정하면 됩니다." />
         </div>
       )}
 
       {requiresSsh && (
       <div className="border border-border rounded-xl px-3 py-3 bg-secondary/30">
-        <div className="text-sm font-medium mb-1">
-          저장된 자격증명
+        <div className="text-sm font-medium mb-3">
+          저장된 자격증명 <InfoHint text="서버의 SECRET_KEY 로 암호화되어 저장됩니다." />
           <span className="text-muted-foreground"> (cron 사용 시 필수, 수동 실행에는 불필요)</span>
         </div>
-        <p className="text-xs text-muted-foreground mb-3">
-          서버의 SECRET_KEY 로 암호화되어 저장됩니다.
-        </p>
 
         <div className="space-y-2">
           <div>

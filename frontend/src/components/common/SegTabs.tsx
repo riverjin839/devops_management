@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  * - `mode="tabs"`: 아래 내용을 통째로 바꾸는 탭(`role="tablist"`/`tab` + `aria-selected`, ←/→ 로 이동).
  * - `mode="toggle"`(기본): 같은 내용의 기준값만 바꾸는 토글(`role="group"` + `aria-pressed`).
  * - 옵션의 3번째 요소(선택)는 그 탭의 설명 — 마우스오버·포커스 툴팁으로 보여 준다.
- * - 선택 배경은 버튼마다 그리지 않고 표시자 하나가 선택된 탭으로 미끄러진다(D-268).
+ * - 선택 배경은 버튼마다 그리지 않고 표시자 하나가 선택된 탭으로 미끄러진다(D-268). 표시자는 흰 면이다 — 보라 채움은 주 동작 버튼 몫(D-335).
  */
 export function SegTabs<T extends string>({ value, onChange, options, label, labelledBy, mode = 'toggle', size = 'sm', fill = false, disabled = false, className = '', idPrefix }: {
   value: T; onChange: (v: T) => void; options: readonly (readonly [T, ReactNode] | readonly [T, ReactNode, string])[];
@@ -55,7 +55,7 @@ export function SegTabs<T extends string>({ value, onChange, options, label, lab
       className={`relative ${fill ? 'flex w-full' : 'inline-flex'} rounded-xl border border-border bg-muted/20 p-0.5 ${className}`}>
       {ind && (
         <span aria-hidden data-moving={ind.moving || undefined}
-          className="mi-seg-ind absolute top-0.5 bottom-0.5 rounded-lg bg-primary"
+          className="mi-seg-ind absolute top-0.5 bottom-0.5 rounded-lg border border-border bg-card dark:bg-secondary"
           style={{ left: ind.x, width: ind.w }} />
       )}
       {options.map((opt, i) => {
@@ -74,7 +74,7 @@ export function SegTabs<T extends string>({ value, onChange, options, label, lab
           disabled,
           onClick: () => onChange(k),
           onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => onKey(e, i),
-          className: `mi-press relative inline-flex items-center gap-1 rounded-lg disabled:cursor-not-allowed disabled:opacity-50 ${fill ? 'flex-1 justify-center' : ''} ${pad} ${on ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`,
+          className: `mi-press relative inline-flex items-center gap-1 rounded-lg disabled:cursor-not-allowed disabled:opacity-50 ${fill ? 'flex-1 justify-center' : ''} ${pad} ${on ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground'}`,
         };
         if (!hint) return <button key={k} {...props}>{l}</button>;
         return (

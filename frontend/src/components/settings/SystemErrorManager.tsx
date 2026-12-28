@@ -19,6 +19,7 @@ import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import type { SystemErrorLog } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const PAGE_SIZE = 50;
 
@@ -51,6 +52,7 @@ export function SystemErrorManager() {
   return (
     <MacCard
       title="서버 오류"
+      titleExtra={<InfoHint text="처리 안 된 예외와 5xx 응답을 요청 ID 와 함께 30일 보관한다. 오류 메시지의 요청 ID 로 찾으면 스택·파드·버전과 감사 기록이 나오고, 서버 로그에는 [req=…] 로 찍힌다." />}
       actions={(
         <button
           type="button"
@@ -63,10 +65,6 @@ export function SystemErrorManager() {
         </button>
       )}
     >
-      <p className="text-sm text-muted-foreground mb-3">
-        처리 안 된 예외와 5xx 응답을 요청 ID 와 함께 30일 보관한다. 화면 오류 메시지의 &quot;요청 ID&quot; 를 넣으면 그 요청의 스택·파드·버전과
-        같은 요청이 남긴 감사 기록을 볼 수 있다. 서버 로그에서도 같은 ID 가 <code className="font-mono">[req=…]</code> 로 찍힌다.
-      </p>
       <form
         className="flex flex-wrap items-end gap-2 mb-3"
         onSubmit={(e) => { e.preventDefault(); search(); }}

@@ -89,7 +89,7 @@ class Gitlab:
         """{경로: blob 해시}."""
         rows = self.pages("/repository/tree", ref=ref, recursive=True)
         if len(rows) >= MAX_PAGES * 100:
-            raise GitlabError(f"파일이 {MAX_PAGES * 100}개를 넘습니다 — PEP 전용 프로젝트를 쓰세요")
+            raise GitlabError(f"파일이 {MAX_PAGES * 100:,}개를 넘습니다 — PEP 전용 프로젝트를 쓰세요")
         return {r["path"]: r["id"] for r in rows if r["type"] == "blob"}
 
     def texts(self, blobs: Iterable[str]) -> dict[str, str]:

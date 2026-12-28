@@ -3,6 +3,7 @@
 // 목록 머리(거르기와 한 줄)에서 JSON 으로 내보내기·가져오기(서버가 전부 검사한 뒤 한꺼번에 저장 — 일부만 저장하지 않음), 고른 항목을 그룹에 넣기.
 import { useMemo, useState } from 'react';
 import { Download, Plus, Search, Upload } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useImportInspectorItems, useInspectorDefs, useResetInspectorDef, useSaveInspectorGroup } from '@/hooks/useInspector';
@@ -141,7 +142,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
             )}
             <span className="ml-auto flex gap-1.5">
               <button type="button" className={BTN} onClick={() => setPending(null)}>취소</button>
-              {!pending.errors.length && <button type="button" className={BTN} onClick={applyImport} disabled={importM.isPending}>적용</button>}
+              {!pending.errors.length && <button type="button" className={BTN} onClick={applyImport} disabled={importM.isPending} aria-busy={importM.isPending}><BusyLabel busy={importM.isPending}>적용</BusyLabel></button>}
             </span>
           </div>
         )}

@@ -105,8 +105,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
 
         <div className="px-5 pb-5 space-y-5">
           <section>
-            <div className="text-sm font-medium mb-1">보여주기 뷰</div>
-            <p className="text-xs text-muted-foreground mb-2">체크된 뷰만 게시판 상단 탭에 표시됩니다. 기본 뷰로 쓸 항목을 선택하세요.</p>
+            <div className="text-sm font-medium mb-2">보여주기 뷰 <InfoHint text="체크한 뷰만 게시판 상단 탭에 표시됩니다. 기본 뷰도 여기서 고릅니다." /></div>
             <div className="rounded-xl border border-border divide-y divide-border/60">
               {VIEW_ITEMS.map(({ key, label, icon }) => {
                 const checked = draft.viewVisibility[key];
@@ -147,8 +146,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
           </section>
 
           <section>
-            <div className="text-sm font-medium mb-1">헤더 배지</div>
-            <p className="text-xs text-muted-foreground mb-2">게시판 제목 옆에 표시할 카운트 배지를 선택하세요.</p>
+            <div className="text-sm font-medium mb-2">헤더 배지 <InfoHint text="게시판 제목 옆에 표시할 건수 배지" /></div>
             <div className="flex flex-wrap gap-2">
               {BADGE_ITEMS.map(({ key, label }) => {
                 const checked = draft.badgeVisibility[key];

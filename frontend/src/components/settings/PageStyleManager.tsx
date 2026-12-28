@@ -3,6 +3,7 @@ import { RotateCcw, Save, X } from 'lucide-react';
 import { useUiSettings, useUpdateUiSettings } from '@/hooks/useUiSettings';
 import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { formatApiError } from '@/lib/utils';
 import { NAV_MAP, GROUPS } from '@/components/layout/navConfig';
 import {
   PAGE_STYLE_DEFAULT_KEY,
@@ -13,7 +14,7 @@ import {
 import type { PageStyle } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 
 /** 빈 문자열 / scale 1 / undefined 제거 → 실제 지정된 필드만 남긴다. */
 function cleanStyle(s: PageStyle): PageStyle {
@@ -71,7 +72,7 @@ export function PageStyleManager() {
     else delete next[target];
     updateSettings.mutate(
       { pageStyles: next },
-      { onSuccess: () => toast.success('화면 스타일이 저장됨'), onError: () => toast.error('저장에 실패했습니다.') },
+      { onSuccess: () => toast.success('화면 스타일이 저장됨'), onError: (e) => toast.error('화면 스타일 저장 실패', formatApiError(e)) },
     );
   };
 
@@ -168,8 +169,9 @@ export function PageStyleManager() {
             onClick={save}
             disabled={!dirty || updateSettings.isPending}
             className={buttonVariants()}
+            aria-busy={updateSettings.isPending}
           >
-            <Save className="w-3.5 h-3.5" /> 저장
+            <BusyLabel busy={updateSettings.isPending}><Save className="w-3.5 h-3.5" /> 저장</BusyLabel>
           </button>
           <button
             type="button"

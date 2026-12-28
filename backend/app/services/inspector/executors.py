@@ -64,7 +64,7 @@ class RunCtx:
 
             api, err = fetch_api_nodes(self.cluster, "all")
             self._nodes = (api or {}, err)
-            self.log("info", f"대상 노드 {len(api or {})}대" if api else (err or "노드 없음"))
+            self.log("info", f"대상 노드 {len(api or {}):,}대" if api else (err or "노드 없음"))
         return self._nodes
 
 
@@ -134,7 +134,7 @@ def run_bash(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
                     out.setdefault(it.key, []).append({"name": node, "error": "출력 없음(스크립트 중단)"})
                 else:
                     out.setdefault(it.key, []).append({"name": node, "raw": p.get("out") or "", "rc": p.get("rc")})
-            ctx.log("info", f"{node}: 항목 {len(its)}개 수집")
+            ctx.log("info", f"{node}: 항목 {len(its):,}개 수집")
     return out
 
 
@@ -280,8 +280,8 @@ def _ansible_once(ctx: RunCtx, cfg: dict[str, Any], binary: str, it: Any, tasks:
                 f.write(body)
         os.chmod(paths["vars"], 0o600)
         cmd = [binary, "-i", paths["inv"], paths["play"], "-e", "@" + paths["vars"], "-f", str(cfg["forks"])]
-        command_trace.record("ansible", f"노드 {len(hosts)}대 · {it.key}",
-                             [f"ansible-playbook -i <노드 {len(hosts)}대> play.yml  # 작업:"]
+        command_trace.record("ansible", f"노드 {len(hosts):,}대 · {it.key}",
+                             [f"ansible-playbook -i <노드 {len(hosts):,}대> play.yml  # 작업:"]
                              + [f"  {_module_of(t)}: {json.dumps(t.get(_module_of(t)), ensure_ascii=False)[:200]}"
                                 for t in tasks])
         env = {**os.environ, "ANSIBLE_STDOUT_CALLBACK": "default", "ANSIBLE_HOST_KEY_CHECKING": "False",

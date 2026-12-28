@@ -325,7 +325,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
       <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
       <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-container-high">
-          <h2 className="text-sm font-semibold">
+          <h2 className="text-base font-semibold">
             {mode === 'create'
               ? `커스텀 서비스 타입 추가 (${domain === 'app' ? 'APP' : 'PEP'} 서비스)`
               : `서비스 타입 편집 — ${row?.serviceType}`}

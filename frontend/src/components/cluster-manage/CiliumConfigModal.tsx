@@ -40,7 +40,7 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
         className="relative bg-card border border-border rounded-xl w-full max-w-4xl mx-4 shadow-2xl flex flex-col max-h-[80vh]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-shrink-0">
           <div>
-            <h2 id={titleId} className="text-sm font-semibold">Cilium 설정 — {cluster.name}</h2>
+            <h2 id={titleId} className="text-base font-semibold">Cilium 설정 — {cluster.name}</h2>
             {data && (
               <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span title={data.source === 'live' ? 'kubectl 로 cilium-config 를 바로 읽음' : data.source === 'stored' ? '마지막으로 저장된 설정' : undefined}>

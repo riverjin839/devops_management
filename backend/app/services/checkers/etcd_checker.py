@@ -99,7 +99,7 @@ class EtcdChecker(BaseChecker):
             all_ready = all(p["ready"] for p in pods_info)
             return CheckResult(
                 status=StatusEnum.healthy if all_ready else StatusEnum.warning,
-                message=f"etcd pod {pod_name} {'ready' if all_ready else 'partially ready'} ({len(pods_info)} members)",
+                message=f"etcd pod {pod_name} {'ready' if all_ready else 'partially ready'} ({len(pods_info):,} members)",
                 response_time=elapsed,
                 details={"source": "pod", "pod_name": pod_name, "member_count": len(pods_info), "pods": pods_info},
             )
@@ -113,7 +113,7 @@ class EtcdChecker(BaseChecker):
             all_running = all(p["phase"] == "Running" for p in pods_info)
             return CheckResult(
                 status=StatusEnum.healthy if all_running else StatusEnum.warning,
-                message=f"etcd pods {'running' if all_running else 'mixed'} ({len(pods_info)} members) - exec unavailable",
+                message=f"etcd pods {'running' if all_running else 'mixed'} ({len(pods_info):,} members) - exec unavailable",
                 response_time=elapsed,
                 details={"source": "pod", "pod_name": pod_name, "member_count": len(pods_info), "exec_error": str(exec_err)[:200]},
             )
@@ -331,7 +331,7 @@ class EtcdChecker(BaseChecker):
             any_active = any(s == "active" for s in active_states)
             if all_active:
                 status = StatusEnum.healthy
-                msg = f"etcd (systemd) active — {len(active_states)}개 호스트 모두 active"
+                msg = f"etcd (systemd) active — {len(active_states):,}개 호스트 모두 active"
             elif any_active:
                 status = StatusEnum.warning
                 msg = f"etcd (systemd) 일부 inactive — {active_states}"
@@ -354,7 +354,7 @@ class EtcdChecker(BaseChecker):
 
         return CheckResult(
             status=StatusEnum.warning,
-            message=f"etcdctl_config 스냅샷 {len(hosts_info)}건 있으나 endpoint_status 없음",
+            message=f"etcdctl_config 스냅샷 {len(hosts_info):,}건 있으나 endpoint_status 없음",
             response_time=elapsed,
             details={
                 "source": "etcdctl_snapshot_partial",

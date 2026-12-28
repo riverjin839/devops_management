@@ -14,6 +14,7 @@ import {
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { NicWatchSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-mono disabled:opacity-60');
 const KIND_LABEL: Record<string, string> = { physical: '물리', bond: '본딩', vlan: 'VLAN', tunnel: '터널(VXLAN·Geneve)', bridge: '브리지', virtual: '기타 가상' };
@@ -45,9 +46,8 @@ function fmt(v: NicWatchSettings[FieldKey]): string {
 function Field({ label, help, children, note }: { label: string; help?: string; children: ReactNode; note?: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{help && <InfoHint text={help} />}</span>
       <div className="mt-1">{children}</div>
-      {help && <span className="block mt-1 text-muted-foreground">{help}</span>}
       {note}
     </label>
   );
@@ -274,7 +274,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
                   </div>
                 </div>
 
-                <p className="pt-2 text-xs font-semibold text-foreground">본딩 / LACP 기대 값 <span className="font-normal text-muted-foreground">· 비우면 검사하지 않는다(본딩이 없는 클러스터는 비워 둔다). NIC 설정 버전이 있으면 버전 값이 우선</span></p>
+                <p className="pt-2 text-xs font-semibold text-foreground">본딩 / LACP 기대 값 <InfoHint text="비우면 검사하지 않는다(본딩이 없는 클러스터는 비워 둔다). NIC 설정 버전이 있으면 버전 값이 우선한다." /></p>
                 <div className="grid grid-cols-3 gap-2">
                   <Field label="본딩 모드" note={note('expectedBondMode')}>
                     <select className={INPUT} disabled={dis} value={form.expectedBondMode} onChange={(e) => set({ expectedBondMode: e.target.value })} aria-label="기대 본딩 모드">
@@ -293,7 +293,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
                   </Field>
                 </div>
 
-                <p className="pt-2 text-xs font-semibold text-foreground">링크 · 카운터 임계치 <span className="font-normal text-muted-foreground">· 0 이면 검사하지 않는다</span></p>
+                <p className="pt-2 text-xs font-semibold text-foreground">링크 · 카운터 임계치 <InfoHint text="0 이면 검사하지 않는다." /></p>
                 <div className="grid grid-cols-3 gap-2">
                   {num('minSpeedMbps', '최소 링크 속도(Mb/s)', '물리 인터페이스가 이보다 낮게 협상되면 경고.', 0, 800000)}
                   {num('rateWindowMinutes', '증가율 계산 창(분)', '5 ~ 60. 이 시간 동안 늘어난 값으로 판정한다.', 5, 60)}

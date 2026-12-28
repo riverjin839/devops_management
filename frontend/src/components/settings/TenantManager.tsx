@@ -10,7 +10,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import type { ClusterAccessLevel, Tenant, TenantLlmRouting, TenantRunSlotEntry, TenantRunSlots } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 
 type BindingChoice = 'none' | ClusterAccessLevel;
 
@@ -248,8 +248,9 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
               className={`${BTN} bg-primary text-primary-foreground`}
               onClick={saveInfo}
               disabled={!name.trim() || maxRunsInvalid || m.update.isPending}
+              aria-busy={m.update.isPending}
             >
-              <Save className="w-4 h-4" /> 저장
+              <BusyLabel busy={m.update.isPending}><Save className="w-4 h-4" /> 저장</BusyLabel>
             </button>
             <button
               type="button"
@@ -288,8 +289,9 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
               className={`${BTN} bg-primary text-primary-foreground`}
               onClick={saveMembers}
               disabled={m.putMembers.isPending}
+              aria-busy={m.putMembers.isPending}
             >
-              <Save className="w-4 h-4" /> 멤버 저장
+              <BusyLabel busy={m.putMembers.isPending}><Save className="w-4 h-4" /> 멤버 저장</BusyLabel>
             </button>
           </div>
         </MacCard>
@@ -326,8 +328,9 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
               className={`${BTN} bg-primary text-primary-foreground`}
               onClick={saveBindings}
               disabled={m.putBindings.isPending}
+              aria-busy={m.putBindings.isPending}
             >
-              <Save className="w-4 h-4" /> 바인딩 저장
+              <BusyLabel busy={m.putBindings.isPending}><Save className="w-4 h-4" /> 바인딩 저장</BusyLabel>
             </button>
           </div>
         </MacCard>
@@ -492,8 +495,9 @@ function TenantLlmRoutingCard({ tenant }: { tenant: Tenant }) {
           className={buttonVariants()}
           onClick={save}
           disabled={m.putLlmRouting.isPending}
+          aria-busy={m.putLlmRouting.isPending}
         >
-          <Save className="w-4 h-4" /> 라우팅 저장
+          <BusyLabel busy={m.putLlmRouting.isPending}><Save className="w-4 h-4" /> 라우팅 저장</BusyLabel>
         </button>
       </div>
     </MacCard>

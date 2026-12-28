@@ -16,6 +16,7 @@ import {
   EmptyState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { MacCard } from '@/components/ui/MacCard';
@@ -658,6 +659,7 @@ export function BulkExecPage() {
                   {alertMessage}
                 </div>
               )}
+              {runMutation.isPending && <RunProgress />}
               {runMutation.isPending ? (
                 <button
                   type="button"

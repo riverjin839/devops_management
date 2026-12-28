@@ -52,14 +52,14 @@ export function McPresetManager({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">프리셋 — 누르면 인자 칸에 채웁니다</p>
+        <p className="text-sm text-muted-foreground" title="누르면 인자 칸에 채웁니다">프리셋</p>
         <div className="flex items-center gap-1.5">
           {isAdmin && (
             <button
               type="button"
               aria-pressed={adminOpen}
               onClick={() => setAdminOpen((v) => !v)}
-              className={`h-7 flex items-center gap-1 px-2 text-xs rounded-xl border transition-colors ${
+              className={`h-7 flex items-center gap-1 whitespace-nowrap px-2 text-xs rounded-xl border transition-colors ${
                 adminOpen ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-secondary hover:bg-secondary/80'
               }`}
             >
@@ -70,7 +70,7 @@ export function McPresetManager({
             type="button"
             aria-pressed={managing}
             onClick={() => setManaging((v) => !v)}
-            className={`h-7 flex items-center gap-1 px-2 text-xs rounded-xl border transition-colors ${
+            className={`h-7 flex items-center gap-1 whitespace-nowrap px-2 text-xs rounded-xl border transition-colors ${
               managing ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-secondary hover:bg-secondary/80'
             }`}
           >

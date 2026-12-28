@@ -1,9 +1,8 @@
-import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useRef, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
 import {
-  Gauge, RefreshCw, AlertTriangle, Server, Layers, BarChart3, TrendingDown, FileBarChart,
+  Gauge, RefreshCw, AlertTriangle, Server, Layers, BarChart3, TrendingDown,
 } from 'lucide-react';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
 import { SnapshotProgressBar, ExportMenu, SelectClusterEmptyState, PageShell } from '@/components/common';
@@ -27,7 +26,7 @@ const ROLLING_READ_MS = 60_000;
 
 // 자동갱신 간격 옵션 (ms). false = 끔.
 const AUTO_OPTIONS: { label: string; ms: number | false }[] = [
-  { label: '자동 다시 집계 끔', ms: false },
+  { label: '자동 끔', ms: false },
   { label: '15초', ms: 15_000 },
   { label: '30초', ms: 30_000 },
   { label: '1분', ms: 60_000 },
@@ -145,16 +144,12 @@ export function K8sAllocationPage() {
           </div>
 
           <div ref={contentRef} className="flex-1 min-w-0 space-y-1.5">
-            <div className="flex items-center gap-3 flex-wrap">
-              <PageHeader
-                back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'K8S 운영' }}
-                icon={Gauge}
-                title="K8s 자원 관리"
-                hint="노드 여유 대비 request·사용량(slack) 진단"
-              />
-
-              {clusterId && (
-                <div className="ml-auto flex items-center gap-2" data-export-ignore>
+            {/* 버튼은 허브 탭 줄 오른쪽에 붙는다 — 상단바·탭 줄 두 줄에 모두 보이도록 글자를 짧게 둔다(1280px 기준). */}
+            <PageHeader
+              icon={Gauge}
+              title="K8s 자원 관리"
+              actions={clusterId && (
+                <>
                   <a
                     href={`/daily-report?c=${clusterId}`}
                     target="_blank"
@@ -162,24 +157,17 @@ export function K8sAllocationPage() {
                     title="로그인 없이 볼 수 있는 일일 리포트(새 창)"
                     className={BTN}
                   >
-                    <FileBarChart className="w-3.5 h-3.5" aria-hidden="true" /> 일일 리포트
+                    일일 리포트
                   </a>
-                  <div role="group" aria-label="수치 표시 방식" className="inline-flex rounded-xl border border-border bg-card p-0.5 text-sm">
-                    {([['usage', '사용량'], ['rate', '사용률']] as const).map(([m, label]) => (
-                      <button key={m} type="button" aria-pressed={metricMode === m} onClick={() => pickMetricMode(m)}
-                        title={m === 'usage' ? '코어·Gi 등 절대량으로 표시' : 'allocatable·request 대비 % 로 표시'}
-                        className={`px-2 py-0.5 rounded-lg ${metricMode === m ? 'bg-secondary text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <SegTabs<MetricMode> label="수치 표시 방식" value={metricMode} onChange={pickMetricMode}
+                    options={[['usage', '사용량', '코어·Gi 등 절대량으로 표시'], ['rate', '사용률', 'allocatable·request 대비 % 로 표시']]} />
                   <ExportMenu targetRef={contentRef} filenameBase={`k8s-alloc-${csvCluster(clusterName)}`} />
                   <button
                     type="button"
                     onClick={() => void reaggregate()}
                     disabled={refreshPending}
                     title={refreshFailed ? '직전 집계 실패 — 다시 시도' : '클러스터에서 노드·네임스페이스·파드를 다시 모읍니다(대형 클러스터는 수 분)'}
-                    className={`${BTN} disabled:opacity-50 disabled:cursor-not-allowed min-w-[6.5rem] justify-center`}
+                    className={`${BTN} disabled:opacity-50 disabled:cursor-not-allowed`}
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" /> 다시 집계
                     {refreshFailed && <span className="text-status-critical">(실패)</span>}
@@ -187,7 +175,7 @@ export function K8sAllocationPage() {
                   <select
                     value={autoMs === false ? 'off' : String(autoMs)}
                     onChange={(e) => setAutoMs(e.target.value === 'off' ? false : Number(e.target.value))}
-                    className={cn(fieldClass, 'h-7 text-sm px-2')}
+                    className={cn(fieldClass, 'h-8 w-auto text-sm px-2')}
                     title="자동 다시 집계 간격"
                     aria-label="자동 다시 집계 간격"
                   >
@@ -195,9 +183,9 @@ export function K8sAllocationPage() {
                       <option key={o.label} value={o.ms === false ? 'off' : String(o.ms)}>{o.label}</option>
                     ))}
                   </select>
-                </div>
+                </>
               )}
-            </div>
+            />
 
             {/* 진행률/안내 슬롯 — 높이를 항상 확보해 두고 내용만 바꾼다(조건부 mount 로 아래
                 내용이 위아래로 밀리던 흔들림 방지). 집계 중엔 진행바, 아니면 partial/stale 안내. */}

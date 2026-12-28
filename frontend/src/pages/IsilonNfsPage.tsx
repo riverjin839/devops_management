@@ -1,5 +1,5 @@
 import { SHEET_TH } from '@/components/ui/sheet';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   HardDrive, Plus, Pencil, ServerCog, AlertTriangle, Settings2, Inbox, Play, Square, ListChecks, Terminal,
 } from 'lucide-react';
@@ -13,6 +13,7 @@ import {
   LoadingState,
   LogViewer,
   PageShell,
+  RunProgress,
 } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
@@ -27,6 +28,7 @@ import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type {
   IsilonServer, IsilonCommand, IsilonCommandResult, IsilonRunResponse, IsilonK8sNfsPv,
 } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 function isAbortError(e: unknown): boolean {
   const x = e as { name?: string; code?: string } | null;
@@ -70,7 +72,6 @@ export function IsilonNfsPage() {
   const [runResult, setRunResult] = useState<IsilonRunResponse | null>(null);
   const runLog = useRunLog();
   const { clear: clearRunLog } = runLog;
-  const fid = useId();
 
   // 서버가 tied 된 K8s 클러스터가 없는 서버 스코프 화면이라 항상 전역 기본(dev) 프로파일 —
   // 그래도 콘솔 화면 표준(§12.6 rule 4)에 맞춰 최상단에서 호출한다.
@@ -219,7 +220,12 @@ export function IsilonNfsPage() {
               <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[480px]">
                 <MacCard
                   title="명령 선택"
-                  titleExtra={selectedKeys.size > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{selectedKeys.size}개 선택</span> : undefined}
+                  titleExtra={(
+                    <>
+                      <InfoHint text="등록된 읽기 전용 isi 명령을 고릅니다(여러 개 가능). 확인 없이 바로 실행됩니다." />
+                      {selectedKeys.size > 0 && <span className="text-xs text-muted-foreground tabular-nums">{selectedKeys.size}개 선택</span>}
+                    </>
+                  )}
                   rootClassName="min-w-0 flex flex-col lg:min-h-0"
                   bodyPadding="p-0"
                   className="flex flex-col flex-1 min-h-0"
@@ -239,9 +245,6 @@ export function IsilonNfsPage() {
                     className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3"
                     onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void handleRun(); } }}
                   >
-                    <p id={`${fid}-hint`} className="text-xs text-muted-foreground">
-                      등록된 읽기전용 isi 명령 중 선택합니다(복수 선택 가능). 확인 없이 바로 실행됩니다.
-                    </p>
                     {commandsQ.isLoading ? (
                       <LoadingState compact />
                     ) : commandsQ.isError ? (
@@ -265,7 +268,7 @@ export function IsilonNfsPage() {
                             선택 해제
                           </button>
                         </div>
-                        <ul aria-describedby={`${fid}-hint`} className="space-y-1.5">
+                        <ul className="space-y-1.5">
                           {effective.map((c) => (
                             <li key={c.key}>
                               <label aria-label={c.label} className="flex items-start gap-2 rounded-xl border border-border px-2.5 py-2 hover:bg-muted transition cursor-pointer">
@@ -299,6 +302,7 @@ export function IsilonNfsPage() {
                         {alertText}
                       </div>
                     )}
+                    {runMut.isPending && <RunProgress />}
                     {runMut.isPending ? (
                       <button
                         type="button"

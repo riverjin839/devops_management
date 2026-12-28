@@ -55,8 +55,8 @@ class NodePressureChecker(DeepCheckerBase):
         return DeepCheckOutcome(
             status=status,
             message=(
-                f"NotReady {len(not_ready)}개, Pressure 노드 {len(pressured)}개 "
-                f"(condition: {sum(len(p['conditions']) for p in pressured)}건)"
+                f"NotReady {len(not_ready):,}개, Pressure 노드 {len(pressured):,}개 "
+                f"(condition: {sum(len(p['conditions']) for p in pressured):,}건)"
             ),
             details={
                 "total_nodes": len(nodes.items),

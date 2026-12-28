@@ -25,6 +25,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type ImportMode = 'file' | 'paste';
 
@@ -454,9 +455,7 @@ export function JiraExcelImportPage() {
           ) : (
             <div>
               <p className="text-xs text-muted-foreground mb-2">
-                Jira 이슈 목록 또는 엑셀 표를 마우스로 드래그해 <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-xs">Ctrl+C</kbd>로
-                복사한 뒤, 아래 칸을 클릭하고 <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-xs">Ctrl+V</kbd>로 붙여넣으세요
-                (헤더 행 포함). <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-xs">Ctrl+Enter</kbd>로 바로 가져올 수 있습니다.
+                헤더 행 포함 <InfoHint text="Jira 이슈 목록이나 엑셀 표를 끌어 선택해 Ctrl+C 로 복사한 뒤, 아래 칸에 Ctrl+V 로 붙여넣습니다. Ctrl+Enter 로 바로 가져옵니다." />
               </p>
               <textarea
                 value={pasteText}

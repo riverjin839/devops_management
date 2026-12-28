@@ -603,7 +603,7 @@ async def _k8s_preflight(job: BatchJob, *, timeout: int) -> BatchJobTestConnecti
                     _skip_rest(["rbac_jobs"])
                     overall_status, error = st, headline[:500]
             except subprocess.TimeoutExpired:
-                detail = f"/healthz 프로브 타임아웃 ({timeout}s)"
+                detail = f"/healthz 프로브 타임아웃 ({timeout:,}s)"
                 checks.append({"check": "api_server", "ok": False, "detail": detail})
                 _skip_rest(["rbac_jobs"])
                 overall_status, error = "timeout", detail
@@ -622,8 +622,8 @@ async def _k8s_preflight(job: BatchJob, *, timeout: int) -> BatchJobTestConnecti
                         checks.append({"check": "rbac_jobs", "ok": False, "detail": detail})
                         overall_status, error = "auth_error", detail
                 except subprocess.TimeoutExpired:
-                    checks.append({"check": "rbac_jobs", "ok": False, "detail": f"권한 확인 타임아웃 ({timeout}s)"})
-                    overall_status, error = "timeout", f"권한 확인 타임아웃 ({timeout}s)"
+                    checks.append({"check": "rbac_jobs", "ok": False, "detail": f"권한 확인 타임아웃 ({timeout:,}s)"})
+                    overall_status, error = "timeout", f"권한 확인 타임아웃 ({timeout:,}s)"
 
     return BatchJobTestConnectionResponse(
         status=overall_status,

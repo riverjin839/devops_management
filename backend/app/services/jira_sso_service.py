@@ -179,7 +179,7 @@ def capture_sso_session(
                             return {
                                 "status": "error",
                                 "detail": f"로그인은 감지됐지만 세션 쿠키를 추출하지 못했습니다 "
-                                          f"(쿠키 {len(cookies)}개, host={host}).",
+                                          f"(쿠키 {len(cookies):,}개, host={host}).",
                                 "diag": diag,
                             }
                         logger.info("Jira SSO captured: acct=%s cookies=%d attempts=%d",
@@ -194,7 +194,7 @@ def capture_sso_session(
                 return {
                     "status": "error",
                     "detail": (
-                        f"제한 시간({timeout}s) 안에 로그인이 감지되지 않았습니다 "
+                        f"제한 시간({timeout:,}s) 안에 로그인이 감지되지 않았습니다 "
                         f"(시도 {diag['attempts']}회 · myself[ctx]={diag['last_ctx_status']} · "
                         f"myself[page]={diag['last_page_status']} · 열린 탭 호스트={diag['tab_hosts']} · "
                         f"기대 호스트={host}). ▸ 로그인한 탭이 Jira 도메인({host})인지, 자체서명 "
