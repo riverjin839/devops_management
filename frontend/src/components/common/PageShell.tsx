@@ -8,7 +8,7 @@ interface PageShellProps {
   /**
    * 화면 성격 — DESIGN_SYSTEM.md §12.12-5(D-123).
    * - `console`: exec·표·매트릭스. 폭 제한 없음, `py-3 pr-3`(좌측은 ClusterSidebar 에 flush).
-   * - `hub`: 목록·대시보드·허브. `px-6 py-5`, `max-w-[1600px]` 좌정렬.
+   * - `hub`: 목록·대시보드·허브. `px-3 py-5`, `max-w-[1600px]` 좌정렬 — 왼쪽 끝선은 콘솔과 같다(D-338).
    * - `doc`: 상세·폼·가이드 읽기. `max-w-4xl mx-auto px-8 py-8`.
    */
   density: PageDensity;
@@ -22,7 +22,7 @@ interface PageShellProps {
 
 const DENSITY_CLS: Record<PageDensity, string> = {
   console: 'py-3 pr-3',
-  hub: 'px-6 py-5 max-w-[1600px]',
+  hub: 'px-3 py-5 max-w-[1600px]',
   doc: 'max-w-4xl mx-auto px-8 py-8',
 };
 

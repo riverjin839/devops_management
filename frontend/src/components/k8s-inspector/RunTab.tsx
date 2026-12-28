@@ -113,7 +113,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   const [params, setParams] = useUrlParams({ view: 'results', groups: '' });
   const view = params.view === 'history' ? 'history' : 'results';
   const mine = groups.filter((g) => !g.builtin);
-  // `-` = 모두 해제. 빈 값은 현재 DAY 그룹 — `/inspect` 가 그 실패 수로 클러스터를 골라 열므로 같은 결과가 먼저 보여야 한다(D-335).
+  // `-` = 모두 해제. 빈 값은 현재 DAY 그룹 — `/inspect` 가 그 실패 수로 클러스터를 골라 열므로 같은 결과가 먼저 보여야 한다(D-340).
   const stage = detail?.state.stage;
   const defaultGroup = groups.find((g) => g.key === stage) ?? mine[0];
   const selGroups = params.groups ? params.groups.split(',').filter((k) => k in groupNames) : defaultGroup ? [defaultGroup.key] : [];
