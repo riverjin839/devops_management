@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, SystemErrorListResponse, SystemDiagnostics, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, SystemErrorListResponse, SystemDiagnostics, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings, ClientIpSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -226,6 +226,10 @@ export const authApi = {
   lockoutSettings: () => api.get<LockoutSettings>('/auth/lockout/settings'),
   updateLockoutSettings: (payload: Partial<Omit<LockoutSettings, 'bounds' | 'mailReady'>>) =>
     api.put<LockoutSettings>('/auth/lockout/settings', payload),
+  /** 클라이언트 IP 판정(신뢰 프록시 단계 수) + 이 요청이 서버에 어떻게 보이는지. */
+  clientIpSettings: () => api.get<ClientIpSettings>('/auth/client-ip/settings'),
+  updateClientIpSettings: (trustedProxyHops: number) =>
+    api.put<ClientIpSettings>('/auth/client-ip/settings', { trustedProxyHops }),
 
   // ── 가입 신청 + 관리자 승인 — 설정 원천은 AppSetting `auth.signup`(Settings ▸ 가입 신청). ──
   /** 로그인 화면의 "가입 신청" 노출 여부·폼 정책(public). */
