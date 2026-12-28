@@ -7,6 +7,7 @@ import { formatApiError } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { ServiceNowRegisterResult, WorkItem } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface ServiceNowRegisterDialogProps {
   open: boolean;
@@ -57,7 +58,7 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
       <DialogContent className="max-w-md">
         <DialogHeader className="flex-row items-center gap-3">
           <div className="min-w-0 flex-1">
-            <DialogTitle>ServiceNow ITSM 등록</DialogTitle>
+            <DialogTitle>ServiceNow ITSM 등록 <InfoHint text="Jira 에 등록된 제목·본문·우선순위로 사내 ServiceNow 에 티켓을 만듭니다. 인증은 현재 로그인된 Jira/SSO 세션을 씁니다." /></DialogTitle>
             <DialogDescription className="truncate">
               {item.title || item.content}
             </DialogDescription>
@@ -89,10 +90,6 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Jira 에 이미 등록된 제목/본문/우선순위를 그대로 사용해 사내 ServiceNow 에 티켓을
-            생성합니다. 인증은 현재 로그인된 Jira/SSO 세션을 재사용합니다.
-          </p>
 
           {result?.authIssue && (
             <div className="rounded-xl bg-status-warning/10 text-status-warning px-3 py-2 text-sm flex items-start gap-1.5">

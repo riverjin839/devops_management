@@ -31,6 +31,7 @@ import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { SHEET_HEAD } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
 const SEVERITY_STYLE: Record<string, { icon: React.ComponentType<{ className?: string }>; text: string; label: string }> = {
@@ -590,7 +591,7 @@ export function IncidentAnalysisPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div>
                     <label htmlFor={f('nsPattern')} className={lc}>
-                      Namespace 패턴 (선택)
+                      Namespace 패턴 (선택) <InfoHint text="쉼표로 구분하고 * ? 와일드카드를 씁니다. 비우면 전체 네임스페이스를 스캔합니다. Namespace 를 선택하면 그 네임스페이스만 스캔합니다." />
                     </label>
                     <input
                       id={f('nsPattern')}
@@ -602,7 +603,7 @@ export function IncidentAnalysisPage() {
                   </div>
                   <div>
                     <label htmlFor={f('podPattern')} className={lc}>
-                      파드 이름 패턴 (선택)
+                      파드 이름 패턴 (선택) <InfoHint text="쉼표로 구분하고 * ? 와일드카드를 씁니다." />
                     </label>
                     <input
                       id={f('podPattern')}
@@ -613,10 +614,6 @@ export function IncidentAnalysisPage() {
                     />
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  콤마 구분, <code>*</code> <code>?</code> 와일드카드. 비워두면 전체 ns 스캔.
-                  Namespace 를 선택하면 이 입력은 사라지고 그 ns 만 스캔합니다.
-                </p>
               </div>
             )}
 

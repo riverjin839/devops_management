@@ -11,6 +11,7 @@ import { StepSlide } from '@/components/common/StepSlide';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // ── Provider / Environment Types ────────────────────────────────────────────
 interface ProviderOption {
@@ -413,7 +414,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
           {step === 2 && (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Kubeconfig를 등록하면 노드 라벨, kubectl 기반 헬스 점검 등 모든 기능을 사용할 수 있습니다.
+                Kubeconfig <InfoHint text="등록하면 노드 라벨, kubectl 기반 헬스 점검 등 모든 기능을 사용할 수 있습니다." />
                 <span className="ml-1 text-primary/70">(선택사항)</span>
               </p>
 

@@ -6,6 +6,7 @@ import type { SavedScript, ScriptLanguage } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface SavedScriptEditorModalProps {
   open: boolean;
@@ -71,10 +72,8 @@ export function SavedScriptEditorModal({
           <div className="flex-1 min-w-0">
             <h2 id={titleId} className="text-base font-semibold">
               {script ? '스크립트 수정' : '스크립트 저장'}
+              <InfoHint text="bash/python 스크립트를 이름 붙여 저장하면 다음에 목록에서 바로 불러올 수 있습니다." />
             </h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              bash/python 스크립트를 이름 붙여 저장하면 다음에 목록에서 바로 불러올 수 있습니다.
-            </p>
           </div>
           <button
             type="button"

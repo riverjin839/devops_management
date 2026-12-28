@@ -10,6 +10,7 @@ import { fieldClass } from '@/components/ui/input';
 import { cn, formatNumber } from '@/lib/utils';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 
@@ -107,7 +108,7 @@ export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, 
                 <label className="flex items-center gap-2"><input type="checkbox" checked={stopOnFail} onChange={(e) => setStopOnFail(e.target.checked)} /> 실패하면 남은 노드는 건너뛰고 중단</label>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={cordon} onChange={(e) => setCordon(e.target.checked)} /> 재시작 전 cordon(새 파드 배치 막기), 노드 Ready 확인 뒤 uncordon</label>
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2"><input type="checkbox" checked={drain} disabled={!cordon} onChange={(e) => setDrain(e.target.checked)} /> drain — DaemonSet·미러 파드를 뺀 파드를 내보냄(PDB 를 지킨다)</label>
+                  <label className="flex items-center gap-2"><input type="checkbox" checked={drain} disabled={!cordon} onChange={(e) => setDrain(e.target.checked)} /> drain <InfoHint text="DaemonSet·미러 파드를 뺀 파드를 내보낸다. PDB 를 지킨다." /></label>
                   {drain && cordon && <label className="flex items-center gap-1.5">제한 <input type="number" min={30} max={1800} value={drainTimeout} onChange={(e) => setDrainTimeout(Number(e.target.value) || 300)} className={`${INPUT} w-24`} aria-label="drain 제한 시간(초)" /> 초</label>}
                 </div>
               </>

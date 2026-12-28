@@ -17,6 +17,7 @@ import { WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER } from '@/components/work-i
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface QuickAddTaskModalProps {
   open: boolean;
@@ -295,7 +296,7 @@ export function QuickAddTaskModal({
               수정 모드는 생성 후 변경 불가 정책에 따라 현재 값만 배지로 표시. */}
           <fieldset>
             <legend className="text-sm font-medium text-muted-foreground mb-1.5 block">
-              유형 {!isEdit && <span className="text-status-critical">*</span>}
+              유형 {isEdit ? <InfoHint text="등록 후에는 바꿀 수 없습니다." /> : <span className="text-status-critical">*</span>}
             </legend>
             {isEdit ? (
               selectedType && (
@@ -304,7 +305,6 @@ export function QuickAddTaskModal({
                     {(() => { const Icon = WORK_ITEM_TYPE_CONFIG[selectedType].Icon; return <Icon className="w-4 h-4" />; })()}
                     {WORK_ITEM_TYPE_CONFIG[selectedType].label}
                   </span>
-                  <span className="text-xs text-muted-foreground">유형은 등록 후 변경할 수 없습니다.</span>
                 </div>
               )
             ) : (

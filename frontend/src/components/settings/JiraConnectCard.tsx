@@ -10,6 +10,7 @@ import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { JiraAuthType } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { InfoHint } from '@/components/common/InfoHint';
 
 /**
  * 내 Jira 연결 — **사용자 개인 자격증명** 등록/검증 카드.
@@ -19,7 +20,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
  * 같은 **실제로 필요한 자리에서** 바로 등록할 수 있도록 이 카드를 공용으로 쓴다
  * (Settings 와 모달이 같은 구현을 공유해 동작이 갈리지 않게 한다).
  */
-export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
+export function JiraConnectCard() {
   const toast = useToast();
   const { data: cred } = useJiraCredential();
   const saveCred = useSaveJiraCredential();
@@ -90,7 +91,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`rounded-xl border ${connected ? 'border-border bg-secondary/30' : 'border-status-warning/40 bg-status-warning/5'} p-3 space-y-2`}>
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm font-semibold">내 Jira 연결</span>
+        <span className="text-sm font-semibold">내 Jira 연결 <InfoHint text="이 자격으로 본인 권한의 이슈만 가져오고 반영합니다. 자격은 암호화 저장되며 화면에 다시 표시되지 않습니다." /></span>
         <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${
           connected ? 'bg-secondary text-muted-foreground border-border'
             : 'bg-status-warning/10 text-status-warning border-status-warning/30'
@@ -219,11 +220,6 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
         </>
       )}
 
-      {!compact && connected && !editing && (
-        <p className="text-xs text-muted-foreground">
-          이 자격으로 <b>본인 권한</b>의 이슈만 가져오고 반영합니다. 자격은 암호화 저장되며 화면에 다시 표시되지 않습니다.
-        </p>
-      )}
     </div>
   );
 }

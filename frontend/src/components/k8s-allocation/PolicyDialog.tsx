@@ -14,6 +14,7 @@ import type { EffCustomTarget, EffNamespacePolicy, EffPolicyDefaults } from '@/t
 import { SegTabs } from './primitives';
 import { fieldClass } from '@/components/ui/input';
 import { cn, formatNumber } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type Tab = 'defaults' | 'namespace' | 'schedule';
 
@@ -21,12 +22,12 @@ const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
-function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+function Field({ label, help, note, children }: { label: string; help?: string; note?: string; children: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{help && <InfoHint text={help} />}</span>
       <div className="mt-0.5">{children}</div>
-      {help && <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">{help}</span>}
+      {note && <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">{note}</span>}
     </label>
   );
 }
@@ -41,13 +42,13 @@ function Num({ value, onChange, step = 1, min, placeholder }: {
   );
 }
 
-function Toggle({ checked, onChange, label, help }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string }) {
+function Toggle({ checked, onChange, label, help, note }: { checked: boolean; onChange: (v: boolean) => void; label: string; help?: string; note?: string }) {
   return (
     <label className="flex items-start gap-2 text-sm">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-primary mt-0.5" />
       <span>
-        {label}
-        {help && <span className="block text-xs text-muted-foreground leading-snug">{help}</span>}
+        {label}{help && <InfoHint text={help} />}
+        {note && <span className="block text-xs text-muted-foreground leading-snug">{note}</span>}
       </span>
     </label>
   );
@@ -90,7 +91,8 @@ function DefaultsTab() {
       <div className="rounded-lg border border-status-warning/40 bg-status-warning/5 p-2 space-y-1.5">
         <Toggle checked={form.automationEnabled} onChange={(v) => set('automationEnabled', v)}
           label="자동 적용 마스터 스위치"
-          help="꺼져 있으면 NS 가 opt-in 해도 추천만 냅니다. NS 정책·롤백 검증 후에 켜세요. 모든 자동 적용은 실행 로그 + 감사 로그에 남습니다." />
+          help="꺼져 있으면 NS 가 opt-in 해도 추천만 냅니다. 모든 자동 적용은 실행 이력과 감사 로그에 남습니다."
+          note="NS 정책·롤백 검증 후에 켜세요." />
         <Field label="자동 적용 허용 시간대(cron, 비우면 항상)" help="예: '0-30 2 * * *' → 매일 02:00~02:30 에만 자동 적용">
           <input className={INPUT} value={form.maintenanceCron ?? ''} onChange={(e) => set('maintenanceCron', e.target.value || null)} placeholder="항상" />
         </Field>
@@ -378,10 +380,10 @@ function ScheduleTab({ clusterId }: { clusterId: string }) {
     <div className="space-y-3">
       <Toggle checked={enabled} onChange={setEnabled} label="주기 수집 사용(전체)" help="끄면 모든 클러스터의 자동 수집이 멈춥니다(수동 '지금 수집'은 가능)." />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-        <Field label="기본 cron" help={`다음 실행: ${q.data.nextRun ?? '—'} (Celery beat 가 매분 평가)`}>
+        <Field label="기본 cron" help="Celery beat 가 매분 평가합니다." note={`다음 실행: ${q.data.nextRun ?? '—'}`}>
           <input className={INPUT} value={cron} onChange={(e) => setCron(e.target.value)} />
         </Field>
-        <Field label="이 클러스터 cron 오버라이드(비우면 기본)" help={`이 클러스터 다음 실행: ${mine?.nextRun ?? q.data.nextRun ?? '—'} · 마지막 수집: ${mine?.lastRunAt ?? '—'}`}>
+        <Field label="이 클러스터 cron 오버라이드(비우면 기본)" note={`이 클러스터 다음 실행: ${mine?.nextRun ?? q.data.nextRun ?? '—'} · 마지막 수집: ${mine?.lastRunAt ?? '—'}`}>
           <input className={INPUT} value={cCron} onChange={(e) => setCCron(e.target.value)} placeholder={cron} />
         </Field>
       </div>
