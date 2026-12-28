@@ -137,7 +137,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Network className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">노드 NIC / IP 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">노드 NIC / IP 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               SSH → <span className="font-mono">ip -j addr show</span> 결과를 파싱해 bond0/bond1 등 모든 인터페이스와
               public/private IP 를 분류 저장. 변경시 히스토리 누적.

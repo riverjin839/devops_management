@@ -208,7 +208,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-csv-upload-modal-title" className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <FileSpreadsheet className="w-5 h-5 text-primary" />
-          <h2 id="node-spec-csv-upload-modal-title" className="text-sm font-semibold">CSV 업로드 — 노드 서버스펙</h2>
+          <h2 id="node-spec-csv-upload-modal-title" className="text-base font-semibold">CSV 업로드 — 노드 서버스펙</h2>
           <button onClick={onClose} disabled={applying} title="닫기" aria-label="닫기"
             className="ml-auto p-1 rounded hover:bg-secondary text-muted-foreground disabled:opacity-40">
             <X className="w-4 h-4" />

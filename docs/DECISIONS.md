@@ -399,3 +399,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-337 | 자원 화면 노드 목록은 처음에 표로 연다 — 「카드」를 고른 사람의 선택은 그대로 기억한다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `docs/screens/k8s-allocation.md` |
 | D-338 | 허브 화면 본문도 콘솔과 같은 왼쪽 끝선(84px)에서 시작한다 — `PageShell` 허브 여백 `px-3` | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §12.12 |
 | D-339 | 화면 글자 굵기는 400·600 두 단계 — `font-medium` 은 400 으로 그린다. 사용자 문서 본문만 700 을 쓴다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §3.1 |
+| D-340 | 모달·서랍 제목은 카드 제목과 같은 16px·600 — 라이트에서 `h2` 를 400 으로 덮던 규칙을 걷고, 홈 제목만 400 으로 남긴다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §16 · `DESIGN_SYSTEM.md` §3.1 |

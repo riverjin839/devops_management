@@ -115,7 +115,7 @@ export function EtcdSystemdModal({ open, clusterId, onClose }: Props) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Server className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">etcd (systemd) 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">etcd (systemd) 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               master 노드에 SSH 접속 → <span className="font-mono">systemctl show {unit}</span> + <span className="font-mono">etcd --version</span>
             </p>
