@@ -161,7 +161,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
         <span>이름</span>
         {isNamespaced && <span>네임스페이스</span>}
         {useSummary ? <span>요약</span> : columns.map((c) => <span key={c.key} className="truncate">{c.label}</span>)}
-        {visibleQuotaCols.map((c) => <span key={c.key} className="truncate" title={`ResourceQuota ${c.label} — 사용 / 한도`}>{c.label}</span>)}
+        {visibleQuotaCols.map((c) => <span key={c.key} className="truncate">{c.label}</span>)}
         <span className="text-right">Age</span>
         <span className="text-right pr-2">동작</span>
       </div>
@@ -220,7 +220,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
         {formatNumber(filtered.length)}개 표시{data?.truncated ? ' · 1,000개 초과(잘림) — 네임스페이스 필터 권장' : ''} · 이름 클릭 시 상세/YAML
         {isNsList && (
           quotaQ.isError ? <span className="text-status-warning"> · Quota 조회 실패: {errMsg(quotaQ.error)}</span>
-          : quotaQ.data ? <> · Quota 있는 NS {formatNumber(quotaQ.data.items.length)}개 (사용 / 한도, 80% 이상 경고 · 100% 이상 위험){quotaQ.data.truncated ? ' · quota 목록 잘림' : ''}</>
+          : quotaQ.data ? <> · Quota 있는 NS {formatNumber(quotaQ.data.items.length)}개{quotaQ.data.truncated ? ' · quota 목록 잘림' : ''}</>
           : quotaQ.isLoading ? ' · Quota 불러오는 중…' : null
         )}
       </div>
