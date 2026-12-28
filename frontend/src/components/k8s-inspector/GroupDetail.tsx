@@ -146,8 +146,8 @@ function GroupItems({ clusterId, group, items, detail, canOperate, withHint, onA
                       <button type="button" className="text-primary hover:underline" title="항목 상세" onClick={(e) => { e.stopPropagation(); onItem(it.key); }}>{it.title}</button>
                       {!it.enabled && <span className="ml-1.5 text-xs">끔</span>}
                     </td>
-                    <td className={cn(SHEET_TD, 'truncate font-mono text-xs text-muted-foreground')} title={it.command}>{it.command}</td>
-                    <td className={cn(SHEET_TD, 'truncate font-mono text-xs')} title={it.condition}>{it.condition}</td>
+                    <td className={cn(SHEET_TD, 'truncate font-mono text-xs')} title={it.command}>{it.command}</td>
+                    <td className={cn(SHEET_TD, 'truncate')} title={it.condition}>{it.condition}</td>
                     <td className={cn(SHEET_TD, 'truncate', LEVEL_TEXT[STATUS_LEVEL[r.status]])} title={r.value}>{STATUS_LABEL[r.status]}{r.value && r.value !== STATUS_LABEL[r.status] && ` · ${r.value}`}</td>
                   </tr>
                   {expanded && <tr><td aria-hidden /><td colSpan={5} className={cn(SHEET_TD, 'whitespace-normal')}><ResultDetail item={it} result={r} /></td></tr>}

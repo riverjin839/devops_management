@@ -269,7 +269,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
               대상 노드 <InfoHint text="비우면 전체. glob 패턴, 쉼표로 여러 개 (예: wk-*, gpu-0[1-4])" />
             </label>
             <input id="ni-glob" type="text" value={nodeGlob} onChange={(e) => setNodeGlob(e.target.value)}
-              placeholder="전체" className={`${INPUT} font-mono`}
+              placeholder="전체" className={`${INPUT} font-mono text-xs`}
               onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && canOperate && !running) void start(); }} />
           </div>
           <SwitchToggle checked={includeMaintenance} onChange={setIncludeMaintenance} label="유지보수 중 노드 포함" />

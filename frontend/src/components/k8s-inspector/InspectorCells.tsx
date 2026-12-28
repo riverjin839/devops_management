@@ -11,7 +11,7 @@ export function GroupChips({ keys, names }: { keys: string[]; names: Record<stri
 export function CmdCell({ item }: { item: InspectorItem }) {
   return (
     <td className={cn(SHEET_TD, 'max-w-[240px]')}>
-      <span className="block truncate font-mono text-xs text-muted-foreground" title={item.command}>{item.command}</span>
+      <span className="block truncate font-mono text-xs" title={item.command}>{item.command}</span>
     </td>
   );
 }
@@ -19,7 +19,7 @@ export function CmdCell({ item }: { item: InspectorItem }) {
 export function PassCell({ item }: { item: InspectorItem }) {
   return (
     <td className={cn(SHEET_TD, 'truncate')} title={`${item.condition} 이면 통과 · 아니면 ${SEVERITY_LABEL[item.severity]}`}>
-      <span className="font-mono text-xs">{item.condition}</span>
+      {item.condition}
     </td>
   );
 }
@@ -41,7 +41,7 @@ function NodeHits({ nodes }: { nodes: InspectorNodeHit[] }) {
 export function ResultDetail({ item, result }: { item: InspectorItem; result: InspectorResult }) {
   return (
     <div className="space-y-1.5 py-1 text-xs">
-      <p className="text-muted-foreground">{STATUS_LABEL[result.status]}{result.checkedAt ? ` · ${fmtTime(result.checkedAt)}` : ''} · <span className="font-mono">{item.command}</span></p>
+      <p className="text-muted-foreground">{STATUS_LABEL[result.status]}{result.checkedAt ? ` · ${fmtTime(result.checkedAt)}` : ''} · <span className="font-mono text-foreground">{item.command}</span></p>
       {result.nodes.length > 0 && <NodeHits nodes={result.nodes} />}
       {item.remediation && (result.status === 'fail' || result.status === 'warn') && (
         <p><span className="text-muted-foreground">조치 </span><code className="select-all rounded bg-secondary px-1 font-mono">{item.remediation}</code></p>

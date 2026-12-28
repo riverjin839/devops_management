@@ -67,7 +67,7 @@ export function GroupsTab({ clusterId, opts, onRun, onItem }: {
                   <tr key={g.key} className={cn(ROW, 'cursor-pointer', on && 'bg-primary/5')} onClick={() => setParams({ group: g.key })}>
                     <td className={cn(SHEET_TD, 'truncate')} title={g.hint}>
                       <button type="button" aria-current={on || undefined} className={cn('font-medium', on && 'text-primary')}>{g.name}</button>
-                      {g.key === stage && <span className="ml-1.5 text-xs text-primary">현재</span>}
+                      {g.key === stage && <span className="ml-1.5 text-xs font-semibold">현재</span>}
                       <ScopeMark scope={g.scope} by={null} />
                     </td>
                     <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{items.filter((it) => it.groups.includes(g.key)).length}</td>
