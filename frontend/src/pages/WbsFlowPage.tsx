@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { StatTile, StatTileRow } from '@/components/common/StatTile';
+import { StatLine } from '@/components/common/StatTile';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useQuery } from '@tanstack/react-query';
 import { workItemsApi } from '@/services/api';
@@ -7,9 +7,9 @@ import type { WorkItem } from '@/types';
 import {
   ChevronLeft, ChevronRight, Calendar, Users, Filter,
   CheckCircle2, Clock, AlertCircle, Circle, BarChart3,
-  ListChecks, Activity, Plus, FolderOpen,
+  Plus, FolderOpen,
 } from 'lucide-react';
-import { ViewModeBar, SidePane, EmptyState, ErrorState, LoadingState, PageShell } from '@/components/common';
+import { SegTabs, ViewModeBar, SidePane, EmptyState, ErrorState, LoadingState, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { stripHtml, toLocalDateKey, cn, formatNumber } from '@/lib/utils';
 import { useProjects } from '@/hooks/useProjects';
@@ -222,50 +222,23 @@ function SummaryBar({ tasks, issues }: { tasks: WorkItem[]; issues: WorkItem[] }
   const issueProgress = issueCounts.total > 0 ? Math.round((issueCounts.resolved / issueCounts.total) * 100) : 0;
 
   return (
-    <StatTileRow>
-      <StatTile icon={ListChecks} label="작업" value={taskCounts.total}>
-        <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-          <Chip color="emerald">완료 {formatNumber(taskCounts.done)}</Chip>
-          <Chip color="sky">진행 {formatNumber(taskCounts.in_progress)}</Chip>
-          <Chip color="slate">대기 {formatNumber(taskCounts.todo + taskCounts.backlog)}</Chip>
-        </div>
-      </StatTile>
-      <StatTile icon={BarChart3} label="작업 진행률" value={`${taskProgress}%`}>
-        <ProgressBar value={taskProgress} />
-      </StatTile>
-      <StatTile icon={Activity} label="이슈" value={issueCounts.total} tone={issueCounts.open > 0 ? 'warning' : undefined}>
-        <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-          <Chip color="emerald">해결 {formatNumber(issueCounts.resolved)}</Chip>
-          <Chip color={issueCounts.open > 0 ? 'red' : 'slate'}>미해결 {formatNumber(issueCounts.open)}</Chip>
-        </div>
-      </StatTile>
-      <StatTile icon={CheckCircle2} label="이슈 해결률" value={`${issueProgress}%`}>
-        <ProgressBar value={issueProgress} />
-      </StatTile>
-    </StatTileRow>
-  );
-}
-
-function ProgressBar({ value }: { value: number }) {
-  return (
-    <div className="h-1.5 mt-2 rounded-full bg-secondary overflow-hidden" role="progressbar" aria-label={`진행률 ${value}%`} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full bg-primary rounded-full" style={{ width: `${value}%` }} />
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <StatLine items={[
+        { label: '작업', value: taskCounts.total },
+        { label: '완료', value: taskCounts.done },
+        { label: '진행', value: taskCounts.in_progress },
+        { label: '대기', value: taskCounts.todo + taskCounts.backlog },
+        { label: '진행률', value: `${taskProgress}%` },
+      ]} />
+      <StatLine className="border-l border-border pl-4" items={[
+        { label: '이슈', value: issueCounts.total },
+        ...(issueCounts.total > 0 ? [
+          { label: '해결', value: issueCounts.resolved },
+          { label: '미해결', value: issueCounts.open, tone: 'warning' as const },
+          { label: '해결률', value: `${issueProgress}%` },
+        ] : []),
+      ]} />
     </div>
-  );
-}
-
-const CHIP_COLOR: Record<string, string> = {
-  emerald: 'bg-secondary text-muted-foreground',
-  sky:     'bg-chart-3/15 text-chart-3-text',
-  slate:   'bg-secondary text-muted-foreground',
-  red:     'bg-status-critical/15 text-status-critical',
-};
-
-function Chip({ color, children }: { color: keyof typeof CHIP_COLOR | string; children: React.ReactNode }) {
-  return (
-    <span className={`text-xs font-medium px-1.5 py-0.5 rounded-xl ${CHIP_COLOR[color] ?? CHIP_COLOR.slate}`}>
-      {children}
-    </span>
   );
 }
 
@@ -665,32 +638,8 @@ export function WbsFlowPage() {
           <PageHeader icon={BarChart3} title="WBS 작업 흐름" hint="담당자별 역할 · 날짜별 업무 현황" className="flex-1 min-w-0" />
           <div className="flex items-center gap-2">
             {/* 보기 모드 토글 */}
-            <div className="flex items-center gap-0.5 bg-secondary rounded-xl p-0.5 text-sm" role="group" aria-label="보기 방식">
-              <button
-                type="button"
-                onClick={() => setPageView('project')}
-                aria-pressed={pageView === 'project'}
-                className={`px-3.5 py-1.5 rounded-lg font-medium transition-colors ${pageView === 'project' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-              >
-                프로젝트
-              </button>
-              <button
-                type="button"
-                onClick={() => setPageView('grid')}
-                aria-pressed={pageView === 'grid'}
-                className={`px-3.5 py-1.5 rounded-lg font-medium transition-colors ${pageView === 'grid' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-              >
-                전체 그리드
-              </button>
-              <button
-                type="button"
-                onClick={() => setPageView('personal')}
-                aria-pressed={pageView === 'personal'}
-                className={`px-3.5 py-1.5 rounded-lg font-medium transition-colors ${pageView === 'personal' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-              >
-                개인별 간트
-              </button>
-            </div>
+            <SegTabs label="보기 방식" size="md" value={pageView} onChange={setPageView}
+              options={[['project', '프로젝트'], ['grid', '전체 그리드'], ['personal', '개인별 간트']]} />
             <button
               onClick={() => setShowNewProjectModal(true)}
               className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card"
@@ -700,7 +649,7 @@ export function WbsFlowPage() {
           </div>
         </div>
 
-        {/* ── Summary cards ───────────────────────────────────────────── */}
+        {/* ── Summary line ────────────────────────────────────────────── */}
         {itemsQuery.isSuccess && <SummaryBar tasks={tasks} issues={issues} />}
 
         {/* ── Toolbar ─────────────────────────────────────────────────── */}
