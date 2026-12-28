@@ -3,7 +3,7 @@
 완료(Complete)/실패(Failed) 상태로 남아 etcd 오브젝트·완료 Pod 를 차지하는
 K8s Job 을 정리하는 클러스터 스코프 배치잡. SSH 를 쓰지 않고(`requires_ssh
 = False`) 백엔드/워커에서 클러스터에 등록된 kubeconfig 로 kubectl 을 직접
-실행한다 — deep checker 들과 같은 실행 모델.
+실행한다 — 등록 점검과 같은 실행 모델.
 
 안전장치:
   - `dry_run` 기본값 True — 삭제하지 않고 대상 목록만 stdout 으로 보여준다.
@@ -291,10 +291,10 @@ class K8sJobCleanupExecutor(BatchJobExecutor):
                     proc = await self._kubectl(ctx, kubeconfig, args)
                 except subprocess.TimeoutExpired:
                     st.status = "failed"
-                    st.detail = f"kubectl 조회 타임아웃 ({ctx.timeout}s)"
+                    st.detail = f"kubectl 조회 타임아웃 ({ctx.timeout:,}s)"
                     return _done(
                         status="timeout",
-                        error=f"kubectl 조회 타임아웃 ({ctx.timeout}s)",
+                        error=f"kubectl 조회 타임아웃 ({ctx.timeout:,}s)",
                         executed_command="\n".join(executed),
                     )
                 except FileNotFoundError:
@@ -336,7 +336,7 @@ class K8sJobCleanupExecutor(BatchJobExecutor):
                         error="kubectl 출력(JSON) 파싱 실패",
                         executed_command="\n".join(executed),
                     )
-            st.detail = f"Job {len(items)}개 조회"
+            st.detail = f"Job {len(items):,}개 조회"
             st.metrics = {"scanned": len(items)}
 
         # ── 3) 삭제 대상 선정 ───────────────────────────────────────
@@ -348,12 +348,12 @@ class K8sJobCleanupExecutor(BatchJobExecutor):
                 older_than_hours=older_than,
                 exclude_namespaces=exclude,
             )
-            st.detail = f"{len(items)}개 중 {len(targets)}개 선정"
+            st.detail = f"{len(items):,}개 중 {len(targets):,}개 선정"
             st.metrics = {"targets": len(targets)}
 
         state_label = {"succeeded": "완료", "failed": "실패"}
         lines = [
-            f"스캔한 Job {len(items)}개 중 삭제 대상 {len(targets)}개"
+            f"스캔한 Job {len(items):,}개 중 삭제 대상 {len(targets):,}개"
             + (" (dry run — 실제 삭제 없음)" if dry_run else ""),
         ]
         for t in targets:
@@ -383,9 +383,9 @@ class K8sJobCleanupExecutor(BatchJobExecutor):
             errors: list[str] = []
             for ns, names in by_ns.items():
                 if _cancelled():
-                    lines.append(f"중지됨 — {deleted}/{len(targets)}개 삭제 후 남은 네임스페이스 스킵")
+                    lines.append(f"중지됨 — {deleted:,}/{len(targets):,}개 삭제 후 남은 네임스페이스 스킵")
                     st.status = "failed"
-                    st.detail = f"중지됨 ({deleted}/{len(targets)} 삭제)"
+                    st.detail = f"중지됨 ({deleted:,}/{len(targets):,} 삭제)"
                     return _done(
                         status="cancelled", error="사용자에 의해 중지됨",
                         stdout="\n".join(lines), executed_command="\n".join(executed),
@@ -408,15 +408,15 @@ class K8sJobCleanupExecutor(BatchJobExecutor):
                     errors.append(f"{ns}: {(first[0] if first else '')[:300]}")
 
             if _cancelled():
-                lines.append(f"중지됨 — {deleted}/{len(targets)}개 삭제 완료")
+                lines.append(f"중지됨 — {deleted:,}/{len(targets):,}개 삭제 완료")
                 st.status = "failed"
-                st.detail = f"중지됨 ({deleted}/{len(targets)} 삭제)"
+                st.detail = f"중지됨 ({deleted:,}/{len(targets):,} 삭제)"
                 return _done(
                     status="cancelled", error="사용자에 의해 중지됨",
                     stdout="\n".join(lines), executed_command="\n".join(executed),
                 )
-            lines.append(f"삭제 완료 {deleted}/{len(targets)}개")
-            st.detail = f"{deleted}/{len(targets)}개 삭제"
+            lines.append(f"삭제 완료 {deleted:,}/{len(targets):,}개")
+            st.detail = f"{deleted:,}/{len(targets):,}개 삭제"
             st.metrics = {"deleted": deleted, "errors": len(errors)}
             if errors:
                 st.status = "failed"
@@ -425,6 +425,6 @@ class K8sJobCleanupExecutor(BatchJobExecutor):
             exit_code=0 if not errors else 1,
             stdout="\n".join(lines),
             stderr="\n".join(errors),
-            error=None if not errors else f"{len(errors)}개 네임스페이스에서 삭제 실패",
+            error=None if not errors else f"{len(errors):,}개 네임스페이스에서 삭제 실패",
             executed_command="\n".join(executed),
         )

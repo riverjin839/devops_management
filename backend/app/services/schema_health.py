@@ -5,9 +5,8 @@
 오래 운영된 DB 는 모델과 조금씩 어긋난 채 남는다. 그 어긋남은 배포 직후엔 조용하다가
 해당 컬럼을 건드리는 요청에서만 500 으로 드러난다 — 실제로 이런 사례가 반복됐다:
 
-  - `deep_check_results.status` / `.message` 누락 → 클러스터 삭제 시 500
-  - `deep_check_results.daily_check_log_id` 의 레거시 NOT NULL → deep check 실행 전부 500
-  - `daily_check_logs.ai_*` 계열 누락 → 일일점검 저장 시 500
+  - 모델에 새로 생긴 컬럼 누락 → 클러스터 삭제·결과 저장 시 500
+  - 레거시 NOT NULL → 그 컬럼을 비운 저장이 전부 500
 
 한 컬럼씩 사후에 쫓아가는 대신 **전체를 기계적으로 비교**하고, 운영자가 화면에서
 직접 확인·복구할 수 있게 한다(프로젝트 UI-First 원칙 — `CLAUDE.md`).

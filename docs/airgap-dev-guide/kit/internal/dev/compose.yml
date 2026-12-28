@@ -1,0 +1,48 @@
+# 사내 개발용 — 인터넷 빌드 없이 반입한 이미지로 띄우고 소스는 마운트한다(저장하면 바로 반영).
+#   REGISTRY=registry.corp.example UPSTREAM=$(cat internal/UPSTREAM_VERSION) docker compose -f internal/dev/compose.yml up
+name: pep-internal-dev
+x-env: &env
+  DEBUG: "true"
+  SECRET_KEY: local-development-only
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/k8s_monitor_dev
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/0
+  CELERY_RESULT_BACKEND: redis://redis:6379/0
+services:
+  postgres:
+    image: ${REGISTRY}/pep/postgres-pgvector:pg15
+    environment: {POSTGRES_PASSWORD: postgres, POSTGRES_DB: k8s_monitor_dev}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD-SHELL, pg_isready -U postgres], interval: 3s, retries: 20}
+  redis:
+    image: ${REGISTRY}/library/redis:7-alpine
+  backend:
+    image: ${REGISTRY}/upstream/backend:${UPSTREAM:?}
+    command: uvicorn internal.asgi:app --host 0.0.0.0 --port 8000 --reload
+    environment: *env
+    volumes: [../../backend:/app]
+    ports: ["8000:8000", "5173:5173"]  # 5173 은 아래 frontend 가 같은 네트워크를 써서 여기서 연다
+    depends_on: {postgres: {condition: service_healthy}}
+  worker:
+    image: ${REGISTRY}/upstream/backend:${UPSTREAM:?}
+    command: celery -A internal.celery_app worker --loglevel=info --concurrency=1
+    environment: *env
+    volumes: [../../backend:/app]
+    depends_on: [backend, redis]
+  frontend:
+    image: ${REGISTRY}/upstream/frontend-deps:${UPSTREAM:?}
+    command: npx vite --host 0.0.0.0
+    network_mode: service:backend  # vite.config.ts 의 프록시 대상(localhost:8000)을 고치지 않으려고
+    volumes: [../../frontend:/app, /app/node_modules]
+    depends_on: [backend]
+  test:  # docker compose … run --rm test
+    profiles: [test]
+    image: ${REGISTRY}/upstream/backend-test:${UPSTREAM:?}
+    command: pytest internal/tests -q
+    environment:
+      <<: *env
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/k8s_monitor_test
+    volumes: [../../backend:/app]
+    depends_on: {postgres: {condition: service_healthy}, redis: {condition: service_started}}
+volumes:
+  pgdata:

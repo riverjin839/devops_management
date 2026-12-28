@@ -4,6 +4,7 @@ import type { DragEvent } from 'react';
 import { Box, LayoutGrid, Server } from 'lucide-react';
 import type { DcDeviceRole } from '@/types';
 import { ROLE_FILL } from '../topologyLayout';
+import { InfoHint } from '@/components/common/InfoHint';
 
 export type ShapeKind = 'fa-core' | 'super-spine' | 'spine' | 'leaf' | 'rack' | 'server' | 'zone';
 export const SHAPE_MIME = 'application/x-dc-shape';
@@ -32,8 +33,8 @@ export function Palette({ disabled, hint, onAdd, onDragKind }: Props) {
     onDragKind(kind);
   };
   return (
-    <nav aria-label="도형" className="w-full lg:w-40 shrink-0 rounded-md border border-border bg-card p-2 space-y-1">
-      <p className="px-1 pb-1 text-xs font-semibold text-muted-foreground">도형 — 끌어다 놓기</p>
+    <nav aria-label="도형" className="w-full lg:w-40 shrink-0 rounded-xl border border-border bg-card p-2 space-y-1">
+      <p className="px-1 pb-1 text-xs font-semibold text-muted-foreground">도형 <InfoHint text="캔버스로 끌어다 놓습니다. 이름은 자동으로 붙고, 놓은 뒤 오른쪽에서 고칩니다." /></p>
       {SHAPES.map((s) => {
         const role = s.kind as DcDeviceRole;
         const isDevice = s.kind !== 'rack' && s.kind !== 'zone';
@@ -62,9 +63,6 @@ export function Palette({ disabled, hint, onAdd, onDragKind }: Props) {
           </button>
         );
       })}
-      <p className="px-1 pt-2 text-xs text-muted-foreground leading-relaxed">
-        이름은 자동으로 붙습니다. 놓은 뒤 오른쪽에서 바로 고치세요.
-      </p>
     </nav>
   );
 }

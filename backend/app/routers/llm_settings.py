@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_cluster_scope, get_tenant_scope, require_admin
+from app.auth.deps import get_tenant_scope, require_admin
 from app.config import settings
 from app.database import get_db
 from app.models.app_setting import AppSetting
@@ -269,7 +269,7 @@ async def llm_diagnose(
 
 _PURPOSE_LABELS = {
     "chat": "챗봇", "incident_analysis": "장애 분석", "review_summary": "점검 리뷰/요약",
-    "arch_doc": "아키텍처 문서", "trends": "트렌드", "ops_findings": "AI 진단", "ops_daily_report": "운영 점검 리포트",
+    "ops_findings": "AI 진단", "ops_daily_report": "운영 점검 리포트",
     "wiki_compile": "위키 초안", "query_rewrite": "질문 재작성", "rerank": "검색 재순위",
 }
 
@@ -301,13 +301,12 @@ async def rag_search(
     q: str,
     k: int = 5,
     db: Session = Depends(get_db),
-    scope=Depends(get_cluster_scope),
     tscope=Depends(get_tenant_scope),
 ):
     """사내 지식(작업 가이드/업무 이력/운영 노트) 유사 검색 — 정보요청 칩의
     '트러블슈팅 이력 첨부' 모달 + 근거 탐색용. fail-safe (실패 시 빈 목록)."""
     from app.services import rag_service
-    citations = await rag_service.retrieve(db, q, k=min(max(k, 1), 20), cluster_scope=scope, tenant_scope=tscope)
+    citations = await rag_service.retrieve(db, q, k=min(max(k, 1), 20), tenant_scope=tscope)
     return {"data": citations}
 
 
@@ -320,43 +319,6 @@ def backfill_embeddings_endpoint(_: User = Depends(require_admin)):
     except Exception as e:  # noqa: BLE001
         raise HTTPException(status_code=502, detail=f"백필 큐잉 실패: {e}")
     return {"ok": True, "detail": "백필이 llm 큐에서 실행됩니다. 시간이 걸릴 수 있습니다."}
-
-
-# ── 자동 분석 범위 (scope) ────────────────────────────────────────────
-
-@router.get("/analysis-scope")
-def get_llm_analysis_scope(db: Session = Depends(get_db)):
-    """알람 → AI 자동 분석 범위 규칙 (AppSetting `llm_analysis_scope`)."""
-    from app.services.observability.analysis_hook import get_analysis_scope
-    return {"data": get_analysis_scope(db, use_cache=False)}
-
-
-@router.put("/analysis-scope")
-def update_llm_analysis_scope(
-    payload: dict,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
-):
-    """자동 분석 범위 저장. 활성화 시 llm 큐 소비자(전용 워커) 존재를 검사해 경고한다."""
-    from app.services.observability.analysis_hook import set_analysis_scope
-    scope = set_analysis_scope(db, payload if isinstance(payload, dict) else {})
-    warnings: list[str] = []
-    if scope["enabled"]:
-        try:
-            from app.celery_app import celery_app
-            active = celery_app.control.inspect(timeout=1.0).active_queues() or {}
-            has_llm = any(
-                q.get("name") == "llm"
-                for queues in active.values() for q in (queues or [])
-            )
-            if not has_llm:
-                warnings.append(
-                    "llm 큐를 소비하는 워커가 감지되지 않았습니다 — 분석 요청이 큐에 쌓이기만 합니다. "
-                    "celery-worker-llm (`celery -A app.celery_app worker -Q llm`) 배포를 확인하세요."
-                )
-        except Exception:  # noqa: BLE001
-            warnings.append("llm 큐 워커 상태를 확인하지 못했습니다 (브로커 응답 없음).")
-    return {"data": scope, "warnings": warnings}
 
 
 # ── Credentials ───────────────────────────────────────────────────────

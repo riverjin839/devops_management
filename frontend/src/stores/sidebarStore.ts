@@ -9,8 +9,11 @@ const ICON_RAIL_WIDTH_KEY = 'k8s:cluster-icon-rail-width';
 export const NAV_WIDTH = 56;
 /** 레일은 화면 가장자리에서 떨어진 떠 있는 바다 — 왼쪽·위·아래 여백(px). */
 export const NAV_GAP = 8;
-/** 본문이 시작하는 x — 왼쪽 여백 + 레일 폭 + 레일과 본문 사이 여백. */
+/** 본문이 시작하는 x — 왼쪽 여백 + 레일 폭 + 레일과 본문 사이 여백(접힌 레일 기준). */
 export const NAV_OFFSET = NAV_WIDTH + NAV_GAP * 2;
+/** 펼친 레일 폭 — 클러스터 아이콘 + 이름·버전. 펼침 여부는 사용자 브라우저에 기억한다(기본 접힘). */
+export const NAV_WIDTH_EXPANDED = 220;
+const RAIL_EXPANDED_KEY = 'pep:rail-expanded';
 
 export const CLUSTER_DEFAULT = 240;
 export const CLUSTER_MIN = 180;
@@ -35,6 +38,10 @@ export const ICON_RAIL_MIN = 48;
 export const ICON_RAIL_MAX = 120;
 
 interface SidebarState {
+  /** 메인 레일 펼침 — 접힘(아이콘 + hover 이름) / 펼침(아이콘 + 클러스터명). */
+  railExpanded: boolean;
+  toggleRail: () => void;
+
   clusterSidebarWidth: number;
   setClusterSidebarWidth: (w: number) => void;
   resetClusterSidebar: () => void;
@@ -46,7 +53,18 @@ interface SidebarState {
 
 }
 
+function loadRailExpanded(): boolean {
+  try { return localStorage.getItem(RAIL_EXPANDED_KEY) === '1'; } catch { return false; }
+}
+
 export const useSidebarStore = create<SidebarState>()((set) => ({
+  railExpanded: loadRailExpanded(),
+  toggleRail: () => set((st) => {
+    const next = !st.railExpanded;
+    try { localStorage.setItem(RAIL_EXPANDED_KEY, next ? '1' : '0'); } catch { /* ignore */ }
+    return { railExpanded: next };
+  }),
+
   clusterSidebarWidth: loadInt(CLUSTER_KEY, CLUSTER_DEFAULT, CLUSTER_MIN, CLUSTER_MAX),
   setClusterSidebarWidth: (w) => {
     const clamped = Math.max(CLUSTER_MIN, Math.min(CLUSTER_MAX, Math.round(w)));
@@ -69,3 +87,10 @@ export const useSidebarStore = create<SidebarState>()((set) => ({
     set({ clusterIconRailWidth: ICON_RAIL_DEFAULT });
   },
 }));
+
+/** 지금 레일 폭과 본문 시작 x — 레일을 펼치면 본문·flyout·채팅 패널이 함께 밀린다. */
+export function useNavMetrics(): { width: number; offset: number } {
+  const expanded = useSidebarStore((st) => st.railExpanded);
+  const width = expanded ? NAV_WIDTH_EXPANDED : NAV_WIDTH;
+  return { width, offset: width + NAV_GAP * 2 };
+}

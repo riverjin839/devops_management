@@ -1,14 +1,14 @@
 // 실행 결과 패널 — run 을 폴링해 단계 타임라인 + 실시간 로그(로그 보기 토글) + 리소스별 계획/diff 를 보여준다.
 // CLAUDE.md "실행 버튼 = 상세·실시간 로그 + 로그 보기 옵션" 규칙.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import { LogViewer } from '@/components/common';
 import { ExecutionStepsTimeline } from '@/components/daily-check';
 import { RunStatePill } from '@/components/k8s-allocation/EfficiencyRunLog';
 import { MacCard } from '@/components/ui/MacCard';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useNsMigRun } from '@/hooks/useNsMigration';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, formatNumber } from '@/lib/utils';
 import type { DeepCheckExecStep, NsMigItem, NsMigRun } from '@/types';
 
 const ACTION_LABEL: Record<NsMigItem['action'], string> = {
@@ -30,11 +30,11 @@ function ResultTable({ items }: { items: NsMigItem[] }) {
   return (
     <table className="w-full text-sm">
       <thead>
-        <tr className="text-xs text-muted-foreground border-b border-border">
-          <th className="text-left font-normal px-3 py-1.5">종류</th>
-          <th className="text-left font-normal px-3 py-1.5">이름</th>
-          <th className="text-left font-normal px-3 py-1.5">계획</th>
-          <th className="text-left font-normal px-3 py-1.5">결과</th>
+        <tr>
+          <th className={SHEET_TH}>종류</th>
+          <th className={SHEET_TH}>이름</th>
+          <th className={SHEET_TH}>계획</th>
+          <th className={SHEET_TH}>결과</th>
         </tr>
       </thead>
       <tbody>
@@ -87,7 +87,6 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
   onClose?: () => void;
 }) {
   const { data: run, isLoading, isError } = useNsMigRun(runId);
-  const [showLog, setShowLog] = useLogPref('ns-migration');
   const [showSkipped, setShowSkipped] = useState(false);
 
   if (isLoading && !run) return <MacCard title="실행 결과"><p className="text-sm text-muted-foreground">불러오는 중…</p></MacCard>;
@@ -105,17 +104,12 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
       description={
         <span className="tabular-nums">
           {clusterName(run.sourceClusterId)}/{run.sourceNamespace} → {clusterName(run.targetClusterId)}/{run.targetNamespace}
-          {' · '}{run.triggeredBy ?? '—'} · {run.queuedAt ? formatDateTime(run.queuedAt) : '-'}
+          {' · '}{run.triggeredBy ?? '—'} · {run.queuedAt ? formatDateTime(run.queuedAt) : '—'}
           {run.durationMs > 0 && ` · ${(run.durationMs / 1000).toFixed(1)}s`}
         </span>
       }
       actions={
         <>
-          <button type="button" onClick={() => setShowLog(!showLog)} aria-pressed={showLog}
-            title={showLog ? '로그 숨기기' : '로그 보기'} aria-label={showLog ? '로그 숨기기' : '로그 보기'}
-            className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary">
-            {showLog ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />} 로그 보기
-          </button>
           {onClose && (
             <button type="button" onClick={onClose} title="닫기" aria-label="닫기"
               className="p-1 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground">
@@ -132,23 +126,18 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
       </div>
       {s && (
         <div className="px-3 py-2 border-b border-border text-sm flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
-          <span>생성 {s.create}</span>
-          <span>갱신 {s.update}</span>
-          <span className="text-muted-foreground">동일 {s.unchanged}</span>
-          <span className={s.failed > 0 ? 'text-status-critical' : 'text-muted-foreground'}>실패 {s.failed}</span>
+          <span>생성 {formatNumber(s.create)}</span>
+          <span>갱신 {formatNumber(s.update)}</span>
+          <span className="text-muted-foreground">동일 {formatNumber(s.unchanged)}</span>
+          <span className={s.failed > 0 ? 'text-status-critical' : 'text-muted-foreground'}>실패 {formatNumber(s.failed)}</span>
           <button type="button" onClick={() => setShowSkipped((v) => !v)} aria-expanded={showSkipped}
-            className="text-muted-foreground hover:underline">제외 {s.skipped}</button>
+            className="text-muted-foreground hover:underline">제외 {formatNumber(s.skipped)}</button>
         </div>
       )}
       {showSkipped && skipped.length > 0 && (
         <ul className="px-3 py-2 border-b border-border text-xs text-muted-foreground space-y-0.5">
           {skipped.map((k) => <li key={`${k.kind}/${k.name}`}>{k.kind}/{k.name} — {k.reason}</li>)}
         </ul>
-      )}
-      {showLog && (
-        <div className="p-2 border-b border-border">
-          <LogViewer text={run.logLines || '(아직 로그가 없습니다)'} maxHeight="max-h-72" />
-        </div>
       )}
       <ResultTable items={items} />
     </MacCard>

@@ -4,11 +4,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { EmptyState, RunLogPanel, useToast } from '@/components/common';
+import { EmptyState, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { dcKeys } from '@/hooks/useDcInventory';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, elapsed, useRunLog } from '@/hooks/useRunLog';
 import { downloadBlob } from '@/lib/download';
 import { postSse } from '@/lib/sse';
@@ -17,13 +16,13 @@ import { camelizeKeys, dcApi } from '@/services/api';
 import type { DcImportAction, DcImportResult } from '@/types';
 import { ImportRowDetail as RowDetail } from './ImportRowDetail';
 import { ACTION_CLS, ACTION_LABEL, BTN, BTN_PRIMARY, SHEET_LABEL, TD, TH, fmt } from './shared';
+import { InfoHint } from '@/components/common/InfoHint';
 
 export function DcImportPanel() {
   const toast = useToast();
   const qc = useQueryClient();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('dc-inventory-import');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<DcImportResult | null>(null);
@@ -74,8 +73,7 @@ export function DcImportPanel() {
         `검증 끝 (${elapsed(t0)}) — 오류 ${fmt(data.summary.error)}건. DB 는 바뀌지 않았다.`);
     } catch (e) {
       const msg = formatApiError(e, '파일을 검증하지 못했습니다');
-      run.log('error', msg);
-      toast.error('미리보기 실패', msg);
+      run.fail(msg);
       setFile(null);
     } finally {
       setPreviewing(false);
@@ -102,8 +100,7 @@ export function DcImportPanel() {
     }
     const final = result as DcImportResult | null;
     if (error) {
-      run.log('error', error);
-      toast.error('일괄 등록 실패', error);
+      run.fail(error);
     } else if (final && final.applied) {
       setApplied(true);
       setPreview(final);
@@ -112,7 +109,7 @@ export function DcImportPanel() {
     } else if (final) {
       // 미리보기 뒤에 다른 사람이 데이터를 바꿔 지금은 오류가 생긴 경우 — 새 판정을 보여준다.
       setPreview(final);
-      toast.error('반영하지 않았습니다', `오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
+      run.fail(`오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
     }
     run.end();
   };
@@ -165,8 +162,7 @@ export function DcImportPanel() {
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Excel(.xlsx) 또는 시트 하나짜리 CSV 를 올리면 먼저 검증하고, 오류가 없을 때만 한 번에 반영합니다.
-                키 열이 같은 행은 수정, 없는 행은 추가하며 파일에 없는 행은 지우지 않습니다.
+                Excel(.xlsx) 또는 시트 하나짜리 CSV <InfoHint text="먼저 검증하고, 오류가 없을 때만 한 번에 반영합니다. 키 열이 같은 행은 수정, 없는 행은 추가하며 파일에 없는 행은 지우지 않습니다." />
               </p>
             )}
           </div>
@@ -247,10 +243,10 @@ export function DcImportPanel() {
         </MacCard>
       )}
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-72" />
+
 
       {preview && !applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">
             {preview.ok ? (
               changeCount === 0
@@ -270,7 +266,7 @@ export function DcImportPanel() {
         </div>
       )}
       {applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">반영했습니다. 변경 이력에 한 묶음으로 기록됐습니다.</p>
           <button type="button" className={BTN} onClick={reset}>다른 파일 올리기</button>
         </div>

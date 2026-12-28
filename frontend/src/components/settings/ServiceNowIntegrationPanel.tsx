@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Wifi, WifiOff, Save, Globe } from 'lucide-react';
+import { Loader2, Wifi, Save, Globe } from 'lucide-react';
 import { useServiceNowConfig, useUpdateServiceNowConfig, useServiceNowTest } from '@/hooks/useServiceNow';
 import { useAuthStore } from '@/stores/authStore';
 import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
@@ -142,13 +143,13 @@ export function ServiceNowIntegrationPanel() {
 
       <MacCard title="연결 테스트" icon={Wifi}>
         <button onClick={() => void runTest()} disabled={testConn.isPending}
-          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
+          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
           {testConn.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
           연결 테스트
         </button>
         {testResult && (
           <p className={`mt-2 text-sm flex items-center gap-1.5 ${testResult.ok ? 'text-status-healthy' : 'text-status-critical'}`}>
-            {testResult.ok ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+            {testResult.ok ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" /> : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />}
             {testResult.detail}
           </p>
         )}

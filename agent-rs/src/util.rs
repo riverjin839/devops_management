@@ -2,7 +2,7 @@
 use chrono::Utc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-/// 한 줄 로그. Python 에이전트와 같은 포맷(`2026-01-01T00:00:00Z INFO  메시지`)이라 로그 수집 규칙이 그대로 통한다.
+/// 한 줄 로그 — `2026-01-01T00:00:00Z INFO  메시지`.
 pub fn log(level: &str, msg: &str) {
     println!(
         "{} {:<5} {}",
@@ -15,6 +15,15 @@ pub fn log(level: &str, msg: &str) {
 /// 공백(탭 포함)을 한 칸으로 — sysctl 다중 값(`4096\t131072`)을 PEP 와 같은 형태로 맞춘다.
 pub fn norm(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// 커널 메시지만 남긴 I/O 오류 사유(Python 의 `exc.strerror` 와 같은 "No such device" 류 문구).
+pub fn io_reason(e: &std::io::Error) -> String {
+    let s = e.to_string();
+    match s.find(" (os error") {
+        Some(i) => s[..i].to_string(),
+        None => s,
+    }
 }
 
 static RNG: AtomicU64 = AtomicU64::new(0);

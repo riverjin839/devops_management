@@ -52,19 +52,19 @@ export function NodeImagesCsvExportMenu({ clusterId, disabled }: { clusterId: st
         onClick={() => setOpen((v) => !v)}
         disabled={disabled || busy !== null}
         title="노드 이미지 목록을 CSV 로 내보내기"
-        className="h-7 text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 rounded-lg border border-border bg-card disabled:opacity-50"
+        className="h-7 text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card disabled:opacity-50"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
         CSV <ChevronDown className="w-3 h-3" />
       </button>
       {open && (
-        <div className="absolute right-0 mt-1 z-50 min-w-[200px] rounded-md border border-border bg-card shadow-lg py-1">
+        <div className="absolute right-0 mt-1 z-50 min-w-[200px] rounded-xl border border-border bg-card shadow-lg py-1">
           {OPTIONS.map(({ value, label, hint }) => (
             <button
               key={value}
               onClick={() => run(value)}
               title={hint}
-              className="w-full flex flex-col items-start gap-0.5 px-3 py-1.5 text-left hover:bg-muted/40"
+              className="w-full flex flex-col items-start gap-0.5 px-3 py-1.5 text-left hover:bg-secondary"
             >
               <span className="text-sm text-foreground">{label}</span>
               <span className="text-xs text-muted-foreground">{hint}</span>

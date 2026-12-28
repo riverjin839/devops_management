@@ -207,7 +207,7 @@ class BatchJobExecutor:
         stdout: str,
         stderr: str,
     ) -> None:
-        """실제로 대상에 나간 명령 1건을 기록한다 (런북 "설계" 대비 "실측").
+        """실제로 대상에 나간 명령 1건을 기록한다.
 
         kubeconfig 경로는 서버 내부 경로라 마스킹하고, 출력은 발췌만 남긴다
         (전체를 담으면 JSONB 가 무한정 커진다). SSH executor 는 문자열 명령을

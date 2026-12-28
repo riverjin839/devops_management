@@ -7,6 +7,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { useBatchJobTypes, useUpdateBatchJob } from '@/hooks/useBatchJobs';
 import { cronRequiresCredentials } from './CreateBatchJobWizard.shared';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface EditFormProps {
   job: BatchJob;
@@ -161,7 +162,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
       </label>
 
       <div>
-        <label htmlFor={f('name')} className="block text-xs text-muted-foreground mb-1">이름</label>
+        <label htmlFor={f('name')} className="block text-xs text-foreground mb-1 font-semibold">이름</label>
         <input
           id={f('name')}
           value={name}
@@ -171,7 +172,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
       </div>
 
       <div>
-        <label htmlFor={f('desc')} className="block text-xs text-muted-foreground mb-1">설명</label>
+        <label htmlFor={f('desc')} className="block text-xs text-foreground mb-1 font-semibold">설명</label>
         <input
           id={f('desc')}
           value={description}
@@ -197,7 +198,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor={f('port')} className="block text-xs text-muted-foreground mb-1">기본 포트</label>
+              <label htmlFor={f('port')} className="block text-xs text-foreground mb-1 font-semibold">기본 포트</label>
               <input
                 id={f('port')}
                 type="number"
@@ -207,7 +208,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
               />
             </div>
             <div>
-              <label htmlFor={f('user')} className="block text-xs text-muted-foreground mb-1">기본 사용자</label>
+              <label htmlFor={f('user')} className="block text-xs text-foreground mb-1 font-semibold">기본 사용자</label>
               <input
                 id={f('user')}
                 value={username}
@@ -221,7 +222,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
 
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label htmlFor={f('params')} className="block text-xs text-muted-foreground">
+          <label htmlFor={f('params')} className="block text-xs text-foreground font-semibold">
             params (JSON) — 실행될 명령을 만드는 인자
           </label>
           {selectedType && (
@@ -263,7 +264,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
       </div>
 
       <div>
-        <label htmlFor={f('cron')} className="block text-xs text-muted-foreground mb-1">
+        <label htmlFor={f('cron')} className="block text-xs text-foreground mb-1 font-semibold">
           cron 식 <span className="opacity-70">(비우면 수동 실행 전용)</span>
         </label>
         <input
@@ -321,7 +322,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
                   ? 'cron 을 사용하려면 자격증명이 필요합니다'
                   : undefined
               }
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-60"
+              className={cn(buttonVariants(), 'flex-1')}
             >
               <Save className="w-3.5 h-3.5" />
               {update.isPending ? '저장 중…' : '저장'}

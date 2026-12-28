@@ -4,6 +4,7 @@
  * 로그인 성공/실패, 사용자 CRUD, 역할 변경, 클러스터/플레이북 등 위험 작업 기록 표시.
  * 멀티테넌시 5단계 — 각 행의 귀속 테넌트를 보여주고 테넌트로 거를 수 있다(테넌트가 있을 때만).
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw, Search } from 'lucide-react';
@@ -13,7 +14,7 @@ import { auditLogsApi } from '@/services/api';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useTenants } from '@/hooks/useTenants';
 import type { AuditLog } from '@/types';
-import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 // `*.  ` 로 끝나는 항목은 prefix(패밀리) 필터 — 백엔드 action_prefix 로 전달된다.
@@ -70,7 +71,7 @@ function StatusBadge({ status }: { status: string }) {
       ? 'bg-secondary text-muted-foreground border-border'
       : 'bg-status-critical/15 text-status-critical border-status-critical/30';
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-sm font-medium border rounded-md ${cls}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 text-sm font-medium border rounded-xl ${cls}`}>
       {status}
     </span>
   );
@@ -100,7 +101,7 @@ function flattenDetails(value: any, prefix = '', out: [string, string][] = []): 
 
 function DetailsCell({ row }: { row: AuditLog }) {
   const [open, setOpen] = useState(false);
-  if (!row.details) return <span className="text-sm text-muted-foreground">-</span>;
+  if (!row.details) return <span className="text-sm text-muted-foreground">—</span>;
   const summary = Object.entries(row.details)
     .map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`)
     .join(' · ');
@@ -250,7 +251,7 @@ export function AuditLogManager() {
           새로고침
         </button>
         <div className="ml-auto text-sm text-muted-foreground">
-          {data ? `총 ${data.total}건 · ${data.page}/${totalPages}` : '—'}
+          {data ? `총 ${formatNumber(data.total)}건 · ${formatNumber(data.page)}/${formatNumber(totalPages)}` : '—'}
         </div>
       </div>
 
@@ -262,16 +263,16 @@ export function AuditLogManager() {
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="border-b border-border text-left">
+          <thead>
             <tr>
-              <th className="py-2 pr-3 font-medium whitespace-nowrap">시각</th>
-              <th className="py-2 pr-3 font-medium">사용자</th>
-              <th className="py-2 pr-3 font-medium">액션</th>
-              <th className="py-2 pr-3 font-medium">대상</th>
-              <th className="py-2 pr-3 font-medium">테넌트</th>
-              <th className="py-2 pr-3 font-medium">상태</th>
-              <th className="py-2 pr-3 font-medium">IP</th>
-              <th className="py-2 pr-3 font-medium">상세</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>시각</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>사용자</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>액션</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>대상</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>테넌트</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>상태</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>IP</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>상세</th>
             </tr>
           </thead>
           <tbody>
@@ -308,16 +309,16 @@ export function AuditLogManager() {
           type="button"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1 || isFetching}
-          className="px-3 py-1 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
+          className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50"
         >
           이전
         </button>
-        <span className="px-3 py-1 text-sm">{page} / {totalPages}</span>
+        <span className="px-3 py-1 text-sm">{formatNumber(page)} / {formatNumber(totalPages)}</span>
         <button
           type="button"
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           disabled={page >= totalPages || isFetching}
-          className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50"
         >
           다음
         </button>

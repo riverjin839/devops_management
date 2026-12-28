@@ -19,6 +19,7 @@ from __future__ import annotations
 import difflib
 import re
 from dataclasses import dataclass, field
+from typing import Iterable
 
 UNRELEASED_KEY = "Unreleased"
 EXEMPT_MARKER = "[changelog-fix]"
@@ -80,13 +81,19 @@ def _subsection_at(lines: list[str], idx: int) -> str | None:
     return None
 
 
-def section_changes(base_text: str, head_text: str) -> list[str]:
-    """base 에 이미 있던 릴리스 섹션이 head 에서 바뀐 내역(사람이 읽는 문장 목록). 비면 통과."""
+def section_changes(base_text: str, head_text: str, archive_texts: Iterable[str] = ()) -> list[str]:
+    """base 에 이미 있던 릴리스 섹션이 head 에서 바뀐 내역(사람이 읽는 문장 목록). 비면 통과.
+
+    head 에서 사라진 섹션은 아카이브(`docs/changelog/archive-*.md`)에 있으면 그쪽과 비교한다 — 옮기기만 했으면 통과.
+    """
     problems: list[str] = []
     base = released_sections(base_text)
     head = released_sections(head_text)
+    archived: dict[str, Section] = {}
+    for t in archive_texts:
+        archived.update(released_sections(t))
     for key, b in base.items():
-        h = head.get(key)
+        h = head.get(key) or archived.get(key)
         if h is None:
             problems.append(f"[{key}] 섹션이 사라졌다")
             continue

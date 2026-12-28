@@ -92,7 +92,7 @@ def read_dir(root: Path, includes: list[str], excludes: list[str], log: Log) -> 
             continue
         out.append((rel, text))
         if len(out) >= MAX_FILES:
-            log("warn", f"문서가 {MAX_FILES}개를 넘어 나머지는 읽지 않았습니다.")
+            log("warn", f"문서가 {MAX_FILES:,}개를 넘어 나머지는 읽지 않았습니다.")
             break
     return out
 

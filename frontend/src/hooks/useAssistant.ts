@@ -138,3 +138,13 @@ export function useDeleteConversation() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['assistant', 'conversations'] }),
   });
 }
+
+/** 기능의 아쉬워요 답 목록 — 관리자·기능 작성자만(그 밖은 403). */
+export function useAssistantSkillFeedback(id: string | null, days = 30) {
+  return useQuery({
+    queryKey: ['assistant', 'skill-feedback', id ?? '', days],
+    queryFn: async () => (await assistantApi.skillFeedback(id as string, days)).data,
+    enabled: !!id,
+    retry: false,
+  });
+}

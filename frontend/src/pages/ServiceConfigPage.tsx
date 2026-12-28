@@ -3,16 +3,14 @@
 // 버전 비교·되돌리기, 노드 그룹 재정의. 저장은 노드에 아무것도 하지 않고, 별도의 적용(LINUX·CILIUM·ETCD·CONTAINERD)이 실제로 반영한다.
 // 「수집」 하나가 서비스별 수집 방식(K8S API·SSH)으로 갈라 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 // 첫 수집 값은 자동으로 기준 버전(V1 · 가져옴)이 된다. 탭: 설정 / 노드(적용·재시작 — CM Instances 처럼) / 수집 이력(날짜별 diff·원복) / 요약.
-import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useMemo, useState } from 'react';
-import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { applyRunEvent, runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { applyRunEvent, runLogged, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { useAuthStore } from '@/stores/authStore';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
@@ -32,7 +30,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
   ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, CatalogDialog, CollectHistoryView, ComponentVersionsView, DriftBanner, hasVersionIssue, GroupDialog, NicStatusView, NodesView,
-  RestartDialog, SaveVersionDialog, ServiceConfigRail, ServiceSummary, VersionChip, MoreMenu, ExecLogPanel, type ExecLogTab,
+  RestartDialog, SaveVersionDialog, ServiceConfigRail, ServiceSummary, VersionChip, MoreMenu,
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange, type RestartRequest,
 } from '@/components/service-config';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
@@ -40,9 +38,9 @@ import { RegistryHostsPanel } from '@/components/service-config/RegistryHostsPan
 import { useRegistryDraft } from '@/components/service-config/useRegistryDraft';
 import { RUN_STATUS } from '@/components/service-config/runStatus';
 import { nameOf, versionName } from '@/components/service-config/versionName';
-import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
+import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeadmCertsModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
-import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import type { ServiceConfigApplyRun, ServiceConfigCollectKind, ServiceConfigRow, ServiceConfigRuleResult, ServiceConfigView } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -157,7 +155,7 @@ export function ServiceConfigPage() {
   }, [service, tab]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [modal, setModal] = useState<ServiceConfigCollectKind | null>(null);
+  const [modal, setModal] = useState<ServiceConfigCollectKind | 'kubeadm-certs' | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [revertNo, setRevertNo] = useState<number | null>(null);
@@ -212,7 +210,6 @@ export function ServiceConfigPage() {
   const dirty = allChanges.length > 0;
   useEffect(() => { setLiveView(!dirty); }, [dirty]);
   const signalMap = useMemo(() => Object.fromEntries((status?.keySignals ?? []).map((sg) => [sg.key, sg])), [status]);
-  const changesHref = (key?: string) => `${CLUSTER_BASE}/${clusterId}/os-param-watch?tab=changes${key ? `&param=${encodeURIComponent(key)}` : ''}`;
   const reapply = (gid: string | null, nodes: string[]) => {
     const row = status?.drift.rows.find((r) => (r.groupId ?? null) === gid);
     const vno = row?.baselineVersionNo ?? status?.drift.baselineVersionNo;
@@ -245,27 +242,15 @@ export function ServiceConfigPage() {
 
   // ── K8S API 수집(etcd 정적 파드 플래그·cilium-config) — 실시간 실행 로그 + 로그 보기 토글(CLAUDE.md 실행 버튼 규칙).
   const runLog = useRunLog();
-  // 수집·적용 로그는 한 패널·한 토글(`service-config-run`)로 보인다 — 새 실행이 시작되면 해당 탭으로 옮긴다.
-  const [showLog, setShowLog] = useLogPref('service-config-run');
-  const [logTab, setLogTab] = useState<ExecLogTab>('collect');
   const collectApi = useAbortableMutation({
     mutationFn: (_: void, signal) => versionsApi.collect(clusterId, signal),
     onSuccess: () => { void invalidate(); },
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
   const runApiCollect = () => {
-    setLogTab('collect');
     return runLogged(runLog, {
       title: 'K8S API 로 현재 값 수집',
-      first: `${clusterName || clusterId} — kubeconfig 로 정적 파드 플래그(etcd 등)·cilium-config 수집 요청`,
-      fn: () => collectApi.mutateAsync(),
-      summarize: (res) => {
-        const { changed, errors, components } = res.data;
-        const out: RunLogEntry[] = (components ?? []).map((c): RunLogEntry => ['info', `${c.component}${c.version ? ` ${c.version}` : ''} · ${c.changed ? '변경 저장' : '변경 없음'}`]);
-        errors.forEach((e) => out.push(['warn', `경고 — ${e}`]));
-        out.push([errors.length ? 'warn' : 'info', `완료 — 변경 ${changed}건 · 경고 ${errors.length}건`]);
-        return out;
-      },
+      fn: () => collectApi.mutateAsync()
     });
   };
   // ── 적용 — SSE 실시간 실행 로그(통합 로그 패널 `service-config-run`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
@@ -288,8 +273,6 @@ export function ServiceConfigPage() {
     setApplyRunId(null);
     setApplyStreaming(true);
     setApplyTitle(`${verb} — ${label}`);
-    setLogTab('apply');
-    applyLog.clear();
     const run = applyLog.begin(`${verb} — ${label}`, `${clusterName || clusterId} — ${first}`);
     let failed: string | null = null;
     let final: ServiceConfigApplyRun | null = null;
@@ -303,19 +286,21 @@ export function ServiceConfigPage() {
     } catch (e) {
       failed = formatApiError(e);
     }
-    if (failed) {
-      run.log('error', failed);
-      toast.error(`${verb} 실패`, failed);
-    }
-    run.end();
+    if (failed) run.fail(failed);
     setApplyStreaming(false);
     void invalidate();
     const done = final as ServiceConfigApplyRun | null;
     if (done) {
       const pending = done.nodeResults.filter((r) => r.restartPending).length;
       if (done.status === 'succeeded') toast.success(`${verb}을 마쳤습니다`, `대상 ${done.nodeResults.length}개 모두 성공${pending ? ` · 재시작 필요 ${pending}개(노드 탭)` : ''}`);
-      else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`, '노드별 결과와 실행 로그를 확인하세요');
+      else {
+        // 서버 error 줄과 같은 `[노드] 사유` 꼴이라 같은 사유는 한 번만 뜬다.
+        const reasons = done.nodeResults.filter((n) => n.status === 'failed').map((n) => `[${n.node}] ${n.error ?? '실패'}`);
+        if (reasons.length || done.status === 'failed') run.fail(...reasons, `결과: ${RUN_STATUS[done.status].label}`);
+        else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`);
+      }
     }
+    run.end();
   };
 
   // 컨트롤 플레인 정적 파드 — 노드별 플래그(K8S API). 실행 로그는 화면 안 RunLogPanel.
@@ -325,18 +310,9 @@ export function ServiceConfigPage() {
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
   const runStaticCollect = () => {
-    setLogTab('collect');
     return runLogged(runLog, {
       title: 'K8S API 로 정적 파드 현재 값 수집',
-      first: `${clusterName || clusterId} — kube-system 컨트롤 플레인 파드(etcd·kube-apiserver·kube-controller-manager·kube-scheduler) 플래그를 노드별로 읽기`,
-      fn: () => staticCollect.mutateAsync(undefined),
-      summarize: (res) => {
-        const { changed, errors, components } = res.data;
-        const out: RunLogEntry[] = components.map((c): RunLogEntry => ['info', `${c.component} @ ${c.node}${c.version ? ` ${c.version}` : ''} · ${c.changed ? '변경 저장' : '변경 없음'}`]);
-        errors.forEach((e) => out.push(['warn', `경고 — ${e}`]));
-        out.push([errors.length ? 'warn' : 'info', `완료 — 파드 ${components.length}개 · 변경 ${changed}건 · 경고 ${errors.length}건`]);
-        return out;
-      },
+      fn: () => staticCollect.mutateAsync(undefined)
     });
   };
   /** 「수집」 하나 — 서비스의 수집 방식으로 가른다: K8S API 는 바로(화면 안 실행 로그), SSH 는 수집 모달(자격증명·노드·실행 로그). */
@@ -506,7 +482,7 @@ export function ServiceConfigPage() {
                     ]} />
                   <div className="ml-auto flex flex-wrap items-center gap-2">
                     {view && view.versions.length > 0 && (
-                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground">버전
+                      <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">버전
                         <select value={view.version?.versionNo ?? ''} aria-label="설정 버전"
                           onChange={(e) => {
                             const no = Number(e.target.value);
@@ -525,6 +501,13 @@ export function ServiceConfigPage() {
                         <GitCompare /> 비교
                       </Button>
                     )}
+                    {service === 'kube-apiserver' && (
+                      <Button size="sm" variant="outline" disabled={!canOperate} onClick={() => setModal('kubeadm-certs')}
+                        title={withHint('SSH 로 kubeadm certs check-expiration 을 실행해 수집 — 인스펙터 「인증서 만료」 점검이 이 결과를 읽는다')}
+                        aria-label={ariaWithHint('인증서 만료 수집')}>
+                        <ShieldCheck /> 인증서 만료
+                      </Button>
+                    )}
                     <Button size="sm" disabled={!canOperate || collecting || collectKinds.length === 0} onClick={() => { void onCollect(); }}
                       title={withHint(`현재 값 수집 — ${collectPlan || '수집 방식 없음'} (노드 설정은 바꾸지 않는다)`)}
                       aria-label={ariaWithHint('수집')}>
@@ -535,14 +518,14 @@ export function ServiceConfigPage() {
                   </div>
                 </div>
 
-                <ExecLogPanel collect={runLog} apply={applyLog} tab={logTab} onTabChange={setLogTab} show={showLog} onShowChange={setShowLog} />
-
                 {(applyStreaming || applyRunId || applyResult) && (
-                  <ApplyRunPanel hideLog title={applyTitle} runLog={applyLog} showLog={showLog} onShowLogChange={setShowLog}
+                  <ApplyRunPanel title={applyTitle}
                     run={applyRun} streaming={applyStreaming} canStop={canOperate} stopHint={withHint('중지')}
                     stopping={stopMut.isPending}
                     onStop={() => { if (applyRunId) stopMut.mutate(applyRunId, { onError: (e) => toast.error('중지 요청 실패', formatApiError(e)) }); }}
-                    onClose={() => { setApplyRunId(null); setApplyResult(null); applyLog.clear(); }} />
+                    onClose={() => {
+                      setApplyRunId(null);setApplyResult(null);
+                    }} />
                 )}
 
                 {(tab === 'history' || tab === 'config' || tab === 'registry') && groupBar}
@@ -581,11 +564,10 @@ export function ServiceConfigPage() {
                   statusQ.isLoading && !status ? <LoadingState /> : statusQ.isError ? (
                     <ErrorState error={statusQ.error} title="서비스 상태를 불러오지 못했습니다" onRetry={() => { void statusQ.refetch(); }} />
                   ) : status ? (
-                    <ServiceSummary status={status} clusterId={clusterId}
-                      hasAgentData={(view?.sources ?? []).some((src) => src.component.startsWith('node_params:'))}
+                    <ServiceSummary status={status}
                       canApply={canOperate && APPLY_SUPPORTED.has(service) && !applyStreaming && !dirty}
                       applyHint={dirty ? '저장하지 않은 편집이 있습니다 — 먼저 저장하세요' : withHint('기준 버전 다시 적용')}
-                      changesHref={changesHref} onReapply={reapply} onOpenHistory={() => setHistoryOpen(true)}
+                      onReapply={reapply} onOpenHistory={() => setHistoryOpen(true)}
                       versionLine={versionLine} />
                   ) : null
                 ) : viewQ.isLoading && !view ? <LoadingState /> : viewQ.isError ? (
@@ -657,11 +639,11 @@ export function ServiceConfigPage() {
                         ] as const} />
                       {counts && (
                         <span className="text-xs text-muted-foreground">
-                          항목 {counts.items}
-                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {counts.mixed}</span>
-                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {counts.differs}</span>
-                          {' · '}값 없음 {counts.unknown}
-                          {counts.notApplicable ? ` · 이 버전에 없음 ${counts.notApplicable}` : ''}
+                          항목 {formatNumber(counts.items)}
+                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {formatNumber(counts.mixed)}</span>
+                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {formatNumber(counts.differs)}</span>
+                          {' · '}값 없음 {formatNumber(counts.unknown)}
+                          {counts.notApplicable ? ` · 이 버전에 없음 ${formatNumber(counts.notApplicable)}` : ''}
                         </span>
                       )}
                     </div>
@@ -679,7 +661,7 @@ export function ServiceConfigPage() {
                         versionLabel={view.version ? nameOf(view.version) : '버전 없음'}
                         editable={editable} lockReason={lockReason} initial={initial} draft={draft} hints={hints}
                         onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
-                        signals={signalMap} signalHref={service === 'linux' ? (k) => changesHref(k) : undefined} />
+                        signals={signalMap} />
                     )}
                     </>)}
 
@@ -714,11 +696,12 @@ export function ServiceConfigPage() {
         </div>
       </PageShell>
 
-      <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <NicCollectModal open={modal === 'nic'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <ContainerdConfigCollectModal open={modal === 'containerd-config'} clusterId={clusterId} clusterName={clusterName}
+      <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} onClose={closeModal} />
+      <KubeadmCertsModal open={modal === 'kubeadm-certs'} clusterId={clusterId} onClose={closeModal} />
+      <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} onClose={closeModal} />
+      <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} onClose={closeModal} />
+      <NicCollectModal open={modal === 'nic'} clusterId={clusterId} onClose={closeModal} />
+      <ContainerdConfigCollectModal open={modal === 'containerd-config'} clusterId={clusterId}
         onClose={closeModal} onCollected={() => { void invalidate(); }} />
       <SaveVersionDialog
         open={saveOpen}
@@ -779,12 +762,10 @@ export function ServiceConfigPage() {
           groupId={applyTarget ? applyTarget.groupId : groupId} versionNo={applyTarget?.versionNo ?? view.version?.versionNo ?? null}
           initialNodes={applyTarget?.nodes ?? null}
           driftRows={applyTarget?.drift ? (status?.drift.rows ?? []).filter((r) => (r.groupId ?? null) === applyTarget.groupId) : null}
-          showLog={showLog} onShowLogChange={setShowLog}
           onClose={() => { setApplyOpen(false); setApplyTarget(null); }} onStart={(req) => { setApplyTarget(null); startApply(req); }} />
       )}
       <RestartDialog open={restartNodes != null} service={service} serviceLabel={meta?.label ?? service}
         nodes={restartNodes ?? []} totalNodes={view?.allNodes.length ?? 0}
-        showLog={showLog} onShowLogChange={setShowLog}
         onClose={() => setRestartNodes(null)} onStart={startRestart} />
       <ApplyHistoryDialog open={historyOpen} clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}
         onClose={() => setHistoryOpen(false)} />

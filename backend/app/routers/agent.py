@@ -9,11 +9,11 @@ a structured response (never a 500) so the main dashboard keeps working.
 import json
 import logging
 import uuid as _uuid
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user
@@ -37,6 +37,9 @@ _MAX_HISTORY_MESSAGES = 12
 
 # ── Request / Response schemas ────────────────────────────────────────
 
+CONTEXT_MAX_CHARS = 100_000
+
+
 class AgentChatRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=20000, description="User question (붙여넣은 로그 포함)")
     context: Optional[dict] = Field(default=None, description="Optional K8s context (cluster_name, pod_logs, …)")
@@ -47,6 +50,14 @@ class AgentChatRequest(BaseModel):
     project_id: Optional[str] = Field(default=None, description="어시스턴트 프로젝트 id")
     scope: Optional[dict] = Field(default=None, description="범위 {cluster_id, cluster_name, namespace}")
     investigate: bool = Field(default=True, description="어시스턴트 화면에서 읽기 도구로 먼저 조사할지(스트림 전용)")
+
+    @field_validator("context")
+    @classmethod
+    def _cap_context(cls, v: Optional[dict]) -> Optional[dict]:
+        # 첨부·붙여넣은 로그가 통째로 프롬프트에 들어간다 — 서버에서도 크기를 막는다(화면 상한 60,000자 + 여유).
+        if v is not None and len(json.dumps(v, ensure_ascii=False, default=str)) > CONTEXT_MAX_CHARS:
+            raise ValueError(f"context 가 너무 큽니다(최대 {CONTEXT_MAX_CHARS:,}자) — 첨부를 줄여 주세요")
+        return v
 
 
 class AgentChatResponse(BaseModel):
@@ -95,6 +106,9 @@ class MessageOut(BaseModel):
     requests: list[dict] = []
     steps: list[dict] = []   # 어시스턴트 조사 과정(도구 호출) — cmd 는 관리자에게만
     model: Optional[str] = None
+    feedback: Optional[str] = None          # up | down — 대화 주인의 답 평가
+    feedback_reason: Optional[str] = None
+    feedback_note: Optional[str] = None
     created_at: str
 
 
@@ -151,16 +165,12 @@ async def _retrieve_citations(db: Session, query: str, user: Optional[User] = No
     """근거 검색 — 이전 대화가 있으면 질문을 검색어로 재작성한다(설정). 반환 (citations, retrieval 정보)."""
     try:
         from app.services.chat_retrieval import retrieve_for_chat
-        scope = None
         tscope = None
         if user is not None:
-            # 온톨로지 이벤트 근거를 사용자 클러스터 가시 범위로 거른다(없으면 rag_service 의 fail-closed 기본).
-            from app.services.cluster_access import ClusterScope, hidden_cluster_ids
-            scope = ClusterScope(hidden_cluster_ids(db, user))
             # 가이드·업무 이력·운영 노트는 테넌트 가시 범위로 — auth.deps.get_tenant_scope 와 같은 판정.
             from app.services.tenant_scope import TenantScope, user_tenant_ids
-            tscope = TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user))
-        return await retrieve_for_chat(db, query, history or [], k=3, cluster_scope=scope, tenant_scope=tscope)
+            tscope = TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user), username=user.username)
+        return await retrieve_for_chat(db, query, history or [], k=3, tenant_scope=tscope)
     except Exception:  # noqa: BLE001  (RAG 실패가 챗을 막지 않게)
         return [], {}
 
@@ -231,8 +241,12 @@ async def _conversation_summary(db: Session, conv: AgentConversation) -> Optiona
 def _persist_turn(
     db: Session, conv: Optional[AgentConversation], query: str, answer: str,
     citations: list[dict], requests: list[dict], model: str, steps: Optional[list[dict]] = None,
+    message_id: Optional[_uuid.UUID] = None, skill_id: Optional[_uuid.UUID] = None,
 ) -> Optional[str]:
-    """사용자 질문 + 어시스턴트 응답을 메시지로 저장 (best-effort)."""
+    """사용자 질문 + 어시스턴트 응답을 메시지로 저장 (best-effort).
+
+    ``message_id`` 를 주면 답 메시지 id 로 쓴다 — 스트림 끝(done)에서 화면에 알려 평가 버튼이 그 답을 가리킨다.
+    """
     if conv is None:
         return None
     try:
@@ -240,7 +254,8 @@ def _persist_turn(
         db.add(AgentMessage(
             conversation_id=conv.id, role="assistant", content=answer,
             citations=citations or None, requests=requests or None, model=model or None,
-            steps=steps or None,
+            steps=steps or None, skill_id=skill_id,
+            **({"id": message_id} if message_id else {}),
         ))
         from datetime import datetime as _dt
         conv.updated_at = _dt.utcnow()
@@ -268,6 +283,7 @@ def _commit_conversation(db: Session, conv: Optional[AgentConversation]) -> Opti
 def _persist_turn_fresh(
     conversation_id: Optional[str], query: str, answer: str,
     citations: list[dict], requests: list[dict], model: str, steps: Optional[list[dict]] = None,
+    message_id: Optional[_uuid.UUID] = None, skill_id: Optional[_uuid.UUID] = None,
 ) -> Optional[str]:
     """스트림 끝에서 쓰는 ``_persist_turn`` — 요청 세션이 이미 닫혔으므로 새 세션으로 저장한다."""
     if not conversation_id:
@@ -276,7 +292,7 @@ def _persist_turn_fresh(
     sdb = SessionLocal()
     try:
         conv = sdb.query(AgentConversation).filter(AgentConversation.id == _uuid.UUID(conversation_id)).first()
-        return _persist_turn(sdb, conv, query, answer, citations, requests, model, steps)
+        return _persist_turn(sdb, conv, query, answer, citations, requests, model, steps, message_id, skill_id)
     except Exception as exc:  # noqa: BLE001
         logger.warning("대화 메시지 저장 실패 — 응답은 정상 반환: %s", exc)
         return None
@@ -296,7 +312,8 @@ def _visible_steps(raw: Any, user: User) -> list[dict]:
     return out
 
 
-async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill, prompt: str, llm_tenant, steps: list[dict]):
+async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill, prompt: str, llm_tenant, steps: list[dict],
+                              history: str = ""):
     """읽기 도구 조사 — SSE ``data: {"step": ...}`` 문자열을 내보내고, 마지막에 답변 프롬프트(str 아님 → 구분용 tuple)를 준다.
 
     요청 세션은 이미 닫혔으므로 새 세션을 연다. 저장용 ``steps`` 에는 끝난 걸음만(cmd 포함 — 조회 때 관리자만 본다).
@@ -320,7 +337,7 @@ async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill
             if extra:  # 첨부 파일 — 계획자에겐 앞부분만(무엇을 조회할지 고르는 데 충분)
                 from app.services.llm.prompts import wrap_untrusted
                 question += "\n\n" + wrap_untrusted("첨부 파일 일부", str(extra)[:3000])
-            async for kind, payload in runner.investigate(ctx, question, block, skill, admin=admin):
+            async for kind, payload in runner.investigate(ctx, question, block, skill, admin=admin, history=history):
                 if kind == "step":
                     yield f"data: {json.dumps({'step': payload}, ensure_ascii=False)}\n\n"
                 else:
@@ -335,6 +352,20 @@ async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill
         sdb.close()
 
 
+def _planner_history(db: Session, conv: Optional[AgentConversation], turns: int = 4, per: int = 600) -> str:
+    """조사 계획자용 짧은 이전 대화 — 이어지는 질문의 대상(파드·클러스터 이름)을 잃지 않게."""
+    if conv is None:
+        return ""
+    try:
+        rows = list(reversed(_recent_messages(db, conv)[:turns]))
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        return ""
+    return "\n".join(
+        f"{'사용자' if m.role == 'user' else '어시스턴트'}: {(m.content or '')[:per]}" for m in rows
+    )
+
+
 class _AnswerPrompt(tuple):
     """``_investigate_stream`` 이 SSE 문자열과 구분해 돌려주는 최종 답변 프롬프트."""
 
@@ -343,6 +374,21 @@ class _AnswerPrompt(tuple):
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────
+
+def _acquire_chat_slot(db: Session, user: User) -> tuple[str, str]:
+    """사용자당 동시 답 생성 상한 — 넘치면 429. 반환 (사용자 키, 슬롯 토큰)."""
+    from app.services.assistant import inflight
+
+    key = str(getattr(user, "id", None) or getattr(user, "username", "") or "anon")
+    limit = inflight.max_concurrent(db)
+    token = inflight.acquire(key, limit)
+    if token is None:
+        raise HTTPException(
+            status_code=429,
+            detail=f"동시에 진행 중인 답이 {limit:,}개입니다 — 하나가 끝난 뒤 다시 보내 주세요.",
+        )
+    return key, token
+
 
 def _assistant_block(db: Session, user: User, body: AgentChatRequest):
     """어시스턴트 화면 질문이면 (읽기 전용 규칙·프로젝트 지침·기능 본문 블록, 고른 기능). 아니면 ("", None)."""
@@ -370,10 +416,20 @@ async def agent_chat(
     """
     Send a question to the AI Agent (멀티턴 + RAG 인용 + 정보요청).
 
-    Returns HTTP 200 in all cases:
+    Returns HTTP 200 (사용자당 동시 답 상한을 넘으면 429):
     - ``status: "ok"``      → LLM answered successfully
     - ``status: "offline"`` → LLM unreachable; ``answer`` contains a friendly message
     """
+    from app.services.assistant import inflight
+
+    slot_key, slot = _acquire_chat_slot(db, user)
+    try:
+        return await _agent_chat(body, db, user)
+    finally:
+        inflight.release(slot_key, slot)
+
+
+async def _agent_chat(body: AgentChatRequest, db: Session, user: User) -> AgentChatResponse:
     conv = _resolve_conversation(db, body.conversation_id, body.query, user, body.project_id)
     prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
     prompt = _with_assistant_context(db, user, body, prompt)
@@ -411,6 +467,19 @@ async def agent_chat_stream(
     오래 들고 있지 않기 위함. 메시지 저장은 전체 텍스트가 모인 뒤 스트림 끝에서
     한 번 수행한다(best-effort — 실패해도 이미 보낸 응답에는 영향 없음).
     """
+    from app.services.assistant import inflight
+
+    slot_key, slot = _acquire_chat_slot(db, user)
+    try:
+        return await _agent_chat_stream(body, db, user, slot_key, slot)
+    except BaseException:
+        inflight.release(slot_key, slot)
+        raise
+
+
+async def _agent_chat_stream(body: AgentChatRequest, db: Session, user: User, slot_key: str, slot: str):
+    from app.services.assistant import inflight
+
     conv = _resolve_conversation(db, body.conversation_id, body.query, user, body.project_id)
     prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
     assistant_block, assistant_skill = _assistant_block(db, user, body)
@@ -421,9 +490,11 @@ async def agent_chat_stream(
     user_id = getattr(user, "id", None) if investigate else None
     viewer_admin = getattr(user, "role", None) == "admin"  # 커밋 뒤엔 user 속성이 만료되므로 미리
     skill_snapshot = None
+    skill_id = assistant_skill.id if assistant_skill is not None else None
     if assistant_skill is not None:
         from types import SimpleNamespace
         skill_snapshot = SimpleNamespace(tools=list(assistant_skill.tools or []), effort=assistant_skill.effort)
+    planner_history = _planner_history(db, conv) if investigate else ""
     llm_tenant = resolve_llm_tenant(db, user)  # 스트림 시작 전에 확정 (4단계)
     # 요청 세션(get_db)은 StreamingResponse 본문이 돌기 전에 닫힌다(FastAPI ≥0.106 —
     # yield 의존성 종료가 응답 전송보다 먼저). 새 대화 행을 지금 커밋해 두지 않으면 flush 만 된
@@ -431,6 +502,14 @@ async def agent_chat_stream(
     conversation_id = _commit_conversation(db, conv)
 
     async def _gen():
+        # 슬롯은 스트림이 끝나거나 끊길 때(GeneratorExit) 반납한다.
+        try:
+            async for chunk in _gen_body():
+                yield chunk
+        finally:
+            inflight.release(slot_key, slot)
+
+    async def _gen_body():
         collected: list[str] = []
         final_status = "offline"
         final_model = ""
@@ -438,7 +517,8 @@ async def agent_chat_stream(
         steps: list[dict] = []
         answer_prompt = prompt
         if investigate:
-            async for event in _investigate_stream(user_id, body, assistant_block, skill_snapshot, prompt, llm_tenant, steps):
+            async for event in _investigate_stream(user_id, body, assistant_block, skill_snapshot, prompt, llm_tenant, steps,
+                                                 planner_history):
                 if isinstance(event, _AnswerPrompt):
                     answer_prompt = event[0]
                 else:
@@ -472,12 +552,20 @@ async def agent_chat_stream(
             )
             yield f"data: {json.dumps({'delta': answer}, ensure_ascii=False)}\n\n"
 
-        saved_id = _persist_turn_fresh(conversation_id, body.query, answer, citations, requests, final_model, steps)
+        if steps:
+            from app.services.assistant import runner as _runner
+
+            # 없는 걸음·실패한 걸음을 가리키는 근거 번호는 지운다(가짜 근거 방지 — 화면도 같은 규칙으로 그린다).
+            answer = _runner.sanitize_citations(answer, steps)
+        message_id = _uuid.uuid4()
+        saved_id = _persist_turn_fresh(conversation_id, body.query, answer, citations, requests, final_model, steps,
+                                       message_id, skill_id)
         # 이 SSE 바디는 axios 인터셉터를 거치지 않는(수동 fetch+reader 소비) 원문 JSON 이라
         # snake_case 그대로 보낸다 — /agent/chat 의 camelCase 응답과는 별개 규약.
         done_payload = {
             "done": True, "status": final_status, "model": final_model,
             "conversation_id": saved_id,
+            "message_id": str(message_id) if saved_id else None,
             "citations": citations if final_status == "ok" else [],
             "requests": requests, "error": final_error, "retrieval": retrieval,
             "steps": steps if viewer_admin else [{k: v for k, v in st.items() if k != "cmd"} for st in steps],
@@ -558,8 +646,46 @@ def list_messages(
         id=str(m.id), role=m.role, content=m.content,
         citations=list(m.citations or []), requests=list(m.requests or []),
         steps=_visible_steps(m.steps, user),
-        model=m.model, created_at=m.created_at.isoformat(),
+        model=m.model, feedback=m.feedback, feedback_reason=m.feedback_reason, feedback_note=m.feedback_note,
+        created_at=m.created_at.isoformat(),
     ) for m in rows]}
+
+
+class MessageFeedback(BaseModel):
+    rating: Optional[Literal["up", "down"]] = None        # None = 평가 취소
+    reason: Optional[str] = Field(default=None, max_length=32)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+@router.put("/messages/{message_id}/feedback")
+def put_message_feedback(
+    message_id: str,
+    body: MessageFeedback,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """답 평가 — 대화 주인만. 아쉬워요(down)는 사유 필수, 좋아요(up)는 사유·메모 없음."""
+    from datetime import datetime as _dt
+
+    from app.services.assistant.feedback import FEEDBACK_REASONS
+
+    try:
+        mid = _uuid.UUID(message_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="잘못된 메시지 id 입니다.")
+    msg = db.query(AgentMessage).filter(AgentMessage.id == mid).first()
+    if msg is None or msg.role != "assistant":
+        raise HTTPException(status_code=404, detail="답을 찾을 수 없습니다.")
+    _get_owned_conversation(db, str(msg.conversation_id), user)
+    if body.rating == "down" and body.reason not in FEEDBACK_REASONS:
+        raise HTTPException(status_code=422, detail="사유를 고르세요.")
+    msg.feedback = body.rating
+    msg.feedback_reason = body.reason if body.rating == "down" else None
+    note = (body.note or "").strip() if body.rating == "down" else ""
+    msg.feedback_note = note or None
+    msg.feedback_at = _dt.utcnow() if body.rating else None
+    db.commit()
+    return {"ok": True, "feedback": msg.feedback, "feedback_reason": msg.feedback_reason, "feedback_note": msg.feedback_note}
 
 
 class ConversationRename(BaseModel):

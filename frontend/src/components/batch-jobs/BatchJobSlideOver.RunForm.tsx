@@ -2,14 +2,16 @@
 import { useId, useState } from 'react';
 import { Check, Play, Plug, PowerOff, ShieldCheck, X } from 'lucide-react';
 import type { BatchJob, BatchJobRun, BatchJobTestConnectionResponse } from '@/services/api';
-import { MasterHostPicker, RunLogPanel } from '@/components/common';
+import { MasterHostPicker } from '@/components/common';
 import { useBatchJobTypes, useRunBatchJob, useTestBatchJobConnection } from '@/hooks/useBatchJobs';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { BatchJobLogDetail } from './BatchJobLogDetail';
-import { PREFLIGHT_CHECK_LABEL, batchJobRunLines, testConnectionLines } from './runLogLines';
+import { PREFLIGHT_CHECK_LABEL } from './runLogLines';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface RunFormProps {
   job: BatchJob;
@@ -27,8 +29,8 @@ export function RunForm({ job }: RunFormProps) {
   const [hostSelectedName, setHostSelectedName] = useState('');
   const [hostCustom, setHostCustom] = useState(job.defaultHost ?? '');
   const [port, setPort] = useState(job.defaultPort);
-  const [username, setUsername] = useState(job.defaultUsername);
-  const [password, setPassword] = useState('');
+  const hasSavedCreds = job.hasSavedPassword || job.hasSavedPrivateKey;
+  const { username, setUsername, password, setPassword } = useSshLogin({ username: job.defaultUsername, enabled: !hasSavedCreds });
   const [privateKey, setPrivateKey] = useState('');
   const [paramOverrideJson, setParamOverrideJson] = useState('');
   const [timeoutSec, setTimeoutSec] = useState(120);
@@ -36,9 +38,7 @@ export function RunForm({ job }: RunFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<BatchJobTestConnectionResponse | null>(null);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('batch-job-run-form');
 
-  const hasSavedCreds = job.hasSavedPassword || job.hasSavedPrivateKey;
   const credsProvided = Boolean(password || privateKey);
   // non-SSH(클러스터 스코프) 잡 — host/자격증명 입력 없이 kubeconfig 로 실행.
   const isSsh = job.requiresSsh !== false;
@@ -62,11 +62,8 @@ export function RunForm({ job }: RunFormProps) {
         return;
       }
     }
-    // 요청 실패는 실행 로그 error 줄로 남는다(인라인 오류 텍스트는 입력 검증용으로만 쓴다).
-    const target = isSsh ? `${username.trim() || 'root'}@${host.trim()}:${port}` : 'kubeconfig(클러스터 스코프)';
     const r = await runLogged(runLog, {
       title: '배치잡 실행',
-      first: `${job.name} — ${target} 대상 실행 요청 (타임아웃 ${timeoutSec}초)`,
       fn: () => run.mutateAsync({
         id: job.id,
         payload: isSsh
@@ -80,8 +77,7 @@ export function RunForm({ job }: RunFormProps) {
               timeout: timeoutSec,
             }
           : { paramOverride, timeout: timeoutSec },
-      }),
-      summarize: ({ data }) => batchJobRunLines(data),
+      })
     });
     if (r.ok) setResult(r.data.data);
   };
@@ -99,9 +95,6 @@ export function RunForm({ job }: RunFormProps) {
     }
     const r = await runLogged(runLog, {
       title: isSsh ? '연결 테스트' : '사전 점검',
-      first: isSsh
-        ? `${job.name} — ${username.trim() || 'root'}@${host.trim()}:${port} SSH 연결 테스트 요청`
-        : `${job.name} — kubeconfig → kubectl → API → RBAC 사전 점검 요청`,
       fn: () => testConn.mutateAsync({
         id: job.id,
         payload: isSsh
@@ -113,8 +106,7 @@ export function RunForm({ job }: RunFormProps) {
               privateKey: privateKey || undefined,
             }
           : {},
-      }),
-      summarize: ({ data }) => testConnectionLines(data),
+      })
     });
     if (r.ok) setTestResult(r.data.data);
   };
@@ -130,7 +122,7 @@ export function RunForm({ job }: RunFormProps) {
       )}
       {!isSsh && (
         <div className="text-xs text-muted-foreground bg-secondary/30 border border-border rounded-lg px-2.5 py-2">
-          SSH 불필요 — 클러스터 kubeconfig 로 백엔드에서 직접 실행됩니다.
+          SSH 불필요 <InfoHint text="클러스터 kubeconfig 로 백엔드에서 직접 실행됩니다." />
         </div>
       )}
       {isSsh && (
@@ -150,7 +142,7 @@ export function RunForm({ job }: RunFormProps) {
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor={f('port')} className="block text-xs text-muted-foreground mb-1">포트</label>
+              <label htmlFor={f('port')} className="block text-xs text-foreground mb-1 font-semibold">포트</label>
               <input
                 id={f('port')}
                 type="number"
@@ -160,7 +152,7 @@ export function RunForm({ job }: RunFormProps) {
               />
             </div>
             <div>
-              <label htmlFor={f('user')} className="block text-xs text-muted-foreground mb-1">사용자</label>
+              <label htmlFor={f('user')} className="block text-xs text-foreground mb-1 font-semibold">사용자</label>
               <input
                 id={f('user')}
                 value={username}
@@ -178,7 +170,7 @@ export function RunForm({ job }: RunFormProps) {
           )}
 
           <div>
-            <label htmlFor={f('pw')} className="block text-xs text-muted-foreground mb-1">
+            <label htmlFor={f('pw')} className="block text-xs text-foreground mb-1 font-semibold">
               비밀번호 {hasSavedCreds && '(비워두면 저장된 자격증명 사용)'}
             </label>
             <input
@@ -200,7 +192,7 @@ export function RunForm({ job }: RunFormProps) {
         <div className="mt-2 space-y-2">
           {isSsh && (
             <div>
-              <label htmlFor={f('pem')} className="block text-xs text-muted-foreground mb-1">개인키 (PEM)</label>
+              <label htmlFor={f('pem')} className="block text-xs text-foreground mb-1 font-semibold">개인키 (PEM)</label>
               <textarea
                 id={f('pem')}
                 value={privateKey}
@@ -212,7 +204,7 @@ export function RunForm({ job }: RunFormProps) {
             </div>
           )}
           <div>
-            <label htmlFor={f('override')} className="block text-xs text-muted-foreground mb-1">paramOverride (JSON)</label>
+            <label htmlFor={f('override')} className="block text-xs text-foreground mb-1 font-semibold">paramOverride (JSON)</label>
             <textarea
               id={f('override')}
               value={paramOverrideJson}
@@ -223,7 +215,7 @@ export function RunForm({ job }: RunFormProps) {
             />
           </div>
           <div>
-            <label htmlFor={f('to')} className="block text-xs text-muted-foreground mb-1">타임아웃 (초)</label>
+            <label htmlFor={f('to')} className="block text-xs text-foreground mb-1 font-semibold">타임아웃 (초)</label>
             <input
               id={f('to')}
               type="number"
@@ -256,14 +248,14 @@ export function RunForm({ job }: RunFormProps) {
           onClick={submit}
           disabled={run.isPending || testConn.isPending || !job.enabled}
           title={!job.enabled ? '비활성화된 잡입니다 — "편집" 버튼에서 먼저 활성화하세요.' : undefined}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-60"
+          className={cn(buttonVariants(), 'flex-1')}
         >
           <Play className="w-3.5 h-3.5" />
           {run.isPending ? '실행 중…' : '실행'}
         </button>
       </div>
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
       {result && <BatchJobLogDetail run={result} stepPlan={stepPlan} maxHeight="max-h-[240px]" />}
     </div>
@@ -298,7 +290,7 @@ export function TestConnectionResult({ result }: { result: BatchJobTestConnectio
         <span className="font-mono text-xs opacity-70">
           {isK8s ? `클러스터 ${result.host}` : `${result.username}@${result.host}:${result.port}`}
         </span>
-        <span className="font-mono text-xs opacity-70">{result.latencyMs}ms</span>
+        <span className="font-mono text-xs opacity-70">{formatNumber(result.latencyMs)}ms</span>
         {(result.usedSavedPassword || result.usedSavedPrivateKey) && (
           <span className="text-xs opacity-70">
             (저장된 {result.usedSavedPassword ? '비밀번호' : '개인키'} 사용)

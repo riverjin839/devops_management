@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Ticket, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useServiceNowRegister } from '@/hooks/useServiceNow';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, RunLogPanel } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import { useToast } from '@/components/common';
 import { formatApiError } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { ServiceNowRegisterResult, WorkItem } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface ServiceNowRegisterDialogProps {
   open: boolean;
@@ -15,40 +15,16 @@ interface ServiceNowRegisterDialogProps {
   item: WorkItem | null;
 }
 
-// 등록 응답 → 실행 로그 줄. 단계(steps)는 한 건당 한 줄(절삭 없음), 이어서 티켓 번호·URL,
-// 인증 문제 경고, 마지막에 결과 요약 줄(로그를 접어 두면 이 줄이 보인다).
-function registerLogLines(res: ServiceNowRegisterResult): RunLogEntry[] {
-  const out: RunLogEntry[] = res.steps.map((s) => [
-    s.status === 'ok' ? 'info' : 'error',
-    `${s.step} · ${s.status === 'ok' ? '완료' : '실패'}${s.message ? ` — ${s.message}` : ''}`,
-  ]);
-  if (res.ticketNumber) out.push(['info', `티켓 번호 ${res.ticketNumber}`]);
-  if (res.ticketUrl) out.push(['info', `티켓 URL ${res.ticketUrl}`]);
-  if (res.authIssue) {
-    out.push(['warn', '인증 문제 — 설정 → 연동(Jira)에서 SSO 자동 로그인 후 다시 시도하세요.']);
-  }
-  out.push(res.status === 'ok'
-    ? ['info', `등록 완료 — ${res.ticketNumber ?? res.detail}`]
-    : ['error', `등록 실패 — ${res.detail || '사유 없음'}`]);
-  return out;
-}
-
-/** 단계 이름을 칩 id 로 — 같은 이름이 반복돼도 칩이 겹치지 않게 순번을 붙인다. */
-const stepId = (i: number, step: string) => `${i}-${step}`;
-
 /**
  * 업무의 ServiceNow ITSM **수동 등록** — Jira 와 이미 연동된 업무만 대상.
  *
- * 등록은 짧은(수 초) 다단계 서버 호출이라 표준 실행 로그(`RunLogPanel`, DESIGN_SYSTEM.md §12.9.1)로
- * 요청·대기·응답의 단계별 구조화 로그(steps → 단계 칩 + 줄)·티켓·인증 경고를 보여준다.
- * 펼침 여부("로그 보기")는 `servicenow-register` 키로 기억한다.
+ * 결과는 토스트로, 인증 문제는 안내 상자로 보여준다.
  */
 export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegisterDialogProps) {
   const toast = useToast();
   const register = useServiceNowRegister();
   const [result, setResult] = useState<ServiceNowRegisterResult | null>(null);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('servicenow-register');
   const clearLog = runLog.clear;
 
   useEffect(() => {
@@ -61,22 +37,16 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
 
   const runRegister = async () => {
     setResult(null);
-    const label = item.jiraIssueKey || item.title || item.id;
     const r = await runLogged(runLog, {
       title: 'ServiceNow 등록',
-      first: `${label} — ServiceNow ITSM 티켓 ${alreadyRegistered ? '재등록' : '등록'} 요청`,
-      fn: async () => (await register.mutateAsync(item.id)).data,
-      summarize: (res) => {
-        res.steps.forEach((s, i) => runLog.setStep(stepId(i, s.step), s.step, s.status === 'ok' ? 'done' : 'failed'));
-        return registerLogLines(res);
-      },
+      fn: async () => (await register.mutateAsync(item.id)).data
     });
     if (r.ok) {
       setResult(r.data);
       if (r.data.status === 'ok') {
         toast.success('ServiceNow 등록됨', `${r.data.ticketNumber ?? ''} 생성됨`);
       } else {
-        toast.warning('ServiceNow 등록 실패', r.data.detail || '아래 로그를 확인하세요.');
+        toast.warning('ServiceNow 등록 실패', r.data.detail || '서버가 실패 사유를 보내지 않았습니다.');
       }
     } else if (!r.aborted) {
       toast.error('ServiceNow 등록 실패', formatApiError(r.error));
@@ -88,7 +58,7 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
       <DialogContent className="max-w-md">
         <DialogHeader className="flex-row items-center gap-3">
           <div className="min-w-0 flex-1">
-            <DialogTitle>ServiceNow ITSM 등록</DialogTitle>
+            <DialogTitle>ServiceNow ITSM 등록 <InfoHint text="Jira 에 등록된 제목·본문·우선순위로 사내 ServiceNow 에 티켓을 만듭니다. 인증은 현재 로그인된 Jira/SSO 세션을 씁니다." /></DialogTitle>
             <DialogDescription className="truncate">
               {item.title || item.content}
             </DialogDescription>
@@ -120,10 +90,6 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Jira 에 이미 등록된 제목/본문/우선순위를 그대로 사용해 사내 ServiceNow 에 티켓을
-            생성합니다. 인증은 현재 로그인된 Jira/SSO 세션을 재사용합니다.
-          </p>
 
           {result?.authIssue && (
             <div className="rounded-xl bg-status-warning/10 text-status-warning px-3 py-2 text-sm flex items-start gap-1.5">
@@ -132,8 +98,6 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
             </div>
           )}
 
-          {/* 실행 로그 — 요청·대기·단계(steps)·티켓·인증 경고. "로그 보기" 는 사용자가 정한다. */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64" />
         </div>
 
         <DialogFooter>

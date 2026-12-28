@@ -9,6 +9,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 export interface PlaybookFormSubmit {
   name: string;
@@ -83,7 +84,7 @@ function NewPlaybookFileForm({ onCreated, onCancel }: { onCreated: (id: string) 
         <button
           onClick={submit}
           disabled={create.isPending}
-          className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}
         >
           {create.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           등록
@@ -143,7 +144,7 @@ function NewInventoryForm({
         <button
           onClick={submit}
           disabled={create.isPending}
-          className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}
         >
           {create.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           등록
@@ -212,7 +213,7 @@ function EditPlaybookFileForm({
         <div className="flex gap-2">
           <button onClick={onClose} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
           <button onClick={submit} disabled={update.isPending}
-            className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50">
+            className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}>
             {update.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 저장
           </button>
         </div>
@@ -294,7 +295,7 @@ function EditInventoryForm({
         <div className="flex gap-2">
           <button onClick={onClose} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
           <button onClick={submit} disabled={update.isPending}
-            className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50">
+            className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}>
             {update.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 저장
           </button>
         </div>
@@ -431,11 +432,11 @@ export function AddPlaybookModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6"
+        className="relative bg-card border border-border rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 id={titleId} className="text-lg font-semibold">{initialData ? '플레이북 수정' : '플레이북 등록'}</h2>
-          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 hover:bg-secondary rounded-md">
+          <h2 id={titleId} className="text-base font-semibold">{initialData ? '플레이북 수정' : '플레이북 등록'}</h2>
+          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 hover:bg-secondary rounded-xl">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -522,7 +523,7 @@ export function AddPlaybookModal({
                   {playbookFileId && (
                     <button
                       type="button" onClick={() => setEditFileId(playbookFileId)}
-                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-xl"
                       title="이 파일 편집"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -573,7 +574,7 @@ export function AddPlaybookModal({
                   {inventoryId && (
                     <button
                       type="button" onClick={() => setEditInvId(inventoryId)}
-                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-lg"
+                      className="p-2 text-muted-foreground hover:text-foreground border border-border rounded-xl"
                       title="이 inventory 편집"
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -668,7 +669,7 @@ export function AddPlaybookModal({
             <p id={`${timeoutId}-help`} className={`text-xs mt-1 ${timeoutInvalid ? 'text-status-critical' : 'text-muted-foreground'}`}>
               {timeoutInvalid
                 ? '10~1800 사이의 정수(초)를 입력하세요.'
-                : '이 시간을 넘기면 ansible-playbook 을 중단하고 실패로 기록합니다. 점검 매트릭스·스케줄 실행에 그대로 적용됩니다 — 화면에서 바로 실행할 때는 프록시 응답 제한(60초)에 먼저 걸릴 수 있습니다.'}
+                : '이 시간을 넘기면 ansible-playbook 을 중단하고 실패로 기록합니다. 화면에서 바로 실행할 때는 프록시 응답 제한(60초)에 먼저 걸릴 수 있습니다.'}
             </p>
           </div>
 
@@ -682,14 +683,14 @@ export function AddPlaybookModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg"
+              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={!canSubmit || submitting}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
+              className={cn(buttonVariants(), 'flex')}
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {initialData ? '저장' : '등록'}

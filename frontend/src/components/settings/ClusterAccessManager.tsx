@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { KeyRound, RotateCcw, Save, Search, ShieldCheck, Users as UsersIcon } from 'lucide-react';
@@ -12,7 +13,7 @@ import {
 import { EmptyState, InfoHint, SegTabs, useToast } from '@/components/common';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import type {
   ClusterAccessLevel,
   ClusterAccessRow,
@@ -170,7 +171,7 @@ function UserMode() {
                     <span className="truncate font-medium flex-1">{u.displayName || u.username}</span>
                     <span className="text-xs text-muted-foreground">{ROLE_LABEL[u.role] ?? u.role}</span>
                     <span className="text-xs tabular-nums text-muted-foreground w-8 text-right">
-                      {u.role === 'admin' ? '전체' : count > 0 ? count : ''}
+                      {u.role === 'admin' ? '전체' : count > 0 ? formatNumber(count) : ''}
                     </span>
                   </span>
                   {u.displayName && (
@@ -202,25 +203,8 @@ function ChoiceSeg({ value, onChange, label, disabled, kind }: {
   value: Choice; onChange: (c: Choice) => void; label: string; disabled?: boolean; kind: 'user' | 'role';
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex items-center bg-secondary rounded-xl p-[3px] gap-px">
-      {CHOICES.map((c) => (
-        <Tooltip key={c.id}>
-          <TooltipTrigger
-            type="button"
-            role="radio"
-            aria-checked={value === c.id}
-            disabled={disabled}
-            onClick={() => onChange(c.id)}
-            className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 ${
-              value === c.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {c.label}
-          </TooltipTrigger>
-          <TooltipContent className="max-w-[320px]">{CHOICE_HELP[kind][c.id]}</TooltipContent>
-        </Tooltip>
-      ))}
-    </div>
+    <SegTabs value={value} onChange={onChange} label={label} disabled={disabled}
+      options={CHOICES.map((c) => [c.id, c.label, CHOICE_HELP[kind][c.id]] as const)} />
   );
 }
 
@@ -238,7 +222,7 @@ function SaveActions({ count, pending, disabled, onReset, onSave }: {
         onClick={onSave}
         disabled={count === 0 || pending || disabled}
       >
-        <Save className="w-4 h-4" /> 저장{count > 0 ? ` (${count})` : ''}
+        <Save className="w-4 h-4" /> 저장{count > 0 ? ` (${formatNumber(count)})` : ''}
       </button>
     </div>
   );
@@ -343,7 +327,7 @@ function UserGrantEditor({ userId }: { userId: string }) {
     save.mutate(changes, {
       onSuccess: (res) => {
         const { created, updated, removed } = res.data;
-        toast.success('클러스터 권한 저장됨', `추가 ${created} · 변경 ${updated} · 해제 ${removed}`);
+        toast.success('클러스터 권한 저장됨', `추가 ${formatNumber(created)} · 변경 ${formatNumber(updated)} · 해제 ${formatNumber(removed)}`);
       },
       onError: (e) => toast.error('저장 실패', formatApiError(e)),
     });
@@ -367,12 +351,12 @@ function UserGrantEditor({ userId }: { userId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">클러스터</th>
-                <th className="py-2 pr-3 font-medium">직접 지정</th>
-                <th className="py-2 pr-3 font-medium">역할 지정</th>
-                <th className="py-2 pr-3 font-medium">실제 적용</th>
-                <th className="py-2 font-medium">근거</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>클러스터</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>직접 지정</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>역할 지정</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>실제 적용</th>
+                <th className={cn(SHEET_TH, 'px-0')}>근거</th>
               </tr>
             </thead>
             <tbody>
@@ -392,7 +376,7 @@ function UserGrantEditor({ userId }: { userId: string }) {
                           disabled={isAdmin}
                           onChange={(c) => setDraft((d) => ({ ...d, [r.clusterId]: c }))}
                         />
-                        {isChanged && <span className="text-xs text-primary whitespace-nowrap">변경됨</span>}
+                        {isChanged && <span className="text-xs font-semibold text-foreground whitespace-nowrap">변경됨</span>}
                       </div>
                     </td>
                     <td className="py-2 pr-3 whitespace-nowrap text-muted-foreground">
@@ -479,13 +463,13 @@ function RoleGrantEditor() {
     save.mutate(changes, {
       onSuccess: (res) => {
         const { created, updated, removed } = res.data;
-        toast.success('역할별 클러스터 권한 저장됨', `추가 ${created} · 변경 ${updated} · 해제 ${removed}`);
+        toast.success('역할별 클러스터 권한 저장됨', `추가 ${formatNumber(created)} · 변경 ${formatNumber(updated)} · 해제 ${formatNumber(removed)}`);
       },
       onError: (e) => toast.error('저장 실패', formatApiError(e)),
     });
   };
 
-  const summary = data.roles.map((r) => `${r.role} ${r.users}명 · 지정 ${r.grants}`).join('  ·  ');
+  const summary = data.roles.map((r) => `${r.role} ${formatNumber(r.users)}명 · 지정 ${formatNumber(r.grants)}`).join('  ·  ');
 
   return (
     <MacCard
@@ -508,12 +492,12 @@ function RoleGrantEditor() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">클러스터</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>클러스터</th>
                 {GRANT_ROLES.map((role) => (
-                  <th key={role} className="py-2 pr-3 font-medium">
+                  <th key={role} className={cn(SHEET_TH, 'pl-0 pr-3')}>
                     {role}
-                    <span className="ml-1 tabular-nums">{data.roles.find((r) => r.role === role)?.users ?? 0}명</span>
+                    <span className="ml-1 tabular-nums">{formatNumber(data.roles.find((r) => r.role === role)?.users ?? 0)}명</span>
                   </th>
                 ))}
               </tr>
@@ -528,7 +512,7 @@ function RoleGrantEditor() {
                         <TooltipTrigger
                           type="button"
                           aria-label="제한 — 테넌트 바인딩 또는 사용자 읽기·편집 지정이 있어 「기본」이면 지정 없는 사용자에게 숨겨진다"
-                          className="ml-2 rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                          className="ml-2 rounded-xl border border-border px-1.5 py-0.5 text-xs text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                         >
                           제한
                         </TooltipTrigger>
@@ -537,7 +521,7 @@ function RoleGrantEditor() {
                         </TooltipContent>
                       </Tooltip>
                     )}
-                    {changedClusters.has(r.clusterId) && <span className="ml-2 text-xs text-primary">변경됨</span>}
+                    {changedClusters.has(r.clusterId) && <span className="ml-2 text-xs font-semibold text-foreground">변경됨</span>}
                   </td>
                   {GRANT_ROLES.map((role) => {
                     const k = cellKey(r.clusterId, role);

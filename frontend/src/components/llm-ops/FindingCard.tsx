@@ -3,16 +3,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Copy, ExternalLink, ThumbsDown, ThumbsUp } from 'lucide-react';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { CitationList, InfoHint } from '@/components/common';
 import type { LlmOpsFinding, LlmOpsFindingState } from '@/types';
 import { SEV_LABEL, STATE_LABEL } from './labels';
 
-const SOURCE_LABEL: Record<string, string> = { matrix: '점검 매트릭스', deep: '심층 점검', alert: '알람', node: '노드 인스펙터' };
+const SOURCE_LABEL: Record<string, string> = { matrix: '점검 매트릭스', deep: '심층 점검', alert: '알람', node: '노드 인스펙터', inspector: 'K8S 인스펙터' };
 
 export function SeverityBadge({ severity }: { severity: string }) {
   return (
-    <span className={cn('inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-xs font-semibold',
+    <span className={cn('inline-flex h-5 shrink-0 items-center rounded-xl px-1.5 text-xs font-semibold',
       severity === 'critical' ? 'bg-status-critical/15 text-status-critical'
         : severity === 'warning' ? 'bg-status-warning/15 text-status-warning' : 'bg-secondary text-muted-foreground')}>
       {SEV_LABEL[severity] ?? severity}
@@ -46,7 +46,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
   return (
     <div className="border-b border-border last:border-b-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {open ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
         <SeverityBadge severity={f.severity} />
@@ -55,7 +55,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
             {showCluster && f.clusterName ? <span className="text-muted-foreground">{f.clusterName} · </span> : null}{f.title}
           </span>
           <span className="block text-xs text-muted-foreground tabular-nums">
-            {STATE_LABEL[f.state]} · 발생 {f.occurrences}회 · {f.lastSeen ? formatRelativeTime(f.lastSeen) : ''}
+            {STATE_LABEL[f.state]} · 발생 {formatNumber(f.occurrences)}회 · {f.lastSeen ? formatRelativeTime(f.lastSeen) : ''}
             {f.degraded ? ' · 규칙 기반' : f.confidence != null ? ` · 신뢰도 ${Math.round(f.confidence * 100)}%` : ''}
           </span>
         </span>
@@ -80,7 +80,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
                   <li key={i} className="space-y-1">
                     <div className="flex items-start gap-2">
                       <span className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground">{i + 1}.</span>
-                      <span className={cn('inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-xs',
+                      <span className={cn('inline-flex h-5 shrink-0 items-center rounded-xl px-1.5 text-xs',
                         s.kind === 'change' ? 'bg-status-warning/15 text-status-warning' : 'bg-secondary text-muted-foreground')}>
                         {s.kind === 'change' ? '변경' : '확인'}
                       </span>
@@ -88,7 +88,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
                     </div>
                     {s.command && (
                       <div className="ml-6 flex items-start gap-1">
-                        <pre className="min-w-0 flex-1 overflow-x-auto rounded-md bg-muted px-2 py-1 font-mono text-xs text-foreground">{s.command}</pre>
+                        <pre className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-muted px-2 py-1 font-mono text-xs text-foreground">{s.command}</pre>
                         <button type="button" onClick={() => copy(s.command)} title="명령 복사" aria-label="명령 복사"
                           className="rounded-xl p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                           <Copy className="h-3.5 w-3.5" aria-hidden />
@@ -108,7 +108,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
           )}
           {f.evidence.length > 0 && (
             <details>
-              <summary className="cursor-pointer text-xs text-muted-foreground">근거 {f.evidence.length}건</summary>
+              <summary className="cursor-pointer text-xs text-muted-foreground">근거 {formatNumber(f.evidence.length)}건</summary>
               <ul className="mt-1 space-y-0.5">
                 {f.evidence.map((e, i) => (
                   <li key={i} className="text-xs text-muted-foreground" title={e.message}>

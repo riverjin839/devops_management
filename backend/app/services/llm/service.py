@@ -36,8 +36,6 @@ PURPOSES: tuple[str, ...] = (
     "chat",
     "incident_analysis",
     "review_summary",
-    "arch_doc",
-    "trends",
     "ops_findings",
     "ops_daily_report",
     "wiki_compile",

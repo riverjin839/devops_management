@@ -11,9 +11,10 @@ import { ChangesCard, CollectPanel, ExternalServicesTable, KIND_OPTIONS, domainO
 import { PublicPageLinks, SHARE_TITLES, shareDenied } from '@/components/public-pages';
 import { useExternalServiceClusters, useExternalServices } from '@/hooks/useExternalServices';
 import { useAuthStore } from '@/stores/authStore';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { ExternalServiceKind } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const ICON_BTN = 'inline-flex items-center justify-center w-8 h-8 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
@@ -99,7 +100,7 @@ export function ExternalServicesPage() {
     <PageHeader
       icon={Globe}
       title="외부 서비스"
-      description="클러스터가 외부로 노출한 도메인 · IP:Port 목록 — Ingress · LoadBalancer · ExternalIP · NodePort"
+      hint="클러스터가 외부로 노출한 도메인 · IP:Port 목록 — Ingress · LoadBalancer · ExternalIP · NodePort"
       actions={<PublicPageLinks />}
     />
   );
@@ -176,17 +177,17 @@ export function ExternalServicesPage() {
                 description="정기 수집(기본 매시)이 돌면 채워진다. 운영자는 로그인 후 이 화면의 '지금 수집'으로 바로 채울 수 있다." />
             ) : (
               <MacCard
-                title={`${data.cluster.name} · ${rows.length}/${entries.length}건`}
+                title={`${data.cluster.name} · ${rows.length}/${formatNumber(entries.length)}건`}
                 description={`${new Date(`${data.collectedAt}Z`).toLocaleString()} ${data.collectedBy ?? ''} · 도메인 확인 ${data.summary?.resolved ?? 0}/${data.summary?.ips ?? 0} IP`}
                 actions={(
                   <div className="flex flex-wrap items-center gap-1">
                     <button type="button" aria-pressed={!kind} className={cn(CHIP, 'text-xs px-2.5', !kind ? CHIP_ON : CHIP_OFF)}
-                      onClick={() => update({ k: '' })}>전체 {entries.length}</button>
+                      onClick={() => update({ k: '' })}>전체 {formatNumber(entries.length)}</button>
                     {KIND_OPTIONS.map((o) => (
                       <button key={o.value} type="button" title={o.help} aria-pressed={kind === o.value}
                         className={cn(CHIP, 'text-xs px-2.5', kind === o.value ? CHIP_ON : CHIP_OFF)}
                         onClick={() => update({ k: o.value })}>
-                        {o.label} {counts[o.value] ?? 0}
+                        {o.label} {formatNumber(counts[o.value] ?? 0)}
                       </button>
                     ))}
                     <button type="button" aria-pressed={issuesOnly}
@@ -194,7 +195,7 @@ export function ExternalServicesPage() {
                       className={cn(CHIP, 'text-xs px-2.5', issuesOnly ? CHIP_ON : CHIP_OFF,
                         !issuesOnly && (counts.issues ?? 0) > 0 && 'text-status-warning')}
                       onClick={() => update({ i: issuesOnly ? '' : '1' })}>
-                      문제 있음 {counts.issues ?? 0}
+                      문제 있음 {formatNumber(counts.issues ?? 0)}
                     </button>
                     <button type="button" className={cn(BTN, 'text-xs px-2.5 py-1')} onClick={downloadCsv} disabled={rows.length === 0}>
                       <Download className="w-3.5 h-3.5" /> CSV
@@ -228,8 +229,7 @@ export function ExternalServicesPage() {
               </details>
             )}
             <p className="text-xs text-muted-foreground leading-relaxed">
-              도메인은 Ingress 에 선언된 host → LB 호스트명 → 외부 IP 역조회(노드 nslookup 또는 PTR) 순으로 고른다.
-              목록은 저장된 수집 결과이며 실시간 상태가 아니다.
+              저장된 수집 결과 — 실시간 상태 아님 <InfoHint text="도메인은 Ingress 에 선언된 host → LB 호스트명 → 외부 IP 역조회(노드 nslookup 또는 PTR) 순으로 고른다." />
             </p>
           </>
         )}

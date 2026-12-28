@@ -16,9 +16,9 @@ from app.services import maintenance as M  # noqa: E402
 NOW = datetime(2026, 12, 2, 12, 0, 0)
 
 
-def win(scope="node", target="lake-gpu-00[45]", start=-1, end=5, ended=None, suppress=True):
+def win(scope="node", target="lake-gpu-00[45]", start=-1, end=5, ended=None):
     return NS(scope=scope, target=target, starts_at=NOW + timedelta(hours=start), ends_at=NOW + timedelta(hours=end),
-              ended_at=ended, suppress_alerts=suppress, exclude_bulk=True)
+              ended_at=ended, exclude_bulk=True)
 
 
 # ── 순수 판정 ────────────────────────────────────────────────────────────────
@@ -43,14 +43,6 @@ def test_window_state_transitions():
     assert M.window_state(win(), NOW) == "active"
     assert M.window_state(win(start=-5, end=-1), NOW) == "ended"
     assert M.window_state(win(ended=NOW - timedelta(minutes=1)), NOW) == "ended"
-
-
-def test_alert_node_candidates_reads_label_keys_only():
-    got = M.alert_node_candidates({"instance": "lake-w-1:9100", "node": "lake-w-1", "summary": "lake-w-9 down"}, "pod-x")
-    assert got == ["lake-w-1", "pod-x"]  # 중복 제거 · summary 문구는 읽지 않음
-    # IPv6 등 콜론이 여러 개면 포트를 떼지 않는다
-    assert M.alert_node_candidates({"instance": "fe80::1"}, None) == ["fe80::1"]
-    assert M.alert_node_candidates(None, None) == []
 
 
 # ── 실제 DB ──────────────────────────────────────────────────────────────────
@@ -99,14 +91,13 @@ def test_create_window_validation(db, cluster):
 
 def test_active_window_and_is_under_maintenance(db, cluster):
     w = M.create_window(db, cluster.id, scope="node", target="lake-gpu-00[45], lake-w-1*", reason="보드 교체",
-                        starts_at=None, ends_at=datetime.utcnow() + timedelta(hours=2), suppress_alerts=True,
+                        starts_at=None, ends_at=datetime.utcnow() + timedelta(hours=2),
                         exclude_bulk=False, actor="tester")
     db.commit()
     assert w.target == "lake-gpu-00[45], lake-w-1*"
     assert M.is_under_maintenance(db, cluster.id, "lake-gpu-004")
     assert M.is_under_maintenance(db, cluster.id, "lake-w-120")
     assert not M.is_under_maintenance(db, cluster.id, "lake-w-200")
-    assert M.is_under_maintenance(db, cluster.id, "lake-gpu-004", effect="suppress_alerts")
     assert not M.is_under_maintenance(db, cluster.id, "lake-gpu-004", effect="exclude_bulk")
     assert not M.is_under_maintenance(db, None, "lake-gpu-004")
 
@@ -124,34 +115,13 @@ def test_scheduled_window_is_not_active_yet(db, cluster):
     assert not M.is_under_maintenance(db, cluster.id, "any-node")
 
 
-def test_alert_notification_skipped_during_maintenance(db, cluster):
-    from app.services.observability.alert_router import apply_notification
-
-    M.create_window(db, cluster.id, scope="node", target="lake-w-1", reason="x", starts_at=None,
-                    ends_at=datetime.utcnow() + timedelta(hours=1))
-    db.commit()
-    hit = NS(status="firing", severity="critical", cluster_id=cluster.id, labels={"node": "lake-w-1"},
-             resource=None, suppressed_count=0, last_notified_at=None, occurrences=1)
-    assert apply_notification(db, hit, {"severity_min": "warning"}) == "skipped_maintenance"
-    assert hit.suppressed_count == 1
-    # 다른 노드 알람은 억제 대상이 아니다(유지보수 판정을 지나 다음 단계로 간다)
-    miss = NS(status="firing", severity="info", cluster_id=cluster.id, labels={"node": "lake-w-2"},
-              resource=None, suppressed_count=0, last_notified_at=None, occurrences=1)
-    assert apply_notification(db, miss, {"severity_min": "warning"}) == "skipped_severity"
-
-
 def test_build_overview_merges_sources(db, cluster):
-    from app.models.alert_event import AlertEvent
     from app.models.node_param_watch import NodeParamAgent
     from app.services.node_hub import build_overview
 
     db.add(NodeParamAgent(cluster_id=cluster.id, node="w-ok", host_ip="10.0.0.1", last_seen_at=datetime.utcnow()))
     db.add(NodeParamAgent(cluster_id=cluster.id, node="w-quiet", host_ip="10.0.0.2",
                           last_seen_at=datetime.utcnow() - timedelta(days=2)))
-    db.add(AlertEvent(cluster_id=cluster.id, fingerprint=uuid.uuid4().hex, alertname="KubeletDown",
-                      severity="critical", status="firing", labels={"instance": "w-alert:10250"}))
-    db.add(AlertEvent(cluster_id=cluster.id, fingerprint=uuid.uuid4().hex, alertname="Old",
-                      severity="critical", status="resolved", labels={"node": "w-ok"}))
     M.create_window(db, cluster.id, scope="node", target="w-maint", reason="x", starts_at=None,
                     ends_at=datetime.utcnow() + timedelta(hours=1))
     db.commit()
@@ -159,7 +129,6 @@ def test_build_overview_merges_sources(db, cluster):
         items = [
             {"name": "w-ok", "roles": ["worker"], "conditions": ["Ready"], "version": "v1.32.4"},
             {"name": "w-quiet", "roles": ["worker"], "conditions": ["Ready"]},
-            {"name": "w-alert", "roles": ["worker"], "conditions": ["Ready"]},
             {"name": "w-down", "roles": ["worker"], "conditions": ["NotReady"], "unschedulable": True},
             {"name": "w-press", "roles": ["worker"], "conditions": ["Ready", "DiskPressure"]},
             {"name": "w-maint", "roles": ["gpu"], "conditions": ["Ready"]},
@@ -167,16 +136,15 @@ def test_build_overview_merges_sources(db, cluster):
         out = build_overview(db, cluster, items, None)
         by = {r["name"]: r for r in out["items"]}
         assert by["w-ok"]["status"] == "healthy" and by["w-ok"]["ip"] == "10.0.0.1"
-        assert by["w-ok"]["alerts"]["critical"] == 0  # resolved 알람은 세지 않음
+        assert "alerts" not in by["w-ok"]
         assert by["w-quiet"]["status"] == "warning" and "에이전트 무응답" in by["w-quiet"]["reasons"]
-        assert by["w-alert"]["status"] == "critical" and by["w-alert"]["alerts"]["critical"] == 1
         assert by["w-down"]["status"] == "critical" and by["w-down"]["unschedulable"] is True
         assert by["w-press"]["status"] == "warning"
         assert by["w-maint"]["in_maintenance"] is True and by["w-maint"]["status"] == "healthy"
         assert by["w-maint"]["agent"] is None
         assert out["items"][0]["status"] == "critical"  # 심각도 순 정렬
         s = out["summary"]
-        assert (s["total"], s["critical"], s["warning"], s["in_maintenance"], s["cordoned"]) == (6, 2, 2, 1, 1)
+        assert (s["total"], s["critical"], s["warning"], s["in_maintenance"], s["cordoned"]) == (5, 1, 2, 1, 1)
 
         # K8S 를 못 읽으면 DB 가 아는 노드만 unknown 으로
         down = build_overview(db, cluster, None, "K8S 노드 조회 실패: timeout")
@@ -184,7 +152,6 @@ def test_build_overview_merges_sources(db, cluster):
         assert {r["name"] for r in down["items"]} == {"w-ok", "w-quiet"}
         assert all(r["status"] == "unknown" for r in down["items"])
     finally:
-        db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster.id).delete()
         db.query(NodeParamAgent).filter(NodeParamAgent.cluster_id == cluster.id).delete()
         db.commit()
 

@@ -55,7 +55,7 @@ export function EmptyState({
           {action && (
             <button
               onClick={action.onClick}
-              className={`inline-flex h-8 items-center px-3.5 text-sm font-semibold rounded-lg transition-colors ${
+              className={`inline-flex h-8 items-center px-3.5 text-sm font-semibold rounded-xl transition-colors ${
                 (action.variant ?? 'primary') === 'primary'
                   ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                   : 'bg-secondary text-foreground hover:bg-secondary/80 border border-border'
@@ -67,7 +67,7 @@ export function EmptyState({
           {secondaryAction && (
             <button
               onClick={secondaryAction.onClick}
-              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg"
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
             >
               {secondaryAction.label}
             </button>
@@ -103,7 +103,7 @@ export function LoadingState({ label, compact = false }: { label?: string; compa
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className={`flex items-center justify-center gap-2 text-sm text-muted-foreground ${compact ? 'py-6' : 'py-12'}`}
+      className={`wait-in flex items-center justify-center gap-2 text-sm text-muted-foreground ${compact ? 'py-6' : 'py-12'}`}
     >
       <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
       {label ?? t('common.status.loading')}

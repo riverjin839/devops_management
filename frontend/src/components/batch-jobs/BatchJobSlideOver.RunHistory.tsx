@@ -5,6 +5,7 @@ import type { BatchJobRun } from '@/services/api';
 import type { DeepCheckStepPlanItem } from '@/types';
 import { StatusPill } from './StatusPill';
 import { BatchJobLogDetail } from './BatchJobLogDetail';
+import { formatNumber } from '@/lib/utils';
 
 interface RunHistoryProps {
   runs: BatchJobRun[];
@@ -48,7 +49,7 @@ export function RunHistory({ runs, isLoading, stepPlan }: RunHistoryProps) {
             <button
               type="button"
               onClick={() => setOpenId(open ? null : run.id)}
-              className="w-full px-2.5 py-1.5 flex items-center gap-2 hover:bg-secondary/50 transition-colors text-left"
+              className="w-full px-2.5 py-1.5 flex items-center gap-2 hover:bg-row-hover transition-colors text-left"
             >
               <StatusPill status={run.status} />
               <span
@@ -61,7 +62,7 @@ export function RunHistory({ runs, isLoading, stepPlan }: RunHistoryProps) {
                 {formatShortDate(run.startedAt)}
               </span>
               <span className="text-xs font-mono text-muted-foreground tabular-nums">
-                {run.durationMs}ms
+                {formatNumber(run.durationMs)}ms
               </span>
               {open ? (
                 <ChevronUp className="w-3 h-3 text-muted-foreground" />
@@ -79,7 +80,7 @@ export function RunHistory({ runs, isLoading, stepPlan }: RunHistoryProps) {
       })}
       {runs.length > 5 && (
         <p className="text-xs text-muted-foreground text-center pt-1">
-          최근 5건만 표시 · 총 {runs.length}건
+          최근 5건만 표시 · 총 {formatNumber(runs.length)}건
         </p>
       )}
     </div>

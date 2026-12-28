@@ -86,7 +86,7 @@ export const KANBAN_STATUS_LABEL: Record<KanbanStatus, string> = {
 
 // ── 모듈 배지 설정 ─────────────────────────────────────────────────────────────
 export const MODULE_CONFIG: Record<WorkItemModule, { label: string; cls: string }> = {
-  k8s:        { label: 'K8s',       cls: 'bg-[hsl(var(--chart-1)/0.15)] text-[hsl(var(--chart-1))] border-[hsl(var(--chart-1)/0.3)]' },
+  k8s:        { label: 'K8S',       cls: 'bg-[hsl(var(--chart-1)/0.15)] text-[hsl(var(--chart-1))] border-[hsl(var(--chart-1)/0.3)]' },
   keycloak:   { label: 'Keycloak',  cls: 'bg-[hsl(var(--chart-4)/0.15)] text-[hsl(var(--chart-4))] border-[hsl(var(--chart-4)/0.3)]' },
   nexus:      { label: 'Nexus',     cls: 'bg-[hsl(var(--chart-2)/0.15)] text-[hsl(var(--chart-2))] border-[hsl(var(--chart-2)/0.3)]' },
   cilium:     { label: 'Cilium',    cls: 'bg-[hsl(var(--chart-6)/0.15)] text-[hsl(var(--chart-6))] border-[hsl(var(--chart-6)/0.3)]' },

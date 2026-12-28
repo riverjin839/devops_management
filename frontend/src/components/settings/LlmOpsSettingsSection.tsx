@@ -1,6 +1,7 @@
 // Settings ▸ AI·LLM ▸ LLM OPS — 자동 분석·운영 점검 리포트·LLM 위키 환류 설정(AppSetting `llm_ops.settings`, admin 저장).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BusyLabel } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/authStore';
 import { useLlmOpsSettings, useSaveLlmOpsSettings } from '@/hooks/useLlmOps';
 import { formatApiError } from '@/lib/utils';
@@ -58,15 +59,15 @@ export function LlmOpsSettingsSection() {
       actions={(
         <button type="button" disabled={!isAdmin || !dirty || save.isPending} onClick={() => { void submit(); }}
           title={isAdmin ? '저장' : ADMIN_ONLY}
-          className="inline-flex items-center h-8 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
-          저장
+          className="inline-flex items-center h-8 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50" aria-busy={save.isPending}>
+          <BusyLabel busy={save.isPending}>저장</BusyLabel>
         </button>
       )}>
       {q.isError ? <ErrorState compact error={q.error} title="설정을 불러오지 못했습니다" onRetry={() => { void q.refetch(); }} />
         : !draft ? <LoadingState /> : (
           <div className="divide-y divide-border">
             <p className="px-4 pt-3 text-xs text-muted-foreground">AI 진단</p>
-            <Row label="자동 분석" hint="점검 매트릭스 실행 결과가 이 수준 이상이면 그 클러스터를 자동 분석한다(디바운스 안에서는 한 번).">
+            <Row label="자동 분석" hint="K8S 인스펙터 정기 실행 결과가 이 수준 이상이면 그 클러스터를 자동 분석한다(디바운스 안에서는 한 번).">
               <SegTabs label="자동 분석" value={draft.autoAnalyze} onChange={(v) => isAdmin && set('autoAnalyze', v)}
                 options={[['off', '끔'], ['critical', '심각 시'], ['warning', '경고 이상']] as const} />
             </Row>

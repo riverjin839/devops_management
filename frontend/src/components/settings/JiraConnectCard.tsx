@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Loader2, Save, Wifi, WifiOff, Cookie, KeyRound, Trash2, CheckCircle2, HelpCircle, AlertTriangle,
+  Loader2, Save, Wifi, Cookie, KeyRound, Trash2, HelpCircle, AlertTriangle,
 } from 'lucide-react';
 import {
   useJiraCredential, useSaveJiraCredential, useDeleteJiraCredential, useJiraTest,
@@ -9,6 +9,8 @@ import { useToast } from '@/components/common';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { JiraAuthType } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { InfoHint } from '@/components/common/InfoHint';
 
 /**
  * 내 Jira 연결 — **사용자 개인 자격증명** 등록/검증 카드.
@@ -18,7 +20,7 @@ import { fieldClass } from '@/components/ui/input';
  * 같은 **실제로 필요한 자리에서** 바로 등록할 수 있도록 이 카드를 공용으로 쓴다
  * (Settings 와 모달이 같은 구현을 공유해 동작이 갈리지 않게 한다).
  */
-export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
+export function JiraConnectCard() {
   const toast = useToast();
   const { data: cred } = useJiraCredential();
   const saveCred = useSaveJiraCredential();
@@ -89,7 +91,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`rounded-xl border ${connected ? 'border-border bg-secondary/30' : 'border-status-warning/40 bg-status-warning/5'} p-3 space-y-2`}>
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm font-semibold">내 Jira 연결</span>
+        <span className="text-sm font-semibold">내 Jira 연결 <InfoHint text="이 자격으로 본인 권한의 이슈만 가져오고 반영합니다. 자격은 암호화 저장되며 화면에 다시 표시되지 않습니다." /></span>
         <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${
           connected ? 'bg-secondary text-muted-foreground border-border'
             : 'bg-status-warning/10 text-status-warning border-status-warning/30'
@@ -107,14 +109,14 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
         <div className="ml-auto flex items-center gap-1.5">
           {connected && (
             <button type="button" onClick={() => void handleTest()} disabled={busy}
-              className="h-7 inline-flex items-center gap-1 px-2 rounded-lg border border-border bg-card text-xs hover:bg-secondary disabled:opacity-50">
+              className="h-7 inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card text-xs hover:bg-secondary disabled:opacity-50">
               {testConn.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
               연결 테스트
             </button>
           )}
           {connected && (
             <button type="button" onClick={() => setEditing((v) => !v)}
-              className="inline-flex items-center h-7 px-2 rounded-lg border border-border bg-card text-xs hover:bg-secondary">
+              className="inline-flex items-center h-7 px-2 rounded-xl border border-border bg-card text-xs hover:bg-secondary">
               {editing ? '접기' : '재등록'}
             </button>
           )}
@@ -125,7 +127,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
         <div className={`text-xs px-2 py-1.5 rounded-lg inline-flex items-center gap-1.5 ${
           result.ok ? 'bg-status-healthy/10 text-status-healthy' : 'bg-status-critical/10 text-status-critical'
         }`}>
-          {result.ok ? <CheckCircle2 className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+          {result.ok ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" /> : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />}
           {result.detail}
         </div>
       )}
@@ -181,7 +183,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
           </div>
 
           {showGuide && (
-            <div className="rounded-md bg-card border border-border px-3 py-2 text-xs text-muted-foreground leading-relaxed space-y-1.5">
+            <div className="rounded-xl bg-card border border-border px-3 py-2 text-xs text-muted-foreground leading-relaxed space-y-1.5">
               {authType === 'cookie' ? (
                 <>
                   <p className="font-medium text-foreground">세션 쿠키 얻는 법</p>
@@ -218,11 +220,6 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
         </>
       )}
 
-      {!compact && connected && !editing && (
-        <p className="text-xs text-muted-foreground">
-          이 자격으로 <b>본인 권한</b>의 이슈만 가져오고 반영합니다. 자격은 암호화 저장되며 화면에 다시 표시되지 않습니다.
-        </p>
-      )}
     </div>
   );
 }

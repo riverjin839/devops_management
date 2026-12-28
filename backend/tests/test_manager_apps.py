@@ -53,21 +53,17 @@ def _app(**kw):
     return NS(**base)
 
 
-def test_evaluate_app_label_pick_and_alarms():
+def test_evaluate_app_label_and_pick():
     fetched = {"deployments": [_w("deployments", "payment-api", 3, 2), _w("deployments", "other", labels={"app": "x"})],
                "statefulsets": [], "daemonsets": [], "cronjobs": []}
-    alerts = [NS(namespace="payments", labels={"deployment": "payment-api"}, resource=None, severity="warning"),
-              NS(namespace="payments", labels={}, resource="other-7d9f", severity="critical"),
-              NS(namespace="elsewhere", labels={}, resource="payment-api-1", severity="critical")]
-    r = A.evaluate_app(_app(), fetched, alerts)
+    r = A.evaluate_app(_app(), fetched)
     assert r["level"] == "warning" and r["total"] == 1 and r["ready"] == 0
-    assert r["alerts"] == {"critical": 0, "warning": 1}
     assert any("Ready 2/3" in x for x in r["reasons"])
-    picked = A.evaluate_app(_app(selector_mode="pick", resources=[{"kind": "deployments", "name": "other"}]), fetched, alerts)
-    assert picked["level"] == "critical" and picked["alerts"]["critical"] == 1
-    none = A.evaluate_app(_app(label_selector="app=nope"), fetched, [])
+    picked = A.evaluate_app(_app(selector_mode="pick", resources=[{"kind": "deployments", "name": "other"}]), fetched)
+    assert picked["total"] == 1 and picked["workloads"] == 1
+    none = A.evaluate_app(_app(label_selector="app=nope"), fetched)
     assert none["level"] == "unknown" and "일치하는 워크로드 없음" in none["reasons"][0]
-    assert A.evaluate_app(_app(), None, [], "K8S 응답 시간 초과")["level"] == "unknown"
+    assert A.evaluate_app(_app(), None, "K8S 응답 시간 초과")["level"] == "unknown"
 
 
 def test_judge_nodes_baseline_majority_and_settings():

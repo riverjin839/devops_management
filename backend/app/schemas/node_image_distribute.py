@@ -13,6 +13,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.services.ssh_session import SshPassword
+
 
 class DistributeTargetIn(BaseModel):
     host: str = Field(..., description="IP 또는 FQDN — 실제 SSH 접속 대상")
@@ -37,7 +39,7 @@ class NodeImageDistributeRequest(BaseModel):
     # SSH 인증 — password 또는 private_key 중 하나 필수.
     username: str = Field(default="root", min_length=1, max_length=64)
     port: int = Field(default=22, ge=1, le=65535)
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
 
     # 실행 튜닝 (bulk_exec 와 동일 개념)

@@ -27,7 +27,7 @@ export function ClusterViewerMaskSetting() {
       titleExtra={
         <InfoHint
           label="클러스터 네트워크 정보"
-          text={'켜면 viewer 의 클러스터 목록·상세 응답에서 내부 IP·CIDR(Node/Pod/Service)·bond IP/MAC·호스트명·AS 번호·API 엔드포인트·Prometheus/Alertmanager 주소를 비우고 Cilium 설정 보기를 막는다. 이름·지역·운영레벨·상태·노드 수는 보인다. admin·operator 에는 적용되지 않는다.\n적용 범위는 /clusters 응답 — IP 를 보여주는 다른 화면은 화면별 노출로 막는다. 변경은 감사 로그에 남는다.'}
+          text={'켜면 viewer 의 클러스터 목록·상세 응답에서 내부 IP·CIDR(노드/파드/서비스)·bond IP/MAC·호스트명·AS 번호·API 엔드포인트·Prometheus/Alertmanager 주소를 비우고 Cilium 설정 보기를 막는다. 이름·지역·운영레벨·상태·노드 수는 보인다. admin·operator 에는 적용되지 않는다.\n적용 범위는 /clusters 응답 — IP 를 보여주는 다른 화면은 화면별 노출로 막는다. 변경은 감사 로그에 남는다.'}
         />
       }
       actions={

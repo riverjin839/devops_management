@@ -145,7 +145,7 @@ export function ClusterCustomCell({ cluster, field, canEdit = true }: Props) {
   if (!canEdit) {
     return (
       <span className="text-sm px-0.5 block min-h-[1.2em] truncate" title={field.label}>
-        {text ?? <span className="text-faint">-</span>}
+        {text ?? <span className="text-faint">—</span>}
       </span>
     );
   }
@@ -157,7 +157,7 @@ export function ClusterCustomCell({ cluster, field, canEdit = true }: Props) {
         className="cursor-text hover:bg-primary/5 rounded px-0.5 text-sm flex-1 min-w-0 truncate"
         title={`더블클릭 또는 편집 버튼으로 수정 — ${field.label}`}
       >
-        {text ?? <span className="text-faint">-</span>}
+        {text ?? <span className="text-faint">—</span>}
       </span>
       <button
         type="button"

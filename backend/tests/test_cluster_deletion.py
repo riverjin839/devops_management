@@ -3,7 +3,7 @@
 실제로 터졌던 버그:
 
     psycopg2.errors.NotNullViolation: null value in column "cluster_id"
-    of relation "check_matrix_results"
+    of relation "<자식 테이블>"
 
 원인은 두 가지이고, 아래 테스트가 각각을 CI 에서 막는다.
 
@@ -50,9 +50,6 @@ def test_known_regression_tables_are_deleted():
     """실제 장애 테이블들이 삭제 대상에 들어 있는지 못박아 둔다."""
     order = purge_order()
     for name in (
-        "check_matrix_results",
-        "check_matrix_schedules",
-        "check_matrix_result_logs",
         "resource_count_snapshots",
         "cluster_config_snapshots",
     ):

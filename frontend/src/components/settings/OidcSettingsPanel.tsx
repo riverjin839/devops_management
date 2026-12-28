@@ -2,9 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Loader2, PlugZap, Save, ShieldCheck } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { InfoHint, RunLogPanel, useToast } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { InfoHint, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 
@@ -51,13 +50,6 @@ function toDraft(s: OidcSettings): Draft {
   };
 }
 
-const STEP_LABELS: Record<string, string> = {
-  issuer: 'Issuer 주소',
-  discovery: 'Discovery',
-  algorithms: '서명 알고리즘',
-  jwks: 'JWKS(서명 키)',
-};
-
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
@@ -103,7 +95,6 @@ export function OidcSettingsPanel() {
   });
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-oidc');
   const [testing, setTesting] = useState(false);
 
   const runTest = async () => {
@@ -112,19 +103,7 @@ export function OidcSettingsPanel() {
     const issuer = draft.issuer.trim();
     const r = await runLogged<OidcTestResult>(runLog, {
       title: 'SSO 연결 확인',
-      first: `${issuer || '(저장된 Issuer)'} — Discovery·JWKS 조회`,
-      fn: async () => (await authApi.testOidcSettings(issuer)).data,
-      summarize: (res): RunLogEntry[] => {
-        const lines: RunLogEntry[] = res.steps.map((s) => [
-          s.ok ? 'info' : 'error',
-          `${STEP_LABELS[s.name] ?? s.name} ${s.ok ? '확인' : '실패'} — ${s.detail}`,
-        ]);
-        if (res.authorizationEndpoint) lines.push(['info', `authorize: ${res.authorizationEndpoint}`]);
-        if (res.tokenEndpoint) lines.push(['info', `token: ${res.tokenEndpoint}`]);
-        if (res.pkceS256 === false) lines.push(['warn', 'IdP 가 PKCE S256 을 광고하지 않음 — 로그인이 거절될 수 있음']);
-        lines.push(res.ok ? ['info', '연결 확인 완료'] : ['error', '연결 확인 실패']);
-        return lines;
-      },
+      fn: async () => (await authApi.testOidcSettings(issuer)).data
     });
     if (r.ok) {
       if (r.data.ok) toast.success('IdP 연결 확인 완료');
@@ -156,7 +135,7 @@ export function OidcSettingsPanel() {
     >
       {isLoading || !draft ? (
         error ? (
-          <p role="alert" className="text-sm text-destructive">{formatApiError(error, 'SSO 설정을 불러오지 못했습니다.')}</p>
+          <p role="alert" className="text-sm text-status-critical">{formatApiError(error, 'SSO 설정을 불러오지 못했습니다.')}</p>
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> 불러오는 중…
@@ -217,7 +196,7 @@ export function OidcSettingsPanel() {
                 onChange={(e) => set('clientSecret', e.target.value)}
                 placeholder={data?.hasSecret ? '저장됨 — 바꿀 때만 입력' : '공개 클라이언트면 비워 둠'} />
               {data?.hasSecret && (
-                <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                <label className="mt-1 flex items-center gap-2 text-xs text-foreground font-semibold">
                   <input type="checkbox" checked={draft.clearClientSecret}
                     onChange={(e) => set('clearClientSecret', e.target.checked)} />
                   저장된 secret 삭제
@@ -243,19 +222,19 @@ export function OidcSettingsPanel() {
             <legend className="mb-1 text-xs font-medium">ID 토큰 claim 매핑</legend>
             <div>
               <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('uclaim')} className="block text-xs text-muted-foreground">사용자명 → PEP username</label>
+                <label htmlFor={f('uclaim')} className="block text-xs text-foreground font-semibold">사용자명 → PEP username</label>
                 <InfoHint label="사용자명 → PEP username" text="같은 이름의 기존 PEP 계정(관리자 포함)으로 로그인된다. IdP 에서 사용자가 직접 바꿀 수 없는 값(사번 등)을 고른다" />
               </div>
               <input id={f('uclaim')} className={`${inputCls} font-mono`} value={draft.usernameClaim}
                 onChange={(e) => set('usernameClaim', e.target.value)} placeholder="preferred_username" />
             </div>
             <div>
-              <label htmlFor={f('nclaim')} className="block text-xs text-muted-foreground mb-1">표시 이름</label>
+              <label htmlFor={f('nclaim')} className="block text-xs text-foreground mb-1 font-semibold">표시 이름</label>
               <input id={f('nclaim')} className={`${inputCls} font-mono`} value={draft.displayNameClaim}
                 onChange={(e) => set('displayNameClaim', e.target.value)} placeholder="name" />
             </div>
             <div>
-              <label htmlFor={f('eclaim')} className="block text-xs text-muted-foreground mb-1">이메일</label>
+              <label htmlFor={f('eclaim')} className="block text-xs text-foreground mb-1 font-semibold">이메일</label>
               <input id={f('eclaim')} className={`${inputCls} font-mono`} value={draft.emailClaim}
                 onChange={(e) => set('emailClaim', e.target.value)} placeholder="email" />
             </div>
@@ -317,7 +296,7 @@ export function OidcSettingsPanel() {
             </button>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
         </div>
       )}
     </MacCard>

@@ -1,7 +1,9 @@
-// 차트 — 클러스터별 시계열. 클러스터가 많으면 마지막 값이 큰 3개만 색, 나머지는 옅은 회색 선(범례 「나머지 N개」 hover).
+// 차트 — 클러스터별 시계열. 클러스터가 많으면 3개만 색, 나머지는 옅은 회색 선(범례 「나머지 N개」 hover).
+// 색을 받는 3개는 위험·경고 클러스터가 먼저(홈은 문제 먼저 — 정상 클러스터 값이 크다고 문제 클러스터를 회색으로 묻지 않는다), 그다음 마지막 값이 큰 순.
 // `ChartPanel` 은 앱 서비스·노드 OS 상세에서도 쓴다(범위 scope 별로 차트 정의가 따로 있다).
 // 홈(`ManagerCharts`)은 「추이」 — 접을 수 있고, 고른 시간 범위 안에서 범위별 주기로 실시간 갱신(일시정지·탭 숨김 때 멈춤),
 // 관리자는 「+ 차트 추가」로 PromQL 이나 Grafana 공유 패널을 더한다. Grafana 차트는 live(PEP 가 그림) 또는 embed(iframe).
+import { formatNumber } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { ChevronRight, ExternalLink, LineChart as LineChartIcon, Pause, Play, Plus, Settings2 } from 'lucide-react';
@@ -9,11 +11,13 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint } from '@/components/common/InfoHint';
+import { MorphText } from '@/components/common/MorphText';
 import { LIVE_REFRESH_MS, useManagerCharts } from '@/hooks/useManager';
-import type { ManagerChart, ManagerChartScope, ManagerCharts as ManagerChartsData, ManagerGrafanaPanelRef } from '@/types';
+import type { ManagerChart, ManagerChartScope, ManagerCharts as ManagerChartsData, ManagerCluster, ManagerGrafanaPanelRef, ManagerLevel } from '@/types';
 import { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
 import { ManagerChartAddPane } from './ManagerChartAddPane';
 import { BTN, BTN_PRIMARY } from './shared';
+import { CHART_TOOLTIP_PROPS, chartAxisTick } from '@/lib/chartTokens';
 
 const RANGES = [['30m', '30분'], ['1h', '1시간'], ['6h', '6시간'], ['24h', '1일'], ['7d', '7일']] as const;
 const TOP_N = 3;
@@ -24,7 +28,11 @@ const fmtTime = (t: number, range: string) => {
   const d = new Date(t * 1000);
   return range === '7d' ? `${d.getMonth() + 1}/${d.getDate()}` : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
-const fmtVal = (v: number | null, unit: string) => (v == null ? '—' : `${Math.round(v * 10) / 10}${unit === '%' ? '%' : ''}`);
+const fmtVal = (v: number | null, unit: string) => (v == null ? '—' : `${formatNumber(Math.round(v * 10) / 10)}${unit === '%' ? '%' : ''}`);
+
+/** 축 폭이 좁아 다섯 자리부터 12.5K 로 줄인다 — 전체 숫자는 툴팁·범례에 있다. */
+const compactFmt = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+const fmtAxis = (v: number) => (Math.abs(v) >= 10_000 ? compactFmt.format(v) : formatNumber(v));
 
 /** Grafana 대시보드에서 이 패널 열기 */
 const grafanaPanelUrl = (g: ManagerGrafanaPanelRef) =>
@@ -44,7 +52,7 @@ function grafanaEmbedUrl(g: ManagerGrafanaPanelRef, range: string, followRange: 
 function GrafanaLink({ g }: { g: ManagerGrafanaPanelRef }) {
   return (
     <a href={grafanaPanelUrl(g)} target="_blank" rel="noreferrer noopener" title="Grafana 에서 열기" aria-label="Grafana 에서 열기"
-      className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      className="grid h-6 w-6 place-items-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
     </a>
   );
@@ -64,13 +72,19 @@ function EmbedCard({ chart, range }: { chart: ManagerChart; range: string }) {
   );
 }
 
-function ChartCard({ chart, range }: { chart: ManagerChart; range: string }) {
+type LevelMap = Record<string, ManagerLevel>;
+const PROBLEM_RANK: Partial<Record<ManagerLevel, number>> = { critical: 0, warning: 1 };
+
+function ChartCard({ chart, range, levels }: { chart: ManagerChart; range: string; levels?: LevelMap }) {
   if (chart.grafana?.mode === 'embed') return <EmbedCard chart={chart} range={range} />;
-  return <SeriesCard chart={chart} range={range} />;
+  return <SeriesCard chart={chart} range={range} levels={levels} />;
 }
 
-function SeriesCard({ chart, range }: { chart: ManagerChart; range: string }) {
-  const ranked = useMemo(() => [...chart.series].sort((a, b) => (b.last ?? -Infinity) - (a.last ?? -Infinity)), [chart.series]);
+function SeriesCard({ chart, range, levels }: { chart: ManagerChart; range: string; levels?: LevelMap }) {
+  const ranked = useMemo(() => {
+    const pr = (id: string) => PROBLEM_RANK[levels?.[id] ?? 'ok'] ?? 2;
+    return [...chart.series].sort((a, b) => pr(a.clusterId) - pr(b.clusterId) || (b.last ?? -Infinity) - (a.last ?? -Infinity));
+  }, [chart.series, levels]);
   const many = ranked.length > TOP_N + 1;
   const top = many ? ranked.slice(0, TOP_N) : ranked;
   const rest = many ? ranked.slice(TOP_N) : [];
@@ -107,14 +121,14 @@ function SeriesCard({ chart, range }: { chart: ManagerChart; range: string }) {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-              <XAxis dataKey="t" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} stroke="hsl(var(--border))"
+              <XAxis dataKey="t" tick={chartAxisTick(10)} stroke="hsl(var(--border))"
                 tickFormatter={(t: number) => fmtTime(t, range)} minTickGap={28} />
-              <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} stroke="hsl(var(--border))" width={34}
-                domain={chart.max != null ? [0, chart.max] : [0, 'auto']} />
+              <YAxis tick={chartAxisTick(10)} stroke="hsl(var(--border))" width={42}
+                tickFormatter={fmtAxis} domain={chart.max != null ? [0, chart.max] : [0, 'auto']} />
               <RechartsTooltip
                 labelFormatter={(t) => fmtTime(Number(t), range)}
                 formatter={(v: number, id) => [fmtVal(v, chart.unit), ranked.find((s) => s.clusterId === id)?.name ?? String(id)]}
-                contentStyle={{ fontSize: 12, borderRadius: 8, background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', border: '1px solid hsl(var(--border))' }}
+                {...CHART_TOOLTIP_PROPS}
               />
               {/* 회색 선을 먼저 그려 색 선이 위에 오게 */}
               {[...rest, ...top].map((s) => (
@@ -129,7 +143,7 @@ function SeriesCard({ chart, range }: { chart: ManagerChart; range: string }) {
         {top.map((s, i) => (
           <span key={s.clusterId} className="inline-flex items-center gap-1">
             <i className={cn('inline-block h-0.5 w-2.5 rounded-full', ['bg-chart-1', 'bg-chart-2', 'bg-chart-3'][i % 3])} aria-hidden="true" />
-            {s.name}<b className="font-semibold tabular-nums text-foreground">{fmtVal(s.last, chart.unit)}</b>
+            {s.name}<b className="font-semibold tabular-nums text-foreground"><MorphText text={fmtVal(s.last, chart.unit)} /></b>
           </span>
         ))}
         {rest.length > 0 && (
@@ -204,9 +218,11 @@ interface PanelProps {
   onCollapse?: (c: boolean) => void;
   live?: LiveState;
   onAdd?: () => void;
+  /** 홈 — 클러스터 상태(문제 클러스터 선을 먼저 색칠) */
+  levels?: LevelMap;
 }
 
-export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, scope, narrow, title = '차트', collapsed, onCollapse, live, onAdd }: PanelProps) {
+export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, scope, narrow, title = '차트', collapsed, onCollapse, live, onAdd, levels }: PanelProps) {
   const [editing, setEditing] = useState(false);
   const offline = data?.offline ?? [];
   const open = !collapsed;
@@ -216,7 +232,7 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
         <h2 className="flex-1 text-sm font-semibold">
           {onCollapse ? (
             <button type="button" onClick={() => onCollapse(open)} aria-expanded={open}
-              className="inline-flex items-center gap-1 rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              className="inline-flex items-center gap-1 rounded-xl hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ChevronRight className={cn('h-4 w-4 text-muted-foreground transition-transform', open && 'rotate-90')} aria-hidden="true" />{title}
             </button>
           ) : title}
@@ -260,9 +276,9 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
       ) : (
         <>
         {isError && <div className="text-xs text-status-warning">새로 읽지 못했습니다 — 마지막으로 받은 값을 보여 줍니다.</div>}
-        <div className={cn('grid gap-3', narrow ? 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]')}>
-          {(data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} />)}
-          {isLoading && <div className="h-40 animate-pulse rounded-md bg-secondary" />}
+        <div className={cn('grid gap-3', narrow ? 'grid-cols-[repeat(auto-fit,minmax(220px,1fr))]' : 'grid-cols-[repeat(auto-fit,minmax(260px,1fr))]')}>
+          {(data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} levels={levels} />)}
+          {isLoading && <div className="h-40 animate-pulse rounded-xl bg-secondary" />}
         </div>
         </>
       )}
@@ -274,13 +290,24 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
 const OPEN_KEY = 'mgr:charts:open';
 const readOpen = () => { try { return localStorage.getItem(OPEN_KEY) !== '0'; } catch { return true; } };
 
-/** 홈 「추이」 — 고른 범위 안에서 실시간으로 다시 그린다. */
-export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
+/** 홈 「추이」 — 고른 범위 안에서 실시간으로 다시 그린다. `clusters` 에 없는 클러스터의 선은 뺀다(지역별 보기). */
+export function ManagerCharts({ isAdmin, clusters }: { isAdmin: boolean; clusters: ManagerCluster[] }) {
+  const levels = useMemo(() => Object.fromEntries(clusters.map((c) => [c.id, c.level])), [clusters]);
   const [range, setRange] = useState<string>('1h');
   const [paused, setPaused] = useState(false);
   const [open, setOpen] = useState(readOpen);
   const [adding, setAdding] = useState(false);
   const q = useManagerCharts(range, open, undefined, { live: true, paused });
+  const data = useMemo(() => {
+    if (!q.data) return undefined;
+    // clusterId 가 빈 오류는 클러스터와 무관한 차트 오류(Grafana 등)라 남긴다.
+    const mine = (x: { clusterId: string }) => !x.clusterId || x.clusterId in levels;
+    return {
+      ...q.data,
+      charts: q.data.charts.map((c) => ({ ...c, series: c.series.filter(mine), errors: c.errors.filter(mine) })),
+      offline: q.data.offline.filter(mine),
+    };
+  }, [q.data, levels]);
   const setCollapsed = (c: boolean) => {
     setOpen(!c);
     try { localStorage.setItem(OPEN_KEY, c ? '0' : '1'); } catch { /* 저장 못 해도 화면은 그대로 */ }
@@ -290,8 +317,8 @@ export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
   };
   return (
     <>
-      <ChartPanel data={q.data} isLoading={q.isLoading} isError={q.isError} range={range} onRange={setRange} isAdmin={isAdmin}
-        scope="cluster" title="추이" collapsed={!open} onCollapse={setCollapsed} live={live} onAdd={() => setAdding(true)} />
+      <ChartPanel data={data} isLoading={q.isLoading} isError={q.isError} range={range} onRange={setRange} isAdmin={isAdmin}
+        scope="cluster" title="추이" collapsed={!open} onCollapse={setCollapsed} live={live} onAdd={() => setAdding(true)} levels={levels} />
       {adding && <ManagerChartAddPane open={adding} onClose={() => setAdding(false)} />}
     </>
   );

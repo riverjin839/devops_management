@@ -29,7 +29,7 @@ const PERSONAL_PREFIXES = ['k8s:', 'pep:', 'pep.', 'cluster-links-'];
 const DEVICE_KEYS = new Set(['k8s:auth:token', 'k8s:auth:user', 'k8s:auth:logout-reason', 'k8s:theme-migrated-light-default', OWNER_KEY]);
 const DEVICE_PATTERN = /width/i; // 사이드바·패널·컬럼 폭 — 기기(화면) 설정
 
-/** 로그아웃 때 같이 지울 탭 단위 비밀 — 다음 사람이 이전 사람의 SSH 자격증명으로 실행하지 못하게. */
+/** 로그아웃 때 같이 지울 탭 단위 비밀(2.14 이하 플레이북 「기억하기」가 남긴 평문) — 다음 사람이 이전 사람의 SSH 자격증명으로 실행하지 못하게. */
 const SESSION_SECRET_KEYS = ['k8s:playbook-ssh-creds'];
 
 export function isPersonalKey(key: string): boolean {

@@ -6,12 +6,11 @@ import type { BatchJob } from '@/services/api';
 import type { Cluster } from '@/types';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ConfirmDialog, useToast } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { useRunBatchJob, useStopBatchJob } from '@/hooks/useBatchJobs';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusterStore } from '@/stores/clusterStore';
-import { batchJobRunLines } from './runLogLines';
 import { StatusPill } from './StatusPill';
 import { CronBadge } from './CronBadge';
 import { cronHealth, type CronHealth } from './filters';
@@ -34,7 +33,7 @@ interface BatchJobRowProps {
   checkbox?: boolean;
   checked?: boolean;
   onToggleSelect?: (id: string) => void;
-  /** 빠른 실행(▶) 수명주기를 남길 실행 로그 — 표(BatchJobTable) 위 RunLogPanel 이 보여준다. */
+  /** 빠른 실행(▶) 추적 — 실패·경고는 토스트. */
   runLog: RunLog;
 }
 
@@ -72,17 +71,14 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
   // ▶ 는 바로 실행하지 않고 확인을 받는다(D-141) — 대상 클러스터·호스트·자격증명 출처를 보여준다.
   const quickRun = async () => {
     setConfirmRun(false);
-    const target = runTarget;
     const r = await runLogged(runLog, {
       title: '배치잡 즉시 실행',
-      first: `${job.name}${cluster ? ` (${cluster.name})` : ''} — ${target} 대상 실행 요청`,
-      fn: () => runMut.mutateAsync({ id: job.id, payload: {} }),
-      summarize: ({ data }) => batchJobRunLines(data),
+      fn: () => runMut.mutateAsync({ id: job.id, payload: {} })
     });
     if (r.ok) {
       const data = r.data.data;
       if (data.status === 'ok') {
-        toast.success(`${job.name} 실행됨`, `${data.durationMs}ms`);
+        toast.success(`${job.name} 실행됨`, `${formatNumber(data.durationMs)}ms`);
       } else {
         toast.error(`${job.name} 실행 실패`, data.error ?? data.status);
       }
@@ -106,6 +102,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
   return (
     <>
     <tr
+      data-flip-key={job.id}
       onClick={onClick}
       className={`cursor-pointer transition-colors ${selected ? 'bg-primary/5' : ROW_HOVER[health]}`}
     >
@@ -170,7 +167,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
                 onClick={() => setConfirmStop(true)}
                 disabled={stopMut.isPending || !canOperate}
                 aria-label={ariaWithHint(`${job.name} 중지`)}
-                className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-status-critical/30 bg-status-critical/10 text-status-critical hover:bg-status-critical/20 disabled:opacity-50"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-xl border border-status-critical/30 bg-status-critical/10 text-status-critical hover:bg-status-critical/20 disabled:opacity-50"
               >
                 <Square className="w-3 h-3" fill="currentColor" />
               </TooltipTrigger>
@@ -185,7 +182,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
                 onClick={canQuickRun && canOperate ? () => setConfirmRun(true) : undefined}
                 disabled={!canQuickRun || !canOperate || runMut.isPending}
                 aria-label={ariaWithHint(`${job.name} 즉시 실행`)}
-                className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-border bg-secondary hover:bg-primary/10 hover:text-primary hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-xl border border-border bg-secondary hover:bg-primary/10 hover:text-primary hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <Play className="w-3 h-3" />
               </TooltipTrigger>
@@ -234,7 +231,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
       <ConfirmDialog
         open
         title="배치 잡 즉시 실행"
-        description={`"${job.name}" 을(를) ${clusterName} 클러스터에서 지금 실행합니다. 대상: ${runTarget}. 실행 로그는 표 위 패널에 남습니다.`}
+        description={`"${job.name}" 을(를) ${clusterName} 클러스터에서 지금 실행합니다. 대상: ${runTarget}. 결과는 잡 상세의 실행 이력에 남습니다.`}
         confirmLabel="실행"
         danger
         busy={runMut.isPending}

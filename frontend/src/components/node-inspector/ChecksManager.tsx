@@ -3,6 +3,7 @@
 // 저장 범위: 이 클러스터(재정의·전용, operate) | 공통(모든 클러스터, admin). 쓰기 명령은 서버가 저장을 거부한다.
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import {
@@ -190,7 +191,11 @@ export function ChecksManager({ clusterId, clusterName, isAdmin, canOperate, ope
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto py-1">
           {grouped.length === 0 ? (
-            <EmptyState title="해당하는 검사가 없습니다" compact />
+            <EmptyState title="해당하는 검사가 없습니다" compact
+              description="검색어나 필터를 바꾸거나 「추가」로 검사를 만드세요."
+              action={query || filter !== 'all'
+                ? { label: '필터 지우기', variant: 'secondary', onClick: () => { setQuery(''); setFilter('all'); } }
+                : undefined} />
           ) : grouped.map(([group, items]) => (
             <div key={group} className="py-1">
               <p className="px-3 py-1 text-xs text-muted-foreground">{GROUP_LABEL[group] ?? group}</p>
@@ -253,8 +258,8 @@ export function ChecksManager({ clusterId, clusterName, isAdmin, canOperate, ope
                 disabled={!dirty || !canWrite || blocking || save.isPending || (scope === 'common' && !!check?.clusterId)}
                 title={!canWrite ? writeHint : blocking ? '입력 오류를 고치세요' : !dirty ? '바뀐 내용이 없습니다' : '저장'}
                 aria-label={!canWrite && writeHint ? `저장 — ${writeHint}` : '저장'}
-                className="ml-auto inline-flex h-8 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
-                <Save className="h-4 w-4" aria-hidden /> {isNew ? '추가' : '저장'}
+                className="ml-auto inline-flex h-8 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50" aria-busy={save.isPending}>
+                <BusyLabel busy={save.isPending}><Save className="h-4 w-4" aria-hidden /> {isNew ? '추가' : '저장'}</BusyLabel>
               </button>
             </div>
           </>

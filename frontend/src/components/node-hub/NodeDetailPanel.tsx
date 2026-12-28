@@ -1,4 +1,4 @@
-// 선택한 노드 요약 — 상태 근거 · 알람 · 에이전트 · 위치 · 유지보수. 조작은 기존 화면(SSH·라벨·K8s 상세 관리)으로 보낸다.
+// 선택한 노드 요약 — 상태 근거 · 에이전트 · 위치 · 유지보수. 조작은 기존 화면(SSH·라벨·K8s 상세 관리)으로 보낸다.
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
 import { MacCard } from '@/components/ui/MacCard';
@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import type { NodeHubRow } from '@/types';
 import { NodeFlags, NodeStatusBadge } from './NodeTable';
 import { agentLabel, locationLabel, roleLabel, shortTime } from './nodeHubShared';
+import { formatNumber } from '@/lib/utils';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="m-0 min-w-0 break-words text-foreground">{children}</dd>
+    <div className="contents">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -33,7 +34,6 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
     );
   }
   const agent = agentLabel(node);
-  const alertTotal = node.alerts.critical + node.alerts.warning + node.alerts.info;
   return (
     <MacCard title="선택한 노드" titleExtra={<NodeStatusBadge row={node} />}>
       <div className="space-y-4">
@@ -43,7 +43,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
           {node.reasons.length > 0 && <p className="text-xs text-muted-foreground">판정 근거: {node.reasons.join(' · ')}</p>}
         </div>
 
-        <dl className="m-0 space-y-1.5">
+        <dl className="detail-section">
           <Row label="역할">{roleLabel(node)}</Row>
           <Row label="IP">{node.ip ?? '—'}</Row>
           <Row label="kubelet">{node.kubeletVersion ?? '—'}</Row>
@@ -55,20 +55,13 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
           <Row label="에이전트">
             <span className={agent.tone === 'warn' ? 'font-semibold text-status-warning' : undefined}>{agent.text}</span>
             {node.agent && (node.agent.violationCount + node.agent.mismatchCount > 0) && (
-              <span className="ml-1 text-xs text-status-warning">· OS 파라미터 위반 {node.agent.violationCount} · 불일치 {node.agent.mismatchCount}</span>
-            )}
-          </Row>
-          <Row label="열린 알람">
-            {alertTotal === 0 ? <span className="text-muted-foreground">없음</span> : (
-              <Link to={`/alerts?cluster=${clusterId}&q=${encodeURIComponent(node.name)}`} className="text-primary hover:underline">
-                critical {node.alerts.critical} · warning {node.alerts.warning}{node.alerts.info ? ` · info ${node.alerts.info}` : ''}
-              </Link>
+              <span className="ml-1 text-xs text-status-warning">· OS 파라미터 위반 {formatNumber(node.agent.violationCount)} · 불일치 {formatNumber(node.agent.mismatchCount)}</span>
             )}
           </Row>
         </dl>
 
         {node.maintenance.length > 0 && (
-          <div className="space-y-2 rounded-md border border-border p-3">
+          <div className="space-y-2 rounded-xl border border-border p-3">
             <div className="text-xs font-semibold text-muted-foreground">진행 중인 유지보수</div>
             {node.maintenance.map((w) => (
               <div key={w.id} className="flex flex-wrap items-start justify-between gap-2 text-sm">
@@ -76,7 +69,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
                   <div className="break-words text-foreground">{w.reason}</div>
                   <div className="text-xs text-muted-foreground">
                     {w.scope === 'cluster' ? '클러스터 전체' : w.target} · ~{shortTime(w.endsAt)} · {w.createdBy ?? '—'}
-                    {w.suppressAlerts ? ' · 알림 억제' : ''}{w.excludeBulk ? ' · 일괄 작업 제외' : ''}
+                    {w.excludeBulk ? ' · 일괄 작업 제외' : ''}
                   </div>
                 </div>
                 <Button size="sm" variant="outline" className="rounded-xl" disabled={!canOperate || ending}
@@ -93,9 +86,10 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
             onClick={() => onStartMaintenance(node.name)}>
             유지보수 시작…
           </Button>
+          <Link to={`${CLUSTER_BASE}/${clusterId}/node-metrics?node=${encodeURIComponent(node.name)}`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">메트릭</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/node-ssh`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">SSH</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/node-labels`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">라벨</Link>
-          <Link to={`${CLUSTER_BASE}/${clusterId}/manage`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary" title="cordon · drain 은 K8s 상세 관리 ▸ 노드에서">cordon · drain</Link>
+          <Link to={`${CLUSTER_BASE}/${clusterId}/manage`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary" title="cordon · drain 은 K8S 상세 관리 ▸ 노드에서">cordon · drain</Link>
         </div>
       </div>
     </MacCard>

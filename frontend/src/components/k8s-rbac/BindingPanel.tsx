@@ -7,13 +7,20 @@
  * 없는 리소스엔 적용되지 않는다) — Role/ClusterRole 탭에서 규칙만 추가해선 끝나지 않는
  * 케이스라 이 폼이 그 마지막 조각을 메운다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { Link2, Plus, Search, Trash2 } from 'lucide-react';
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, SearchableSelect, useToastSafe } from '@/components/common';
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  SearchableSelect,
+  useToastSafe,
+} from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useCreateBinding, useDeleteBinding } from '@/hooks/useK8sRbac';
-import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import type { RbacBinding, RbacNamespace, RbacRole, RbacServiceAccount } from '@/types';
@@ -21,6 +28,7 @@ import { GrantRiskDialog } from './GrantRiskDialog';
 import { grantRiskReasons, isWriteVerb } from './rbacShared';
 import { Tag } from './RbacTags';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   clusterId: string;
@@ -64,7 +72,6 @@ export function BindingPanel({
   const create = useCreateBinding(clusterId);
   // 실행 로그(D-089) — 바인딩 생성·삭제는 곧바로 권한을 주고 거두는 클러스터 변경이다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('k8s-rbac-bindings');
 
   const [creating, setCreating] = useState(false);
   const [kind, setKind] = useState<BindingKind>('RoleBinding');
@@ -128,11 +135,9 @@ export function BindingPanel({
   const handleCreate = async () => {
     setConfirmCreate(false);
     if (problems.length > 0 || !subject) return;
-    const where = kind === 'RoleBinding' ? namespace : '전체 네임스페이스';
     const link = `${subject.namespace}/${subject.name} → ${effectiveRoleKind}/${roleName}`;
     const r = await runLogged(runLog, {
       title: `${kind} 생성`,
-      first: `${kind} ${name.trim()} (${where}) — ${link}`,
       fn: () =>
         create.mutateAsync({
           kind,
@@ -141,8 +146,7 @@ export function BindingPanel({
           roleKind: effectiveRoleKind,
           roleName,
           subjects: [{ kind: 'ServiceAccount', name: subject.name, namespace: subject.namespace }],
-        }),
-      summarize: () => [['info', `생성됨 · ${kind} ${name.trim()} — ${where} 에서 권한 발동`]],
+        })
     });
     if (r.ok) {
       toast.success(`${kind} 생성됨`, link);
@@ -169,12 +173,9 @@ export function BindingPanel({
     const b = pendingDelete;
     if (!b) return;
     setPendingDelete(null);
-    const target = `${b.kind} ${b.namespace ? `${b.namespace}/` : ''}${b.name}`;
     const r = await runLogged(runLog, {
       title: '바인딩 삭제',
-      first: `${target} 삭제 요청 — 대상 ${b.subjects.length}개가 ${b.namespace ?? '모든 네임스페이스'} 에서 권한을 잃습니다`,
-      fn: () => remove.mutateAsync({ kind: b.kind, name: b.name, namespace: b.namespace }),
-      summarize: () => [['info', `삭제됨 · ${target}`]],
+      fn: () => remove.mutateAsync({ kind: b.kind, name: b.name, namespace: b.namespace })
     });
     if (r.ok) toast.success('바인딩 삭제됨', b.name);
     else if (!r.aborted) toast.error('삭제 실패', formatApiError(r.error));
@@ -183,7 +184,12 @@ export function BindingPanel({
   return (
     <MacCard
       title="바인딩"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{rows.length}건</span>}
+      titleExtra={(
+        <>
+          <InfoHint text="같은 이름의 RoleBinding 이 네임스페이스마다 하나씩 있는 것은 정상입니다 — 하나의 ClusterRole 을 나눠 쓰는 구조입니다." />
+          <span className="text-xs text-muted-foreground tabular-nums">{rows.length}건</span>
+        </>
+      )}
       actions={<>
         <div className="relative flex-1 min-w-[180px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -219,15 +225,11 @@ export function BindingPanel({
         </button>
       </>}
     >
-      {(runLog.running || runLog.lines.length > 0) && (
-        <div className="mb-3">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-        </div>
-      )}
+
       {creating && (
         <div className="mb-3 p-3 rounded-xl border border-border bg-secondary space-y-3">
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               종류
               <select
                 id="rbac-new-binding-kind"
@@ -248,7 +250,7 @@ export function BindingPanel({
               </select>
             </label>
             {kind === 'RoleBinding' && (
-              <label htmlFor="rbac-new-binding-namespace" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+              <label htmlFor="rbac-new-binding-namespace" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
                 네임스페이스
                 <SearchableSelect
                   id="rbac-new-binding-namespace"
@@ -267,7 +269,7 @@ export function BindingPanel({
                 />
               </label>
             )}
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               바인딩 이름
               <input
                 id="rbac-new-binding-name"
@@ -282,7 +284,7 @@ export function BindingPanel({
 
           <div className="flex flex-wrap items-end gap-2">
             {kind === 'RoleBinding' && (
-              <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+              <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
                 참조 롤 종류
                 <select
                   id="rbac-new-binding-rolekind"
@@ -298,7 +300,7 @@ export function BindingPanel({
                 </select>
               </label>
             )}
-            <label htmlFor="rbac-new-binding-rolename" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-rolename" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               {effectiveRoleKind} 선택
               <SearchableSelect
                 id="rbac-new-binding-rolename"
@@ -314,7 +316,7 @@ export function BindingPanel({
                 className="min-w-[220px]"
               />
             </label>
-            <label htmlFor="rbac-new-binding-subject" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-subject" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               대상 ServiceAccount
               <SearchableSelect
                 id="rbac-new-binding-subject"
@@ -379,14 +381,14 @@ export function BindingPanel({
           compact
         />
       ) : (
-        <div className="overflow-x-auto border border-border rounded-md">
+        <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
-              <tr className="bg-secondary">
+              <tr>
                 {['종류', '이름', '적용 범위', '대상(subject)', '참조 롤', ''].map((h, i) => (
                   <th
                     key={h || i}
-                    className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                    className={SHEET_TH}
                   >
                     {h || <span className="sr-only">작업</span>}
                   </th>
@@ -397,7 +399,7 @@ export function BindingPanel({
               {rows.map((b) => (
                 <tr
                   key={`${b.kind}:${b.namespace ?? '—'}:${b.name}`}
-                  className="border-t border-border hover:bg-secondary/60"
+                  className="border-t border-border hover:bg-row-hover"
                 >
                   <td className="px-3 py-2">
                     <Tag>{b.kind}</Tag>
@@ -442,10 +444,6 @@ export function BindingPanel({
           </table>
         </div>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">
-        같은 이름의 RoleBinding 이 네임스페이스마다 하나씩 있는 것은 정상입니다 — 하나의 ClusterRole 을 나눠
-        쓰는 구조입니다.
-      </p>
 
       <ConfirmDialog
         open={!!pendingDelete}

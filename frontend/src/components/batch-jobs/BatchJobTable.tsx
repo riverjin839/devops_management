@@ -1,12 +1,13 @@
 // frontend/src/components/batch-jobs/BatchJobTable.tsx
+import { SHEET_TH } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { BatchJob } from '@/services/api';
 import type { Cluster } from '@/types';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { EmptyState } from '@/components/common/EmptyState';
-import { RunLogPanel } from '@/components/common';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useFlip } from '@/hooks/useFlip';
 import { BatchJobRow } from './BatchJobRow';
 import { type SortKey, type SortState } from './types';
 
@@ -65,7 +66,7 @@ function SortHeader({
   const Icon = !active ? ArrowUpDown : current.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
     <th
-      className={`px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 ${widthClass}`}
+      className={cn(SHEET_TH, widthClass)}
       aria-sort={active ? (current.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
       <button
@@ -90,9 +91,9 @@ export function BatchJobTable({
 
   // 행의 빠른 실행(▶) 로그 — 표 바로 위에 패널을 두고 행들이 공유한다(마지막 실행 1건).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('batch-jobs-quick-run');
 
   const sorted = sortJobs(jobs, sort);
+  const tbodyRef = useFlip<HTMLTableSectionElement>(sorted.map((j) => j.id).join());
   const selectable = !!onToggleSelect && !!selectedIds;
   const allSelected = selectable && sorted.length > 0 && sorted.every((j) => selectedIds?.has(j.id) ?? false);
 
@@ -105,13 +106,13 @@ export function BatchJobTable({
 
   return (
     <TooltipProvider delay={150}>
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-      <div className={`overflow-x-auto${runLog.running || runLog.lines.length > 0 ? ' mt-2' : ''}`}>
+
+      <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               {selectable && (
-                <th className="w-9 px-3 py-2 bg-secondary/40">
+                <th className={cn(SHEET_TH, 'w-9')}>
                   <input
                     type="checkbox"
                     checked={allSelected}
@@ -124,23 +125,23 @@ export function BatchJobTable({
               <SortHeader label="상태" sortKey="status" current={sort} onChange={onSortChange} widthClass="w-[100px]" />
               <SortHeader label="잡" sortKey="name" current={sort} onChange={onSortChange} />
               {clusterMap && (
-                <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[110px]">
+                <th className={cn(SHEET_TH, 'w-[110px]')}>
                   클러스터
                 </th>
               )}
-              <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[120px]">
+              <th className={cn(SHEET_TH, 'w-[120px]')}>
                 타입
               </th>
-              <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[110px]">
+              <th className={cn(SHEET_TH, 'w-[110px]')}>
                 cron
               </th>
               <SortHeader label="최근 실행" sortKey="lastRunAt" current={sort} onChange={onSortChange} widthClass="w-[120px]" />
-              <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[60px]">
+              <th className={cn(SHEET_TH, 'w-[60px]')}>
                 실행
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={tbodyRef}>
             {sorted.map((job) => (
               <BatchJobRow
                 key={job.id}

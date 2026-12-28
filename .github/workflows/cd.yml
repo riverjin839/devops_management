@@ -203,6 +203,39 @@ jobs:
             k8s-daily-monitor/backend=${{ env.REGISTRY }}/${{ env.IMAGE_NAME_BACKEND }}:${VERSION} \
             k8s-daily-monitor/frontend=${{ env.REGISTRY }}/${{ env.IMAGE_NAME_FRONTEND }}:${VERSION}
 
+      # prod overlay 는 앱 Secret 을 렌더링하지 않는다(값을 저장소에 두지 않음) — 클러스터에 미리 만든 Secret 이 없거나
+      # 약하면 여기서 멈춘다. 약한 키 기준은 backend main.py _assert_secret_key_is_safe 와 같다(DEBUG=false 면 기동 거부).
+      - name: Check app Secret
+        if: steps.check-secret.outputs.has_kubeconfig == 'true'
+        run: |
+          NS=k8s-monitor-prod
+          NAME=k8s-monitor-secret
+          if ! kubectl get secret "$NAME" -n "$NS" >/dev/null 2>&1; then
+            echo "::error::$NS 에 앱 Secret $NAME 이 없습니다. prod overlay 는 Secret 을 만들지 않는다 — docs/DEPLOY_GUIDE.md §운영 앱 Secret 대로 먼저 만드세요."
+            if kubectl get secret "prod-$NAME" -n "$NS" >/dev/null 2>&1; then
+              echo "::error::예전 overlay 가 만든 prod-$NAME 이 있습니다. 그 값이 자리표시자(CHANGE_ME_IN_PRODUCTION)가 아닌지 확인한 뒤 같은 키로 $NAME 을 만드세요."
+            fi
+            exit 1
+          fi
+          for k in DATABASE_USER DATABASE_PASSWORD SECRET_KEY DATABASE_URL REDIS_URL CELERY_BROKER_URL CELERY_RESULT_BACKEND; do
+            if [ -z "$(kubectl get secret "$NAME" -n "$NS" -o "jsonpath={.data.$k}")" ]; then
+              echo "::error::Secret $NAME 에 $k 가 없습니다."
+              exit 1
+            fi
+          done
+          key="$(kubectl get secret "$NAME" -n "$NS" -o 'jsonpath={.data.SECRET_KEY}' | base64 -d)"
+          lower="$(printf '%s' "$key" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          case "$lower" in
+            your-secret-key-change-in-production|your-super-secret-key-change-this-in-production|change_me_in_production|changeme|secret)
+              echo "::error::Secret $NAME 의 SECRET_KEY 가 기본값입니다 — backend 가 기동하지 않습니다."
+              exit 1 ;;
+          esac
+          if [ "${#key}" -lt 32 ]; then
+            echo "::error::Secret $NAME 의 SECRET_KEY 가 32자 미만입니다 — backend 가 기동하지 않습니다."
+            exit 1
+          fi
+          echo "앱 Secret $NAME 확인"
+
       - name: Deploy to Prod Kubernetes
         if: steps.check-secret.outputs.has_kubeconfig == 'true'
         run: |

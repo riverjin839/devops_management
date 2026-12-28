@@ -1,4 +1,4 @@
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
@@ -67,7 +67,7 @@ export function HubTabs({ clusterId, views, active, slotRef, badges = {} }: HubT
     if (id === active.id) return;
     const v = views.find((x) => x.id === id);
     if (v) writeLast(v.category, id);
-    const path = `${CLUSTER_BASE}/${clusterId}/${id}`;
+    const path = clusterHref(clusterId, id);
     if (switchGuard?.({ clusterId, path })) return;
     navigate(path);
   };

@@ -20,6 +20,7 @@ from app.database import get_db
 from app.models.agent_conversation import AgentConversation
 from app.models.assistant import AssistantProject, AssistantSkill, AssistantSkillVersion
 from app.models.user import User
+from app.services.assistant import feedback as feedback_svc
 from app.services.assistant import projects as proj_svc
 from app.services.assistant import skills as skill_svc
 from app.services.assistant.tools import list_tools
@@ -114,6 +115,7 @@ def get_tools(db: Session = Depends(get_db), user: User = Depends(get_current_us
 def list_skills(
     category: Optional[str] = None,
     q: Optional[str] = None,
+    feedback_days: int = Query(30, ge=1, le=365),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -126,11 +128,30 @@ def list_skills(
             AssistantSkill.label.ilike(like) | AssistantSkill.slug.ilike(like) | AssistantSkill.description.ilike(like)
         )
     rows = query.order_by(AssistantSkill.pinned.desc(), AssistantSkill.label.asc()).all()
+    fb = feedback_svc.summary(db, [r.id for r in rows], days=feedback_days)
+    empty = {"up": 0, "down": 0, "top_reason": None, "top_reason_count": 0}
     return {
-        "data": [skill_svc.to_dict(r, user) for r in rows],
-        "meta": {"categories": list(skill_svc.CATEGORIES), "scopes": list(skill_svc.SCOPES), "efforts": list(skill_svc.EFFORTS),
+        "data": [{**skill_svc.to_dict(r, user), "feedback": fb.get(str(r.id), empty)} for r in rows],
+        "meta": {"feedback_days": feedback_days, "feedback_reasons": feedback_svc.reasons_list(),
+                 "categories": list(skill_svc.CATEGORIES), "scopes": list(skill_svc.SCOPES), "efforts": list(skill_svc.EFFORTS),
                  "can_save_all": skill_svc.is_admin(user), "can_save_project": skill_svc.is_operator(user)},
     }
+
+
+@router.get("/skills/{skill_id}/feedback")
+def skill_feedback(
+    skill_id: str,
+    days: int = Query(30, ge=1, le=365),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """그 기능의 아쉬워요 답 목록 — 관리자·기능 작성자만(다른 사용자의 질문이 보이므로)."""
+    sk = skill_svc.get_visible(db, skill_id, user)
+    admin = skill_svc.is_admin(user)
+    if not admin and sk.owner != user.username:
+        raise HTTPException(status_code=403, detail="관리자와 기능 작성자만 볼 수 있습니다.")
+    return {"data": feedback_svc.down_list(db, sk.id, viewer=user.username, admin=admin, days=days),
+            "meta": {"days": days, "reasons": feedback_svc.reasons_list()}}
 
 
 def _check_and_normalize(db: Session, user: User, body: SkillIn, exclude_id: Optional[uuid.UUID] = None) -> dict[str, Any]:

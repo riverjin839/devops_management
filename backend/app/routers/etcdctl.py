@@ -36,6 +36,7 @@ from app.services import audit_logger
 from app.services.cluster_access import arequire_hosts_scope
 from app.services.command_mask import audit_command, audit_error, mask_command
 from app.services.k8s_client_pool import get_api_client_for_path
+from app.services.ssh_session import SshPassword
 
 router = APIRouter(tags=["etcdctl"])
 
@@ -149,7 +150,7 @@ class EtcdCtlRequest(BaseModel):
     host: str = Field(..., description="master (etcd 실행) 호스트 IP/FQDN")
     port: int = 22
     username: str = "root"
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
 
     # etcdctl 구성
@@ -177,7 +178,7 @@ class EtcdLogsRequest(BaseModel):
     host: str
     port: int = 22
     username: str = "root"
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
 
     unit: str = Field(default="etcd.service", description="systemd unit 이름")

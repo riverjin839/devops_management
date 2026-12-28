@@ -72,7 +72,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
   };
 
   const clusterCount = new Set(selected.map((t) => t.clusterId ?? 'manual')).size;
-  const summary = selected.length === 0 ? '고르세요' : `${selected.length}개 선택${clusterCount > 1 ? ` · 클러스터 ${clusterCount}` : ''}`;
+  const summary = selected.length === 0 ? '대상 노드' : `${selected.length}개 선택${clusterCount > 1 ? ` · 클러스터 ${clusterCount}` : ''}`;
 
   return (
     <div className="relative">
@@ -80,13 +80,14 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
+        title={selected.length === 0 ? summary : `대상 노드 ${summary}`}
+        aria-label={selected.length === 0 ? summary : `대상 노드 ${summary}`}
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-2 min-w-[260px] px-3 py-1.5 text-sm rounded-xl border bg-card text-left transition-colors ${
+        className={`flex items-center gap-2 h-8 w-44 px-3 text-sm rounded-xl border bg-card text-left transition-colors ${
           open ? 'border-primary ring-1 ring-primary' : 'border-border hover:bg-secondary'
         }`}
       >
-        <span className="text-muted-foreground">대상 노드</span>
-        <span className="font-medium text-foreground truncate">{summary}</span>
+        <span className={cn('truncate', selected.length === 0 ? 'text-muted-foreground' : 'text-foreground')}>{summary}</span>
         <ChevronDown className="w-3.5 h-3.5 ml-auto text-muted-foreground" aria-hidden="true" />
       </button>
 
@@ -95,7 +96,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
           <div
             onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }}
-            className="absolute left-0 top-full mt-1 z-40 w-[400px] max-w-[calc(100vw_-_32px)] bg-popover text-popover-foreground border border-border rounded-md shadow-lg p-2 flex flex-col gap-1">
+            className="absolute left-0 top-full mt-1 z-40 w-[400px] max-w-[calc(100vw_-_32px)] bg-popover text-popover-foreground border border-border rounded-xl shadow-lg p-2 flex flex-col gap-1">
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <input
@@ -170,7 +171,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                             disabled={disabled}
                             title={blocked ?? (!t ? '접속할 IP 가 없습니다' : undefined)}
                             onClick={() => t && toggle(t)}
-                            className={`w-full text-left px-2 py-1.5 rounded-md flex items-center gap-2 text-sm disabled:opacity-50 ${
+                            className={`w-full text-left px-2 py-1.5 rounded-xl flex items-center gap-2 text-sm disabled:opacity-50 ${
                               checked ? 'bg-accent' : 'hover:bg-secondary'
                             }`}
                           >
@@ -204,7 +205,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                   role="option"
                   aria-selected
                   onClick={() => toggle(t)}
-                  className="w-full text-left px-2 py-1.5 rounded-md flex items-center gap-2 text-sm bg-accent"
+                  className="w-full text-left px-2 py-1.5 rounded-xl flex items-center gap-2 text-sm bg-accent"
                 >
                   <span aria-hidden="true" className="w-3.5 h-3.5 shrink-0 rounded-[4px] border bg-primary border-primary text-primary-foreground flex items-center justify-center">
                     <Check className="w-2.5 h-2.5" />
@@ -217,7 +218,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
             </div>
 
             <div className="border-t border-border mt-1 pt-2 px-1 flex items-center gap-2">
-              <label htmlFor="ssh-manual-host" className="text-xs text-muted-foreground shrink-0">호스트 직접 입력</label>
+              <label htmlFor="ssh-manual-host" className="text-xs text-foreground shrink-0 font-semibold">호스트 직접 입력</label>
               <input
                 id="ssh-manual-host"
                 type="text"

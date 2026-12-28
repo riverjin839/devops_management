@@ -436,7 +436,7 @@ export function SshTerminalWindow({
   };
 
   const rootClass = embedded
-    ? `bg-zinc-900 text-zinc-100 rounded-md border flex flex-col overflow-hidden h-full w-full min-h-0 min-w-0 ${
+    ? `bg-zinc-900 text-zinc-100 rounded-xl border flex flex-col overflow-hidden h-full w-full min-h-0 min-w-0 ${
       active ? 'border-primary ring-2 ring-primary' : 'border-zinc-700'
     }`
     : fill
@@ -444,7 +444,7 @@ export function SshTerminalWindow({
     : fullscreen
       ? 'fixed inset-0 z-50 bg-zinc-900 flex flex-col'
       // resize(우하단 핸들)로 크기 조절 — ResizeObserver 가 xterm 을 자동 리핏한다.
-      : 'fixed z-40 bg-zinc-900 text-zinc-100 rounded-2xl border border-zinc-700 flex flex-col overflow-hidden shadow-2xl resize min-w-[420px] min-h-[300px] w-[min(1000px,calc(100vw_-_32px))] h-[72vh]';
+      : 'fixed z-40 bg-zinc-900 text-zinc-100 rounded-lg border border-zinc-700 flex flex-col overflow-hidden shadow-2xl resize min-w-[420px] min-h-[300px] w-[min(1000px,calc(100vw_-_32px))] h-[72vh]';
 
   return (
     <div

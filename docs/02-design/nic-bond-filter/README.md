@@ -1,6 +1,6 @@
 # NIC 상태 — 본딩(bond0/bond1) 필터 설계 메모
 
-> 상태: **목업만** (앱 코드 변경 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다.
+> 상태: **설계만** (앱 코드 변경 없음).
 > 대상 화면: `/k8s/:clusterId/services?service=nic` ▸ **상태** 탭 ▸ **인터페이스** 표 (`NicStatusView`).
 
 ## 왜

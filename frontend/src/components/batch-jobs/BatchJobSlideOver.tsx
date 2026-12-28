@@ -211,7 +211,7 @@ export function BatchJobSlideOver({ job, onClose, onDelete, overlayMode = false 
           role="button"
           tabIndex={0}
           aria-label="패널 닫기"
-          className="fixed inset-0 z-40 bg-black/40"
+          className="fixed inset-0 z-40 bg-black/50"
           onClick={onClose}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClose(); }}
         >

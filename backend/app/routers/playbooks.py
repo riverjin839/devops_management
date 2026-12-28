@@ -27,6 +27,7 @@ from app.services.playbook_service import begin_playbook_run, execute_playbook_r
 from app.services.playbook_run_jobs import start_background_run
 from app.services import audit_logger
 from app.services.cluster_access import require_cluster_access
+from app.services.number_format import fmt_num
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/playbooks", tags=["playbooks"])
@@ -155,7 +156,7 @@ def _format_stats(last_result: dict | None) -> str:
         parts.append(f"hosts={host_count}")
     duration = last_result.get("duration_ms")
     if duration is not None:
-        parts.append(f"{duration}ms")
+        parts.append(f"{fmt_num(duration)}ms")
     return ", ".join(parts)
 
 
@@ -352,7 +353,10 @@ def start_playbook_run(
         status="success",
         target_type="playbook",
         target_id=playbook.id,
-        details={"name": playbook.name, "cluster_id": str(playbook.cluster_id) if playbook.cluster_id else None, "mode": "background"},
+        details={
+            "name": playbook.name, "cluster_id": str(playbook.cluster_id) if playbook.cluster_id else None, "mode": "background",
+            "limit": payload.limit, "tags": payload.tags, "check_mode": payload.check_mode,
+        },
         request=request,
     )
     run, prev_status = begin_playbook_run(
@@ -368,6 +372,9 @@ def start_playbook_run(
         "ssh_private_key": payload.ssh_private_key,
         "become": payload.become,
         "become_password": payload.become_password,
+        "limit": payload.limit,
+        "tags": payload.tags,
+        "check_mode": payload.check_mode,
     })
     return PlaybookRunStartResponse(run_id=run.id, playbook_id=playbook.id, status=run.status)
 

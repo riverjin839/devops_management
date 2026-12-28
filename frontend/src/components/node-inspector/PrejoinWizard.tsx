@@ -1,23 +1,25 @@
 // 노드 추가 전 마법사(D9) — 노드 지정 → 접속 정보 → 검사 → 노드 그룹. 같은 단계 레일·로그 중심 배치(§12.6.1).
 // 게이트(D10): 실패가 있으면 계속할 수 없고, 경고·수집 실패만 있으면 「N건 확인」(확인자 기록) 뒤 계속한다.
-// 노드를 바꾸지 않는 조회형 — 접속 정보는 검사 요청에만 싣고 저장하지 않는다(클러스터를 바꾸면 화면이 지운다).
+// 노드를 바꾸지 않는 조회형 — SSH 계정은 `useSshAccess` 가 자동 입력한다.
+import { BusyLabel } from '@/components/ui/button';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play, Search, Square } from 'lucide-react';
-import { EmptyState, InfoHint, RunLogPanel, StepRail, useToast } from '@/components/common';
+import { EmptyState, InfoHint, RunProgress, StepRail, useToast } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunCancel } from '@/hooks/useRunCancel';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useNodeInspectGate, usePrejoinComplete, usePrejoinGroups,
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { NodeInspectCheck, NodeInspectGate, NodeInspectRun, PrejoinHostRow } from '@/types';
 import { SshAccessFields } from './SshAccessFields';
 import { ValidationsTable } from './ValidationsTable';
-import { EMPTY_SSH_ACCESS, sshReady, sshRequest } from './sshAccess';
-import type { SshAccess } from './sshAccess';
+import { sshReady, sshRequest } from './sshAccess';
+import { useSshAccess } from './useSshAccess';
 import { fieldClass } from '@/components/ui/input';
 
 type Step = 'hosts' | 'access' | 'checks' | 'group';
@@ -43,9 +45,10 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
 }) {
   const toast = useToast();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('node-inspector-prejoin');
   const abortRef = useRef<AbortController | null>(null);
   const running = runLog.running;
+  const [runId, setRunId] = useState<string | null>(null);
+  const { stop, stopping } = useRunCancel(running ? runId : null, (id) => nodeInspectorApi.cancelRun(clusterId, id));
   const invalidate = useInvalidateNodeInspector();
 
   const [step, setStep] = useState<Step>('hosts');
@@ -55,7 +58,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const [rows, setRows] = useState<PrejoinHostRow[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   // 2단계 — 노드 추가 전 검사는 SSH 로만 읽으므로 처음부터 켜 둔다
-  const [ssh, setSsh] = useState<SshAccess>({ ...EMPTY_SSH_ACCESS, enabled: true });
+  const { ssh, setSsh } = useSshAccess(true);
   // 3단계
   const [run, setRun] = useState<NodeInspectRun | null>(null);
   const [problemsOnly, setProblemsOnly] = useState(false);
@@ -85,10 +88,10 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const order = STEPS.map(([k]) => k);
   const idx = order.indexOf(step);
   const rail: StepRailItem[] = STEPS.map(([id, label], i) => {
-    const sub = id === 'hosts' && rows ? `${hosts.length}대 선택 · 확인 ${rows.length}대`
+    const sub = id === 'hosts' && rows ? `${formatNumber(hosts.length)}대 선택 · 확인 ${formatNumber(rows.length)}대`
       : id === 'access' && i < idx ? `${ssh.username.trim()}:${ssh.port}${ssh.useSudo ? ' · sudo' : ''}`
         : id === 'checks' && run ? (run.status === 'done'
-          ? `실패 ${run.summary.fail ?? 0} · 경고 ${run.summary.warn ?? 0} · 수집 실패 ${run.summary.error ?? 0}` : '실행 실패')
+          ? `실패 ${formatNumber(run.summary.fail ?? 0)} · 경고 ${formatNumber(run.summary.warn ?? 0)} · 수집 실패 ${formatNumber(run.summary.error ?? 0)}` : '실행 실패')
           : id === 'group' && done ? '완료' : undefined;
     const failed = id === 'checks' && run && (run.status !== 'done' || (run.summary.fail ?? 0) > 0);
     const status = (id === step && running) ? 'running' : failed ? 'failed'
@@ -102,10 +105,9 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     abortRef.current = ac;
     const res = await streamLogged<{ rows: PrejoinHostRow[]; existingCount: number; port: number }>(runLog, {
       title: `${clusterName} 노드 추가 전 — 호스트 확인`,
-      first: `호스트 확인 요청 — 이름 해석 · ${port} 포트 응답`,
       url: nodeInspectorApi.prejoinResolveStreamUrl(clusterId),
       body: { hosts: hostsText, port },
-      signal: ac.signal,
+      signal: ac.signal
     });
     abortRef.current = null;
     if (res.ok) {
@@ -121,20 +123,18 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const inspect = async () => {
     const ac = new AbortController();
     abortRef.current = ac;
-    setRun(null); setDone(null);
+    setRun(null); setDone(null); setRunId(null);
     const res = await streamLogged<{ run: NodeInspectRun; gate: NodeInspectGate }>(runLog, {
       title: `${clusterName} 노드 추가 전 검사`,
-      first: `검사 요청 — 새 호스트 ${hosts.length}대 · 검사 ${prejoinChecks.length}개 · SSH ${ssh.username.trim()}:${ssh.port}`,
       url: nodeInspectorApi.prejoinStreamUrl(clusterId),
       body: { hosts: hosts.map((h) => ({ name: h.host, address: h.address })), ssh: sshRequest(ssh) },
       signal: ac.signal,
-      summarize: ({ run: r, gate: g }) => [[g.ready ? 'info' : 'warn',
-        r.status === 'done' ? `결과 #${r.seq} — ${g.reason}` : `실행 #${r.seq} 실패 — ${r.error ?? ''}`]],
+      onEvent: (evt) => { if (evt.type === 'run') setRunId(String(evt.id)); },
     });
     abortRef.current = null;
     void invalidate();
-    if (res.ok) setRun(res.data.run);
-    else if (!res.aborted) toast.error('노드 추가 전 검사 실패', errText(res.error));
+    if (res.ok && res.data.run.status !== 'cancelled') setRun(res.data.run);
+    else if (!res.ok && !res.aborted) toast.error('노드 추가 전 검사 실패', errText(res.error));
   };
 
   const doAck = async () => {
@@ -195,10 +195,13 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const actionBar = () => {
     if (running) {
       return (
-        <button type="button" onClick={() => abortRef.current?.abort()} className={`${SECONDARY} w-full`}
-          title="로그 따라가기 중지 — 서버 쪽 작업은 끝까지 진행된다">
-          <Square className="h-4 w-4 fill-current" aria-hidden /> 중지
-        </button>
+        <div className="w-full space-y-2">
+          <RunProgress />
+          <button type="button" onClick={() => (step === 'hosts' ? abortRef.current?.abort() : void stop())}
+            disabled={step !== 'hosts' && (stopping || !runId)} className={`${SECONDARY} w-full`}>
+            <Square className="h-4 w-4 fill-current" aria-hidden /> {stopping ? '중지 중' : '중지'}
+          </button>
+        </div>
       );
     }
     const back = idx > 0 && !done ? (
@@ -256,8 +259,8 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         {back}
         <button type="button" onClick={() => { void finish(); }} disabled={!canOperate || !!done || complete.isPending || !gate?.ready}
           title={withHint(done ? '완료함' : '결정과 확인자를 실행 기록에 남긴다')} aria-label={ariaWithHint('완료')}
-          className={`${PRIMARY} flex-1`}>
-          <Check className="h-4 w-4" aria-hidden /> {done ? '완료함' : '완료'}
+          className={`${PRIMARY} flex-1`} aria-busy={complete.isPending}>
+          <BusyLabel busy={complete.isPending}><Check className="h-4 w-4" aria-hidden /> {done ? '완료함' : '완료'}</BusyLabel>
         </button>
       </div>
     );
@@ -287,7 +290,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     if (step === 'access') {
       return (
         <div className="space-y-3">
-          <p className="text-sm text-foreground">새 호스트 {hosts.length}대</p>
+          <p className="text-sm text-foreground">새 호스트 {formatNumber(hosts.length)}대</p>
           <SshAccessFields value={ssh} onChange={(v) => setSsh({ ...v, enabled: true })} sshCheckCount={sshChecks} />
         </div>
       );
@@ -295,7 +298,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     if (step === 'checks') {
       return (
         <div className="space-y-2 text-sm">
-          <p className="text-foreground">새 호스트 {hosts.length}대 · 검사 {prejoinChecks.length}개</p>
+          <p className="text-foreground">새 호스트 {formatNumber(hosts.length)}대 · 검사 {prejoinChecks.length}개</p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
             K8S·에이전트 검사는 해당 없음
             <InfoHint text="아직 클러스터 노드가 아니라 K8S 노드 정보·에이전트 보고가 없다. SSH 검사(이름 해석·시간·스왑·THP·디스크·필수 명령·이전 클러스터 잔여물)만 판정하고, 이름 해석은 기존 노드 이름도 풀어 본다." />
@@ -305,7 +308,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     }
     return (
       <div className="space-y-2 text-sm">
-        <p className="text-foreground">새 호스트 {hosts.length}대 · 검사 #{run?.seq}</p>
+        <p className="text-foreground">새 호스트 {formatNumber(hosts.length)}대 · 검사 #{run?.seq}</p>
         {done?.prejoin?.decision && (
           <p className="text-xs text-muted-foreground">{done.prejoin.decision.by} 완료 · {new Date(done.prejoin.decision.at).toLocaleString()}</p>
         )}
@@ -321,12 +324,12 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th scope="col" className="w-9 px-3 py-2"><span className="sr-only">선택</span></th>
-                <th scope="col" className="px-2 py-2 font-normal">호스트</th>
-                <th scope="col" className="px-2 py-2 font-normal">주소</th>
-                <th scope="col" className="px-2 py-2 font-normal">{port} 응답</th>
-                <th scope="col" className="px-2 py-2 font-normal">상태</th>
+              <tr>
+                <th scope="col" className={cn(SHEET_TH, 'w-9')}><span className="sr-only">선택</span></th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>호스트</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>주소</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>{port} 응답</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>상태</th>
               </tr>
             </thead>
             <tbody>
@@ -342,7 +345,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
                     </td>
                     <td className="px-2 py-2 font-mono text-xs">{r.host}</td>
                     <td className="px-2 py-2 font-mono text-xs text-muted-foreground">{r.address ?? '없음'}</td>
-                    <td className="px-2 py-2 text-xs tabular-nums text-muted-foreground">{r.portOpen ? `${r.latencyMs ?? 0}ms` : '없음'}</td>
+                    <td className="px-2 py-2 text-xs tabular-nums text-muted-foreground">{r.portOpen ? `${formatNumber(r.latencyMs ?? 0)}ms` : '없음'}</td>
                     <td className={`px-2 py-2 text-xs ${r.ok ? 'text-muted-foreground' : 'text-status-warning'}`}>
                       {r.existing ? '이미 클러스터 노드' : r.ok ? '사용 가능' : (r.error ?? '확인 실패')}
                     </td>
@@ -360,7 +363,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
       return (
         <div>
           <div className="flex items-center justify-end px-3 py-2">
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <label className="flex items-center gap-2 text-xs text-foreground font-semibold">
               <input type="checkbox" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} className="accent-primary" />
               문제만 보기
             </label>
@@ -378,12 +381,12 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th scope="col" className="w-9 px-3 py-2"><span className="sr-only">선택</span></th>
-              <th scope="col" className="px-2 py-2 font-normal">서비스</th>
-              <th scope="col" className="px-2 py-2 font-normal">그룹</th>
-              <th scope="col" className="px-2 py-2 font-normal">패턴</th>
-              <th scope="col" className="px-2 py-2 font-normal">드는 새 호스트</th>
+            <tr>
+              <th scope="col" className={cn(SHEET_TH, 'w-9')}><span className="sr-only">선택</span></th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>서비스</th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>그룹</th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>패턴</th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>드는 새 호스트</th>
             </tr>
           </thead>
           <tbody>
@@ -425,10 +428,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         </div>
       </MacCard>
       <div className="min-w-0 min-h-0 flex flex-col gap-3">
-        <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill
-            idleHint="확인·검사를 실행하면 이름 해석·SSH 수집·판정 과정이 여기에 실시간으로 쌓입니다." />
-        </div>
+
         <MacCard title={resultTitle} rootClassName="min-w-0 flex-[3] flex flex-col min-h-[320px] lg:min-h-0"
           bodyPadding="p-0" className="flex-1 min-h-0 overflow-y-auto">
           {resultCard()}

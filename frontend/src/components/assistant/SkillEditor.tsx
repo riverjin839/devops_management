@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Download, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, InfoHint, PageHeader, PageShell, SwitchToggle, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -15,8 +16,9 @@ import {
   ASSISTANT_BASE, BTN, BTN_PRIMARY, EFFORT_HINT, REF_KINDS, REF_KIND_LABEL, SCOPE_HINT, SCOPE_LABEL, SHEET_TD, SHEET_TH, VARS,
   emptySkill, errorText, renderSkillMd, toInput, validateSkill, writeVerbs,
 } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
-const FIELD = 'h-8 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground disabled:opacity-60';
+const FIELD = cn(fieldClass, 'h-8 w-full px-2.5');
 const AREA = 'w-full rounded-xl border border-border bg-background px-2 py-1.5 font-mono text-xs text-foreground disabled:opacity-60';
 const LABEL = 'mb-1 flex items-center gap-1 text-xs text-muted-foreground';
 
@@ -144,15 +146,15 @@ export function SkillEditor() {
                 <Trash2 className="h-4 w-4" />삭제
               </button>
             )}
-            <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!canEdit || save.isPending} title={saveHint ?? '저장'}>
-              저장
+            <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!canEdit || save.isPending} title={saveHint ?? '저장'} aria-busy={save.isPending}>
+              <BusyLabel busy={save.isPending}>저장</BusyLabel>
             </button>
           </>
         )}
       />
 
       {(tried && errors.length > 0) || serverError ? (
-        <div role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">
+        <div role="alert" className="rounded-xl border border-status-critical/40 px-3 py-2 text-sm text-status-critical">
           {serverError ?? errors.join(' · ')}
         </div>
       ) : null}
@@ -245,7 +247,7 @@ export function SkillEditor() {
             <textarea ref={bodyRef} aria-label="지침" rows={12} className={AREA} value={form.body} maxLength={8000}
               onChange={(e) => set('body', e.target.value)} />
             <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-              <span className={verbs.length ? 'text-destructive' : ''}>{verbs.length ? `쓰기 동사: ${verbs.join(', ')}` : ''}</span>
+              <span className={verbs.length ? 'text-status-critical' : ''}>{verbs.length ? `쓰기 동사: ${verbs.join(', ')}` : ''}</span>
               <span className="tabular-nums">{form.body.length.toLocaleString()} / 8,000</span>
             </div>
           </MacCard>
@@ -267,7 +269,7 @@ export function SkillEditor() {
                   {tools.map((t) => {
                     const on = form.tools.includes(t.name);
                     return (
-                      <tr key={t.name} className="hover:bg-secondary/40">
+                      <tr key={t.name} className="hover:bg-row-hover">
                         <td className={SHEET_TD}>
                           <input type="checkbox" checked={on} aria-label={t.name}
                             onChange={() => set('tools', on ? form.tools.filter((x) => x !== t.name) : [...form.tools, t.name])} />
@@ -365,7 +367,7 @@ export function SkillEditor() {
                   </thead>
                   <tbody>
                     {versions.map((v) => (
-                      <tr key={v.version} className="hover:bg-secondary/40">
+                      <tr key={v.version} className="hover:bg-row-hover">
                         <td className={cn(SHEET_TD, 'tabular-nums')}>v{v.version}</td>
                         <td className={cn(SHEET_TD, 'text-muted-foreground')}>{v.savedAt ? new Date(v.savedAt).toLocaleString('ko-KR') : ''}</td>
                         <td className={cn(SHEET_TD, 'text-muted-foreground')}>{v.savedBy}</td>
@@ -443,7 +445,7 @@ function DraftDialog({ onClose, onDraft }: { onClose: () => void; onDraft: (d: P
         <textarea aria-label="기능 설명" rows={4} autoFocus className={AREA} value={prompt} maxLength={500}
           placeholder="예: GPU 노드 XID 오류가 나면 드라이버·DCGM 지표·최근 변경을 대조해서 원인 정리"
           onChange={(e) => setPrompt(e.target.value)} />
-        {error && <div role="alert" className="text-sm text-destructive">{error}</div>}
+        {error && <div role="alert" className="text-sm text-status-critical">{error}</div>}
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose} disabled={busy}>취소</button>
           <button type="button" className={BTN_PRIMARY} onClick={run} disabled={busy || prompt.trim().length < 5}>

@@ -38,7 +38,8 @@ from app.services.config_snapshot import (
     record_cluster_meta_snapshots,
 )
 from app.services.k8s_client_pool import get_api_client_for_path
-from app.services.sse import Emit, log_evt, noop_emit, step_evt, stream_async_job
+from app.services.sse import Emit, log_evt, noop_emit, progress_evt, step_evt, stream_async_job
+from app.services.ssh_session import SshPassword
 
 router = APIRouter(prefix="/clusters", tags=["versions"])
 
@@ -320,7 +321,10 @@ def _host_line(entry: dict) -> tuple[str, str]:
 
 def _report_host_done(index: int, total: int, entry: Any) -> None:
     emit = _collect_emit.get()
-    if emit is noop_emit or not isinstance(entry, dict):
+    if emit is noop_emit:
+        return
+    progress_evt(emit, index, total)
+    if not isinstance(entry, dict):
         return
     level, line = _host_line(entry)
     log_evt(emit, level, f"[{index}/{total}] {line}")
@@ -333,7 +337,8 @@ def _report_hosts_start(hosts: list[str]) -> None:
     emit = _collect_emit.get()
     if emit is noop_emit:
         return
-    log_evt(emit, "info", f"노드 {len(hosts)}대 SSH 수집 시작")
+    log_evt(emit, "info", f"노드 {len(hosts):,}대 SSH 수집 시작")
+    progress_evt(emit, 0, len(hosts))
     if len(hosts) <= _STEP_CHIP_MAX_HOSTS:
         for h in hosts:
             step_evt(emit, h, h, "running")
@@ -390,7 +395,7 @@ async def _parallel_collect(
 
 
 def _service_config_watch(db: Session, cluster_id: UUID, components: list[str], source: str) -> None:
-    """서비스 구성 변경 감지 — 수집으로 저장된 스냅샷을 직전 것과 비교해 변경 이력·알람, 드리프트 알람 동기화. 실패는 삼킨다."""
+    """서비스 구성 변경 감지 — 수집으로 저장된 스냅샷을 직전 것과 비교해 변경 이력을 남긴다. 실패는 삼킨다."""
     try:
         from app.services.service_config import watch as W
 
@@ -407,7 +412,7 @@ class EtcdSystemdCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -682,7 +687,7 @@ class KernelParamsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -811,7 +816,7 @@ class NicCollectRequest(BaseModel):
     host_names: dict[str, str] = Field(default_factory=dict)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -834,7 +839,7 @@ async def collect_nic(
 
     cluster = _require_collect_target(db, cluster_id, payload)
     cfg = nic_effective(db, cluster_id)  # 공통 기준 + 이 클러스터 재정의(제외 이름·수집 종류)
-    script = NS.build_script(cfg["exclude_names"])
+    script = NS.build_script(cfg["exclude_names"], teamdctl=cfg["teamdctl_path"], ovs_appctl=cfg["ovs_appctl_path"])
     sudo = "sudo -n " if payload.use_sudo else ""
     cmd = f"{sudo}sh -c {shlex_quote(script)}"
     now = datetime.utcnow()
@@ -853,6 +858,11 @@ async def collect_nic(
         parsed = NS.parse_output(res.stdout or "", cfg)
         entry["interface_count"] = len(parsed["interfaces"])
         entry["warnings"] = parsed["errors"]
+        if not parsed["interfaces"]:
+            # 빈 결과를 저장하면 이 노드의 마지막 보고가 지워진다
+            entry["status"] = "error"
+            entry["error"] = "읽은 인터페이스 없음 — 이전 값 유지(NIC 설정의 수집 종류·제외 이름과 노드 출력 확인)"
+            return entry
         entry["_parsed"] = parsed
         return entry
 
@@ -899,7 +909,7 @@ class KubeletConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1104,7 +1114,7 @@ class ContainerdConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1248,7 +1258,7 @@ class EtcdctlConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1359,7 +1369,7 @@ def collect_etcdctl_config(
     }
 
 
-# ── kubeadm 인증서 만료 수집 (Ops Checks cert_expiry 의 snapshot 경로용) ─────────
+# ── kubeadm 인증서 만료 수집 (cert_expiry 점검의 snapshot 경로용) ─────────
 
 class KubeadmCertsCollectRequest(BaseModel):
     """컨트롤 플레인 인증서 잔여일을 호스트에서 직접 확인해 스냅샷 저장.
@@ -1371,7 +1381,7 @@ class KubeadmCertsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1385,7 +1395,7 @@ def collect_kubeadm_certs(
     _: User = Depends(require_operator),
 ):
     """``kubeadm certs check-expiration`` 을 컨트롤 플레인 호스트에서 SSH 로 실행해
-    스냅샷 저장. Ops Checks 의 `cert_expiry` 체커가 `source=snapshot`(또는 auto 폴백)
+    스냅샷 저장. `cert_expiry` 점검이 `source=snapshot`(또는 auto 폴백)
     일 때 이 스냅샷(component=`kubeadm_certs:{host}`)을 읽는다. 자격증명은 이
     요청에만 존재하고 저장되지 않는다."""
     cluster = _require_collect_target(db, cluster_id, payload)
@@ -1810,7 +1820,7 @@ class NodeNicsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -2483,7 +2493,7 @@ def _collect_stream(
     async def job(sdb: Session, emit: Emit) -> Any:
         token = _collect_emit.set(emit)
         try:
-            log_evt(emit, "info", f"{label} 수집 요청 — 대상 노드 {len(payload.hosts)}대")
+            log_evt(emit, "info", f"{label} 수집 요청 — 대상 노드 {len(payload.hosts):,}대")
             result = run(sdb, user)
             if asyncio.iscoroutine(result):
                 result = await result
@@ -2491,7 +2501,7 @@ def _collect_stream(
             failed = sum(1 for h in hosts if h.get("error") or (h.get("status") not in (None, "ok")))
             log_evt(
                 emit, "warn" if failed else "info",
-                f"완료 — 호스트 {len(hosts)}대 · 변경 {result.get('changed', 0)} · 실패 {failed}",
+                f"완료 — 호스트 {len(hosts):,}대 · 변경 {result.get('changed', 0)} · 실패 {failed:,}",
             )
             return result
         finally:

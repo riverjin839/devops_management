@@ -95,18 +95,13 @@ class Settings(BaseSettings):
     # Alert Channels
     slack_webhook_url: str = ""
 
-    # 인시던트 알람 수신(Alertmanager webhook / 사내 alert-forwarder) Bearer 토큰.
-    # **fail-closed** — 미설정 시 /observability/alerts/ingest 수신 자체를 503 으로 거부한다
-    # (kubewatch_token / superpod_ingest_token 과 동일 정책).
+    # push 모드 관측 스냅샷 수신(/observability/snapshot/ingest) Bearer 토큰. 이름은 옛 알람 수신구에서 이어받았다.
+    # **fail-closed** — 미설정 시 수신 자체를 503 으로 거부한다.
     alert_ingest_token: str = ""
 
     # 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰(/node-params/agent/report).
     # **fail-closed** — 미설정 시 수신 자체를 503 으로 거부한다(alert_ingest_token 과 동일 정책).
     node_param_ingest_token: str = ""
-
-    # Cilium 데이터패스 Rust 노드 에이전트(pep-bpf-agent) 보고·작업 수신 Bearer 토큰(/cilium-datapath/agent/*).
-    # **fail-closed** — 미설정 시 수신 자체를 503 으로 거부한다(node_param_ingest_token 과 동일 정책).
-    cilium_bpf_agent_token: str = ""
 
     # 워커 메모리 진단(services/memory_watch.py) — OOMKilled 직전 어떤 요청이 메모리를 키웠는지 로그로 남긴다.
     # 한 요청 동안 RSS 증가가 이 값(MiB) 이상이면 경고. 0 = 끔.
@@ -122,9 +117,6 @@ class Settings(BaseSettings):
     grafana_url: str = "http://grafana.monitoring.svc:3000"
     grafana_renderer_url: str = "http://grafana-renderer:8081"
 
-    # kubewatch 웹훅 인증 토큰 (미설정 시 토큰 검증 없이 수락)
-    kubewatch_token: str = ""
-
     # Cluster Trends: node-exporter 메트릭에서 노드를 식별하는 라벨명의 배포 전역 fallback (D-185).
     # 클러스터별 값은 clusters.trend_node_label(클러스터 정보 수정 화면 "추이 노드 라벨")이 우선한다.
     # 그 값이 비었거나 "auto" 면 node → kubernetes_node → instance 순으로 자동 탐지하고, 이 값이 표준
@@ -134,12 +126,6 @@ class Settings(BaseSettings):
     # 한 번에 추이 조회 가능한 최대 노드 수 (300+ 노드 과수집 방지 상한).
     trends_max_nodes: int = 30
 
-    # Trend Digest
-    # 폐쇄망: github_api_url을 내부 GitHub Enterprise 주소로 변경
-    trends_github_api_url: str = "https://api.github.com"
-    trends_github_token: str = ""          # optional: rate limit 향상
-    trends_collect_hour: int = 7           # 매일 07:00 KST 자동 수집
-
     # Batch Jobs
     # Design Ref: §2.3.1 — croniter 가 cron 식을 해석할 timezone (IANA name).
     # 변경 시 기존 등록된 cron 잡들의 다음 발화 시각이 이동한다.
@@ -148,14 +134,6 @@ class Settings(BaseSettings):
     # Kubeconfig 저장 디렉토리 (content 방식으로 등록 시 사용)
     kubeconfig_store_dir: str = "/tmp/k8s-monitor/kubeconfigs"
 
-    # ─── Super Pod / Deep check ─────────────────────────────
-    # in_cluster | centralized — 같은 backend 이미지로 두 모드 모두 띄울 수 있음.
-    superpod_mode: str = "centralized"
-    # in-cluster CronJob 이 결과를 push 할 대상 (management cluster ingest URL).
-    superpod_ingest_url: str = ""
-    superpod_ingest_token: str = ""
-    # in_cluster 모드일 때 자기 자신 클러스터 식별자 (UUID 문자열 또는 이름).
-    superpod_cluster_id: str = ""
     # 관리 네임스페이스 — K8sEvent 채널에서 사용.
     mgmt_namespace: str = "k8s-monitor"
 
@@ -170,6 +148,8 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = False
+        # 없앤 환경변수(예: KUBEWATCH_TOKEN)가 .env 에 남아 있어도 기동이 막히지 않게.
+        extra = "ignore"
 
 
 @lru_cache()

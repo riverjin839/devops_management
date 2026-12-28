@@ -4,17 +4,17 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { RunLogPanel, useToast } from '@/components/common';
+import { useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useClusters } from '@/hooks/useCluster';
 import { useNsOwners, useSaveNsOwners } from '@/hooks/useDailyReport';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { dailyReportApi } from '@/services/api';
 import type { NsOwnersSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
@@ -26,9 +26,8 @@ type Rule = NsOwnersSettings['rules'][number];
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{help && <InfoHint text={help} />}</span>
       <div className="mt-0.5">{children}</div>
-      {help && <span className="block text-xs text-muted-foreground mt-0.5 leading-snug">{help}</span>}
     </label>
   );
 }
@@ -39,7 +38,6 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
   const { data: clusters = [] } = useClusters();
   const save = useSaveNsOwners();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('ns-owners-refresh');
   const [rules, setRules] = useState<Rule[]>([]);
   const [keysText, setKeysText] = useState('');
   const [showContact, setShowContact] = useState(true);
@@ -85,10 +83,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
-    if (error) {
-      run.log('error', error);
-      toast.error('라벨 다시 읽기 실패', error);
-    }
+    if (error) run.fail(error);
     run.end();
     void refetch();
   };
@@ -108,7 +103,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
         <div className="space-y-4 max-h-[60vh] overflow-y-auto px-5 pb-3">
           <section className="space-y-2" aria-label="담당자 규칙">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">규칙 {rules.length}개 — 패턴은 glob(`pay-*`, `team-?-api`)</span>
+              <span className="text-xs text-muted-foreground">규칙 {formatNumber(rules.length)}개 — 패턴은 glob(`pay-*`, `team-?-api`)</span>
               <button type="button" className={BTN} onClick={() => setRules([...rules, { pattern: '', owner: '', contact: '', clusterId: null }])}>
                 <Plus className="w-4 h-4" /> 규칙 추가
               </button>
@@ -148,8 +143,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
             <label className="flex items-start gap-2 text-sm pt-4">
               <input type="checkbox" className="accent-primary mt-0.5" checked={showContact} onChange={(e) => setShowContact(e.target.checked)} />
               <span>
-                공개 화면에 연락처 표시
-                <span className="block text-xs text-muted-foreground leading-snug">끄면 담당자 이름만 보인다.</span>
+                공개 화면에 연락처 표시 <InfoHint text="끄면 담당자 이름만 보인다." />
               </span>
             </label>
           </div>
@@ -159,12 +153,12 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
                 <RefreshCw className={runLog.running ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} /> 라벨 다시 읽기
               </button>
               <span className="text-xs text-muted-foreground">
-                읽어 둔 담당자 라벨 {cacheCount}개
+                읽어 둔 담당자 라벨 {formatNumber(cacheCount)}개
                 {Object.entries(data?.labelCache ?? {}).map(([cid, v]) => ` · ${clusterName(cid)} ${v.count}`).join('')}
                 {' '}— 저장한 라벨 키로 읽으려면 먼저 저장한다
               </span>
             </div>
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-48" />
+
           </section>
         </div>
         <DialogFooter>

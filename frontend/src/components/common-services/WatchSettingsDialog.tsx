@@ -1,4 +1,4 @@
-// 공통 서비스 감시 설정(admin) — 주기 수집 켜기·주기, 변경 알람·도달 불가 알람(연속 실패 수)·심각도.
+// 공통 서비스 감시 설정(admin) — 주기 수집 켜기·주기.
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,6 @@ import type { CommonServiceWatchSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm disabled:opacity-60');
-const SEVERITIES: [CommonServiceWatchSettings['changeSeverity'], string][] = [['info', '정보'], ['warning', '경고'], ['critical', '위험']];
 
 export function WatchSettingsDialog({ open, isAdmin, onClose }: { open: boolean; isAdmin: boolean; onClose: () => void }) {
   const { data, isLoading } = useCommonServiceWatchSettings();
@@ -35,25 +34,6 @@ export function WatchSettingsDialog({ open, isAdmin, onClose }: { open: boolean;
                 <span className="text-muted-foreground">수집 주기(분, 5~1440)</span>
                 <input type="number" min={5} max={1440} className={`${INPUT} mt-1`} value={draft.intervalMin} disabled={ro}
                   onChange={(e) => set({ intervalMin: Number(e.target.value) || 30 })} aria-label="수집 주기(분)" />
-              </label>
-              <div className="grid grid-cols-[1fr_auto] gap-3 items-end">
-                <SwitchToggle checked={draft.changeAlert} onChange={(v) => set({ changeAlert: v })} label="설정 변경 알람" disabled={ro} />
-                <select className={INPUT} value={draft.changeSeverity} disabled={ro} aria-label="설정 변경 알람 심각도"
-                  onChange={(e) => set({ changeSeverity: e.target.value as CommonServiceWatchSettings['changeSeverity'] })}>
-                  {SEVERITIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </div>
-              <div className="grid grid-cols-[1fr_auto] gap-3 items-end">
-                <SwitchToggle checked={draft.unreachableAlert} onChange={(v) => set({ unreachableAlert: v })} label="수집 실패 알람" disabled={ro} />
-                <select className={INPUT} value={draft.unreachableSeverity} disabled={ro} aria-label="수집 실패 알람 심각도"
-                  onChange={(e) => set({ unreachableSeverity: e.target.value as CommonServiceWatchSettings['unreachableSeverity'] })}>
-                  {SEVERITIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                </select>
-              </div>
-              <label className="block text-xs">
-                <span className="text-muted-foreground">연속 실패 몇 번째에 알람(1~100, 복구되면 닫힘)</span>
-                <input type="number" min={1} max={100} className={`${INPUT} mt-1`} value={draft.unreachableAfter} disabled={ro}
-                  onChange={(e) => set({ unreachableAfter: Number(e.target.value) || 3 })} aria-label="연속 실패 알람 기준" />
               </label>
             </>
           )}

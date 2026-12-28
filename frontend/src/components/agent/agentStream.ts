@@ -8,6 +8,8 @@ export interface StreamDonePayload {
   status: 'ok' | 'offline' | 'error';
   model: string;
   conversation_id: string | null;
+  /** 저장된 답 메시지 id — 평가 버튼이 가리킨다(저장 못 하면 null) */
+  message_id?: string | null;
   citations: RagCitation[];
   requests: AgentInfoRequest[];
   error: string | null;
@@ -60,6 +62,7 @@ export async function streamChat(
   onDelta: (text: string) => void,
   onDone: (payload: StreamDonePayload) => void,
   onStep?: (step: AssistantStep) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   const token = getAuthToken();
   const resp = await fetch('/api/v1/agent/chat/stream', {
@@ -69,6 +72,7 @@ export async function streamChat(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(body),
+    signal,
   });
   if (!resp.ok || !resp.body) {
     throw new StreamHttpError(resp.status);
@@ -93,7 +97,7 @@ export async function streamChat(
         } catch {
           continue;
         }
-        // 스트림 본문은 axios 인터셉터를 거치지 않는다 — 인용·정보요청 키만 camelCase 로 맞춘다.
+        // 스트림 본문은 axios 인터셉터를 거치지 않는다 — 인용·정보요청·조사 걸음 키만 camelCase 로 맞춘다.
         if (payload.done) {
           const done = payload as StreamDonePayload;
           onDone({
@@ -101,9 +105,10 @@ export async function streamChat(
             citations: camelizeKeys<RagCitation[]>(done.citations ?? []),
             requests: camelizeKeys<AgentInfoRequest[]>(done.requests ?? []),
             retrieval: done.retrieval ? camelizeKeys<AgentRetrievalInfo>(done.retrieval) : undefined,
+            steps: done.steps ? camelizeKeys<AssistantStep[]>(done.steps) : undefined,
           });
         }
-        else if (payload.step) onStep?.(payload.step);
+        else if (payload.step) onStep?.(camelizeKeys<AssistantStep>(payload.step));
         else if (typeof payload.delta === 'string') onDelta(payload.delta);
       }
     }

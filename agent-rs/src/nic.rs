@@ -436,7 +436,7 @@ impl Ethtool {
         Some(json!({"rx": rx, "rx_max": rx_max, "tx": tx, "tx_max": tx_max}))
     }
 
-    /// 채널(큐) 수 — `ethtool -l`. Python 에이전트와 같은 키(`combined`·`combined_max`·`rx`…)로 보낸다.
+    /// 채널(큐) 수 — `ethtool -l`. SSH 수집(`nic_watch/ssh_collect.py`)과 같은 키(`combined`·`combined_max`·`rx`…)로 보낸다.
     fn channels(&self, ifname: &str) -> Option<Value> {
         let mut b = [0u8; 36];
         put32(&mut b, 0, ETHTOOL_GCHANNELS);
@@ -645,6 +645,13 @@ pub fn collect(
                 .and_then(|(_, t)| t.parse::<i64>().ok());
             it.insert("vlan_id".into(), opt_int(id));
         }
+        if kind == "physical" {
+            // PCI 제조사·장치 ID — 이름 해석은 백엔드가 한다.
+            if let Some(vendor) = read(&d.join("device").join("vendor")) {
+                let device = read(&d.join("device").join("device")).unwrap_or_default();
+                it.insert("pci".into(), json!({"vendor": vendor, "device": device}));
+            }
+        }
         if kind == "bond" {
             let mut bond = read_bond_sysfs(&d);
             if let Some(text) = read(&proc_bonding.join(&name)).filter(|t| !t.is_empty()) {
@@ -752,6 +759,11 @@ mod tests {
             fs::write(net.join(n).join("statistics/rx_dropped"), "7\n").unwrap();
             fs::write(net.join(n).join("carrier_changes"), "3\n").unwrap();
         }
+        fs::write(net.join("eth0/device/vendor"), "0x15b3\n").unwrap();
+        fs::write(net.join("eth0/device/device"), "0x1017\n").unwrap();
+        fs::write(net.join("eth1/speed"), "-1\n").unwrap(); // 링크 다운
+        std::os::unix::fs::symlink("../bond0", net.join("eth0/master")).unwrap();
+        std::os::unix::fs::symlink("../eth0", net.join("bond0/lower_eth0")).unwrap();
         fs::create_dir_all(net.join("bond0/bonding")).unwrap();
         fs::write(net.join("bond0/bonding/mode"), "802.3ad 4\n").unwrap();
         fs::write(net.join("bond0/bonding/slaves"), "eth0 eth1\n").unwrap();
@@ -784,6 +796,10 @@ mod tests {
         let e0 = by("eth0");
         assert_eq!(e0["speed"], 25000);
         assert_eq!(e0["mtu"], 9000);
+        assert_eq!(e0["pci"], json!({"vendor": "0x15b3", "device": "0x1017"}));
+        assert_eq!(e0["master"], "bond0");
+        assert_eq!(by("bond0")["lowers"], json!(["eth0"]));
+        assert!(by("eth1").get("pci").is_none() && by("eth1")["speed"].is_null());
         assert_eq!(e0["counters"]["rx_dropped"], 7);
         assert_eq!(e0["counters"]["carrier_changes"], 3);
         assert_eq!(e0["lacp"]["mii_status"], "up");

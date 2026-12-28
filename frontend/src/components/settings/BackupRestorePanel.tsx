@@ -1,3 +1,5 @@
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -6,20 +8,21 @@ import {
 } from 'lucide-react';
 import { backupApi } from '@/services/api';
 import type { BackupImportResponse } from '@/services/api';
-import { ConfirmDialog, EmptyState, InfoHint, RunLogPanel, useToast } from '@/components/common';
+import { ConfirmDialog, EmptyState, InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
-import { formatApiError, parseUTC } from '@/lib/utils';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { formatApiError, parseUTC, formatNumber } from '@/lib/utils';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useAuthStore, hasRole } from '@/stores/authStore';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type Mode = 'merge' | 'replace';
 
 function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+  if (n < 1024) return `${formatNumber(n)} B`;
+  if (n < 1024 * 1024) return `${formatNumber(n / 1024, 1)} KB`;
+  return `${formatNumber(n / 1024 / 1024, 2)} MB`;
 }
 
 /**
@@ -65,9 +68,6 @@ function BackupRestorePanelBody() {
   // 실행 로그 — 내보내기·미리보기·적용의 요청·소요·테이블별 요약·오류(errors[] 개별 줄)를 남긴다(D-135).
   // 이전의 인라인 결과 문구(resultMsg)는 이 로그와 역할이 같아 대체했다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-backup');
-  // 로그 패널은 마지막 실행의 버튼 근처에 — 내보내기 카드 또는 복구 카드.
-  const [logScope, setLogScope] = useState<'export' | 'import'>('export');
 
   const totalRows = metaQ.data?.totalRows ?? 0;
   const logTableRows = useMemo(() => {
@@ -77,23 +77,13 @@ function BackupRestorePanelBody() {
 
   const handleExport = async () => {
     setExporting(true);
-    setLogScope('export');
-    const opts = [
-      exportIncludeLogs ? '로그성 테이블 포함' : '로그성 테이블 제외',
-      exportIncludeSensitive ? '민감 필드 포함' : '민감 필드 마스킹',
-    ].join(' · ');
     const filename = `k8s-monitor-backup-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.json`;
     const r = await runLogged(runLog, {
       title: '백업 내보내기',
-      first: `전체 테이블 JSON 내보내기 요청 — ${opts}`,
       fn: async () => {
         const res = await backupApi.exportDownload(exportIncludeLogs, exportIncludeSensitive);
         return res.data instanceof Blob ? res.data : new Blob([JSON.stringify(res.data)], { type: 'application/json' });
-      },
-      summarize: (blob): RunLogEntry[] => [
-        ['info', `파일 ${filename} · ${formatBytes(blob.size)}`],
-        ['info', '브라우저 다운로드 시작'],
-      ],
+      }
     });
     if (r.ok) {
       const url = URL.createObjectURL(r.data);
@@ -109,34 +99,12 @@ function BackupRestorePanelBody() {
     setExporting(false);
   };
 
-  // 테이블별 diff 요약 줄 — 변화가 있는 테이블만, 합계 줄을 마지막에.
-  const diffLines = (d: BackupImportResponse, m: Mode): RunLogEntry[] => {
-    const tables = d.diff.tables.filter((t) => t.insertCount > 0 || t.updateCount > 0 || (m === 'replace' && t.deleteCandidates > 0));
-    const out: RunLogEntry[] = [[
-      'info',
-      `${d.diff.version ? `백업 버전 ${d.diff.version}` : '버전 미상'} · 백업 ${d.diff.totalIncoming.toLocaleString()}행 · 현재 ${d.diff.totalExisting.toLocaleString()}행`,
-    ]];
-    for (const t of tables) {
-      out.push(['info', `${t.name} — 신규 ${t.insertCount} · 업데이트 ${t.updateCount}${m === 'replace' ? ` · 삭제 예정 ${t.deleteCandidates}` : ''}`]);
-    }
-    const sum = (k: 'insertCount' | 'updateCount' | 'deleteCandidates') => d.diff.tables.reduce((s, t) => s + t[k], 0);
-    out.push([
-      m === 'replace' && sum('deleteCandidates') > 0 ? 'warn' : 'info',
-      `변경 테이블 ${tables.length}개 · 신규 ${sum('insertCount')} · 업데이트 ${sum('updateCount')}${m === 'replace' ? ` · 삭제 예정 ${sum('deleteCandidates')}` : ''}`,
-    ]);
-    for (const e of d.errors ?? []) out.push(['error', `오류 — ${e}`]);
-    return out;
-  };
-
   const handlePreview = async () => {
     if (!file) return;
     setPreviewing(true);
-    setLogScope('import');
     const r = await runLogged(runLog, {
       title: '복구 미리보기 (diff)',
-      first: `${file.name} (${formatBytes(file.size)}) 분석 요청 — ${mode === 'replace' ? '덮어쓰기' : '병합'} · 로그성 테이블 ${includeLogs ? '포함' : '제외'}`,
-      fn: () => backupApi.importPreview(file, mode, includeLogs).then((res) => res.data),
-      summarize: (d) => diffLines(d, mode),
+      fn: () => backupApi.importPreview(file, mode, includeLogs).then((res) => res.data)
     });
     if (r.ok) setPreview(r.data);
     else if (!r.aborted) toast.error('미리보기 실패', formatApiError(r.error));
@@ -147,21 +115,15 @@ function BackupRestorePanelBody() {
     if (!file || !preview) return;
     setApplying(true);
     setConfirmReplace(false);
-    setLogScope('import');
     const r = await runLogged(runLog, {
       title: mode === 'replace' ? '복구 — 덮어쓰기' : '복구 — 병합',
-      first: `${file.name} 적용 요청 — ${mode === 'replace' ? '대상 테이블 전체 교체' : 'PK 기준 upsert'} · 로그성 테이블 ${includeLogs ? '포함' : '제외'}`,
-      fn: () => backupApi.importApply(file, mode, includeLogs, mode === 'replace').then((res) => res.data),
-      summarize: (d): RunLogEntry[] => [
-        [d.errors.length ? 'warn' : 'info', `복구 ${d.errors.length ? '부분 완료' : '완료'} — 신규 ${d.inserted} · 업데이트 ${d.updated} · 삭제 ${d.deleted}${d.errors.length ? ` · 오류 ${d.errors.length}건` : ''}`],
-        ...d.errors.map((e): RunLogEntry => ['error', `오류 — ${e}`]),
-      ],
+      fn: () => backupApi.importApply(file, mode, includeLogs, mode === 'replace').then((res) => res.data)
     });
     if (r.ok) {
       if (r.data.errors.length) {
-        toast.warning('복구 부분 완료', `오류 ${r.data.errors.length}건 — 실행 로그에서 확인하세요.`);
+        toast.warning(`복구 부분 완료 — 오류 ${formatNumber(r.data.errors.length)}건`, summarizeLines(r.data.errors));
       } else {
-        toast.success('복구 완료', `신규 ${r.data.inserted} · 업데이트 ${r.data.updated} · 삭제 ${r.data.deleted}`);
+        toast.success('복구 완료', `추가 ${formatNumber(r.data.inserted)} · 갱신 ${formatNumber(r.data.updated)} · 삭제 ${formatNumber(r.data.deleted)}`);
       }
       metaQ.refetch();
     } else if (!r.aborted) {
@@ -205,11 +167,11 @@ function BackupRestorePanelBody() {
           </summary>
           <div className="mt-2 max-h-60 overflow-y-auto border border-border rounded-lg">
             <table className="w-full text-sm">
-              <thead className="bg-muted/30 sticky top-0">
-                <tr className="text-left text-xs font-medium text-muted-foreground">
-                  <th className="px-2 py-1">테이블</th>
-                  <th className="px-2 py-1 text-right">Rows</th>
-                  <th className="px-2 py-1">유형</th>
+              <thead className="sticky top-0 bg-card">
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-2')}>테이블</th>
+                  <th className={cn(SHEET_TH, 'px-2 text-right')}>Rows</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>유형</th>
                 </tr>
               </thead>
               <tbody>
@@ -244,7 +206,7 @@ function BackupRestorePanelBody() {
             <input type="checkbox" checked={exportIncludeLogs}
               onChange={(e) => setExportIncludeLogs(e.target.checked)} />
             <span>로그성 테이블 포함</span>
-            <InfoHint label="로그성 테이블" text="check_logs·daily_check_logs·cluster_config_snapshots·trend_*·ontology_events 등 — 파일 크기 증가, 대부분 재생성 가능" />
+            <InfoHint label="로그성 테이블" text="check_logs·daily_check_logs·cluster_config_snapshots 등 — 파일 크기 증가, 대부분 재생성 가능" />
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={exportIncludeSensitive}
@@ -254,15 +216,11 @@ function BackupRestorePanelBody() {
         </div>
 
         <button onClick={handleExport} disabled={exporting}
-          className="flex h-8 items-center gap-2 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+          className={cn(buttonVariants(), 'flex gap-2')}>
           {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
           {exporting ? '내보내는 중…' : '백업 파일 다운로드'}
         </button>
-        {logScope === 'export' && (
-          <div className="mt-3">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-          </div>
-        )}
+
       </MacCard>
 
       {/* ── 복구 (Import) ────────────────────────────────────────────────── */}
@@ -298,16 +256,8 @@ function BackupRestorePanelBody() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-              {(['merge', 'replace'] as Mode[]).map((m) => (
-                <button key={m} onClick={() => { setMode(m); setPreview(null); }}
-                  className={`px-3 py-1 text-sm font-medium rounded-md ${
-                    mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}>
-                  {m === 'merge' ? '병합 (merge)' : '덮어쓰기 (replace)'}
-                </button>
-              ))}
-            </div>
+            <SegTabs value={mode} onChange={(m) => { setMode(m); setPreview(null); }} label="복원 방식" size="md"
+              options={[['merge', '병합 (merge)'], ['replace', '덮어쓰기 (replace)']] as const} />
             {mode === 'replace' && (
               <span className="text-xs text-status-warning">현재 데이터가 백업에 없으면 사라짐</span>
             )}
@@ -319,7 +269,7 @@ function BackupRestorePanelBody() {
 
             <button onClick={handlePreview}
               disabled={!file || previewing}
-              className="h-7 ml-auto flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-50">
+              className="h-7 ml-auto flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
               {previewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Info className="w-3 h-3" />}
               미리보기 (diff)
             </button>
@@ -328,7 +278,7 @@ function BackupRestorePanelBody() {
           {/* diff preview */}
           {preview && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="px-3 py-2 bg-muted/30 border-b border-border flex items-center gap-2 text-sm">
+              <div className="px-3 py-2 bg-surface-container-high border-b border-border flex items-center gap-2 text-sm">
                 <span className="font-semibold">
                   {preview.diff.version ? `백업 버전 ${preview.diff.version}` : '버전 미상'}
                 </span>
@@ -339,28 +289,28 @@ function BackupRestorePanelBody() {
                 )}
                 <span className="ml-auto flex gap-2">
                   <span className="px-1.5 py-0.5 rounded bg-status-healthy/10 text-status-healthy border border-status-healthy/30 text-xs">
-                    신규 합계 {preview.diff.tables.reduce((s, t) => s + t.insertCount, 0)}
+                    신규 합계 {formatNumber(preview.diff.tables.reduce((s, t) => s + t.insertCount, 0))}
                   </span>
                   <span className="px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-xs">
-                    업데이트 합계 {preview.diff.tables.reduce((s, t) => s + t.updateCount, 0)}
+                    업데이트 합계 {formatNumber(preview.diff.tables.reduce((s, t) => s + t.updateCount, 0))}
                   </span>
                   {mode === 'replace' && (
                     <span className="px-1.5 py-0.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30 text-xs">
-                      삭제 예정 {preview.diff.tables.reduce((s, t) => s + t.deleteCandidates, 0)}
+                      삭제 예정 {formatNumber(preview.diff.tables.reduce((s, t) => s + t.deleteCandidates, 0))}
                     </span>
                   )}
                 </span>
               </div>
               <div className="max-h-64 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30 sticky top-0">
-                    <tr className="text-xs font-medium text-muted-foreground text-left">
-                      <th className="px-2 py-1">테이블</th>
-                      <th className="px-2 py-1 text-right">현재</th>
-                      <th className="px-2 py-1 text-right">백업</th>
-                      <th className="px-2 py-1 text-right text-status-healthy">신규</th>
-                      <th className="px-2 py-1 text-right text-status-warning">업데이트</th>
-                      <th className="px-2 py-1 text-right text-status-critical">{mode === 'replace' ? '삭제 예정' : '유지'}</th>
+                  <thead className="sticky top-0 bg-card">
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>테이블</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>현재</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>백업</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>추가</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right text-status-warning')}>갱신</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right text-status-critical')}>{mode === 'replace' ? '삭제 예정' : '유지'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -369,11 +319,11 @@ function BackupRestorePanelBody() {
                       .map((t) => (
                       <tr key={t.name} className="border-t border-border">
                         <td className="px-2 py-1 font-mono">{t.name}</td>
-                        <td className="px-2 py-1 text-right font-mono text-muted-foreground">{t.existing}</td>
-                        <td className="px-2 py-1 text-right font-mono">{t.incoming}</td>
-                        <td className="px-2 py-1 text-right font-mono text-status-healthy">{t.insertCount}</td>
-                        <td className="px-2 py-1 text-right font-mono text-status-warning">{t.updateCount}</td>
-                        <td className="px-2 py-1 text-right font-mono text-status-critical">{mode === 'replace' ? t.deleteCandidates : '—'}</td>
+                        <td className="px-2 py-1 text-right font-mono text-muted-foreground">{formatNumber(t.existing)}</td>
+                        <td className="px-2 py-1 text-right font-mono">{formatNumber(t.incoming)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-status-healthy">{formatNumber(t.insertCount)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-status-warning">{formatNumber(t.updateCount)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-status-critical">{mode === 'replace' ? formatNumber(t.deleteCandidates) : '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -383,9 +333,7 @@ function BackupRestorePanelBody() {
           )}
 
           {/* 실행 로그 — 미리보기·적용의 수명주기와 테이블별 요약, 적용 오류(errors[])는 한 줄씩 */}
-          {logScope === 'import' && (
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-          )}
+
 
           {/* apply */}
           <div className="flex items-center justify-end pt-2 border-t border-border">

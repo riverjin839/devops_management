@@ -18,6 +18,17 @@ export function useNicWatch(clusterId: string, query: NicViewQuery = {}, enabled
   });
 }
 
+/** K8S MANAGER ▸ NIC 탭 — 「변경」은 가장 최근 일 스냅샷 대비. */
+export function useNicInventory(clusterId: string) {
+  return useQuery({
+    queryKey: ['nic-watch', 'inventory', clusterId],
+    queryFn: async () => (await nicWatchApi.inventory(clusterId)).data,
+    enabled: !!clusterId,
+    refetchInterval: REFETCH_MS,
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** 레일 상태 점용 — 요약만(인터페이스 행 없음). */
 export function useNicWatchSummary(clusterId: string) {
   return useNicWatch(clusterId, { limit: 0 });

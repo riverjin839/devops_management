@@ -13,6 +13,8 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   server?: IsilonServer | null; // null/undefined = 신규
@@ -127,17 +129,17 @@ export function IsilonServerModal({ server, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card rounded-md border border-border shadow-card w-full max-w-lg max-h-[90vh] overflow-y-auto"
+        className="bg-card rounded-xl border border-border shadow-card w-full max-w-lg max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-          <h3 id={titleId} className="text-sm font-semibold">{isEdit ? 'Isilon 서버 편집' : 'Isilon 서버 추가'}</h3>
+          <h3 id={titleId} className="text-base font-semibold">{isEdit ? 'Isilon 서버 편집' : 'Isilon 서버 추가'} <InfoHint text="자격증명은 암호화되어 저장되며 응답에 평문으로 노출되지 않습니다." /></h3>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="닫기">
             <X className="w-4 h-4" />
           </button>
@@ -187,9 +189,6 @@ export function IsilonServerModal({ server, onClose }: Props) {
             <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
             기본 서버로 설정 (server_id 없이 조회 시 사용)
           </label>
-          <p className="text-xs text-muted-foreground">
-            자격증명은 암호화되어 저장되며 응답에 평문으로 노출되지 않습니다.
-          </p>
         </div>
 
         <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border">
@@ -224,7 +223,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
               disabled={!canOperate || saving}
               title={withHint('저장')}
               aria-label={ariaWithHint('저장')}
-              className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={buttonVariants()}
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장

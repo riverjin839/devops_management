@@ -126,7 +126,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                 frag_pct = round((1 - (db_size_in_use / db_size)) * 100, 2)
             alarms = (alarm_proc.stdout or "").strip().splitlines()
             alarms = [a for a in alarms if a.strip()]
-            st.detail = f"단편화 {frag_pct}% · 알람 {len(alarms)}건"
+            st.detail = f"단편화 {frag_pct}% · 알람 {len(alarms):,}건"
             st.metrics = {"fragmentation_pct": frag_pct, "alarms": len(alarms)}
 
         status_enum = StatusEnum.healthy
@@ -134,7 +134,7 @@ class EtcdDefragChecker(DeepCheckerBase):
         with self._step("verdict", "단편화/알람 임계 비교") as st:
             if alarms:
                 status_enum = StatusEnum.critical
-                msg_parts.append(f"알람 {len(alarms)}건")
+                msg_parts.append(f"알람 {len(alarms):,}건")
             if frag_pct >= critical_frag:
                 status_enum = StatusEnum.critical
                 msg_parts.append(f"단편화 {frag_pct}%")
@@ -171,7 +171,7 @@ class EtcdDefragChecker(DeepCheckerBase):
         """수집 API(collect-etcdctl-config)가 SSH 로 수집해 둔 ``etcdctl_config:{host}`` 스냅샷의
         endpoint_status_json 으로 단편화율을 계산한다.
 
-        체커가 직접 SSH 하지 않는 이유: 자격증명을 정의 params(JSONB, 런북/로그에
+        체커가 직접 SSH 하지 않는 이유: 자격증명을 정의 params(JSONB, 화면·로그에
         노출)에 저장하지 않기 위해서다 — 수집은 기존 UI 흐름(요청 시에만 자격증명 사용,
         미저장)을 그대로 쓴다. addon EtcdChecker 의 스냅샷 폴백과 같은 데이터 소스.
         """
@@ -194,7 +194,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                 from app.models.config_snapshot import ClusterConfigSnapshot
 
                 db = SessionLocal()
-            except Exception as e:  # noqa: BLE001 — Super Pod 등 DB 없는 런타임
+            except Exception as e:  # noqa: BLE001 — DB 없는 런타임
                 st.status = "failed"
                 st.detail = str(e)[:120]
                 return DeepCheckOutcome(
@@ -229,7 +229,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                     message=f"수집된 etcd 스냅샷이 없습니다. {collect_hint}",
                     details={"reason": "no_snapshot"},
                 )
-            st.detail = f"호스트 {len(latest_per_host)}개"
+            st.detail = f"호스트 {len(latest_per_host):,}개"
 
         with self._step("parse", "db size 파싱 · 단편화율 계산") as st:
             hosts: list[dict[str, Any]] = []
@@ -275,7 +275,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                     message=f"스냅샷에 endpoint status 가 없습니다. {collect_hint}",
                     details={"source": "snapshot", "hosts": hosts},
                 )
-            st.detail = f"최대 단편화 {worst_frag}% ({len(hosts)}개 호스트)"
+            st.detail = f"최대 단편화 {worst_frag}% ({len(hosts):,}개 호스트)"
             st.metrics = {"fragmentation_pct": worst_frag}
 
         with self._step("verdict", "단편화/알람 임계 비교") as st:
@@ -287,7 +287,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                 status_enum = StatusEnum.pending
                 message = (
                     f"스냅샷이 {age_hours}시간 전 것이라 판정하지 않습니다"
-                    f"(허용 {max_age_hours}h). {collect_hint}"
+                    f"(허용 {max_age_hours:,}h). {collect_hint}"
                 )
             elif worst_frag >= critical_frag:
                 status_enum = StatusEnum.critical

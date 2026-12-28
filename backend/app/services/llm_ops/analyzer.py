@@ -76,8 +76,6 @@ def console_for(command: str, cluster_id: Any) -> Optional[str]:
         return None
     if c.startswith("etcdctl") or " etcdctl " in c:
         return "/etcdctl"
-    if c.startswith("cilium") or c.startswith("hubble"):
-        return "/cilium-trace"
     if c.startswith("kubectl"):
         return f"/manager/clusters/{cluster_id}/manage"
     return "/bulk-exec"
@@ -128,7 +126,7 @@ def rule_findings(signals: list[dict[str, Any]], cluster_id: Any) -> list[dict[s
             steps.append({"text": str(top["hint"])[:600], "command": ""})
         out.append({
             "groups": [g], "severity": top["severity"],
-            "title": top["title"] if len(items) == 1 else f"{top['title']} 외 {len(items) - 1}건",
+            "title": top["title"] if len(items) == 1 else f"{top['title']} 외 {len(items) - 1:,}건",
             "summary": top["message"] or None, "root_cause": None,
             "steps": _steps(steps, cluster_id), "citations": [], "confidence": None, "degraded": True,
         })
@@ -216,7 +214,7 @@ def upsert(db: Session, cluster_id: Any, drafts: list[dict[str, Any]], signals: 
     return stats
 
 
-_CITE_LABEL = {"wiki_page": "위키 페이지", "wiki_chunk": "원문 청크", "work_guide": "작업 가이드", "ops_note": "운영 노트"}
+_CITE_LABEL = {"wiki_page": "위키 페이지", "wiki_chunk": "원문 청크", "work_guide": "작업 가이드"}
 _MODE_LABEL = {"hybrid": "하이브리드", "vector": "벡터", "keyword": "키워드"}
 
 
@@ -226,7 +224,7 @@ def retrieval_line(citations: list[dict[str, Any]], stats: dict[str, Any]) -> st
     by_type: dict[str, int] = {}
     for c in citations:
         by_type[c["source_type"]] = by_type.get(c["source_type"], 0) + 1
-    head = (" · ".join(f"{_CITE_LABEL.get(t, t)} {n}" for t, n in by_type.items()) if citations
+    head = (" · ".join(f"{_CITE_LABEL.get(t, t)} {n:,}" for t, n in by_type.items()) if citations
             else "근거 없음")
     tail = f"{mode} 검색 — 벡터 후보 {stats.get('vector', 0)} · 키워드 후보 {stats.get('keyword', 0)}"
     if stats.get("embed_ok") is False:
@@ -245,10 +243,10 @@ async def analyze_cluster(db: Session, cluster, rl: RunLog, *, opts: Optional[di
         snap = C.collect(db, cluster, window_hours=int(cfg["window_hours"]), min_severity=cfg["min_severity"],
                          max_signals=int(cfg["max_signals"]), sources=cfg.get("sources"), log=rl.log)
         groups = C.groups(snap.signals)
-        rl.info(f"이상 signal {len(snap.signals)}건 · 묶음 {len(groups)}개"
+        rl.info(f"이상 signal {len(snap.signals):,}건 · 묶음 {len(groups):,}개"
                 + (f" · 상한 초과로 {snap.dropped}건 제외" if snap.dropped else ""))
     if not snap.signals:
-        rl.info(f"최근 {snap.window_hours}시간 동안 {cfg['min_severity']} 이상 결과가 없습니다.")
+        rl.info(f"최근 {snap.window_hours:,}시간 동안 {cfg['min_severity']} 이상 결과가 없습니다.")
         return {"signals": 0, "groups": 0, "findings": 0, "new": 0, "updated": 0, "reopened": 0, "degraded": False,
                 "citations": 0, "counts": snap.counts}
 
@@ -258,7 +256,7 @@ async def analyze_cluster(db: Session, cluster, rl: RunLog, *, opts: Optional[di
             query = " ".join(dict.fromkeys(s["title"] for s in snap.signals[:12]))[:500]
             rstats: dict[str, Any] = {}
             citations = await rag_service.retrieve(db, query, k=int(cfg["rag_k"]),
-                                                   source_types=["wiki_page", "wiki_chunk", "work_guide", "ops_note"],
+                                                   source_types=["wiki_page", "wiki_chunk", "work_guide"],
                                                    stats=rstats)
             rl.info(retrieval_line(citations, rstats))
             if citations:
@@ -293,22 +291,22 @@ async def analyze_cluster(db: Session, cluster, rl: RunLog, *, opts: Optional[di
                 rl.warn("LLM 응답이 JSON 형식이 아니어서 규칙 기반으로 이슈를 만듭니다.")
             else:
                 drafts, covered = llm_findings(obj, snap.signals, citations, cluster.id)
-                rl.info(f"LLM 이슈 {len(drafts)}건 (묶은 group {len(covered)}/{len(groups)})")
+                rl.info(f"LLM 이슈 {len(drafts):,}건 (묶은 group {len(covered):,}/{len(groups):,})")
         else:
             rl.warn(f"LLM 을 쓸 수 없어 규칙 기반으로 이슈를 만듭니다 ({result.error or result.status}).")
         rest = [s for s in snap.signals if s["group"] not in covered]
         if rest:
             extra = rule_findings(rest, cluster.id)
             if drafts:
-                rl.info(f"LLM 이 다루지 않은 group {len(extra)}개는 규칙 이슈로 남깁니다.")
+                rl.info(f"LLM 이 다루지 않은 group {len(extra):,}개는 규칙 이슈로 남깁니다.")
             drafts += extra
 
     with rl.stage("save", "이슈 저장"):
         stats = upsert(db, cluster.id, drafts, snap.signals, rl.run.id)
         cmds = [s for d in drafts for s in d["steps"] if s.get("command")]
         changes = sum(1 for s in cmds if s["kind"] == "change")
-        rl.info(f"명령 {len(cmds)}개 분류 — 확인 {len(cmds) - changes} · 변경 {changes}(실행하지 않음, 복사·콘솔 이동만)")
-        rl.info(f"이슈 {len(drafts)}건 — 신규 {stats['new']} · 갱신 {stats['updated']} · 재발 {stats['reopened']}")
+        rl.info(f"명령 {len(cmds):,}개 분류 — 확인 {len(cmds) - changes:,} · 변경 {changes:,}(실행하지 않음, 복사·콘솔 이동만)")
+        rl.info(f"이슈 {len(drafts):,}건 — 신규 {stats['new']:,} · 갱신 {stats['updated']:,} · 재발 {stats['reopened']:,}")
     degraded = all(d["degraded"] for d in drafts) if drafts else False
     return {"signals": len(snap.signals), "groups": len(groups), "findings": len(drafts), **stats,
             "degraded": degraded, "citations": len(citations), "counts": snap.counts,

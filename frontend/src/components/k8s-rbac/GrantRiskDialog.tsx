@@ -78,17 +78,17 @@ export function GrantRiskDialog({
           </p>
         )}
         {details.length > 0 && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
+          <dl className="detail-section">
             {details.map((d) => (
               <div key={d.label} className="contents">
-                <dt className="text-muted-foreground">{d.label}</dt>
-                <dd className="font-mono break-all">{d.value}</dd>
+                <dt>{d.label}</dt>
+                <dd className="font-mono">{d.value}</dd>
               </div>
             ))}
           </dl>
         )}
         {children}
-        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+        <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
           <span>
             확인을 위해 {clusterName ? '클러스터/' : ''}{confirmNameLabel} <span className="font-mono text-foreground">{expected}</span> 을(를) 입력하세요
           </span>

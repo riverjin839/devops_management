@@ -34,7 +34,7 @@ export function ColumnSettingsMenu({ order, isVisible, onToggle, onReset, onSave
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`h-8 px-3 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
+        className={`h-8 px-3 text-sm font-medium rounded-xl border transition-colors inline-flex items-center gap-1.5 ${
           open
             ? 'bg-primary/10 text-primary border-primary/30'
             : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
@@ -46,7 +46,7 @@ export function ColumnSettingsMenu({ order, isVisible, onToggle, onReset, onSave
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-1.5 z-30 w-52 rounded-md border border-border bg-card shadow-lg p-1.5">
+        <div className="absolute right-0 mt-1.5 z-30 w-52 rounded-xl border border-border bg-card shadow-lg p-1.5">
           <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground">표시할 컬럼</div>
           <div className="max-h-72 overflow-y-auto">
             {order.map((k) => {

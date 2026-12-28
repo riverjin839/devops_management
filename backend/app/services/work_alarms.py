@@ -180,26 +180,33 @@ _REMINDER_TYPE = {
 }
 
 
+# 지연 알림을 놓친 날(배포·장애로 08:40 실행이 빠짐)을 며칠까지 따라잡아 보낼지.
+OVERDUE_CATCHUP_DAYS = 7
+
+
 def run_due_reminders(db, today: date | None = None) -> dict[str, int]:
-    """담당자에게 내일 마감 · 오늘 마감 · 지연 전환(어제가 기준일) 알림을 하루 1회 보낸다.
+    """담당자에게 내일 마감 · 오늘 마감 · 지연 전환 알림을 하루 1회 보낸다.
 
     같은 날 다시 돌아도 `dedupe_key`(`<kind>:<item>:<date>`) 로 두 번 만들지 않는다.
+    지연 알림의 키 날짜는 실행일이 아니라 '지연된 첫날'(기준일 다음 날)이라, 그날 실행이 빠져도
+    `OVERDUE_CATCHUP_DAYS` 안에 다음 실행이 한 번 보낸다(같은 지연으로 두 번 보내지 않는다).
     """
     from app.models.work_item import WorkItem
     from app.services.user_notify import PrefCache, UserIndex, create_notification, assignee_names
 
     today = today or local_today()
-    yesterday = today - timedelta(days=1)
     items = db.query(WorkItem).filter(candidate_filter(WorkItem, today)).all()
     index = UserIndex.load(db)
     prefs = PrefCache(db)
     counts = {"work_item_due_soon": 0, "work_item_due_today": 0, "work_item_overdue": 0}
     for it in items:
         kind = alarm_kind(it, today)
+        key_day = today
         if kind == "overdue":
             due, _ = effective_due(it)
-            if due != yesterday:
-                continue  # 지연은 '지연된 첫날' 한 번만 — 매일 다시 보내지 않는다
+            if due is None or (today - due).days > OVERDUE_CATCHUP_DAYS:
+                continue  # 오래전에 지연된 업무는 새로 알리지 않는다(배포 직후 몰아 보내지 않게)
+            key_day = due + timedelta(days=1)  # 지연된 첫날 — 매일 다시 보내지 않는다
             ntype = "work_item_overdue"
         elif kind in _REMINDER_TYPE:
             ntype = _REMINDER_TYPE[kind]
@@ -222,7 +229,7 @@ def run_due_reminders(db, today: date | None = None) -> dict[str, int]:
                 db, user=user, prefs=prefs, type=ntype, title=title,
                 body=f"[{label}] 기준일 {due.isoformat() if due else '-'}",
                 link=f"/tasks-mgmt/{it.id}", work_item_id=it.id,
-                dedupe_key=f"{ntype}:{it.id}:{today.isoformat()}",
+                dedupe_key=f"{ntype}:{it.id}:{key_day.isoformat()}",
             )
             if n is not None:
                 counts[ntype] += 1

@@ -51,7 +51,7 @@ export function ScriptsPage() {
       <PageHeader
         icon={FileCode2}
         title="스크립트 라이브러리"
-        description="Python / Ansible Playbook / Shell 스크립트를 DB 에 저장·버전관리하고 화면에서 바로 편집·테스트 실행합니다."
+        hint="Python / Ansible Playbook / Shell 스크립트를 DB 에 저장·버전관리하고 화면에서 바로 편집·테스트 실행합니다."
       />
 
       {forbidden ? (

@@ -1,12 +1,13 @@
 // 공개 화면 공유 링크 관리(admin) — 만료 기한·화면 범위·클러스터 제한을 가진 접근 링크를 발급·폐기한다.
 // 링크가 실제로 필요해지는 건 화면 설정의 공개 방식이 "공유 링크만"일 때다. 토큰 원문은 발급 직후 한 번만 보인다.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Copy, Link2 } from 'lucide-react';
 import { useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useClusters } from '@/hooks/useCluster';
 import { usePublicShareLinks, usePublicShareMutations } from '@/hooks/usePublicShare';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { PublicShareLink, PublicSharePage } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -136,7 +137,7 @@ export function ShareLinksDialog({ open, onClose, defaultPage }: {
           <section aria-label="발급한 공유 링크" className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">발급한 링크 {links.length}개</span>
-              <label className="text-xs text-muted-foreground inline-flex items-center gap-1">
+              <label className="text-xs text-foreground inline-flex items-center gap-1 font-semibold">
                 <input type="checkbox" className="accent-primary" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
                 만료·폐기 포함
               </label>
@@ -148,15 +149,15 @@ export function ShareLinksDialog({ open, onClose, defaultPage }: {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="border-b border-border text-muted-foreground">
+                  <thead>
                     <tr>
-                      <th className="text-left px-2 py-1 font-medium">이름</th>
-                      <th className="text-left px-2 py-1 font-medium">화면</th>
-                      <th className="text-left px-2 py-1 font-medium">만료</th>
-                      <th className="text-left px-2 py-1 font-medium">마지막 사용</th>
-                      <th className="text-right px-2 py-1 font-medium">사용</th>
-                      <th className="text-left px-2 py-1 font-medium">상태</th>
-                      <th className="px-2 py-1"><span className="sr-only">작업</span></th>
+                      <th className={cn(SHEET_TH, 'px-2')}>이름</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>화면</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>만료</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>마지막 사용</th>
+                      <th className={cn(SHEET_TH, 'text-right px-2')}>사용</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>상태</th>
+                      <th className={cn(SHEET_TH, 'px-2')}><span className="sr-only">작업</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -171,7 +172,7 @@ export function ShareLinksDialog({ open, onClose, defaultPage }: {
                         </td>
                         <td className="px-2 py-1 whitespace-nowrap">{fmt(l.expiresAt)}</td>
                         <td className="px-2 py-1 whitespace-nowrap">{fmt(l.lastUsedAt)}</td>
-                        <td className="px-2 py-1 text-right tabular-nums">{l.useCount}</td>
+                        <td className="px-2 py-1 text-right tabular-nums">{formatNumber(l.useCount)}</td>
                         <td className="px-2 py-1 whitespace-nowrap">
                           <span className={l.state === 'active' ? 'text-foreground' : 'text-muted-foreground'}>{STATE_LABEL[l.state]}</span>
                         </td>

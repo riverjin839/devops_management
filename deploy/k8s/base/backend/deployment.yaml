@@ -90,6 +90,14 @@ spec:
                 secretKeyRef:
                   name: k8s-monitor-secret
                   key: SECRET_KEY
+            # 노드 에이전트 보고 수신 토큰 — 에이전트를 안 쓰는 설치도 있어 optional(없으면 수신만 503).
+            # base Secret 에 빈 값을 두면 apply 때마다 운영자가 넣은 값을 지우므로 키 자체를 두지 않는다.
+            - name: NODE_PARAM_INGEST_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: k8s-monitor-secret
+                  key: NODE_PARAM_INGEST_TOKEN
+                  optional: true
             # uvicorn 워커 수 — 워커마다 앱 전체가 뜨므로 메모리(유휴 약 280MiB/워커)와 DB 풀이 배수로
             # 늘어난다. 메모리 한도를 낮게 잡는 환경(폐쇄망 overlay 등)은 이 값을 줄인다(이미지 재빌드 불필요).
             - name: WEB_CONCURRENCY

@@ -59,7 +59,7 @@ MTU, 본딩 모드·하위 인터페이스 구성, IRQ affinity·RSS·coalescing
 - 노드에서 실행하는 것은 **조회 명령만**: `cat /sys/class/net/*/{operstate,carrier,speed,duplex,mtu,carrier_changes,statistics/*}`, `readlink …/master`·`lower_*`, `cat /proc/net/bonding/*`, `cat /sys/class/net/<bond>/bonding/*`, 대상 인터페이스별 `ethtool -i/-g/-l/-k/-S`. 한 번의 SSH 세션에서 셸 스크립트 하나로 구분자를 붙여 출력하고, **파싱은 백엔드**가 한다(노드에 python 불필요).
 - 결과는 에이전트와 **같은 `NodeNicState` 행**(source `ssh`)으로 저장한다 → 1차 상태 화면·판정이 그대로 동작한다. 에이전트가 보고 중인 노드는 에이전트 값이 우선(더 최신)이다.
 - 500대 기준: 동시 20 × 노드당 1~3초 → 약 1분. 수집 중지 가능. 실행은 다른 SSH 수집처럼 **요청 안 SSE**(자격증명이 Celery·DB 에 남지 않게).
-- 스크립트 파싱기는 에이전트 파서(`node_param_agent/nic.py` — 표준 라이브러리)와 같은 결과 형태를 만들고, `/proc/net/bonding` 해석은 그 함수를 그대로 재사용한다.
+- 스크립트 파싱기는 에이전트(`agent-rs/src/nic.rs`)와 같은 결과 형태를 만든다. `/proc/net/bonding` 해석(`ssh_collect.parse_proc_bonding`)은 적용(`apply_nic.py`)도 함께 쓴다.
 
 ### 2.2 에이전트가 있으면
 

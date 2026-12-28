@@ -80,11 +80,11 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card border border-border rounded-md w-full max-w-3xl p-5"
+        className="bg-card border border-border rounded-xl w-full max-w-3xl p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 id={titleId} className="font-semibold text-lg">
+          <h3 id={titleId} className="font-semibold text-base">
             노드 라벨 편집: <span className="font-mono">{node.name}</span>
           </h3>
           <button
@@ -100,7 +100,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
 
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div>
-            <label htmlFor={keyId} className="block text-xs text-muted-foreground mb-1">키</label>
+            <label htmlFor={keyId} className="block text-xs text-foreground mb-1 font-semibold">키</label>
             <input
               id={keyId}
               className={`${inputCls} font-mono`}
@@ -111,7 +111,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
             />
           </div>
           <div>
-            <label htmlFor={valueId} className="block text-xs text-muted-foreground mb-1">값</label>
+            <label htmlFor={valueId} className="block text-xs text-foreground mb-1 font-semibold">값</label>
             <div className="flex gap-2">
               <input
                 id={valueId}
@@ -135,7 +135,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
 
         <fieldset className="mb-4">
           <legend className="text-sm font-medium mb-2">현재 라벨(선택하면 삭제)</legend>
-          <div className="max-h-40 overflow-y-auto border border-border rounded-md p-2 space-y-1">
+          <div className="max-h-40 overflow-y-auto border border-border rounded-xl p-2 space-y-1">
             {removableKeys.length === 0 && (
               <p className="text-sm text-muted-foreground">라벨이 없습니다.</p>
             )}
@@ -198,10 +198,10 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
         onConfirm={() => { void confirmApply(); }}
         onCancel={() => { if (!busy) setConfirmOpen(false); }}
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mb-2">
-          <dt className="text-muted-foreground">클러스터</dt>
-          <dd className="font-medium">{node.clusterName}</dd>
-          <dt className="text-muted-foreground">노드</dt>
+        <dl className="detail-section mb-2">
+          <dt>클러스터</dt>
+          <dd>{node.clusterName}</dd>
+          <dt>노드</dt>
           <dd className="font-mono">{node.name}</dd>
         </dl>
         <ul className="font-mono text-xs space-y-0.5 max-h-40 overflow-y-auto">

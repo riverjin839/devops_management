@@ -25,7 +25,7 @@ function safeSet(key: string, value: string) {
 
 function applyDensity(density: Density) {
   const root = document.documentElement;
-  // 기본값은 속성을 두지 않는다(index.css :root 가 기본) — 테마의 data-accent 와 같은 규칙.
+  // 기본값은 속성을 두지 않는다(index.css :root 가 기본)
   if (density === DEFAULT_DENSITY) root.removeAttribute('data-density');
   else root.setAttribute('data-density', density);
   safeSet(DENSITY_KEY, density);

@@ -15,10 +15,9 @@ import type {
   ServiceConfigItemStatus, ServiceConfigKeySignal, ServiceConfigRestartScope, ServiceConfigRow, ServiceConfigRuleResult,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
-const TD = 'px-3 py-2 align-top';
 const INPUT = cn(fieldClass, 'w-full h-7 px-2 font-mono text-xs disabled:bg-secondary disabled:cursor-not-allowed');
 
 const RESTART_LABEL: Record<ServiceConfigRestartScope, string> = {
@@ -91,7 +90,7 @@ function NodeValueLine({ row, compare }: { row: ServiceConfigRow; compare: strin
       <span className="block text-xs mt-1 break-all">
         <span className="text-muted-foreground">노드 </span>
         <span className="font-mono text-status-warning">{c.value}</span>
-        {c.nodeCount > 1 && <span className="text-muted-foreground"> · {c.nodeCount}개</span>}
+        {c.nodeCount > 1 && <span className="text-muted-foreground"> · {formatNumber(c.nodeCount)}개</span>}
       </span>
     );
   }
@@ -100,14 +99,14 @@ function NodeValueLine({ row, compare }: { row: ServiceConfigRow; compare: strin
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         className="inline-flex items-center gap-1 text-xs text-status-warning hover:underline">
         {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-        노드 {c.groups.length}가지 값 · {c.nodeCount}개
+        노드 {c.groups.length}가지 값 · {formatNumber(c.nodeCount)}개
       </button>
       {open && (
         <ul className="mt-1 space-y-1">
           {c.groups.map((g) => (
             <li key={g.value} className="text-xs">
               <span className="font-mono break-all">{g.value}</span>
-              <span className="text-muted-foreground"> — {g.nodes.length}개: {g.nodes.slice(0, 8).join(', ')}{g.nodes.length > 8 ? ` 외 ${g.nodes.length - 8}` : ''}</span>
+              <span className="text-muted-foreground"> — {formatNumber(g.nodes.length)}개: {g.nodes.slice(0, 8).join(', ')}{g.nodes.length > 8 ? ` 외 ${g.nodes.length - 8}` : ''}</span>
             </li>
           ))}
         </ul>
@@ -121,8 +120,8 @@ function valueInfo(row: ServiceConfigRow, groupMode: boolean): string {
   const parts: string[] = [];
   const c = row.current;
   if (c.groups.length === 0) parts.push('노드에서 수집된 값이 없다');
-  else if (c.uniform) parts.push(`노드 ${c.nodeCount}개 현재 값 ${c.value}`);
-  else parts.push(`노드 ${c.nodeCount}개가 ${c.groups.length}가지 값`);
+  else if (c.uniform) parts.push(`노드 ${formatNumber(c.nodeCount)}개 현재 값 ${c.value}`);
+  else parts.push(`노드 ${formatNumber(c.nodeCount)}개가 ${c.groups.length}가지 값`);
   if (groupMode) parts.push(row.overrideValue ? `기본 ${row.baseValue ?? '없음'} 을(를) 이 그룹에서 재정의` : `기본 그룹 값 ${row.baseValue ?? '없음'} 을(를) 상속`);
   if (row.defaultValue) parts.push(`커널·제품 기본값 ${row.defaultValue}`);
   return parts.join('\n');
@@ -211,11 +210,10 @@ interface Props {
   hints: Record<string, ServiceConfigRuleResult[]>;
   /** 키별 열린 알람·최근 변경(LINUX — 노드 파라미터 에이전트). */
   signals?: Record<string, ServiceConfigKeySignal>;
-  signalHref?: (key: string) => string;
 }
 
 export function ServiceConfigSections({
-  sections, groupMode, versionLabel, editable, lockReason, initial, draft, onChange, hints, signals, signalHref,
+  sections, groupMode, versionLabel, editable, lockReason, initial, draft, onChange, hints, signals,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggle = (name: string) => setCollapsed((s) => {
@@ -310,7 +308,7 @@ export function ServiceConfigSections({
                           <td className={`${TD} text-xs text-muted-foreground`}>{RESTART_LABEL[r.restartScope] ?? r.restartScope}</td>
                           <td className={TD}>
                             {st ? <StatusBadge variant={st.variant} label={st.label} /> : <span className="text-xs text-muted-foreground">일치</span>}
-                            <KeySignal paramKey={r.key} signal={signals?.[r.key]} href={signalHref?.(r.key)} />
+                            <KeySignal signal={signals?.[r.key]} />
                           </td>
                         </tr>
                       );

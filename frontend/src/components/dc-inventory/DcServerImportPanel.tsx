@@ -5,11 +5,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClipboardPaste, Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { EmptyState, RunLogPanel, SegTabs, useToast } from '@/components/common';
+import { EmptyState, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { dcKeys } from '@/hooks/useDcInventory';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, elapsed, useRunLog } from '@/hooks/useRunLog';
 import { downloadBlob } from '@/lib/download';
 import { postSse } from '@/lib/sse';
@@ -20,6 +19,7 @@ import type { DcImportAction, DcServerImportResult } from '@/types';
 import { ImportRowDetail } from './ImportRowDetail';
 import { ACTION_CLS, ACTION_LABEL, BTN, BTN_PRIMARY, TD, TH, fmt } from './shared';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type Mode = 'paste' | 'file';
 
@@ -41,7 +41,6 @@ export function DcServerImportPanel() {
   const qc = useQueryClient();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('dc-inventory-server-import');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<Mode>('paste');
   const [text, setText] = useState('');
@@ -89,10 +88,8 @@ export function DcServerImportPanel() {
     try {
       const { data } = await dcApi.serverImportPreview(src);
       setPreview(data);
-      run.log('info', `헤더 ${data.headerRow}행 · 읽은 열: ${data.columns.filter((c) => c.field).map((c) => c.label).join(', ')}`);
       const ignored = data.columns.filter((c) => !c.field).map((c) => c.column);
       if (ignored.length) run.log('warn', `무시한 열: ${ignored.join(', ')}`);
-      for (const c of data.createdLocations.slice(0, 20)) run.log('info', `새로 만듦 — ${c}`);
       for (const s of data.sheets) {
         run.log(s.error > 0 ? 'error' : 'info',
           `${SHEET_NAME[s.name] ?? s.name} ${fmt(s.total)}행 · 추가 ${fmt(s.insert)} · 변경 ${fmt(s.update)} · 변경 없음 ${fmt(s.skip)} · 오류 ${fmt(s.error)}`);
@@ -104,8 +101,7 @@ export function DcServerImportPanel() {
       run.log(data.ok ? 'info' : 'error', `검증 끝 (${elapsed(t0)}) — 오류 ${fmt(data.summary.error)}건. DB 는 바뀌지 않았다.`);
     } catch (e) {
       const msg = formatApiError(e, '검증하지 못했습니다');
-      run.log('error', msg);
-      toast.error('미리보기 실패', msg);
+      run.fail(msg);
       setPreview(null);
     } finally {
       setBusy(false);
@@ -136,8 +132,7 @@ export function DcServerImportPanel() {
     }
     const final = result as DcServerImportResult | null;
     if (error) {
-      run.log('error', error);
-      toast.error('서버 일괄 등록 실패', error);
+      run.fail(error);
     } else if (final?.applied) {
       setApplied(true);
       setPreview(final);
@@ -146,7 +141,7 @@ export function DcServerImportPanel() {
       void qc.invalidateQueries({ queryKey: ['node-specs'] });
     } else if (final) {
       setPreview(final);
-      toast.error('반영하지 않았습니다', `오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
+      run.fail(`오류 ${fmt(final.summary.error)}건 — 전부 되돌렸습니다.`);
     }
     setBusy(false);
     run.end();
@@ -189,7 +184,7 @@ export function DcServerImportPanel() {
               <p role="alert" className="text-sm text-status-critical">머리글 줄에 &lsquo;호스트명&rsquo; 열이 없습니다 — 머리글까지 함께 복사해 주세요.</p>
             )}
             {headerAt >= 0 && (
-              <div className="rounded-md border border-border overflow-auto max-h-80">
+              <div className="rounded-xl border border-border overflow-auto max-h-80">
                 <table className="w-full border-collapse min-w-[900px]">
                   <thead className="sticky top-0 bg-card">
                     <tr>
@@ -222,7 +217,7 @@ export function DcServerImportPanel() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground min-w-0">
               {file ? <><span className="text-foreground font-medium">{file.name}</span> · {fmt(Math.ceil(file.size / 1024))}KB</>
-                : 'Excel(.xlsx) 또는 CSV. 머리글 위에 제목 줄이 있어도 됩니다 — "호스트명" 이 있는 줄을 머리글로 읽습니다.'}
+                : <>Excel(.xlsx) 또는 CSV <InfoHint text="머리글 위에 제목 줄이 있어도 됩니다 — 「호스트명」이 있는 줄을 머리글로 읽습니다." /></>}
             </p>
             <input ref={fileRef} type="file" accept=".xlsx,.csv,.tsv,.txt" className="sr-only" id="dc-srv-file"
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); setApplied(false); }} />
@@ -233,7 +228,7 @@ export function DcServerImportPanel() {
         )}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           <p className="text-xs text-muted-foreground">
-            호스트명이 같으면 수정, 없으면 추가합니다. 없는 DC·구간·열·랙은 함께 만들어집니다. 목록에 없는 서버는 지우지 않습니다.
+            호스트명 기준 추가·수정 <InfoHint text="호스트명이 같으면 수정, 없으면 추가합니다. 없는 DC·구간·열·랙은 함께 만들어집니다. 목록에 없는 서버는 지우지 않습니다." />
           </p>
           <div className="flex gap-2">
             {(text || file || preview) && <button type="button" className={BTN} disabled={busy} onClick={() => reset()}>지우기</button>}
@@ -304,10 +299,10 @@ export function DcServerImportPanel() {
         </MacCard>
       )}
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-72" />
+
 
       {preview && !applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">
             {preview.ok
               ? (total === 0 ? <span className="text-muted-foreground">바뀌는 행이 없습니다.</span>
@@ -322,7 +317,7 @@ export function DcServerImportPanel() {
         </div>
       )}
       {applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">반영했습니다. 장비 탭과 노드 서버스펙 화면에서 같은 값으로 보입니다.</p>
           <button type="button" className={BTN} onClick={() => reset()}>새로 등록</button>
         </div>

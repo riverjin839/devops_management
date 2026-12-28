@@ -6,10 +6,13 @@
    예전엔 stdout 콜백 ``json`` 에 기대었는데, 이미지의 ansible-core(2.16)에는 그 콜백이 없어
    (``ansible.posix`` 컬렉션으로 이동) 실행이 "Invalid callback for stdout specified: json" 으로
    항상 실패했다. stdout 은 사람이 읽는 ``default`` 콜백 출력 그대로 원문 로그가 된다.
+3. 호스트별 출력: 환경 변수 ``PEP_CAPTURE_OUTPUT=1`` 이면 결과에 호스트마다 마지막 태스크의
+   rc·stdout·stderr 를 ``outputs`` 로 더한다(콘솔 ▸ Ansible 모듈 실행 — 결과가 곧 출력이다).
 
 앱이 import 하는 모듈이 아니다(ansible 이 플러그인으로만 로드 — 패키지 아님).
 """
 import json
+import os
 import sys
 
 from ansible.plugins.callback import CallbackBase
@@ -18,12 +21,28 @@ PREFIX = "PEP_EVENT "
 RESULT_PREFIX = "PEP_RESULT "
 MSG_LIMIT = 300
 ISSUE_LIMIT = 50
+OUTPUT_LIMIT = 4000
+CAPTURE = os.environ.get("PEP_CAPTURE_OUTPUT") == "1"
 
 
 def _msg(res):
     r = getattr(res, "_result", {}) or {}
     text = r.get("msg") or r.get("stderr") or r.get("reason") or ""
     return str(text).strip().replace("\n", " ")[:MSG_LIMIT]
+
+
+def _output(res, failed=False):
+    r = getattr(res, "_result", {}) or {}
+    if failed and "stdout" not in r:
+        # 도달 불가·모듈 오류 — 사유(msg)를 stderr 로.
+        return {"rc": r.get("rc"), "stdout": "", "stderr": str(r.get("msg") or r.get("reason") or "")[:OUTPUT_LIMIT]}
+    if "stdout" in r or "stderr" in r:
+        return {"rc": r.get("rc"), "stdout": str(r.get("stdout") or "")[:OUTPUT_LIMIT],
+                "stderr": str(r.get("stderr") or "")[:OUTPUT_LIMIT]}
+    # 출력 없는 모듈(ping·stat·systemd …)은 결과 json 을 출력으로 본다.
+    body = {k: v for k, v in r.items() if not k.startswith("_ansible") and k != "invocation"}
+    return {"rc": r.get("rc"), "stdout": json.dumps(body, ensure_ascii=False, indent=2, default=str)[:OUTPUT_LIMIT],
+            "stderr": ""}
 
 
 class CallbackModule(CallbackBase):
@@ -38,6 +57,7 @@ class CallbackModule(CallbackBase):
         self._play = "unnamed-play"
         self._task = "unnamed-task"
         self._issues = []  # (play, task, host, kind, msg) — 실패·도달 불가
+        self._outputs = {}  # host → {rc, stdout, stderr} (CAPTURE 일 때만)
 
     def _write(self, prefix, payload):
         try:
@@ -65,11 +85,17 @@ class CallbackModule(CallbackBase):
         self._task = task.get_name() or "unnamed-task"
         self._emit("info", f"HANDLER [{self._task}]")
 
+    def _capture(self, result, failed=False):
+        if CAPTURE:
+            self._outputs[result._host.get_name()] = _output(result, failed)
+
     def v2_runner_on_ok(self, result):
+        self._capture(result)
         changed = bool((getattr(result, "_result", {}) or {}).get("changed"))
         self._emit("info", f"  {'changed' if changed else 'ok'}: [{result._host.get_name()}]")
 
     def v2_runner_on_failed(self, result, ignore_errors=False):
+        self._capture(result, failed=True)
         tail = f" — {_msg(result)}" if _msg(result) else ""
         if ignore_errors:
             self._emit("warn", f"  failed(ignored): [{result._host.get_name()}]{tail}")
@@ -78,6 +104,7 @@ class CallbackModule(CallbackBase):
             self._emit("error", f"  failed: [{result._host.get_name()}]{tail}")
 
     def v2_runner_on_unreachable(self, result):
+        self._capture(result, failed=True)
         tail = f" — {_msg(result)}" if _msg(result) else ""
         self._issue(result, "unreachable")
         self._emit("error", f"  unreachable: [{result._host.get_name()}]{tail}")
@@ -100,4 +127,8 @@ class CallbackModule(CallbackBase):
         for play, task, host, kind, msg in self._issues:
             p = plays.setdefault(play, {"play": {"name": play}, "tasks": []})
             p["tasks"].append({"task": {"name": task}, "hosts": {host: {kind: True, "msg": msg}}})
-        self._write(RESULT_PREFIX, {"stats": summary, "plays": list(plays.values())})
+        payload = {"stats": summary, "plays": list(plays.values())}
+        if CAPTURE:
+            # 호스트 이름을 키로 두지 않는다 — 화면 API 가 응답 키를 camelCase 로 바꾼다.
+            payload["outputs"] = [{"host": h, **o} for h, o in sorted(self._outputs.items())]
+        self._write(RESULT_PREFIX, payload)

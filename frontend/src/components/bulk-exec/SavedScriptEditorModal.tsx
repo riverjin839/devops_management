@@ -1,9 +1,12 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import type { SavedScript, ScriptLanguage } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface SavedScriptEditorModalProps {
   open: boolean;
@@ -57,22 +60,20 @@ export function SavedScriptEditorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onCancel} />
+      <div className="absolute inset-0 bg-black/50" onClick={onCancel} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-xl mx-4 overflow-hidden"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-xl mx-4 overflow-hidden"
       >
-        <div className="flex items-start gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        <div className="flex items-start gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <div className="flex-1 min-w-0">
-            <h2 id={titleId} className="text-sm font-semibold">
+            <h2 id={titleId} className="text-base font-semibold">
               {script ? '스크립트 수정' : '스크립트 저장'}
+              <InfoHint text="bash/python 스크립트를 이름 붙여 저장하면 다음에 목록에서 바로 불러올 수 있습니다." />
             </h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              bash/python 스크립트를 이름 붙여 저장하면 다음에 목록에서 바로 불러올 수 있습니다.
-            </p>
           </div>
           <button
             type="button"
@@ -100,23 +101,7 @@ export function SavedScriptEditorModal({
             </div>
             <div>
               <p id={`${nameId}-lang`} className="block text-sm text-muted-foreground mb-1">언어</p>
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px" role="group" aria-labelledby={`${nameId}-lang`}>
-                {(['bash', 'python'] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setLanguage(l)}
-                    aria-pressed={language === l}
-                    className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                      language === l
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {l === 'bash' ? 'bash' : 'python'}
-                  </button>
-                ))}
-              </div>
+              <SegTabs value={language} onChange={setLanguage} options={[['bash', 'bash'], ['python', 'python']] as const} labelledBy={`${nameId}-lang`} size="md" fill />
             </div>
           </div>
 
@@ -156,7 +141,7 @@ export function SavedScriptEditorModal({
           <button
             onClick={submit}
             disabled={!canSave || saving}
-            className="inline-flex items-center h-8 px-4 text-sm font-semibold rounded-xl text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={buttonVariants()}
           >
             {saving ? '저장 중…' : '저장'}
           </button>

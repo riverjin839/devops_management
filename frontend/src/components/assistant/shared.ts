@@ -14,9 +14,9 @@ export const SCOPE_HINT: Record<AssistantSkillScope, string> = {
 };
 export const EFFORT_HINT = '조사 깊이 — low 는 빠른 답, high 는 도구를 더 많이 부르고 더 오래 생각합니다';
 export const VARS = ['cluster', 'namespace', 'project', 'user'] as const;
-export const REF_KINDS = ['wiki_page', 'work_item', 'ops_note', 'url'] as const;
+export const REF_KINDS = ['wiki_page', 'work_item', 'url'] as const;
 export const REF_KIND_LABEL: Record<string, string> = {
-  wiki_page: '위키 페이지', work_item: '업무', ops_note: '운영 노트', url: '링크',
+  wiki_page: '위키 페이지', work_item: '업무', url: '링크',
 };
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,31}$/;
@@ -122,3 +122,13 @@ export function groupByAge<T extends { updatedAt: string }>(rows: T[]): { label:
   }
   return g.filter((x) => x.rows.length);
 }
+
+/** 아쉬워요 사유 — 서버 `services/assistant/feedback.py` FEEDBACK_REASONS 와 같은 키·순서. */
+export const FEEDBACK_REASONS: { key: string; label: string }[] = [
+  { key: 'no_evidence', label: '근거 부족' },
+  { key: 'wrong', label: '틀린 내용' },
+  { key: 'misread', label: '질문 오해' },
+  { key: 'slow', label: '느림' },
+  { key: 'other', label: '기타' },
+];
+export const FEEDBACK_REASON_LABEL: Record<string, string> = Object.fromEntries(FEEDBACK_REASONS.map((r) => [r.key, r.label]));

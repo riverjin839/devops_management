@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
@@ -9,6 +10,8 @@ import { useNotificationPrefs, useSaveNotificationPrefs } from '@/hooks/useNotif
 import { formatApiError, cn } from '@/lib/utils';
 import type { NotificationEventChannels, NotificationPrefsInput } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const CHANNELS = [
   ['inapp', '앱(알림 종)'],
@@ -28,7 +31,7 @@ export function NotificationPrefsPanel() {
     if (!data) return;
     setDraft({
       events: data.events, digestMode: data.digestMode, digestHour: data.digestHour,
-      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null,
+      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null, urgentNow: data.urgentNow,
     });
     setQuietOn(Boolean(data.quietStart && data.quietEnd));
   }, [data]);
@@ -36,7 +39,7 @@ export function NotificationPrefsPanel() {
   const dirty = useMemo(() => {
     if (!data || !draft) return false;
     const base = { events: data.events, digestMode: data.digestMode, digestHour: data.digestHour,
-      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null };
+      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null, urgentNow: data.urgentNow };
     return JSON.stringify(base) !== JSON.stringify(draft);
   }, [data, draft]);
 
@@ -75,13 +78,13 @@ export function NotificationPrefsPanel() {
     <MacCard
       title="알림 설정"
       icon={SlidersHorizontal}
-      description="알림 종류마다 받을 곳을 고릅니다. 앱을 끄면 알림 종에는 뜨지 않고 받은 알림 이력에만 남습니다."
+      titleExtra={<InfoHint text="알림 종류마다 받을 곳을 고릅니다. 앱을 끄면 알림 종에는 뜨지 않고 받은 알림 이력에만 남습니다." />}
       actions={
         <button
           type="button"
           disabled={!dirty || save.isPending}
           onClick={onSave}
-          className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+          className={buttonVariants()}
         >
           {save.isPending ? '저장 중…' : '저장'}
         </button>
@@ -91,10 +94,10 @@ export function NotificationPrefsPanel() {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-xs text-muted-foreground">
-              <th scope="col" className="text-left font-medium px-4 py-2">알림 종류</th>
+            <tr>
+              <th scope="col" className={cn(SHEET_TH, 'px-4')}>알림 종류</th>
               {CHANNELS.map(([ch, label]) => (
-                <th key={ch} scope="col" className="font-medium px-3 py-2 w-24 text-center"
+                <th key={ch} scope="col" className={cn(SHEET_TH, 'w-24 text-center')}
                   title={ch !== 'inapp' ? unavailableHint(ch) : undefined}>
                   {label}
                   {ch !== 'inapp' && unavailable(ch) && <span className="block text-faint font-normal">미설정</span>}
@@ -104,7 +107,7 @@ export function NotificationPrefsPanel() {
           </thead>
           {groups.map(([cat, catLabel]) => (
             <tbody key={cat}>
-              <tr><th colSpan={4} scope="colgroup" className="text-left text-xs font-semibold text-muted-foreground bg-secondary/40 px-4 py-1.5">{catLabel}</th></tr>
+              <tr><th colSpan={4} scope="colgroup" className="text-left text-xs font-semibold text-foreground bg-secondary/40 px-4 py-1.5">{catLabel}</th></tr>
               {data.catalog.filter((c) => c.category === cat).map((c) => (
                 <tr key={c.type} className="border-b border-border/60 last:border-b-0">
                   <th scope="row" className="text-left font-normal px-4 py-2">
@@ -172,9 +175,14 @@ export function NotificationPrefsPanel() {
             </span>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-foreground w-40">위험 알림</span>
+          <SwitchToggle checked={draft.urgentNow} onChange={(v) => setDraft((d) => d && ({ ...d, urgentNow: v }))}
+            label="바로 받기"
+            title="노드 [위험] 알림은 방해 금지 시간이나 하루 요약을 기다리지 않고 메일·메신저로 바로 보냅니다." />
+        </div>
         <p className="text-xs text-muted-foreground">
-          메일은 내 계정 메일 주소({data.myEmail || '없음'})로 갑니다. 메신저는 관리자가 지정한 사내 메신저 게이트웨이로
-          내 계정 정보와 함께 보내집니다. 3일 넘게 보내지 못한 알림은 버립니다.
+          받는 메일 {data.myEmail || '없음'} <InfoHint text="메신저는 관리자가 지정한 사내 메신저 게이트웨이로 내 계정 정보와 함께 보내집니다. 3일 넘게 보내지 못한 알림은 버립니다." />
         </p>
       </div>
     </MacCard>

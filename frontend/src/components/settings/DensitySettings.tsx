@@ -39,7 +39,7 @@ export function DensitySettings() {
                 {d === 'default' && <span className="ml-1.5 text-xs font-normal text-muted-foreground">기본값</span>}
               </div>
               <div className="text-xs text-muted-foreground mt-0.5">{meta.desc}</div>
-              <div className={`${meta.sample} mt-2 rounded-md bg-secondary px-2 py-1.5 leading-snug`}>
+              <div className={`${meta.sample} mt-2 rounded-xl bg-secondary px-2 py-1.5 leading-snug`}>
                 kube-system / coredns-7d4f9 재시작 3회
               </div>
             </button>

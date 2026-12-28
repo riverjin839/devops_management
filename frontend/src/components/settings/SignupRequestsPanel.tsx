@@ -1,10 +1,10 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Inbox, Loader2, Save, UserPlus, X } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { ConfirmDialog, EmptyState, InfoHint, RunLogPanel, SegTabs, useToast } from '@/components/common';
+import { ConfirmDialog, EmptyState, InfoHint, SegTabs, useToast } from '@/components/common';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 import type { SignupRequestItem, SignupSettings, SignupStatus } from '@/types';
@@ -106,7 +106,7 @@ function SignupSettingsCard() {
     >
       {isLoading || !draft ? (
         error ? (
-          <p role="alert" className="text-sm text-destructive">{formatApiError(error, '설정을 불러오지 못했습니다.')}</p>
+          <p role="alert" className="text-sm text-status-critical">{formatApiError(error, '설정을 불러오지 못했습니다.')}</p>
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> 불러오는 중…
@@ -129,7 +129,7 @@ function SignupSettingsCard() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('domains')} className="block text-xs text-muted-foreground">허용 이메일 도메인</label>
+                <label htmlFor={f('domains')} className="block text-xs text-foreground font-semibold">허용 이메일 도메인</label>
                 <InfoHint label="허용 이메일 도메인" text="한 줄에 하나(하위 도메인 포함). 비우면 모든 도메인을 받는다. 이메일 소유 확인은 하지 않으니 승인 때 본인 여부를 확인한다." />
               </div>
               <textarea id={f('domains')} rows={3} value={draft.allowedEmailDomains}
@@ -138,7 +138,7 @@ function SignupSettingsCard() {
             </div>
             <div>
               <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('notice')} className="block text-xs text-muted-foreground">신청 화면 안내 문구</label>
+                <label htmlFor={f('notice')} className="block text-xs text-foreground font-semibold">신청 화면 안내 문구</label>
                 <InfoHint label="신청 화면 안내 문구" text="신청 폼 위에 그대로 보인다(500자)" />
               </div>
               <textarea id={f('notice')} rows={3} maxLength={500} value={draft.notice}
@@ -156,7 +156,7 @@ function SignupSettingsCard() {
             ] as const).map(([k, label, hint]) => (
               <div key={k}>
                 <div className="flex items-center gap-1 mb-1">
-                  <label htmlFor={f(k)} className="block text-xs text-muted-foreground">{label}</label>
+                  <label htmlFor={f(k)} className="block text-xs text-foreground font-semibold">{label}</label>
                   <InfoHint label={label} text={hint} />
                 </div>
                 <input id={f(k)} type="number" min={1} value={draft[k]}
@@ -187,7 +187,6 @@ function SignupRequestsCard() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-signup');
 
   const open = (kind: Decision['kind'], item: SignupRequestItem) => {
     setDecision({ kind, item });
@@ -202,13 +201,9 @@ function SignupRequestsCard() {
     const title = kind === 'approve' ? '가입 승인' : '가입 거절';
     const r = await runLogged(runLog, {
       title,
-      first: `${item.displayName} (${item.username}) — ${kind === 'approve' ? `역할 ${role} 로 계정 생성` : '신청 거절'}`,
       fn: async () => (kind === 'approve'
         ? await authApi.approveSignup(item.id, role, note.trim())
-        : await authApi.rejectSignup(item.id, note.trim())).data,
-      summarize: (res) => (res.status === 'approved'
-        ? [['info', `계정 생성 완료 — ${res.username} · 역할 ${res.grantedRole}`]]
-        : [['info', `거절 처리 완료 — ${res.username}${res.decisionNote ? ` · 사유: ${res.decisionNote}` : ''}`]]),
+        : await authApi.rejectSignup(item.id, note.trim())).data
     });
     setBusy(false);
     if (r.ok) {
@@ -242,20 +237,20 @@ function SignupRequestsCard() {
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> 불러오는 중…
         </p>
       ) : error ? (
-        <p role="alert" className="text-sm text-destructive">{formatApiError(error, '신청 목록을 불러오지 못했습니다.')}</p>
+        <p role="alert" className="text-sm text-status-critical">{formatApiError(error, '신청 목록을 불러오지 못했습니다.')}</p>
       ) : !data || data.items.length === 0 ? (
         <EmptyState icon={Inbox} title={status === 'pending' ? '승인 대기 중인 신청이 없습니다' : '신청 기록이 없습니다'} compact />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">신청자</th>
-                <th className="py-2 pr-3 font-medium">이메일 · 소속</th>
-                <th className="py-2 pr-3 font-medium">사유</th>
-                <th className="py-2 pr-3 font-medium">신청</th>
-                <th className="py-2 pr-3 font-medium">상태</th>
-                <th className="py-2 font-medium text-right">처리</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>신청자</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>이메일 · 소속</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>사유</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>신청</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>상태</th>
+                <th className={cn(SHEET_TH, 'px-0 text-right')}>처리</th>
               </tr>
             </thead>
             <tbody>
@@ -307,9 +302,7 @@ function SignupRequestsCard() {
           </table>
         </div>
       )}
-      <div className="mt-3">
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-      </div>
+
 
       <ConfirmDialog
         open={!!decision}
@@ -337,7 +330,7 @@ function SignupRequestsCard() {
               </fieldset>
             )}
             <div>
-              <label htmlFor={`${fid}-note`} className="block text-xs text-muted-foreground mb-1">
+              <label htmlFor={`${fid}-note`} className="block text-xs text-foreground mb-1 font-semibold">
                 {decision.kind === 'approve' ? '승인 메모 (선택, 관리자만 봄)' : '거절 사유 (선택 — 신청자가 로그인 시 봄)'}
               </label>
               <textarea id={`${fid}-note`} rows={2} maxLength={500} value={note}

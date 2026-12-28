@@ -1,9 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, CheckCircle2, XCircle, Check, X } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, Plug, Bell } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { LogDisplaySetting } from '@/components/settings/LogDisplaySetting';
 import { BackupRestorePanel } from '@/components/settings/BackupRestorePanel';
+import { NotificationSettingsPanel } from '@/components/daily-check';
 import { TenantManager } from '@/components/settings/TenantManager';
 import { ClusterAccessManager } from '@/components/settings/ClusterAccessManager';
 import { SchemaHealthPanel } from '@/components/settings/SchemaHealthPanel';
@@ -11,17 +11,18 @@ import { FeatureAccessManager } from '@/components/settings/FeatureAccessManager
 import { ClusterViewerMaskSetting } from '@/components/settings/ClusterViewerMaskSetting';
 import { ClusterEndpointAllowlistSetting } from '@/components/settings/ClusterEndpointAllowlistSetting';
 import { OidcSettingsPanel } from '@/components/settings/OidcSettingsPanel';
+import { TokenSsoSettingsPanel } from '@/components/settings/TokenSsoSettingsPanel';
 import { AccountLockoutSettings } from '@/components/settings/AccountLockoutSettings';
+import { ClientIpSettings } from '@/components/settings/ClientIpSettings';
 import { LdapSettingsPanel } from '@/components/settings/LdapSettingsPanel';
 import { JiraIntegrationPanel } from '@/components/settings/JiraIntegrationPanel';
 import { ServiceNowIntegrationPanel } from '@/components/settings/ServiceNowIntegrationPanel';
+import { ClusterRegionsManager } from '@/components/settings/ClusterRegionsManager';
 import { OperationLevelsManager } from '@/components/settings/OperationLevelsManager';
 import { LakeServiceTypeManager } from '@/components/settings/LakeServiceTypeManager';
 import { ServiceCategoryManager } from '@/components/settings/ServiceCategoryManager';
 import { NavMenuManager } from '@/components/settings/NavMenuManager';
-import { DefaultAppsManager } from '@/components/settings/DefaultAppsManager';
 import { PageStyleManager } from '@/components/settings/PageStyleManager';
-import { ThemeGallery } from '@/components/settings/ThemeGallery';
 import { DensitySettings } from '@/components/settings/DensitySettings';
 import { CornerSettings } from '@/components/settings/CornerSettings';
 import { TerminalAppearanceSettings } from '@/components/settings/TerminalAppearanceSettings';
@@ -31,6 +32,7 @@ import { AuditLogManager } from '@/components/settings/AuditLogManager';
 import { SystemErrorManager } from '@/components/settings/SystemErrorManager';
 import { SystemDiagnosticsPanel } from '@/components/settings/SystemDiagnosticsPanel';
 import { LlmSettingsTab } from '@/components/settings/LlmSettingsTab';
+import { McpSettingsTab } from '@/components/settings/McpSettingsTab';
 import { DEBUG_PAGES, useDebugStore } from '@/stores/debugStore';
 import { useClusters, useUpdateCluster, useDeleteCluster } from '@/hooks/useCluster';
 import { useAssignees } from '@/hooks/useAssignees';
@@ -39,19 +41,27 @@ import { managementServersApi } from '@/services/api';
 import { useClusterStore } from '@/stores/clusterStore';
 import { AddClusterModal, KubeconfigEditModal } from '@/components/dashboard';
 import { Cluster, ManagementServer, ManagementServerCreate, ServiceDomain } from '@/types';
-import { formatDateTime, formatApiError, cn } from '@/lib/utils';
+import { formatDateTime, formatApiError, cn, formatNumber } from '@/lib/utils';
 import { StatusDot, statusToVariant } from '@/components/common/StatusBadge';
-import { useHomeStore, DEFAULT_WEEKLY_BAR_TEXT_COLOR } from '@/stores/homeStore';
-import { useHomePrefs, useUpdateHomePrefs } from '@/hooks/useHomePrefs';
-import { useToast, ClusterIconPicker, useModalA11y, EmptyState, InfoHint, PageHeader, PageShell, RunLogPanel } from '@/components/common';
+import {
+  useToast,
+  ClusterIconPicker,
+  useModalA11y,
+  EmptyState,
+  InfoHint,
+  PageHeader,
+  PageShell,
+  RegionSelect,
+} from '@/components/common';
 import { verifyClusterLogged } from '@/components/cluster-manage';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 // ── Edit Cluster Modal ──────────────────────────────────────────────────────
 
@@ -66,6 +76,7 @@ function EditClusterModal({
 }) {
   const [name, setName] = useState('');
   const [apiEndpoint, setApiEndpoint] = useState('');
+  const [region, setRegion] = useState('');
   const [kubeconfigPath, setKubeconfigPath] = useState('');
   const [error, setError] = useState('');
 
@@ -78,6 +89,7 @@ function EditClusterModal({
     if (cluster) {
       setName(cluster.name);
       setApiEndpoint(cluster.apiEndpoint);
+      setRegion(cluster.region ?? '');
       setKubeconfigPath(cluster.kubeconfigPath ?? '');
     }
     setError('');
@@ -100,6 +112,7 @@ function EditClusterModal({
         data: {
           name: name.trim(),
           apiEndpoint: apiEndpoint.trim(),
+          region: region || null,
           kubeconfigPath: kubeconfigPath.trim() || undefined,
         },
       });
@@ -114,11 +127,11 @@ function EditClusterModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-1 mb-6">
           <h2 id={f('title')} className="text-base font-semibold">클러스터 수정</h2>
-          <InfoHint label="클러스터 수정" text="이름·API Endpoint·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
+          <InfoHint label="클러스터 수정" text="이름·API Endpoint·지역·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
         </div>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -146,6 +159,10 @@ function EditClusterModal({
             />
           </div>
           <div>
+            <label htmlFor={f('region')} className="block text-sm font-medium text-muted-foreground mb-1.5">지역</label>
+            <RegionSelect id={f('region')} value={region} onChange={setRegion} disabled={updateCluster.isPending} className={inputClass} />
+          </div>
+          <div>
             <div className="flex items-center gap-1 mb-1.5">
               <label htmlFor={f('kubeconfig')} className="block text-sm font-medium text-muted-foreground">Kubeconfig 파일 경로</label>
               <InfoHint label="Kubeconfig 파일 경로" text="내용 변경은 클러스터 행의 Kubeconfig 버튼으로 한다" />
@@ -171,14 +188,14 @@ function EditClusterModal({
               type="button"
               onClick={onClose}
               disabled={updateCluster.isPending}
-              className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40"
+              className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={updateCluster.isPending}
-              className="px-5 py-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+              className={cn(buttonVariants(), 'flex gap-2')}
             >
               {updateCluster.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               저장
@@ -284,8 +301,8 @@ function ManagementServerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-1 mb-6">
           <h2 id={f('title')} className="text-base font-semibold">{server ? '관리서버 수정' : '관리서버 추가'}</h2>
           <InfoHint label="관리서버" text="SSH 접속 정보와 라벨·카테고리만 등록한다. 비밀번호·키는 DB 에 저장하지 않는다." />
@@ -339,8 +356,8 @@ function ManagementServerModal({
             </div>
           )}
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40">취소</button>
-            <button type="submit" disabled={saving} className="px-5 py-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50">
+            <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40">취소</button>
+            <button type="submit" disabled={saving} className={cn(buttonVariants(), 'flex gap-2')}>
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장
             </button>
@@ -402,7 +419,7 @@ function ClusterIconButton({ cluster, onClick }: { cluster: Cluster; onClick: (e
 // 탭 id 는 외부 딥링크(`/settings?tab=…` — App.tsx `/settings/users`→assignee,
 // ClusterManagePage → cluster)가 쓰므로 바꾸지 않는다. 그룹·순서·라벨만 여기서 정한다.
 
-type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm';
+type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm' | 'mcp' | 'notify';
 
 const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: LucideIcon }[] }[] = [
   {
@@ -410,7 +427,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
     tabs: [
       { id: 'cluster', label: '클러스터', icon: Server },
       { id: 'server', label: '관리서버', icon: MonitorDot },
-      { id: 'operations', label: '운영레벨', icon: Layers },
+      { id: 'operations', label: '운영레벨·지역', icon: Layers },
       { id: 'mgmt-service', label: '관리 서비스', icon: Boxes },
     ],
   },
@@ -430,6 +447,8 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
       { id: 'jira', label: 'Jira 연동', icon: Globe },
       { id: 'servicenow', label: 'ServiceNow 연동', icon: Ticket },
       { id: 'ai-llm', label: 'AI·LLM', icon: Bot },
+      { id: 'mcp', label: 'MCP', icon: Plug },
+      { id: 'notify', label: '알림 채널', icon: Bell },
     ],
   },
   {
@@ -465,16 +484,6 @@ function resolveTab(raw: string | null): TabId {
 
 export function SettingsPage() {
   const toast = useToast();
-  // 업무 현황 스케줄 배경 (흰색/크림) — 사용자별 설정.
-  const scheduleBg = useHomeStore((s) => s.scheduleBg);
-  const setScheduleBg = useHomeStore((s) => s.setScheduleBg);
-  const weeklyBarOpacity = useHomeStore((s) => s.weeklyBarOpacity);
-  const setWeeklyBarOpacity = useHomeStore((s) => s.setWeeklyBarOpacity);
-  const weeklyBarTextColor = useHomeStore((s) => s.weeklyBarTextColor);
-  const setWeeklyBarTextColor = useHomeStore((s) => s.setWeeklyBarTextColor);
-  // 기본 홈 탭 — 서버 저장(user_settings.home_prefs), 기기/브라우저를 넘어 따라온다.
-  const { data: homePrefs } = useHomePrefs();
-  const updateHomePrefs = useUpdateHomePrefs();
   // Cluster state
   const [showAddModal, setShowAddModal] = useState(false);
   const [editCluster, setEditCluster] = useState<Cluster | null>(null);
@@ -493,9 +502,7 @@ export function SettingsPage() {
   const updateClusterMut = useUpdateCluster();
   // 실행 로그 — 클러스터 탭(연결 확인)과 관리서버 탭(Ping)이 각자 하나씩(D-135).
   const clusterRunLog = useRunLog();
-  const [showClusterLog, setShowClusterLog] = useLogPref('settings-cluster');
   const serverRunLog = useRunLog();
-  const [showServerLog, setShowServerLog] = useLogPref('settings-server');
 
   // 홈 버튼 아이콘 커스터마이즈 (업무/플랫폼 모드별).
   const { data: uiSettings } = useUiSettings();
@@ -512,7 +519,7 @@ export function SettingsPage() {
   const renderHomeIconPreview = (iconStr?: string | null) => {
     const resolved = resolveClusterIcon(iconStr);
     if (resolved?.kind === 'lucide') { const IconC = resolved.Component; return <IconC className="w-5 h-5" />; }
-    if (resolved?.kind === 'image') return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded-sm" />;
+    if (resolved?.kind === 'image') return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded" />;
     if (resolved?.kind === 'text') return <span className="text-base leading-none">{resolved.value}</span>;
     return <Home className="w-5 h-5" />;
   };
@@ -608,21 +615,13 @@ export function SettingsPage() {
     try {
       const r = await runLogged(serverRunLog, {
         title: `연결 확인 — ${server.name}`,
-        first: `${server.name} (${server.host}:${server.port}) 연결 확인 요청`,
-        fn: () => managementServersApi.ping(server.id).then((res) => res.data),
-        summarize: (d): RunLogEntry[] => {
-          const latency = latencyOf(d);
-          return [[
-            d.ok ? 'info' : 'error',
-            `${server.name} ${d.ok ? '연결 확인됨' : '연결 실패'}${latency != null ? ` · 지연 ${latency}ms` : ''} — ${detailOf(d.detail)}`,
-          ]];
-        },
+        fn: () => managementServersApi.ping(server.id).then((res) => res.data)
       });
       if (r.ok) {
         const d = r.data;
         const latency = latencyOf(d);
         const rawDetail = detailOf(d.detail);
-        const detail = latency != null ? `${latency}ms — ${rawDetail}` : rawDetail;
+        const detail = latency != null ? `${formatNumber(latency)}ms — ${rawDetail}` : rawDetail;
         setPingResults((prev) => ({ ...prev, [server.id]: { ok: d.ok, detail } }));
         await refetchServers();
       } else {
@@ -723,9 +722,6 @@ export function SettingsPage() {
         {/* ── 화면 UI 설정 탭 ── */}
         {activeTab === 'screen-ui' && (
         <div className="space-y-6 mb-6">
-        {/* 홈 화면 설정 */}
-        <LogDisplaySetting />
-
         <MacCard title="홈 화면 설정" titleExtra={<InfoHint label="홈 화면 설정" text="PEP 홈 페이지 표시 옵션" />} bodyPadding="p-0">
           {/* 홈 버튼 아이콘 커스터마이즈 — 좌측 상단 홈 버튼(홈으로 이동 전용, 모드 폐지) */}
           <div className="px-4 py-3 flex items-center justify-between">
@@ -742,7 +738,7 @@ export function SettingsPage() {
               className="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-lg border border-border bg-secondary hover:bg-secondary/70 transition-colors"
               title="클릭하여 아이콘 변경"
             >
-              <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0">
+              <span className="w-7 h-7 rounded-xl bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0">
                 {renderHomeIconPreview(uiSettings?.homeIcons?.work)}
               </span>
               <span className="text-sm text-muted-foreground">변경</span>
@@ -750,111 +746,8 @@ export function SettingsPage() {
             </button>
           </div>
 
-          {/* 기본 홈 탭 — 로그인 시 홈(/) 에서 처음 보여줄 탭. user_settings.home_prefs 에 저장돼
-              기기/브라우저를 넘어 따라온다(D-056 연장). */}
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">기본 홈 탭</p>
-              <InfoHint label="기본 홈 탭" text="로그인 시 홈 화면에서 먼저 보여줄 탭" />
-            </div>
-            <div className="flex items-center rounded-lg border border-border overflow-hidden text-sm">
-              {([
-                { key: 'work' as const, label: '업무 현황' },
-                { key: 'platform' as const, label: '플랫폼 현황' },
-              ]).map(({ key, label }, idx) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => updateHomePrefs.mutate({ defaultHomeTab: key })}
-                  aria-pressed={homePrefs?.defaultHomeTab === key}
-                  className={cn(
-                    'px-2.5 py-1.5 transition-colors',
-                    idx > 0 && 'border-l border-border',
-                    homePrefs?.defaultHomeTab === key
-                      ? 'bg-primary text-primary-foreground'
-                      : 'hover:bg-secondary text-muted-foreground',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 스케줄 배경 — 당일 스케줄 · 담당자별 진행현황 패널 배경 (흰색/크림) */}
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">스케줄 배경색</p>
-              <InfoHint label="스케줄 배경색" text="업무 현황의 당일 스케줄 · 담당자별 진행현황 패널 배경 (다크 모드 제외)" />
-            </div>
-            <div className="flex items-center rounded-lg border border-border overflow-hidden text-sm">
-              {([
-                // 견본도 실제 패널과 같은 클래스로 칠한다 — 그 클래스가 subtree 의 --card 를 덮어쓴다(index.css).
-                { key: 'white' as const, label: '흰색', swatch: 'schedule-bg-white' },
-                { key: 'cream' as const, label: '크림', swatch: 'schedule-bg-cream' },
-              ]).map(({ key, label, swatch }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setScheduleBg(key)}
-                  aria-pressed={scheduleBg === key}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 transition-colors ${key === 'cream' ? 'border-l border-border' : ''} ${
-                    scheduleBg === key ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary text-muted-foreground'
-                  }`}
-                >
-                  <span className={`w-3 h-3 rounded-full border border-border/70 bg-card ${swatch}`} />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 담당자별 진행 현황(주간) 스윔레인 상태 막대 — 배경 투명도 + 글자색 */}
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">담당자별 진행 현황(주간) 막대 투명도</p>
-              <InfoHint label="담당자별 진행 현황(주간) 막대 투명도" text="스윔레인 상태 막대(완료/진행중/검토/Todo/Backlog)의 배경 색 투명도" />
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={weeklyBarOpacity}
-                onChange={(e) => setWeeklyBarOpacity(Number(e.target.value))}
-                aria-label="주간 스윔레인 막대 투명도"
-                className="w-32 accent-primary"
-              />
-              <span className="w-10 text-xs text-muted-foreground text-right font-mono">{weeklyBarOpacity}%</span>
-            </div>
-          </div>
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">위 막대 안 글자색</p>
-              <InfoHint label="위 막대 안 글자색" text="막대 배경이 연해지면 기본 흰 글씨가 묻힐 수 있어 직접 지정 가능" />
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={weeklyBarTextColor}
-                onChange={(e) => setWeeklyBarTextColor(e.target.value)}
-                aria-label="주간 스윔레인 막대 글자색"
-                className="w-9 h-7 rounded-md border border-border cursor-pointer bg-transparent p-0.5"
-              />
-              <span className="text-xs text-muted-foreground font-mono">{weeklyBarTextColor}</span>
-              <button
-                type="button"
-                onClick={() => setWeeklyBarTextColor(DEFAULT_WEEKLY_BAR_TEXT_COLOR)}
-                className="text-xs text-primary hover:underline"
-              >
-                기본값
-              </button>
-            </div>
-          </div>
         </MacCard>
 
-          {/* 테마 갤러리 — 10종을 한 화면에서 비교·선택 (D-072) */}
-          <ThemeGallery />
 
           {/* 화면 밀도 — 글자 크기·줄간격 (기본은 한글 가독성 기준, 사용자가 조절) */}
           <DensitySettings />
@@ -862,9 +755,6 @@ export function SettingsPage() {
 
           {/* 메뉴 이름 편집 (사이드바에서 이동) */}
           <NavMenuManager />
-
-          {/* 사이드바·상단바 조직 기본 앱 구성 — 개인화 안 한 계정에 적용 */}
-          <DefaultAppsManager />
 
           {/* 페이지별 화면 스타일 — 폰트/크기/글자색/배경색 */}
           <PageStyleManager />
@@ -888,9 +778,10 @@ export function SettingsPage() {
           />
         )}
 
-        {/* 운영레벨 관리 — 별도 탭 */}
+        {/* 운영레벨·지역 관리 — 별도 탭 */}
         {activeTab === 'operations' && (
-          <div className="mb-8">
+          <div className="mb-8 space-y-4">
+            <ClusterRegionsManager />
             <OperationLevelsManager />
           </div>
         )}
@@ -944,11 +835,7 @@ export function SettingsPage() {
           }
         >
 
-          {(clusterRunLog.running || clusterRunLog.lines.length > 0) && (
-            <div className="px-4 py-3 border-b border-border">
-              <RunLogPanel run={clusterRunLog} show={showClusterLog} onShowChange={setShowClusterLog} maxHeight="max-h-56" />
-            </div>
-          )}
+
 
           {clusters.length === 0 ? (
             <EmptyState
@@ -1022,7 +909,7 @@ export function SettingsPage() {
                         : vr.status === 'warning'
                           ? '부분 이상 — API 는 도달하지만 kubeconfig 기반 기능(배치잡/점검)이 실패할 상태'
                           : '연결 이상';
-                      const HeadIcon = vr.ok ? CheckCircle2 : vr.status === 'warning' ? AlertTriangle : XCircle;
+                      const HeadIcon = vr.ok ? CIRCLE_ICON.healthy : vr.status === 'warning' ? CIRCLE_ICON.warning : CIRCLE_ICON.critical;
                       const CHECK_LABEL: Record<string, string> = {
                         api_server: 'API 서버 (/healthz)',
                         kubeconfig_auth: 'kubeconfig 인증',
@@ -1035,7 +922,7 @@ export function SettingsPage() {
                             {vr.checks.map((c) => (
                               <li key={c.check} className="flex items-start gap-1.5 text-xs">
                                 <span className="flex-shrink-0 mt-0.5">
-                                  {c.ok === true ? <Check className="w-3 h-3" aria-label="통과" /> : c.ok === false ? <X className="w-3 h-3" aria-label="실패" /> : '—'}
+                                  {c.ok === true ? <span role="img" aria-label="통과" title="통과"><CIRCLE_ICON.healthy className="w-3 h-3" /></span> : c.ok === false ? <span role="img" aria-label="실패" title="실패"><CIRCLE_ICON.critical className="w-3 h-3" /></span> : '—'}
                                 </span>
                                 <span className="flex-shrink-0 font-medium">{CHECK_LABEL[c.check] ?? c.check}</span>
                                 <span className="min-w-0 opacity-80 break-all">{c.detail}</span>
@@ -1051,7 +938,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleVerify(cluster)}
                       disabled={verifyingId === cluster.id}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
                       title="연결 확인"
                       aria-label="연결 확인"
                     >
@@ -1063,7 +950,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => setKubeconfigCluster(cluster)}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="Kubeconfig 확인/수정"
                       aria-label="Kubeconfig 확인/수정"
                     >
@@ -1071,7 +958,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => setEditCluster(cluster)}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="수정"
                       aria-label="수정"
                     >
@@ -1080,7 +967,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleDelete(cluster)}
                       disabled={deletingId === cluster.id}
-                      className="p-2 hover:bg-status-critical/10 rounded-md transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
+                      className="p-2 hover:bg-status-critical/10 rounded-xl transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
                       title="삭제"
                       aria-label="삭제"
                     >
@@ -1143,11 +1030,7 @@ export function SettingsPage() {
           }
         >
 
-          {(serverRunLog.running || serverRunLog.lines.length > 0) && (
-            <div className="px-4 py-3 border-b border-border">
-              <RunLogPanel run={serverRunLog} show={showServerLog} onShowChange={setShowServerLog} maxHeight="max-h-56" />
-            </div>
-          )}
+
 
           {servers.length === 0 ? (
             <EmptyState
@@ -1198,8 +1081,8 @@ export function SettingsPage() {
                         pingResults[server.id].ok ? 'bg-status-healthy/10 text-status-healthy' : 'bg-status-critical/10 text-status-critical'
                       }`}>
                         {pingResults[server.id].ok
-                          ? <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-                          : <XCircle className="w-3.5 h-3.5 flex-shrink-0" />}
+                          ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
+                          : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />}
                         <span>{pingResults[server.id].ok ? '연결 확인됨' : '연결 실패'} — {pingResults[server.id].detail}</span>
                       </div>
                     )}
@@ -1208,7 +1091,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handlePing(server)}
                       disabled={pingingId === server.id}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
                       title="연결 확인 (Ping)"
                       aria-label="연결 확인 (Ping)"
                     >
@@ -1216,7 +1099,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => { setEditServer(server); setShowServerModal(true); }}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="수정"
                       aria-label="수정"
                     >
@@ -1225,7 +1108,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleDeleteServer(server)}
                       disabled={deleteServerMutation.isPending}
-                      className="p-2 hover:bg-status-critical/10 rounded-md transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
+                      className="p-2 hover:bg-status-critical/10 rounded-xl transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
                       title="삭제"
                       aria-label="삭제"
                     >
@@ -1251,7 +1134,7 @@ export function SettingsPage() {
             icon={Bug}
             bodyPadding="p-5"
             className="space-y-5"
-            description={<span className="tabular-nums">버퍼 {debugEventsCount}개 이벤트</span>}
+            description={<span className="tabular-nums">버퍼 {formatNumber(debugEventsCount)}개 이벤트</span>}
             titleExtra={
               <InfoHint
                 label="디버그 모드"
@@ -1272,7 +1155,7 @@ export function SettingsPage() {
                         <p className="text-sm font-medium truncate">
                           {p.label}
                           {p.key === 'global' && (
-                            <InfoHint label="전역" text="모든 API 요청을 기록한다" className="ml-1" />
+                            <InfoHint label="전역" text="모든 API 요청을 기록한다" />
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground font-mono">{p.key}</p>
@@ -1300,7 +1183,9 @@ export function SettingsPage() {
             <ClusterViewerMaskSetting />
             <ClusterEndpointAllowlistSetting />
             <AccountLockoutSettings />
+            <ClientIpSettings />
             <OidcSettingsPanel />
+            <TokenSsoSettingsPanel />
             <LdapSettingsPanel />
           </div>
         )}
@@ -1310,12 +1195,14 @@ export function SettingsPage() {
         {activeTab === 'backup' && <BackupRestorePanel />}
         {activeTab === 'schema' && <SchemaHealthPanel />}
         {activeTab === 'ai-llm' && <LlmSettingsTab />}
+        {activeTab === 'mcp' && <McpSettingsTab />}
 
         {activeTab === 'jira' && <JiraIntegrationPanel />}
         {activeTab === 'servicenow' && <ServiceNowIntegrationPanel />}
 
         {activeTab === 'audit-log' && <AuditLogManager />}
         {activeTab === 'server-errors' && <SystemErrorManager />}
+        {activeTab === 'notify' && <NotificationSettingsPanel />}
         {activeTab === 'diagnostics' && <SystemDiagnosticsPanel />}
         </div>
         </div>

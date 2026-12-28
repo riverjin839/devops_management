@@ -193,3 +193,22 @@ def test_roundtrip_callout_and_toggle():
     assert 'ac:name="note"' in back
     assert 'ac:name="expand"' in back
     assert "<p>메모</p>" in back and "<p>b</p>" in back
+
+
+# ── 편집기 삽입 블록(D-289) → 그림·코드 블록 ────────────────────────────────────
+def test_embed_blocks_export_as_image_and_code():
+    import base64 as b64
+    svg = "data:image/svg+xml;base64," + b64.b64encode(b"<svg xmlns='http://www.w3.org/2000/svg'/>").decode()
+    html = (
+        f'<div data-drawio="" data-xml="&lt;mxfile/&gt;" data-svg="{svg}"></div>'
+        '<div data-mermaid="" data-code="graph TD; A--&gt;B"></div>'
+        '<div data-html-embed="" data-html="&lt;b&gt;x&lt;/b&gt;"></div>'
+        '<div data-drawio="" data-xml="&lt;mxfile/&gt;" data-svg=""></div>'
+    )
+    out = editor_html_to_storage(html)
+    assert [i["filename"] for i in out["data_images"]] == ["pep-image-1.svg"]
+    assert '<ri:attachment ri:filename="pep-image-1.svg"/>' in out["storage"]
+    assert "<![CDATA[graph TD; A-->B]]>" in out["storage"] and "<![CDATA[<b>x</b>]]>" in out["storage"]
+    assert out["storage"].count('ac:name="code"') == 2
+    assert any("HTML 임베드" in w for w in out["warnings"])
+    assert any("draw.io" in w for w in out["warnings"])

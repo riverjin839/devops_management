@@ -91,6 +91,38 @@ def _slot_hold(timeout: Any) -> float:
     return DEFAULT_CONNECT_TIMEOUT + DEFAULT_READ_TIMEOUT + 15.0
 
 
+# 실행 로그에 남길 쿼리 파라미터 — 동작을 바꾸는 것만(dry-run·충돌 강제·삭제 전파 등).
+_TRACE_QUERY_KEYS = ("dryRun", "fieldManager", "force", "propagationPolicy", "gracePeriodSeconds")
+
+
+def _trace_k8s_write(host: Optional[str], method: str, url: str, query_params: Any) -> None:
+    """K8S API 쓰기(POST/PUT/PATCH/DELETE)를 실행 명령으로 기록 — sink 가 없으면 아무 일도 하지 않는다.
+    본문은 싣지 않는다(Secret·ConfigMap 값이 로그에 남지 않게). 읽기 요청은 너무 많아 남기지 않는다."""
+    try:
+        from app.services import command_trace
+
+        if not command_trace.active():
+            return
+        from app.services.k8s_list_cache import is_mutating
+
+        if not is_mutating(method, url):
+            return
+        path = url or ""
+        if host and path.startswith(host):
+            path = path[len(host):]
+        path = path.split("?", 1)[0] or "/"
+        pairs: list[tuple[str, Any]] = []
+        if isinstance(query_params, dict):
+            pairs = list(query_params.items())
+        elif isinstance(query_params, (list, tuple)):
+            pairs = [tuple(p) for p in query_params if isinstance(p, (list, tuple)) and len(p) == 2]
+        q = "&".join(f"{k}={v}" for k, v in pairs if k in _TRACE_QUERY_KEYS)
+        target = (host or "").split("://", 1)[-1] or "apiserver"
+        command_trace.record("k8s-api", target, f"{(method or '').upper()} {path}" + (f"?{q}" if q else ""))
+    except Exception:  # noqa: BLE001 — 추적이 API 호출을 막지 않게
+        logger.debug("k8s write trace failed", exc_info=True)
+
+
 class HardenedApiClient(k8s_client.ApiClient):
     """`_request_timeout` 기본값 주입 + 스트림(exec) 안전성을 갖춘 ApiClient.
 
@@ -113,6 +145,8 @@ class HardenedApiClient(k8s_client.ApiClient):
         # 정상이므로 기본 read timeout 을 주입하지 않는다(명시값은 그대로 존중).
         if _request_timeout is None and _preload_content:
             _request_timeout = DEFAULT_TIMEOUT
+        # 실행 로그(관리자)에 이 요청이 클러스터를 바꾸는 쓰기면 남긴다 — 노드 SSH·kubectl 과 같은 CMD 줄(command_trace).
+        _trace_k8s_write(self.configuration.host, method, url, query_params)
         # 대상 apiserver 별 동시 호출 상한(PEP 전체 합산, Redis). 스트리밍은 응답 헤더를 받는
         # 순간까지만 슬롯을 잡는다 — watch/follow 가 슬롯을 오래 점유하지 않게.
         try:

@@ -36,7 +36,7 @@ export function ConfluenceLinkCell({ item, onSave }: ConfluenceLinkCellProps) {
         {linksOpen && (
           <>
             <div className="fixed inset-0 z-30" onClick={(e) => { e.stopPropagation(); setLinksOpen(false); }} />
-            <div className="absolute left-0 top-full mt-1 z-40 bg-card border border-border rounded-md shadow-card p-1 min-w-[220px] max-w-xs">
+            <div className="absolute left-0 top-full mt-1 z-40 bg-card border border-border rounded-xl shadow-card p-1 min-w-[220px] max-w-xs">
               {links.map((link, i) => (
                 <a
                   key={link.url + i}
@@ -45,7 +45,7 @@ export function ConfluenceLinkCell({ item, onSave }: ConfluenceLinkCellProps) {
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
                   title={link.url}
-                  className="block px-2 py-1.5 rounded-md text-sm text-foreground hover:bg-secondary truncate"
+                  className="block px-2 py-1.5 rounded-xl text-sm text-foreground hover:bg-secondary truncate"
                 >
                   {link.title || link.url}
                 </a>

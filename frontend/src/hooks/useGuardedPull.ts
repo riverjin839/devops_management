@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useToast } from '@/components/common';
 import { useConfluenceDocPull } from '@/hooks/useConfluenceDocs';
-import { runLogged, type RunLogEntry, type useRunLog } from '@/hooks/useRunLog';
+import { runLogged, summarizeLines, type useRunLog } from '@/hooks/useRunLog';
+import { formatApiError } from '@/lib/utils';
 import type { WorkGuide } from '@/types';
 
 type RunLog = ReturnType<typeof useRunLog>;
@@ -22,30 +23,14 @@ export function useGuardedPull(runLog: RunLog) {
   const [pullingId, setPullingId] = useState<string | null>(null);
 
   const run = useCallback(async (guide: WorkGuide, force: boolean) => {
-    const prevVersion = guide.confluenceVersion;
     setPullingId(guide.id);
     const r = await runLogged(runLog, {
       title: 'Confluence 다시 가져오기',
-      first: `「${guide.title}」 — 페이지 ${guide.confluencePageId ?? '?'}(현재 v${prevVersion ?? '?'}) 최신본 가져오기 요청`
-        + (force ? ' · PEP 수정본 덮어쓰기 확인됨' : ''),
-      fn: () => pullMut.mutateAsync({ guideId: guide.id, force }),
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.status === 'conflict') {
-          out.push(['warn', `중단 · 게시하지 않은 PEP 수정본이 있어 덮어쓰지 않았습니다 — 확인 필요`]);
-        } else if (res.status !== 'ok') {
-          const soft = res.status === 'partial' || res.status === 'missing';
-          out.push([soft ? 'warn' : 'error', `다시 가져오기 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`]);
-        } else {
-          out.push(['info', `갱신 완료 · v${prevVersion ?? '?'} → v${res.version ?? '?'}`]);
-        }
-        for (const w of res.warnings ?? []) out.push(['warn', `변환 경고 — ${w}`]);
-        return out;
-      },
+      fn: () => pullMut.mutateAsync({ guideId: guide.id, force })
     });
     setPullingId(null);
     if (!r.ok) {
-      if (!r.aborted) toast.error('다시 가져오기 실패', '실행 로그에서 사유를 확인하세요.');
+      if (!r.aborted) toast.error('다시 가져오기 실패', formatApiError(r.error));
       return;
     }
     const res = r.data;
@@ -58,8 +43,8 @@ export function useGuardedPull(runLog: RunLog) {
       return;
     }
     setPending(null);
-    const warn = res.warnings?.length ? ` · 변환 경고 ${res.warnings.length}건(실행 로그 참고)` : '';
-    toast.success('다시 가져옴', `「${guide.title}」 v${res.version ?? '?'} 로 갱신했습니다.${warn}`);
+    toast.success('다시 가져옴', `「${guide.title}」 v${res.version ?? '?'} 로 갱신했습니다.`);
+    if (res.warnings?.length) toast.warning(`변환 경고 ${res.warnings.length}건`, summarizeLines(res.warnings));
   }, [runLog, pullMut, toast]);
 
   /** 행·헤더의 「다시 가져오기」 버튼 */

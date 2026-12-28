@@ -1,7 +1,15 @@
 /** ServiceAccount 목록 — 연결된 권한을 함께 보여주고, kubeconfig 재발급·권한 회수·삭제를 한다. */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, KeyRound, Search, ShieldCheck, ShieldOff, Trash2, UserPlus } from 'lucide-react';
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, SearchableSelect, useToastSafe } from '@/components/common';
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  SearchableSelect,
+  useToastSafe,
+} from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import {
@@ -11,7 +19,6 @@ import {
   useDeleteServiceAccount,
   useIssueKubeconfig,
 } from '@/hooks/useK8sRbac';
-import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { formatApiError, cn } from '@/lib/utils';
@@ -26,6 +33,8 @@ import type {
 import { buildRevokePlan, grantRiskReasons, isWriteVerb, shortDate } from './rbacShared';
 import { Tag } from './RbacTags';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   clusterId: string;
@@ -107,7 +116,6 @@ export function ServiceAccountPanel({
 
   // 실행 로그(D-089) — 생성·재발급·회수·삭제 모두 같은 로그에 남긴다. 펼침 여부는 화면별로 기억한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('k8s-rbac-sa');
 
   const createSa = useCreateServiceAccount(clusterId);
   const deleteSa = useDeleteServiceAccount(clusterId);
@@ -144,9 +152,7 @@ export function ServiceAccountPanel({
     const name = newName.trim();
     const r = await runLogged(runLog, {
       title: 'ServiceAccount 생성',
-      first: `${ns}/${name} 생성 요청`,
-      fn: () => createSa.mutateAsync({ namespace: ns, name }),
-      summarize: () => [['info', `생성됨 · ServiceAccount ${ns}/${name}`]],
+      fn: () => createSa.mutateAsync({ namespace: ns, name })
     });
     if (r.ok) {
       toast.success('ServiceAccount 생성됨', `${ns}/${name}`);
@@ -163,9 +169,7 @@ export function ServiceAccountPanel({
     setPendingDelete(null);
     const r = await runLogged(runLog, {
       title: 'ServiceAccount 삭제',
-      first: `${sa.namespace}/${sa.name} 삭제 요청 — 롤·바인딩은 남습니다`,
-      fn: () => deleteSa.mutateAsync({ namespace: sa.namespace, name: sa.name }),
-      summarize: () => [['info', `삭제됨 · ServiceAccount ${sa.namespace}/${sa.name}`]],
+      fn: () => deleteSa.mutateAsync({ namespace: sa.namespace, name: sa.name })
     });
     if (r.ok) toast.success('ServiceAccount 삭제됨', `${sa.namespace}/${sa.name}`);
     else if (!r.aborted) toast.error('삭제 실패', formatApiError(r.error));
@@ -182,21 +186,15 @@ export function ServiceAccountPanel({
     const sa = pendingIssue;
     if (!sa) return;
     setPendingIssue(null);
-    const tokenText = longLived ? '만료 없는 Secret 토큰' : `단기 토큰 ${TTL_OPTIONS.find((o) => o.value === ttl)?.label ?? ''}`;
     const r = await runLogged(runLog, {
       title: 'kubeconfig 재발급',
-      first: `${sa.namespace}/${sa.name} — ${tokenText} 요청`,
       fn: () =>
         issue.mutateAsync({
           namespace: sa.namespace,
           serviceAccount: sa.name,
           longLivedToken: longLived,
           tokenTtlSeconds: longLived ? undefined : ttl,
-        }),
-      summarize: (res) => [
-        ['info', `발급됨 · 서버 ${res.server} · 방식 ${res.mode}`],
-        [res.expiresAt ? 'info' : 'warn', res.expiresAt ? `만료 ${res.expiresAt.replace('T', ' ').slice(0, 16)}` : '만료 없음 — Secret 을 지워야 회수됩니다'],
-      ],
+        })
     });
     if (r.ok) {
       setCredential({
@@ -227,62 +225,42 @@ export function ServiceAccountPanel({
     const plan = revokePlan;
     if (!sa || !plan) return;
     setPendingRevoke(null);
-    const total = plan.bindings.length + plan.roles.length + 1;
     const r = await runLogged(runLog, {
       title: '권한 회수',
-      first: `${sa.namespace}/${sa.name} — 바인딩 ${plan.bindings.length} · 롤 ${plan.roles.length} · ServiceAccount 1 삭제`,
-      heartbeatMs: 0,
       fn: async (run) => {
         const failed: string[] = [];
-        const step = async (name: string, label: string, items: (() => Promise<unknown>)[], names: string[]) => {
+        const step = async (items: (() => Promise<unknown>)[], names: string[]) => {
           if (items.length === 0) return;
-          run.setStep(name, label, 'running');
-          let bad = 0;
           for (let i = 0; i < items.length; i += 1) {
             try {
               await items[i]();
-              run.log('info', `삭제됨 · ${names[i]}`);
             } catch (e) {
-              bad += 1;
               failed.push(names[i]);
               run.log('error', `삭제 실패 · ${names[i]} — ${formatApiError(e)}`);
             }
           }
-          run.setStep(name, label, bad ? 'failed' : 'done');
         };
         for (const b of plan.sharedBindings) {
           run.log('warn', `남김 · ${bindingLabel(b)} — 다른 대상(${b.subjects.length - 1}개)도 묶여 있어 지우지 않습니다`);
         }
         await step(
-          'bindings',
-          `바인딩 ${plan.bindings.length}`,
           plan.bindings.map((b) => () => deleteBinding.mutateAsync({ kind: b.kind, name: b.name, namespace: b.namespace })),
           plan.bindings.map(bindingLabel),
         );
         await step(
-          'roles',
-          `롤 ${plan.roles.length}`,
           plan.roles.map((x) => () => deleteRole.mutateAsync({ scope: x.scope, namespace: x.namespace, name: x.name })),
           plan.roles.map(roleLabel),
         );
         await step(
-          'sa',
-          'ServiceAccount',
           [() => deleteSa.mutateAsync({ namespace: sa.namespace, name: sa.name })],
           [`ServiceAccount ${sa.namespace}/${sa.name}`],
         );
         return failed;
-      },
-      summarize: (failed) => [
-        [failed.length ? 'warn' : 'info', `${total}건 중 ${total - failed.length}건 삭제 · 실패 ${failed.length}`],
-        ...(failed.length
-          ? [['warn', `남은 오브젝트: ${failed.join(', ')} — 잠시 뒤 회수를 다시 실행하거나(지운 것은 건너뜀), 바인딩·롤 탭에서 이 이름으로 검색해 지우세요`] as ['warn', string]]
-          : []),
-      ],
+      }
     });
     if (r.ok) {
       if (r.data.length === 0) toast.success('권한 회수됨', `${sa.namespace}/${sa.name}`);
-      else toast.warning('일부만 회수됨', `${r.data.length}건 삭제 실패 — 실행 로그를 확인하세요`);
+      else toast.warning('일부만 회수됨', `${r.data.length}건 삭제 실패: ${r.data.slice(0, 3).join(', ')}${r.data.length > 3 ? ` 외 ${r.data.length - 3}건` : ''}`);
     } else if (!r.aborted) {
       toast.error('회수 실패', formatApiError(r.error));
     }
@@ -294,6 +272,7 @@ export function ServiceAccountPanel({
     <div className="space-y-3">
       <MacCard
         title="ServiceAccount"
+        titleExtra={<InfoHint text="「회수」는 이 ServiceAccount 에만 묶인 바인딩과 PEP 가 만든 롤까지 함께 지우고, 휴지통은 ServiceAccount 만 지웁니다." />}
         actions={<>
           <div className="relative flex-1 min-w-[180px] max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -343,7 +322,7 @@ export function ServiceAccountPanel({
       >
         {creating && (
           <div className="flex flex-wrap items-end gap-2 mb-3 p-3 rounded-xl border border-border bg-secondary">
-            <label htmlFor="rbac-new-sa-ns" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-sa-ns" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               네임스페이스
               <SearchableSelect
                 id="rbac-new-sa-ns"
@@ -358,7 +337,7 @@ export function ServiceAccountPanel({
                 className="min-w-[220px]"
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               이름
               <input
                 id="rbac-new-sa-name"
@@ -375,18 +354,14 @@ export function ServiceAccountPanel({
               disabled={!canOperate || !newNs || !newName.trim() || createSa.isPending}
               title={withHint('ServiceAccount 생성')}
               aria-label={ariaWithHint('ServiceAccount 생성')}
-              className="inline-flex items-center h-8 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
+              className={buttonVariants({ size: 'sm' })}
             >
               {createSa.isPending ? '생성 중…' : '생성'}
             </button>
           </div>
         )}
 
-        {(runLog.running || runLog.lines.length > 0) && (
-          <div className="mb-3">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-          </div>
-        )}
+
 
         {isLoading ? (
           <LoadingState compact />
@@ -400,14 +375,14 @@ export function ServiceAccountPanel({
             compact
           />
         ) : (
-          <div className="overflow-x-auto border border-border rounded-md">
+          <div className="overflow-x-auto border border-border rounded-xl">
             <table className="w-full min-w-[880px] text-sm">
               <thead>
-                <tr className="bg-secondary">
+                <tr>
                   {['네임스페이스', '이름', '연결된 권한', '생성', ''].map((h, i) => (
                     <th
                       key={h || i}
-                      className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                      className={SHEET_TH}
                     >
                       {h || <span className="sr-only">작업</span>}
                     </th>
@@ -421,7 +396,7 @@ export function ServiceAccountPanel({
                   const open = expanded.has(rowKey);
                   return (
                     <Fragment key={rowKey}>
-                    <tr className="border-t border-border hover:bg-secondary/60">
+                    <tr className="border-t border-border hover:bg-row-hover">
                       <td className="px-3 py-2">
                         <Tag>{sa.namespace}</Tag>
                       </td>
@@ -433,7 +408,7 @@ export function ServiceAccountPanel({
                           aria-controls={`rbac-sa-detail-${sa.namespace}-${sa.name}`}
                           aria-label={`${sa.name} 권한 상세 ${open ? '접기' : '펼치기'}`}
                           title="연결된 바인딩과 롤 규칙을 이 자리에서 펼쳐 봅니다"
-                          className="mr-1 inline-flex align-middle p-0.5 rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+                          className="mr-1 inline-flex align-middle p-0.5 rounded-xl text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           <ChevronRight className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
                         </button>
@@ -522,10 +497,6 @@ export function ServiceAccountPanel({
             </table>
           </div>
         )}
-        <p className="mt-2 text-xs text-muted-foreground">
-          <span className="text-foreground">회수</span>는 이 ServiceAccount 에만 묶인 바인딩과 PEP 가 만든 롤까지 함께 지웁니다.
-          휴지통은 ServiceAccount 만 지웁니다.
-        </p>
       </MacCard>
 
       {/* 만료 없는 토큰은 발급 마법사와 같은 위험 판정(grantRiskReasons) — danger + 이름 재입력. */}
@@ -544,7 +515,7 @@ export function ServiceAccountPanel({
         onCancel={() => setPendingIssue(null)}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             토큰 방식
             <select
               value={longLived ? 'long' : 'short'}
@@ -555,7 +526,7 @@ export function ServiceAccountPanel({
               <option value="long">만료 없는 Secret 토큰</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             유효기간
             <select
               value={ttl}
@@ -699,7 +670,7 @@ function SaGrantDetail({
             ? clusterRoles.find((r) => r.name === b.roleName)
             : roles.find((r) => r.name === b.roleName && r.namespace === b.namespace);
           return (
-            <li key={`${b.kind}-${b.namespace}-${b.name}-${i}`} className="rounded-md border border-border bg-card px-3 py-2">
+            <li key={`${b.kind}-${b.namespace}-${b.name}-${i}`} className="rounded-xl border border-border bg-card px-3 py-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-mono">{b.kind} {b.name}</span>
                 <span className="text-muted-foreground">
@@ -709,7 +680,7 @@ function SaGrantDetail({
                   type="button"
                   onClick={() => onSelectRole(b)}
                   title="롤 탭에서 이 롤을 열어 규칙을 편집합니다"
-                  className="font-mono underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+                  className="font-mono underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
                 >
                   {b.roleKind} {b.roleName}
                 </button>

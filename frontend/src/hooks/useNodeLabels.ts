@@ -1,7 +1,6 @@
 import {
   useMutation,
   useQueries,
-  useQuery,
   useQueryClient,
   keepPreviousData,
 } from '@tanstack/react-query';
@@ -29,19 +28,6 @@ export interface NodeLabelPatchPayload {
 export const nodeLabelKeys = {
   list: (clusterId: string) => ['nodes', clusterId] as const,
 };
-
-export function useNodeList(clusterId: string) {
-  return useQuery({
-    queryKey: nodeLabelKeys.list(clusterId),
-    queryFn: async () => {
-      const { data } = await nodeLabelsApi.getNodes(clusterId);
-      return data.data as NodeInfo[];
-    },
-    enabled: !!clusterId,
-    refetchInterval: 60000,
-    placeholderData: keepPreviousData,
-  });
-}
 
 /**
  * 여러 클러스터의 노드를 한 번에 취합한다 (전 노드 대상).

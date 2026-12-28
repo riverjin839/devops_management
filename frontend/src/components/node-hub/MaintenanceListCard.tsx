@@ -1,4 +1,5 @@
 // 유지보수 창 목록 — 진행 중 · 예정 · 최근 종료(7일). 종료는 operator.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, StatusBadge } from '@/components/common';
@@ -32,14 +33,14 @@ export function MaintenanceListCard({ items, canOperate, operateHint, onEnd, end
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="border-b border-border bg-secondary/60 text-left text-xs text-muted-foreground">
-                <th scope="col" className="px-3 py-2 font-medium">상태</th>
-                <th scope="col" className="px-3 py-2 font-medium">대상</th>
-                <th scope="col" className="px-3 py-2 font-medium">사유</th>
-                <th scope="col" className="px-3 py-2 font-medium">기간</th>
-                <th scope="col" className="px-3 py-2 font-medium">효과</th>
-                <th scope="col" className="px-3 py-2 font-medium">등록</th>
-                <th scope="col" className="px-3 py-2 font-medium"><span className="sr-only">작업</span></th>
+              <tr>
+                <th scope="col" className={SHEET_TH}>상태</th>
+                <th scope="col" className={SHEET_TH}>대상</th>
+                <th scope="col" className={SHEET_TH}>사유</th>
+                <th scope="col" className={SHEET_TH}>기간</th>
+                <th scope="col" className={SHEET_TH}>효과</th>
+                <th scope="col" className={SHEET_TH}>등록</th>
+                <th scope="col" className={SHEET_TH}><span className="sr-only">작업</span></th>
               </tr>
             </thead>
             <tbody>
@@ -54,7 +55,7 @@ export function MaintenanceListCard({ items, canOperate, operateHint, onEnd, end
                     {shortTime(w.startsAt)} ~ {shortTime(w.endedAt ?? w.endsAt)}{w.endedAt ? ' (일찍 종료)' : ''}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">
-                    {[w.suppressAlerts && '알림 억제', w.excludeBulk && '일괄 작업 제외'].filter(Boolean).join(' · ') || '—'}
+                    {w.excludeBulk ? '일괄 작업 제외' : '—'}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">{w.createdBy ?? '—'}{w.endedBy ? ` · 종료 ${w.endedBy}` : ''}</td>
                   <td className="px-3 py-2 text-right">

@@ -5,7 +5,7 @@ import { ChevronDown, ListTree, MoreHorizontal, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigCollectKind } from '@/types';
 
-const MENU = 'z-[60] min-w-[240px] rounded-md border border-border bg-card p-1 shadow-card';
+const MENU = 'z-[60] min-w-[240px] rounded-xl border border-border bg-card p-1 shadow-card';
 const ITEM = 'flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg text-sm cursor-pointer outline-none data-[highlighted]:bg-secondary data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed';
 
 interface CollectMenuProps {
@@ -44,9 +44,8 @@ export function CollectMenu({ kinds, labels, isPending, canOperate, withHint, ar
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={4} className={MENU}>
           {kinds.map((k) => (
-            <DropdownMenu.Item key={k} disabled={isPending(k)} onSelect={() => onCollect(k)} className={ITEM}>
+            <DropdownMenu.Item key={k} disabled={isPending(k)} onSelect={() => onCollect(k)} title="노드 설정은 바꾸지 않고 읽기만 한다" className={ITEM}>
               <span className="font-medium text-foreground">{labels[k]}</span>
-              <span className="text-xs text-muted-foreground">읽기만 한다 · 실행 로그가 남는다</span>
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import type { BatchJob } from '@/services/api';
 import { useClusters } from '@/hooks/useCluster';
 import { useBatchJobTypes, useCreateBatchJob } from '@/hooks/useBatchJobs';
-import { useModalA11y } from '@/components/common';
+import { StepSlide, useModalA11y } from '@/components/common';
 import { formatApiError } from '@/lib/utils';
 import {
   EMPTY_WIZARD,
@@ -16,6 +16,7 @@ import {
 import { StepType } from './CreateBatchJobWizard.StepType';
 import { StepHost } from './CreateBatchJobWizard.StepHost';
 import { StepSchedule } from './CreateBatchJobWizard.StepSchedule';
+import { buttonVariants } from '@/components/ui/button';
 
 interface CreateBatchJobWizardProps {
   open: boolean;
@@ -124,7 +125,7 @@ export function CreateBatchJobWizard({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="button"
       tabIndex={0}
       aria-label="wizard 닫기"
@@ -136,11 +137,11 @@ export function CreateBatchJobWizard({
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
-        className="bg-card border border-border rounded-md shadow-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col"
+        className="bg-card border border-border rounded-xl shadow-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="px-5 py-3 border-b border-border flex items-center justify-between">
-          <h3 id={`${uid}-title`} className="text-sm font-semibold">새 배치 잡 등록</h3>
+          <h3 id={`${uid}-title`} className="text-base font-semibold">새 배치 잡 등록</h3>
           <button onClick={onClose} className="text-sm text-muted-foreground hover:text-foreground">
             닫기
           </button>
@@ -179,6 +180,7 @@ export function CreateBatchJobWizard({
         </div>
 
         <div className="p-5 overflow-y-auto flex-1">
+          <StepSlide step={step}>
           {step === 0 && (
             <StepType
               clusters={clusters}
@@ -190,6 +192,7 @@ export function CreateBatchJobWizard({
           )}
           {step === 1 && <StepHost types={types} state={state} onChange={update} requiresSsh={isSshType} />}
           {step === 2 && <StepSchedule state={state} onChange={update} requiresSsh={isSshType} />}
+          </StepSlide>
 
           {error && <div role="alert" className="mt-3 text-sm text-status-critical">{error}</div>}
         </div>
@@ -208,7 +211,7 @@ export function CreateBatchJobWizard({
           {step < 2 ? (
             <button
               onClick={goNext}
-              className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-card"
+              className={buttonVariants()}
             >
               다음
             </button>
@@ -232,7 +235,7 @@ export function CreateBatchJobWizard({
                       ? 'cron 을 사용하려면 2단계에서 기본 호스트를 지정하세요'
                       : undefined
                 }
-                className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-card disabled:opacity-60"
+                className={buttonVariants()}
               >
                 {create.isPending ? '등록 중…' : '등록'}
               </button>

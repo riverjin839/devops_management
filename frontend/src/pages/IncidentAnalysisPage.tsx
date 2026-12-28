@@ -5,12 +5,17 @@ import {
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ClusterSidebar, EmptyState, LogViewer, SearchableSelect, PageHeader, PageShell, RunLogPanel,
+  ClusterSidebar,
+  EmptyState,
+  LogViewer,
+  SearchableSelect,
+  PageHeader,
+  PageShell,
+  RunProgress,
 } from '@/components/common';
 import { PodLogStream } from '@/components/k8s';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { degradedHeadline } from '@/lib/analysisDegraded';
 import { MacCard } from '@/components/ui/MacCard';
 import {
@@ -21,13 +26,17 @@ import { useClusters } from '@/hooks/useCluster';
 import type {
   IncidentAnalysisRequest, IncidentAnalysisResult, KubeEvent, AnalyzePodItem, RagCitation,
 } from '@/types';
-import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
-const SEVERITY_STYLE: Record<string, { icon: typeof AlertTriangle; text: string; label: string }> = {
-  critical: { icon: AlertTriangle, text: 'text-status-critical', label: '위험' },
-  warning:  { icon: AlertTriangle, text: 'text-status-warning',  label: '경고' },
+const SEVERITY_STYLE: Record<string, { icon: React.ComponentType<{ className?: string }>; text: string; label: string }> = {
+  critical: { icon: CIRCLE_ICON.critical, text: 'text-status-critical', label: '위험' },
+  warning:  { icon: CIRCLE_ICON.warning, text: 'text-status-warning',  label: '경고' },
   info:     { icon: Info,          text: 'text-status-info',     label: '정보' },
 };
 
@@ -51,8 +60,6 @@ function analyzerLabel(by: string | null | undefined): string {
 const CITATION_KIND: Record<string, string> = {
   work_guide:     '업무 가이드',
   work_item:      '업무 항목',
-  ops_note:       '운영 노트',
-  ontology_event: '온톨로지 이벤트',
 };
 
 function isCanceled(err: unknown): boolean {
@@ -208,7 +215,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
       </p>
 
       {degraded && (
-        <div className="flex items-start gap-2 rounded-md bg-status-warning/10 px-4 py-3 text-sm text-status-warning">
+        <div className="flex items-start gap-2 rounded-xl bg-status-warning/10 px-4 py-3 text-sm text-status-warning">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>
             {degradedHeadline(result.degradedReason)} — {result.degradedReason || '사유 미상'}
@@ -216,7 +223,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
         </div>
       )}
 
-      <div className="rounded-md bg-secondary/40 px-4 py-3">
+      <div className="rounded-xl bg-secondary/40 px-4 py-3">
         <p className="text-xs font-semibold text-muted-foreground mb-1">근본 원인</p>
         <p className="text-sm text-foreground">{result.rootCause}</p>
       </div>
@@ -260,19 +267,19 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
   );
 }
 
-function EventRow({ event, index }: { event: KubeEvent; index: number }) {
+function EventRow({ event }: { event: KubeEvent }) {
   return (
-    <div className={`grid grid-cols-[80px_140px_50px_1fr] gap-2 py-1.5 px-3 text-sm ${index % 2 === 1 ? 'bg-background/50' : ''}`}>
+    <div className="grid grid-cols-[80px_140px_50px_1fr] gap-2 py-1.5 px-3 text-sm border-b border-border last:border-b-0 hover:bg-row-hover">
       <span className={`font-medium truncate ${event.type === 'Warning' ? 'text-status-warning' : 'text-muted-foreground'}`}>{event.type ?? 'Normal'}</span>
       <span className="font-mono text-muted-foreground truncate" title={event.reason}>{event.reason}</span>
-      <span className="text-muted-foreground text-center">x{event.count}</span>
+      <span className="text-muted-foreground text-center">x{formatNumber(event.count)}</span>
       <span className="text-foreground truncate" title={event.message}>{event.message}</span>
     </div>
   );
 }
 
 function podOptionLabel(pod: AnalyzePodItem): string {
-  const restart = pod.restartCount > 0 ? ` ↻${pod.restartCount}` : '';
+  const restart = pod.restartCount > 0 ? ` ↻${formatNumber(pod.restartCount)}` : '';
   const node = pod.node ? ` @ ${pod.node}` : '';
   const issue = pod.issueReason ? ` — ${pod.issueReason}` : '';
   return `${pod.hasIssue ? '[이상] ' : ''}${pod.name}  [${pod.ready} ${pod.phase}${restart}]${node}${issue}`;
@@ -287,10 +294,8 @@ export function IncidentAnalysisPage() {
   const { reset: resetFetchCtx } = fetchCtx;
   // 실행 로그(D-089/D-135) — 자동 채우기(수집)와 장애 분석 각각. 펼침 여부는 사용자가 정한다.
   const autofillLog = useRunLog();
-  const [showAutofillLog, setShowAutofillLog] = useLogPref('incident-analysis-autofill');
   const analyzeLog = useRunLog();
   const { log: logAnalyze } = analyzeLog;
-  const [showAnalyzeLog, setShowAnalyzeLog] = useLogPref('incident-analysis-run');
 
   const fid = useId();
   const f = (k: string) => `${fid}-${k}`;
@@ -438,25 +443,11 @@ export function IncidentAnalysisPage() {
 
   const handleAutofill = async () => {
     if (!clusterId || !namespace || !podName) return;
-    const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? clusterId;
     const selKey = targetKey;
     const sel = { clusterId, namespace, podName, container };
     const r = await runLogged(autofillLog, {
       title: '컨텍스트 자동 수집',
-      first: `${clusterName} · ${namespace}/${podName} · 컨테이너 ${container || '서버 추천'} — logs(tail 200) · previous logs · events · describe 수집 요청`,
-      fn: () => fetchCtx.mutateAsync({ ...sel, tailLines: 200 }),
-      summarize: (data): RunLogEntry[] => {
-        const lines = (t?: string | null) => (t ? t.split('\n').filter(Boolean).length : 0);
-        const evs = data.events ?? [];
-        const warnEvents = evs.filter((e) => e.type === 'Warning').length;
-        const used = data.container;
-        return [
-          ['info', `컨테이너 ${used || sel.container || '(응답에 이름 없음 — 서버 추천)'}`],
-          ['info', `events ${evs.length}건${warnEvents ? ` (Warning ${warnEvents})` : ''}`],
-          ['info', `현재 로그 ${lines(data.currentLogs)}줄 · 이전 컨테이너 로그 ${lines(data.previousLogs)}줄`],
-          [data.describeOutput ? 'info' : 'warn', data.describeOutput ? `describe ${lines(data.describeOutput)}줄` : 'describe 출력 없음'],
-        ];
-      },
+      fn: () => fetchCtx.mutateAsync({ ...sel, tailLines: 200 })
     });
     if (!r.ok) return;
     // 수집 중 대상이 바뀌었으면 이전 대상의 결과를 입력에 넣지 않는다.
@@ -518,26 +509,10 @@ export function IncidentAnalysisPage() {
     abortRef.current?.abort();
     abortRef.current = ac;
     setAnalysis(null);
-    const backend = health ? analyzerLabel(health.backend) : '분석기';
-    const logLines = currentLogs ? currentLogs.split('\n').length : 0;
     // 동기 LLM 호출 — 수십 초 걸릴 수 있어 대기 중 경과를 남기고, 전송 오류·사용자 중지도 로그에 남긴다.
     const r = await runLogged(analyzeLog, {
       title: '장애 분석',
-      first: `${target.clusterName} · ${payload.namespace}/${payload.podName} — ${backend}${health && !health.available ? '(오프라인)' : ''} 에 분석 요청 · events ${events.length}건 · 로그 ${logLines}줄${previousLogs ? ' · 이전 로그 포함' : ''}${describeOut ? ' · describe 포함' : ''}`,
-      fn: () => analyzeMut.mutateAsync({ context: payload, signal: ac.signal }),
-      summarize: (res): RunLogEntry[] => {
-        const a = res.result;
-        if (!a) return [['warn', '응답에 분석 결과가 없습니다']];
-        const pct = Math.round(Math.min(1, Math.max(0, a.confidence || 0)) * 100);
-        const head: RunLogEntry = a.degraded
-          ? ['warn', `${degradedHeadline(a.degradedReason)} — ${a.degradedReason || '사유 미상'} · 분석기 ${analyzerLabel(a.analyzedBy)}`]
-          : [a.severity === 'critical' ? 'error' : a.severity === 'warning' ? 'warn' : 'info',
-            `심각도 ${a.severity} · 신뢰도 ${pct}% · 분석기 ${analyzerLabel(a.analyzedBy)}`];
-        return [
-          head,
-          ['info', `조치 제안 ${a.suggestedActions.length}건 · 관련 런북 ${a.relatedRunbooks.length}건 · 근거 ${a.citations?.length ?? 0}건`],
-        ];
-      },
+      fn: () => analyzeMut.mutateAsync({ context: payload, signal: ac.signal })
     });
     if (abortRef.current === ac) abortRef.current = null;
     if (r.ok && r.data.result && targetKeyRef.current === submitKey) {
@@ -564,7 +539,7 @@ export function IncidentAnalysisPage() {
   return (
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" as="div" className="flex gap-3">
-        <div className="sticky top-4 self-start">
+        <div className="sticky top-4 self-start empty:hidden">
           <ClusterSidebar
             clusters={clusters}
             selectedId={clusterId || null}
@@ -577,12 +552,12 @@ export function IncidentAnalysisPage() {
           {/* 헤더 */}
           <PageHeader
             icon={Zap}
-            title="K8s 로그 — AI 분석"
+            title="K8S 로그 — AI 분석"
             actions={health && (
               <div className="flex items-center gap-2 text-sm">
                 {health.available
-                  ? <CheckCircle className="w-4 h-4 text-muted-foreground" />
-                  : <AlertTriangle className="w-4 h-4 text-status-warning" />}
+                  ? <CIRCLE_ICON.healthy className="w-4 h-4" />
+                  : <CIRCLE_ICON.warning className="w-4 h-4" />}
                 <span className="text-muted-foreground">
                   {analyzerLabel(health.backend)}
                   {health.available ? ' 연결됨' : ' 오프라인'}
@@ -591,13 +566,13 @@ export function IncidentAnalysisPage() {
             )}
           />
 
-          {/* ── 드릴다운 선택 (Namespace → Pod → 컨테이너, 클러스터는 좌측 레일) ── */}
+          {/* ── 드릴다운 선택 (Namespace → 파드 → 컨테이너, 클러스터는 좌측 레일) ── */}
           <MacCard
             title="대상 선택"
             bodyPadding="p-5"
             className="space-y-4"
             actions={
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer"
+              <label className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer font-semibold"
                 title="OFF: namespace 이름만 빠르게 조회 (큰 클러스터 권장). ON: 클러스터 전체 pod 를 스캔해 비정상 ns/pod 만 추림 (느림 — 큰 클러스터에서 1분 이상 소요 가능). 켜 두면 namespace 를 자동으로 고르지 않습니다. ns 가 이미 선택돼 있으면 그 ns 만 스캔.">
                 <input
                   type="checkbox"
@@ -612,11 +587,11 @@ export function IncidentAnalysisPage() {
 
             {/* 이슈만 + ns 미선택일 때 — glob 패턴으로 스캔 범위 좁히기 */}
             {onlyIssues && !namespace && (
-              <div className="rounded-md bg-secondary/40 p-3 space-y-2">
+              <div className="rounded-xl bg-secondary/40 p-3 space-y-2">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div>
                     <label htmlFor={f('nsPattern')} className={lc}>
-                      Namespace 패턴 (선택)
+                      Namespace 패턴 (선택) <InfoHint text="쉼표로 구분하고 * ? 와일드카드를 씁니다. 비우면 전체 네임스페이스를 스캔합니다. Namespace 를 선택하면 그 네임스페이스만 스캔합니다." />
                     </label>
                     <input
                       id={f('nsPattern')}
@@ -628,7 +603,7 @@ export function IncidentAnalysisPage() {
                   </div>
                   <div>
                     <label htmlFor={f('podPattern')} className={lc}>
-                      파드 이름 패턴 (선택)
+                      파드 이름 패턴 (선택) <InfoHint text="쉼표로 구분하고 * ? 와일드카드를 씁니다." />
                     </label>
                     <input
                       id={f('podPattern')}
@@ -639,10 +614,6 @@ export function IncidentAnalysisPage() {
                     />
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  콤마 구분, <code>*</code> <code>?</code> 와일드카드. 비워두면 전체 ns 스캔.
-                  Namespace 를 선택하면 이 입력은 사라지고 그 ns 만 스캔합니다.
-                </p>
               </div>
             )}
 
@@ -655,7 +626,7 @@ export function IncidentAnalysisPage() {
                   {nsQ.isLoading && <Loader2 className="w-3 h-3 inline ml-1 animate-spin" />}
                   {nsQ.data && (
                     <span className="ml-1 text-xs opacity-60">
-                      ({nsQ.data.namespaces.length})
+                      ({formatNumber(nsQ.data.namespaces.length)})
                     </span>
                   )}
                 </label>
@@ -667,9 +638,9 @@ export function IncidentAnalysisPage() {
                   getKey={(n) => n.name}
                   getLabel={(n) =>
                     `${n.hasUnhealthy ? '[이상] ' : ''}${n.name}` +
-                    (typeof n.podCount === 'number' ? ` (${n.podCount} pods)` : '')
+                    (typeof n.podCount === 'number' ? ` (${formatNumber(n.podCount)} pods)` : '')
                   }
-                  placeholder="namespace 검색..."
+                  placeholder="namespace 검색…"
                   disabled={!clusterId || nsQ.isLoading}
                   loading={nsQ.isLoading}
                   emptyText="namespace 없음"
@@ -681,15 +652,15 @@ export function IncidentAnalysisPage() {
                 )}
               </div>
 
-              {/* Pod */}
+              {/* 파드 */}
               <div>
                 <label htmlFor={f('pod')} className={lc}>
                   <Package className="w-3 h-3 inline mr-1" />
-                  Pod
+                  파드
                   {podsQ.isLoading && <Loader2 className="w-3 h-3 inline ml-1 animate-spin" />}
                   {podsQ.data && (
                     <span className="ml-1 text-xs opacity-60">
-                      ({podsQ.data.pods.length})
+                      ({formatNumber(podsQ.data.pods.length)})
                     </span>
                   )}
                 </label>
@@ -700,7 +671,7 @@ export function IncidentAnalysisPage() {
                   options={podsQ.data?.pods ?? []}
                   getKey={(p) => p.name}
                   getLabel={podOptionLabel}
-                  placeholder="pod 검색..."
+                  placeholder="pod 검색…"
                   disabled={!namespace || podsQ.isLoading}
                   loading={podsQ.isLoading}
                   emptyText="pod 없음"
@@ -733,14 +704,14 @@ export function IncidentAnalysisPage() {
                   </option>
                   {normalContainers.map((c) => (
                     <option key={c.name} value={c.name}>
-                      {c.name}{c.restartCount > 0 ? ` (재시작 ${c.restartCount})` : ''}{c.state && c.state !== 'running' ? ` · ${c.state}` : ''}
+                      {c.name}{c.restartCount > 0 ? ` (재시작 ${formatNumber(c.restartCount)})` : ''}{c.state && c.state !== 'running' ? ` · ${c.state}` : ''}
                     </option>
                   ))}
                   {initContainers.length > 0 && (
                     <optgroup label="init 컨테이너">
                       {initContainers.map((c) => (
                         <option key={c.name} value={c.name}>
-                          {c.name} (init){c.restartCount > 0 ? ` · 재시작 ${c.restartCount}` : ''}{c.state ? ` · ${c.state}` : ''}
+                          {c.name} (init){c.restartCount > 0 ? ` · 재시작 ${formatNumber(c.restartCount)}` : ''}{c.state ? ` · ${c.state}` : ''}
                         </option>
                       ))}
                     </optgroup>
@@ -754,7 +725,7 @@ export function IncidentAnalysisPage() {
               </div>
             </div>
 
-            {/* 선택된 Pod 요약 + 자동 채우기 버튼 */}
+            {/* 선택된 파드 요약 + 자동 채우기 버튼 */}
             {selectedPod && (
               <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-border">
                 <div className="text-sm space-y-0.5">
@@ -762,7 +733,7 @@ export function IncidentAnalysisPage() {
                     {namespace}/<span className="text-primary">{selectedPod.name}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {selectedPod.phase} · ready {selectedPod.ready} · restart {selectedPod.restartCount}
+                    {selectedPod.phase} · ready {selectedPod.ready} · restart {formatNumber(selectedPod.restartCount)}
                     {selectedPod.node && ` · node ${selectedPod.node}`}
                     {selectedPod.issueReason && (
                       <span className="text-status-warning ml-1">· {selectedPod.issueReason}</span>
@@ -783,9 +754,7 @@ export function IncidentAnalysisPage() {
               </div>
             )}
 
-            {(autofillLog.running || autofillLog.lines.length > 0) && (
-              <RunLogPanel run={autofillLog} show={showAutofillLog} onShowChange={setShowAutofillLog} maxHeight="max-h-48" />
-            )}
+
 
             {fetchCtx.isError && (
               <p className="text-xs text-status-critical">
@@ -795,7 +764,7 @@ export function IncidentAnalysisPage() {
             {autofilledFor && !autofillStale && (
               <p className="text-xs text-muted-foreground flex items-center gap-1">
                 <CheckCircle className="w-3 h-3" />
-                자동 수집 완료 — 컨테이너 {autofilledContainer || '서버 추천'}, events {events.length}건, logs {currentLogs.length} 자.
+                자동 수집 완료 — 컨테이너 {autofilledContainer || '서버 추천'}, events {formatNumber(events.length)}건, logs {formatNumber(currentLogs.length)} 자.
               </p>
             )}
           </MacCard>
@@ -830,16 +799,16 @@ export function IncidentAnalysisPage() {
           <div className="space-y-4">
             <MacCard
               title="이벤트"
-              titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{events.length}건</span>}
+              titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(events.length)}건</span>}
               bodyPadding="p-5"
               className="space-y-4"
             >
               {events.length > 0 ? (
-                <div className="rounded-md bg-secondary/40 overflow-hidden">
-                  <div className="grid grid-cols-[80px_140px_50px_1fr] gap-2 px-3 py-1.5 border-b border-border text-xs font-semibold text-muted-foreground">
+                <div className="rounded-xl border border-border overflow-hidden">
+                  <div className={`grid grid-cols-[80px_140px_50px_1fr] gap-2 px-3 py-1.5 ${SHEET_HEAD}`}>
                     <span>Type</span><span>Reason</span><span className="text-center">Count</span><span>Message</span>
                   </div>
-                  {events.slice(0, 20).map((ev, i) => <EventRow key={i} event={ev} index={i} />)}
+                  {events.slice(0, 20).map((ev, i) => <EventRow key={i} event={ev} />)}
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground italic">
@@ -895,7 +864,7 @@ export function IncidentAnalysisPage() {
                   현재 컨테이너 로그
                   {logFilter && (
                     <span className="ml-2 text-primary">
-                      필터 일치 {curFiltered.matched} / {curFiltered.total}
+                      필터 일치 {formatNumber(curFiltered.matched)} / {formatNumber(curFiltered.total)}
                     </span>
                   )}
                 </label>
@@ -903,7 +872,7 @@ export function IncidentAnalysisPage() {
                   id={f('currentLogs')}
                   value={currentLogs}
                   onChange={(e) => setLogs(e.target.value)}
-                  placeholder="자동 채우기를 누르거나 직접 붙여넣으세요..."
+                  placeholder="자동 채우기를 누르거나 직접 붙여넣으세요…"
                   rows={12}
                   className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
@@ -916,7 +885,7 @@ export function IncidentAnalysisPage() {
                   이전 컨테이너 로그 (재시작 직전)
                   {logFilter && previousLogs && (
                     <span className="ml-2 text-primary">
-                      필터 일치 {prevFiltered.matched} / {prevFiltered.total}
+                      필터 일치 {formatNumber(prevFiltered.matched)} / {formatNumber(prevFiltered.total)}
                     </span>
                   )}
                 </label>
@@ -938,7 +907,7 @@ export function IncidentAnalysisPage() {
                   id={f('describeOut')}
                   value={describeOut}
                   onChange={(e) => setDescribe(e.target.value)}
-                  placeholder="kubectl describe pod 출력을 붙여넣으세요..."
+                  placeholder="kubectl describe pod 출력을 붙여넣으세요…"
                   rows={10}
                   className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
@@ -970,7 +939,7 @@ export function IncidentAnalysisPage() {
                 onClick={handleSubmit}
                 disabled={analyzing || !!submitDisabledReason}
                 title={submitDisabledReason}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-sm font-semibold transition-colors disabled:opacity-60"
+                className={cn(buttonVariants(), 'flex-1 flex gap-2')}
               >
                 {analyzing
                   ? <><Loader2 className="w-4 h-4 animate-spin" />분석 중…</>
@@ -993,7 +962,7 @@ export function IncidentAnalysisPage() {
               <p className="text-xs text-muted-foreground">{submitDisabledReason}</p>
             )}
 
-            <RunLogPanel run={analyzeLog} show={showAnalyzeLog} onShowChange={setShowAnalyzeLog} maxHeight="max-h-48" />
+
 
             {/* 결과 — 진행 중·실패·중지·결과를 모두 여기서 알린다(초기 안내로 되돌아가지 않음, D-109) */}
             <div role="status" aria-live="polite">
@@ -1002,15 +971,15 @@ export function IncidentAnalysisPage() {
               ) : (
                 <MacCard title="분석 결과" bodyPadding="p-5">
                   {analyzing ? (
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      분석기 응답을 기다리는 중입니다(최대 2분 30초). 중지하려면 "중지"를 누르세요.
-                    </p>
+                    <div className="flex items-center gap-2" title="최대 2분 30초">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" aria-hidden />
+                      <RunProgress />
+                    </div>
                   ) : analyzeMut.isError ? (
                     isCanceled(analyzeMut.error) ? (
                       <p className="text-sm text-muted-foreground">분석을 중지했습니다. 다시 시작하려면 "장애 분석 시작"을 누르세요.</p>
                     ) : (
-                      <div className="flex items-start gap-2 rounded-md bg-status-critical/10 px-4 py-3 text-sm text-status-critical">
+                      <div className="flex items-start gap-2 rounded-xl bg-status-critical/10 px-4 py-3 text-sm text-status-critical">
                         <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                         <span>분석 실패 — {formatApiError(analyzeMut.error)}</span>
                       </div>

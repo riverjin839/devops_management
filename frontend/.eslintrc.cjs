@@ -1,20 +1,3 @@
-/* 상태 의미 고정 팔레트 금지 (P1) — 정상/경고/장애/정보 색은 테마를 따라가는 status 토큰만 쓴다
-   (text-status-healthy · bg-status-critical/10 · border-status-warning/30 …). emerald/red/amber 같은
-   고정 팔레트는 테마마다 대비가 깨진다(예: text-emerald-400 은 라이트 테마에서 1.9:1).
-   slate/zinc 콘솔(터미널) 배경은 대상이 아니다. */
-const STATUS_PALETTE_RE = String.raw`/(^|[^\w-])(text|bg|border|ring|fill|stroke|from|to|via|divide|outline|decoration|placeholder|accent|caret|shadow)(-[a-z]+)?-(emerald|green|red|rose|amber|yellow|sky)-\d{2,3}/`;
-/* 장식·카테고리 고정 팔레트 금지 (D-120, DESIGN_SYSTEM §12.12-7) — 예전엔 "장식용 계열은 대상이 아니다" 로
-   뒀더니 blue·orange·violet·indigo·cyan·pink 가 329건까지 자라 Tailwind 기본 팔레트(= AI 템플릿 룩)가 됐다.
-   종류 구분 색은 --chart-1..8 토큰, 상태는 status 토큰만 쓴다. 래칫 allowlist(61파일)를 2026-10-15 에 0 으로
-   비우고 예외 없이 막는다. 캔버스·WebGL 처럼 클래스를 못 쓰는 렌더러는 lib/chartTokens.ts cssVarColor 를 쓴다.
-   slate·gray·neutral·stone 회색 계열도 같다(D-149 — 무채색은 muted/border/status-unknown 토큰). 터미널 콘솔 배경은 zinc 만 쓴다. */
-const DECO_PALETTE_RE = String.raw`/(^|[^\w-])(text|bg|border|ring|fill|stroke|from|to|via|divide|outline|decoration|placeholder|accent|caret|shadow)(-[a-z]+)?-(blue|orange|purple|violet|indigo|cyan|pink|fuchsia|teal|lime|slate|gray|neutral|stone)-\d{2,3}/`;
-const DECO_PALETTE_MSG = '장식·카테고리 색도 고정 팔레트를 쓰지 않는다 — 종류 구분은 --chart-1..8 토큰, 상태는 status 토큰 (DESIGN_SYSTEM §12.12-7, D-120)';
-/* 장식 효과·대비 우회 금지 (Phase 2, D-119·D-121·D-125·D-132, DESIGN_SYSTEM §12.12-4·8) — 전량 0 으로 만든 뒤 회귀 방지로 켠다.
-   hover-lift(hover:-translate-y·hover:scale·active:scale), 그라데이션, transition-all, 장식 ping/bounce,
-   상태 글자색 arbitrary 값(text-[hsl(var(--status-*))] — 4.5:1 대비 토큰 text-status-* 를 우회한다). */
-const FX_RE = String.raw`/(^|[^\w-])(hover:-translate-y-|hover:scale-|active:scale-|bg-gradient-to-|transition-all(?![\w-])|animate-ping|animate-bounce)|text-\[hsl\(var\(--status/`;
-const FX_MSG = '장식 효과 금지 — hover-lift·그라데이션·transition-all(→ transition-colors)·장식 ping/bounce·text-[hsl(var(--status-*))](→ text-status-*) (DESIGN_SYSTEM §12.12-4, D-121·D-132)';
 /* 대문자 아이브로우 금지 (D-125, §12.12-8) — 예외 없음(Phase 3 에서 MacCard·Card 헤더의 uppercase 도 걷었다). */
 const EYEBROW_RE = String.raw`/(^|\s)uppercase(\s.*)?\stracking-(wide|wider|widest)|(^|\s)tracking-(wide|wider|widest)(\s.*)?\suppercase(\s|$)/`;
 const EYEBROW_MSG = '대문자 아이브로우(uppercase + tracking-wide*) 금지 — 라벨은 text-xs font-medium text-muted-foreground (DESIGN_SYSTEM §12.12-8, D-125)';
@@ -26,28 +9,8 @@ const WIDTH_MSG = '페이지 폭은 PageShell density(console|hub|doc)로만 정
    placeholder: 변형은 입력 안내 글자라 예외. esquery 정규식은 '/' 를 못 쓰므로 슬래시 자리는 '.' 로 매칭. */
 const TYPO_RE = String.raw`/((?<!placeholder:)(?<![\w-])text-muted-foreground.[5-9]\d(?!\d))|(?<![\w-])text-muted-foreground.[1-4]\d(?!\d)|text-\[(8|9|10|11)px\]/`;
 const TYPO_MSG = '글자를 투명도로 흐리게 하거나 12px 미만으로 줄이지 않는다 — 흐린 보조 글자는 text-faint, 크기는 text-xs/text-sm(화면 밀도 설정을 따른다) (DESIGN_SYSTEM §12 타이포)';
-/* raw hex 금지 (R-1, DESIGN_SYSTEM §12.12-7) — 색은 Tailwind 토큰 클래스, SVG/DOM 은 hsl(var(--x)),
-   캔버스·WebGL·var() 를 못 푸는 export 는 lib/chartTokens.ts cssVarColor(+useThemeColorKey) 를 쓴다.
-   문자열 전체가 hex 인 리터럴만 잡는다 — 템플릿 리터럴 속 hex 는 grep 으로 0 을 확인한다.
-   허용 예외는 아래 HEX_ALLOWED_FILES(사용자 데이터·컬러 피커 기본값·export 흰 배경·외부 브랜드색·xterm 팔레트)뿐. */
-const HEX_RE = String.raw`/^#[0-9a-fA-F]{3,8}$/`;
-const HEX_MSG = 'raw hex 금지 — 토큰/cssVarColor 사용(DESIGN_SYSTEM §12.12-7)';
-const HEX_RESTRICTED = [{ selector: `Literal[value=${HEX_RE}]`, message: HEX_MSG }];
-const HEX_ALLOWED_FILES = [
-  'src/lib/terminalThemes.ts', // xterm 팔레트·내장 템플릿(사용자 편집 가능한 hex 데이터)
-  'src/lib/clusterIconBuilder.ts', // 클러스터 아이콘 SVG 생성(내보내는 이미지 자체)
-  'src/lib/colorPatterns.ts', // 사용자 선택 패턴 색(저장 데이터)
-  'src/lib/brandIcons.ts', // 외부 브랜드 고유색
-  'src/lib/exportView.ts', // 이미지 export 흰 배경 폴백
-  'src/components/serviceArch/exportDiagram.ts', // 다이어그램 export 흰 배경
-  'src/components/editor/RichTextEditor.tsx', // 문서 배경 프리셋(저장 데이터)·컬러 input 기본값
-  'src/stores/homeStore.ts', // 주간 막대 글자색 기본값(<input type=color> 는 hex 만 받는다)
-  'src/components/settings/PageStyleManager.tsx', // 컬러 피커 기본값
-  'src/components/settings/OperationLevelsManager.tsx', // 컬러 피커 기본값
-  'src/components/settings/TerminalAppearanceSettings.tsx', // 터미널 팔레트 피커 기본값
-  'src/components/work-items/WorkItemForm.tsx', // 에디터 기본 배경(저장 데이터)
-  'src/pages/MindMapPage.tsx', // NODE_COLORS 피커(사용자 저장 색)·export 흰 배경·컬러 input 기본값
-];
+/* 장식 효과 금지(그라디언트·hover 떠오르기·transition-all 등)·고정 팔레트·raw hex·흑백 고정색 금지는 D-277(2026-12-20 사용자 결정)로 걷었다.
+   색과 장식은 자유 — 테마 토큰은 여전히 다크/라이트에서 함께 바뀌는 편한 기본값이다. */
 
 /* AI 템플릿 티 2차 (D-249~D-255, DESIGN_SYSTEM §12.12-1·4·10·15) — 2026-12 재감사에서 0 으로 만든 뒤 회귀 방지로 켠다.
    ① 아이콘 타일(w-10·w-11 정사각 + rounded-lg 이상 + 틴트 배경 /10·/15 — 아이콘 선택 버튼은 제외) ② 측면 강조선(border-l-4·border-l-[Npx], 유색 border-l-<토큰>)
@@ -55,17 +18,30 @@ const HEX_ALLOWED_FILES = [
 const SLOP_RE = String.raw`/(^|\s)w-1[01] h-1[01](\s.*)?\srounded-(lg|xl|2xl)(\s.*)?\sbg-[a-z-]+.1[05](\s|$)|(^|\s)border-l-(4|\[\dpx\])(\s|$)|(^|\s)border-l-(status|chart|primary)-|(^|\s)text-[3-9]xl(\s|$)|(^|[\s'"])font-bold(\s|$)|^(?!.*focus).*opacity-0 group-hover:opacity-100/`;
 const SLOP_MSG = 'AI 템플릿 티 금지 — 아이콘 타일(제목 옆 InfoHint 로)·측면 강조선(상태는 신호 1개)·text-3xl 이상·font-bold(→ font-semibold)·focus 없이 hover 로만 나타나는 버튼 (DESIGN_SYSTEM §12.12-1·4·10·15, D-249~D-255)';
 
-const STATUS_PALETTE_MSG = '상태색은 status 토큰을 쓴다 — text-status-healthy|warning|critical|info, bg-status-*/10, border-status-*/30 (DESIGN_SYSTEM §2.4)';
+/* 모서리 이름은 값마다 하나(D-281) — md=xl(6px)·sm=기본(4px)·2xl=lg(8px) 은 같은 값의 별칭이라 섞이면 같은 버튼이 두 이름으로 갈린다.
+   버튼·입력 rounded-xl · 카드·대화상자 rounded-lg · 칩 rounded · 점·아바타 rounded-full 만 쓴다. */
+const RADIUS_RE = String.raw`/(?<![\w-])rounded(-(t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?-(md|sm|2xl)(?![\w-])/`;
+// 수제 분절 토글의 선택 칸 모양(흰 바탕 + 그림자) — 분절 선택은 공용 SegTabs 하나(D-285).
+const SEG_RE = String.raw`/bg-background text-foreground (shadow-sm|ring-1)/`;
+const SEG_MSG = '분절 토글(탭·보기 전환·인증 방식 등)은 components/common/SegTabs 를 쓴다 — 선택 칸을 직접 그리지 않는다 (DESIGN_SYSTEM §12, D-285)';
+const RADIUS_MSG = '모서리는 rounded(칩)·rounded-xl(버튼·입력)·rounded-lg(카드·대화상자)·rounded-full 만 — rounded-sm·md·2xl 은 같은 값의 별칭이라 쓰지 않는다 (DESIGN_SYSTEM §12 모서리, D-281)';
+
+// 글꼴은 Pretendard 하나(D-260) — 새 화면도 기본 font-sans 를 쓴다. 고정폭(로그·터미널)과 시트 셀 글꼴(문서 내용)만 예외.
+const FONT_RE = String.raw`/(^|\s)font-(serif|\[)|font-family:\s*(?!ui-monospace|monospace|"Pretendard Variable"|"?$)/`;
+const FONT_MSG = '글꼴은 Pretendard 하나 — font-serif·font-[..]·font-family 지정 금지, 기본 font-sans(고정폭은 font-mono) (DESIGN_SYSTEM §12.12, D-260)';
 
 const BASE_RESTRICTED = [
-  { selector: `Literal[value=${STATUS_PALETTE_RE}]`, message: STATUS_PALETTE_MSG },
-  { selector: `TemplateElement[value.raw=${STATUS_PALETTE_RE}]`, message: STATUS_PALETTE_MSG },
   { selector: `Literal[value=${TYPO_RE}]`, message: TYPO_MSG },
   { selector: `TemplateElement[value.raw=${TYPO_RE}]`, message: TYPO_MSG },
+  { selector: `Literal[value=${FONT_RE}]`, message: FONT_MSG },
+  { selector: `TemplateElement[value.raw=${FONT_RE}]`, message: FONT_MSG },
+  { selector: `Property[key.name="fontFamily"] > Literal[value=/^(?!.*monospace)./]`, message: FONT_MSG },
+  { selector: `Literal[value=${RADIUS_RE}]`, message: RADIUS_MSG },
+  { selector: `TemplateElement[value.raw=${RADIUS_RE}]`, message: RADIUS_MSG },
+  { selector: `Literal[value=${SEG_RE}]`, message: SEG_MSG },
+  { selector: `TemplateElement[value.raw=${SEG_RE}]`, message: SEG_MSG },
 ];
-const FX_RESTRICTED = [
-  { selector: `Literal[value=${FX_RE}]`, message: FX_MSG },
-  { selector: `TemplateElement[value.raw=${FX_RE}]`, message: FX_MSG },
+const SLOP_RESTRICTED = [
   { selector: `Literal[value=${EYEBROW_RE}]`, message: EYEBROW_MSG },
   { selector: `TemplateElement[value.raw=${EYEBROW_RE}]`, message: EYEBROW_MSG },
   { selector: `Literal[value=${SLOP_RE}]`, message: SLOP_MSG },
@@ -74,10 +50,6 @@ const FX_RESTRICTED = [
 const WIDTH_RESTRICTED = [
   { selector: `Literal[value=${WIDTH_RE}]`, message: WIDTH_MSG },
   { selector: `TemplateElement[value.raw=${WIDTH_RE}]`, message: WIDTH_MSG },
-];
-const DECO_RESTRICTED = [
-  { selector: `Literal[value=${DECO_PALETTE_RE}]`, message: DECO_PALETTE_MSG },
-  { selector: `TemplateElement[value.raw=${DECO_PALETTE_RE}]`, message: DECO_PALETTE_MSG },
 ];
 
 module.exports = {
@@ -89,7 +61,8 @@ module.exports = {
     'plugin:react-hooks/recommended',
     'plugin:jsx-a11y/recommended',
   ],
-  ignorePatterns: ['dist', '.eslintrc.cjs'],
+  // src/vendor: 외부 원본(chart-maker) 사본 — scripts/chart-maker/sync_vendor.py 로만 갱신
+  ignorePatterns: ['dist', '.eslintrc.cjs', 'src/vendor'],
   parser: '@typescript-eslint/parser',
   plugins: ['react-refresh', 'jsx-a11y'],
   rules: {
@@ -120,12 +93,10 @@ module.exports = {
        프리셋엔 없지만 W4 접근성 패스에서 전수 검사 후 위반 54건을 모두 고쳤다(2026-07).
        회귀 방지를 위해 명시적으로 켜둔다. */
     'jsx-a11y/control-has-associated-label': 'warn',
-    'no-restricted-syntax': ['error', ...BASE_RESTRICTED, ...DECO_RESTRICTED, ...FX_RESTRICTED, ...WIDTH_RESTRICTED, ...HEX_RESTRICTED],
+    'no-restricted-syntax': ['error', ...BASE_RESTRICTED, ...SLOP_RESTRICTED, ...WIDTH_RESTRICTED],
   },
   overrides: [
     /* PageShell 은 허브 폭(max-w-[1600px])을 정의하는 유일한 곳. */
-    { files: ['src/components/common/PageShell.tsx'], rules: { 'no-restricted-syntax': ['error', ...BASE_RESTRICTED, ...DECO_RESTRICTED, ...FX_RESTRICTED, ...HEX_RESTRICTED] } },
-    /* raw hex 허용 예외 — HEX 규칙만 빼고 나머지 금지 규칙은 그대로 건다. */
-    { files: HEX_ALLOWED_FILES, rules: { 'no-restricted-syntax': ['error', ...BASE_RESTRICTED, ...DECO_RESTRICTED, ...FX_RESTRICTED, ...WIDTH_RESTRICTED] } },
+    { files: ['src/components/common/PageShell.tsx'], rules: { 'no-restricted-syntax': ['error', ...BASE_RESTRICTED, ...SLOP_RESTRICTED] } },
   ],
 };

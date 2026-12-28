@@ -83,7 +83,7 @@ def pods_section(app_version: str | None) -> dict[str, Any]:
         problems.append("응답한 파드의 heartbeat 가 아직 없다(방금 기동했거나 Redis 기록 실패)")
     for p in pods:
         if p.get("pending_ddl"):
-            problems.append(f"{p.get('pod')}: 미룬 DDL {len(p['pending_ddl'])}건")
+            problems.append(f"{p.get('pod')}: 미룬 DDL {len(p['pending_ddl']):,}건")
         if p.get("failed_steps"):
             problems.append(f"{p.get('pod')}: 부팅 단계 실패 {', '.join(p['failed_steps'])}")
     return {
@@ -127,7 +127,7 @@ def celery_section() -> dict[str, Any]:
         problems.append("응답한 Celery 워커가 없다 — 실행·점검이 대기열에서 멈춘다")
     for q, n in queues.items():
         if n >= THRESHOLDS["queue_length_warning"]:
-            problems.append(f"큐 '{q}' 적체 {n}건")
+            problems.append(f"큐 '{q}' 적체 {n:,}건")
     return {
         "status": "critical" if not workers else ("warning" if problems else "ok"),
         "broker_ok": True,
@@ -166,12 +166,12 @@ def database_section(db: Session) -> dict[str, Any]:
     problems: list[str] = []
     critical = any((w["wait_seconds"] or 0) >= THRESHOLDS["lock_wait_critical_seconds"] for w in lock_waits)
     if lock_waits:
-        problems.append(f"lock 대기 세션 {len(lock_waits)}개 — 막는 세션 pid: "
+        problems.append(f"lock 대기 세션 {len(lock_waits):,}개 — 막는 세션 pid: "
                         + ", ".join(sorted({str(p) for w in lock_waits for p in w["blocked_by"]})))
     if long_tx:
-        problems.append(f"{THRESHOLDS['long_transaction_seconds']}초 넘게 열린 트랜잭션 {len(long_tx)}개")
+        problems.append(f"{THRESHOLDS['long_transaction_seconds']:,}초 넘게 열린 트랜잭션 {len(long_tx):,}개")
     if usage >= THRESHOLDS["connection_usage_warning"]:
-        problems.append(f"연결 사용률 {usage:.0%} ({total}/{max_conn})")
+        problems.append(f"연결 사용률 {usage:.0%} ({total:,}/{max_conn:,})")
     return {
         "status": "critical" if critical else ("warning" if problems else "ok"),
         "connections": {"total": total, "max": max_conn, "usage": round(usage, 3)},
@@ -187,23 +187,22 @@ def database_section(db: Session) -> dict[str, Any]:
 
 
 def runs_section(db: Session) -> dict[str, Any]:
-    from app.models.check_matrix import CheckMatrixRun, CheckMatrixRunState
+    from app.models.inspector import InspectorRun
 
     now = datetime.utcnow()
-    q_cut = now - timedelta(minutes=THRESHOLDS["stale_queued_minutes"])
-    r_cut = now - timedelta(minutes=THRESHOLDS["stale_running_minutes"])
-    base = db.query(func.count(CheckMatrixRun.id))
-    queued = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.queued).scalar() or 0
-    running = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.running).scalar() or 0
-    stale_q = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.queued,
-                          CheckMatrixRun.queued_at < q_cut).scalar() or 0
-    stale_r = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.running,
-                          CheckMatrixRun.started_at < r_cut).scalar() or 0
+
+    def count(state: str, minutes: int = 0) -> int:
+        return db.query(func.count(InspectorRun.id)).filter(
+            InspectorRun.status == state, InspectorRun.started_at <= now - timedelta(minutes=minutes)).scalar() or 0
+
+    queued, running = count("queued"), count("running")
+    stale_q = count("queued", THRESHOLDS["stale_queued_minutes"])
+    stale_r = count("running", THRESHOLDS["stale_running_minutes"])
     problems = []
     if stale_q:
-        problems.append(f"{THRESHOLDS['stale_queued_minutes']}분 넘게 대기 중인 점검 수행 {stale_q}건 — 워커가 집지 않는다")
+        problems.append(f"{THRESHOLDS['stale_queued_minutes']:,}분 넘게 대기 중인 점검 수행 {stale_q:,}건 — 워커가 집지 않는다")
     if stale_r:
-        problems.append(f"{THRESHOLDS['stale_running_minutes']}분 넘게 실행 중인 점검 수행 {stale_r}건")
+        problems.append(f"{THRESHOLDS['stale_running_minutes']:,}분 넘게 실행 중인 점검 수행 {stale_r:,}건")
     return {
         "status": "warning" if problems else "ok",
         "queued": queued, "running": running, "stale_queued": stale_q, "stale_running": stale_r,

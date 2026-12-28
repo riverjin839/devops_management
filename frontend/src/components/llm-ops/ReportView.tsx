@@ -1,7 +1,8 @@
 // 운영 점검 리포트 본문 — 요약(LLM)·권장 조치(LLM)·집계 표(코드 집계)·MD 내보내기.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Download } from 'lucide-react';
 import { downloadBlob } from '@/lib/download';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { InfoHint, useToast } from '@/components/common';
 import { llmOpsApi } from '@/services/api';
 import type { LlmOpsReport } from '@/types';
@@ -32,10 +33,10 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
         <span>종합 <StatusText status={report.overallStatus} /></span>
         {st && (
           <span className="text-muted-foreground tabular-nums">
-            열린 이슈 {st.issues.open} (심각 {st.issues.critical} · 경고 {st.issues.warning}) · 신규 {st.issues.new} · 해결 {st.issues.resolved} · 이월 {st.issues.carryover}
+            열린 이슈 {formatNumber(st.issues.open)} (심각 {formatNumber(st.issues.critical)} · 경고 {formatNumber(st.issues.warning)}) · 신규 {formatNumber(st.issues.new)} · 해결 {formatNumber(st.issues.resolved)} · 이월 {formatNumber(st.issues.carryover)}
           </span>
         )}
-        {report.degraded && <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground" title="LLM 을 쓸 수 없어 집계만 실었다">집계만</span>}
+        {report.degraded && <span className="rounded-xl bg-secondary px-1.5 text-xs text-muted-foreground" title="LLM 을 쓸 수 없어 집계만 실었다">집계만</span>}
         <button type="button" onClick={() => { void exportMd(); }}
           className="h-7 ml-auto inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Download className="h-3.5 w-3.5" aria-hidden /> MD 내보내기
@@ -57,15 +58,15 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
       )}
       {st && st.perCluster.length > 0 && (
         <section>
-          <h3 className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">집계 <InfoHint text="코드가 결정적으로 센 값(LLM 아님). 알람은 그날 수신 / 지금 발생 중." /></h3>
+          <h3 className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">집계 <InfoHint text="코드가 결정적으로 센 값(LLM 아님)." /></h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-1 pr-2 font-normal">클러스터</th><th className="py-1 pr-2 font-normal">상태</th>
-                  <th className="py-1 pr-2 text-right font-normal">심각</th><th className="py-1 pr-2 text-right font-normal">경고</th>
-                  <th className="py-1 pr-2 text-right font-normal">신규</th><th className="py-1 pr-2 text-right font-normal">해결</th>
-                  <th className="py-1 pr-2 text-right font-normal">이월</th><th className="py-1 text-right font-normal">알람</th>
+                <tr>
+                  <th className={cn(SHEET_TH, 'pl-0 pr-2')}>클러스터</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>상태</th>
+                  <th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>심각</th><th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>경고</th>
+                  <th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>신규</th><th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>해결</th>
+                  <th className={cn(SHEET_TH, 'px-0 text-right')}>이월</th>
                 </tr>
               </thead>
               <tbody>
@@ -73,12 +74,11 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
                   <tr key={p.clusterId} className="border-b border-border last:border-b-0">
                     <td className="py-1 pr-2 text-foreground">{p.clusterName}</td>
                     <td className="py-1 pr-2"><StatusText status={p.status} /></td>
-                    <td className="py-1 pr-2 text-right">{p.issues.critical}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.warning}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.new}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.resolved}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.carryover}</td>
-                    <td className="py-1 text-right">{p.alerts.received}/{p.alerts.firing}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.critical)}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.warning)}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.new)}</td>
+                    <td className="py-1 pr-2 text-right">{formatNumber(p.issues.resolved)}</td>
+                    <td className="py-1 text-right">{formatNumber(p.issues.carryover)}</td>
                   </tr>
                 ))}
               </tbody>

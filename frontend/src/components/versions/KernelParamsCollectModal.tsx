@@ -1,24 +1,29 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
-import { X, Cpu, Play, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { X, Cpu, Play, Loader2 } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
 import type { NodeSummary } from '@/services/api';
 import type { KernelParamsCollectRequest, KernelParamsCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
+import { DoubleScrollX, RunProgress, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { collectFirstLine, streamCollect } from './collectRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { streamCollect, toastCollected } from './collectRunLog';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
   clusterId: string;
-  /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
-  clusterName?: string;
   onClose: () => void;
 }
 
@@ -36,14 +41,13 @@ const DEFAULT_PREFIXES = [
 /** 노드별 sysctl 값을 수집해 `kernel_params:{host}` 컴포넌트로 저장.
  *  백엔드는 content-hash dedup → 값 변경 있을 때만 새 스냅샷 누적 (history 자동).
  */
-export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose }: Props) {
+export function KernelParamsCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
 
   // 자격증명 (세션 한정)
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin({ open });
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [useSudo, setUseSudo] = useState(false);
 
@@ -83,14 +87,13 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('versions-kernel-params');
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<KernelParamsCollectResponse>(runLog, {
         title: '커널 파라미터 수집',
-        first: collectFirstLine(clusterName, selected.size, '커널 파라미터', useSudo),
         clusterId,
         kind: 'kernel-params',
+
         body: {
           hosts: Array.from(selected),
           port,
@@ -101,19 +104,12 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
           defaultPrefixes: prefixes,
           parallelism,
         } satisfies KernelParamsCollectRequest,
-        signal,
-        detail: (h) => (h.paramCount !== undefined ? `파라미터 ${h.paramCount}개` : null),
+
+        signal
       }),
     onSuccess: (d) => {
       setResult(d);
-      if (d.changed > 0) {
-        toast.success(
-          '커널 파라미터 수집됨',
-          `${d.changed}개 노드 변경 감지 · 히스토리에 누적`,
-        );
-      } else {
-        toast.info('커널 파라미터 수집됨', '변경 없음 (히스토리 동일)');
-      }
+      toastCollected(toast, '커널 파라미터', d, d.changed ? `${formatNumber(d.changed)}개 노드 변경 감지` : '변경 없음');
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));
@@ -130,13 +126,13 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={() => !collectMut.isPending && onClose()} />
+      <div className="absolute inset-0 bg-black/50" onClick={() => !collectMut.isPending && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Cpu className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">커널 파라미터 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">커널 파라미터 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               각 노드 SSH → <span className="font-mono">sysctl -a | grep prefix</span> 결과를 호스트별 스냅샷으로 저장.
               값 변경시에만 히스토리 누적.
@@ -152,18 +148,18 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
           {/* SSH 자격증명 */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label htmlFor={usernameId} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
+              <label htmlFor={usernameId} className="text-xs text-foreground mb-1 block font-semibold">SSH 사용자</label>
               <input id={usernameId} value={username} onChange={(e) => setUsername(e.target.value)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={portId} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
+              <label htmlFor={portId} className="text-xs text-foreground mb-1 block font-semibold">SSH 포트</label>
               <input id={portId} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={parallelismId} className="text-xs text-muted-foreground mb-1 block"
+              <label htmlFor={parallelismId} className="text-xs text-foreground mb-1 block font-semibold"
                 title="동시에 SSH 세션 몇 개 열지 상한. 300 노드 이상이면 10~20 권장.">
                 동시 실행 수
               </label>
@@ -182,17 +178,8 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-                {(['password', 'key'] as const).map((m) => (
-                  <button key={m} onClick={() => setAuthMode(m)} aria-pressed={authMode === m}
-                    className={`px-2 py-0.5 text-xs font-medium rounded-md ${
-                      authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}>
-                    {m === 'password' ? '비밀번호' : '개인키'}
-                  </button>
-                ))}
-              </div>
-              <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
+              <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
+              <span className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</span>
             </div>
             {authMode === 'password' ? (
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -210,23 +197,18 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
 
           {/* prefix 선택 */}
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">
-              수집 대상 prefix ({prefixes.length}개, 쉼표 구분)
+            <label className="text-xs text-foreground mb-1 block font-semibold">
+              수집 대상 prefix ({prefixes.length}개, 쉼표 구분) <InfoHint text="예: net.ipv4.tcp_*, net.bridge.bridge-nf-call-iptables, vm.swappiness. 여기에 없는 키는 수집하지 않습니다." />
             </label>
             <input value={prefixesText} onChange={(e) => setPrefixesText(e.target.value)}
               placeholder="net.ipv4, net.bridge, vm, kernel.pid_max"
               className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              예: <code className="font-mono">net.ipv4.tcp_*</code>, <code className="font-mono">net.bridge.bridge-nf-call-iptables</code>,
-              <code className="font-mono">vm.swappiness</code> 등.
-              여기에 없는 키는 수집 대상에서 제외됩니다.
-            </p>
           </div>
 
           {/* 노드 선택 */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-muted-foreground">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>
@@ -242,7 +224,7 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
                       <span className="block text-status-critical">노드 목록을 불러오지 못했습니다.</span>
                       <span className="block text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</span>
                       <button onClick={() => nodeQ.refetch()}
-                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
                         다시 시도
                       </button>
                     </span>
@@ -275,29 +257,29 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
           </div>
 
           {/* 결과 */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border">
+              <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border">
                 {result.changed > 0
-                  ? <CheckCircle2 className="w-3.5 h-3.5 text-status-healthy" />
-                  : <AlertTriangle className="w-3.5 h-3.5 text-muted-foreground" />}
+                  ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
+                  : <CIRCLE_ICON.neutral className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
                   {result.changed > 0
-                    ? `${result.changed}개 노드 변경 감지 · 히스토리 누적됨`
+                    ? `${formatNumber(result.changed)}개 노드 변경 감지 · 히스토리 누적됨`
                     : '변경 없음 (이전 스냅샷과 동일)'}
                 </span>
               </div>
               <DoubleScrollX>
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30">
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="px-2 py-1">Host</th>
-                      <th className="px-2 py-1">상태</th>
-                      <th className="px-2 py-1">파라미터</th>
-                      <th className="px-2 py-1">저장</th>
-                      <th className="px-2 py-1">출력</th>
+                  <thead>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>Host</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>상태</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>파라미터</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>저장</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>출력</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -307,7 +289,7 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
                         <td className={`px-2 py-1 ${h.status === 'ok' ? 'text-muted-foreground' : 'text-status-critical'}`}>
                           {h.status}
                         </td>
-                        <td className="px-2 py-1 font-mono">{h.paramCount ?? '—'}</td>
+                        <td className="px-2 py-1 font-mono">{formatNumber(h.paramCount)}</td>
                         <td className="px-2 py-1">
                           {h.stored === true
                             ? <span className="text-xs text-status-healthy">신규 저장</span>
@@ -329,19 +311,20 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
+          {collectMut.isPending && <RunProgress progress={runLog.progress} className="mr-auto min-w-40 self-center" />}
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기
           </button>
           {collectMut.isPending ? (
             <button onClick={collectMut.abort}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical">
+              className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}>
               <Loader2 className="w-3 h-3 animate-spin" /> 중지
             </button>
           ) : (
             <button onClick={handleRun}
               disabled={!canRun}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+              className={cn(buttonVariants(), 'flex')}>
               <Play className="w-3 h-3" /> 수집 실행
             </button>
           )}

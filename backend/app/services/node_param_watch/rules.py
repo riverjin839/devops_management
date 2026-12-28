@@ -40,7 +40,6 @@ class RuleLike(Protocol):
     expected: Optional[str]
     node_pattern: Optional[str]
     severity: str
-    alert_on_change: bool
     check_persistent: bool
     enabled: bool
 
@@ -227,13 +226,3 @@ def evaluate_node(
             rule_ids=[str(r.id) for r in rules],
         ))
     return rows
-
-
-def change_severity(by_param: dict[str, list[RuleLike]], changes: list[dict[str, Any]]) -> Optional[str]:
-    """변경 알람 심각도 — 변경된 파라미터 중 ``alert_on_change`` 규칙이 있는 것의 최고 심각도. 없으면 None(알람 안 함)."""
-    sev: Optional[str] = None
-    for ch in changes:
-        for r in by_param.get(ch["param"], []):
-            if r.alert_on_change:
-                sev = r.severity if sev is None else worse(sev, r.severity)
-    return sev

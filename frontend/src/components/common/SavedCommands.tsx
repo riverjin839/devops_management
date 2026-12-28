@@ -4,6 +4,7 @@ import { containsSecret, maskCommand } from '@/lib/commandMask';
 import { ConfirmDialog } from './ConfirmDialog';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface SavedCommand {
   id: string;
@@ -127,7 +128,7 @@ export function SavedCommands({
           />
           <button onClick={add} disabled={!nameInput.trim()}
             aria-label="저장"
-            className="p-1 rounded bg-primary text-primary-foreground disabled:opacity-40">
+            className={cn(buttonVariants({ size: 'icon' }), 'h-7 w-7')}>
             <Check className="w-3 h-3" />
           </button>
           <button onClick={() => { setAdding(false); setNameInput(''); }}
@@ -148,7 +149,7 @@ export function SavedCommands({
             // 이전 버전이 비밀값째 저장한 항목 — 툴팁은 마스킹, 삭제 권고 아이콘.
             const legacySecret = containsSecret(it.value);
             return (
-            <div key={it.id} className="flex items-center gap-0.5 bg-secondary/50 border border-border rounded-md overflow-hidden">
+            <div key={it.id} className="flex items-center gap-0.5 bg-secondary/50 border border-border rounded-xl overflow-hidden">
               <button
                 onClick={() => onPick(it.value)}
                 title={legacySecret ? `${maskCommand(it.value)}\n(비밀값이 들어 있는 이전 저장 항목 — 삭제를 권장합니다)` : it.value}

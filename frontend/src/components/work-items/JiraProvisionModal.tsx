@@ -7,14 +7,14 @@ import {
   useProvisionDefaults, useProvision, useJiraIssueLookup, useConfluencePageInfo, useConfluenceChildren,
 } from '@/hooks/useJira';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { useToast, RunLogPanel } from '@/components/common';
-import { useRunLog, runLogged, type RunLog, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { JiraConnectCard } from '@/components/settings/JiraConnectCard';
 import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceChildPage, JiraIssueLookupItem, ProvisionResult, WorkItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const ISSUE_TYPES = ['Epic', 'Task', 'Sub-task'] as const;
 type IssueTypeOption = (typeof ISSUE_TYPES)[number];
@@ -43,7 +43,7 @@ function IssueLookupPicker({
 
   if (!open) return null;
   return (
-    <div className="mt-1 border border-border rounded-md bg-card max-h-48 overflow-y-auto shadow-card">
+    <div className="mt-1 border border-border rounded-xl bg-card max-h-48 overflow-y-auto shadow-card">
       {!loading && (status === undefined || status === 'ok') && items.length > 0 && (
         <div className="sticky top-0 bg-card border-b border-border p-1.5">
           <div className="relative">
@@ -100,7 +100,7 @@ function ChildPagePicker({
 }) {
   if (!open) return null;
   return (
-    <div className="mt-1 border border-border rounded-md bg-card max-h-36 overflow-y-auto shadow-card">
+    <div className="mt-1 border border-border rounded-xl bg-card max-h-36 overflow-y-auto shadow-card">
       {loading && (
         <div className="p-2 text-xs text-muted-foreground flex items-center gap-1.5">
           <Loader2 className="w-3 h-3 animate-spin" /> 불러오는 중…
@@ -121,58 +121,6 @@ function ChildPagePicker({
       ))}
     </div>
   );
-}
-
-/** 생성 응답 → 실행 로그 줄 + 단계 칩(jira·confluence: 완료/실패/건너뜀).
- *  요청하지 않은 쪽, 이미 연결돼 있어 서버가 건너뛴 쪽(`linked`)은 건너뜀으로 남긴다. */
-function provisionLogLines(
-  run: Pick<RunLog, 'setStep'>,
-  res: ProvisionResult,
-  requested: { jira: boolean; confluence: boolean },
-  linked: { jira: boolean; confluence: boolean },
-): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  if (requested.jira && linked.jira && res.jiraKey) {
-    run.setStep('jira', 'Jira 이슈 · 건너뜀', 'done');
-    out.push(['info', `Jira 이슈 · 건너뜀 — ${res.jiraDetail || `이미 ${res.jiraKey} 연결됨`}`]);
-  } else if (requested.jira) {
-    if (res.jiraKey) {
-      run.setStep('jira', 'Jira 이슈', 'done');
-      out.push(['info', `Jira 이슈 ${res.jiraKey} 생성 완료`]);
-      if (res.jiraUrl) out.push(['info', `Jira URL ${res.jiraUrl}`]);
-      // 이슈는 만들어졌지만 Epic 연결 등 일부가 실패한 경우 jiraDetail 이 채워진다.
-      if (res.jiraDetail) out.push(['warn', `Jira 일부 실패 — ${res.jiraDetail}`]);
-    } else {
-      run.setStep('jira', 'Jira 이슈', 'failed');
-      out.push(['error', `Jira 이슈 생성 실패 — ${res.jiraDetail || res.detail || '사유 없음'}`]);
-    }
-    if (res.jiraAuthIssue) out.push(['warn', 'Jira 인증(토큰/세션) 문제로 보임 — 연결 설정을 고친 뒤 다시 시도']);
-  } else {
-    run.setStep('jira', 'Jira 이슈 · 건너뜀', 'done');
-    out.push(['info', 'Jira 이슈 · 건너뜀(선택 안 함)']);
-  }
-  if (requested.confluence && linked.confluence && (res.confluenceUrl || res.confluencePageId)) {
-    run.setStep('confluence', 'Confluence 문서 · 건너뜀', 'done');
-    out.push(['info', `Confluence 문서 · 건너뜀 — ${res.confluenceDetail || '이미 연결된 문서 있음'}`]);
-  } else if (requested.confluence) {
-    if (res.confluenceUrl || res.confluencePageId) {
-      run.setStep('confluence', 'Confluence 문서', 'done');
-      out.push(['info', `Confluence 문서 생성 완료${res.confluencePageId ? ` · 페이지 ${res.confluencePageId}` : ''}`]);
-      if (res.confluenceUrl) out.push(['info', `Confluence URL ${res.confluenceUrl}`]);
-      if (res.confluenceDetail) out.push(['warn', `Confluence 일부 실패 — ${res.confluenceDetail}`]);
-    } else {
-      run.setStep('confluence', 'Confluence 문서', 'failed');
-      out.push(['error', `Confluence 문서 생성 실패 — ${res.confluenceDetail || res.detail || '사유 없음'}`]);
-    }
-    if (res.confluenceAuthIssue) out.push(['warn', 'Confluence 인증(세션) 문제로 보임 — 세션 쿠키를 다시 등록한 뒤 다시 시도']);
-  } else {
-    run.setStep('confluence', 'Confluence 문서 · 건너뜀', 'done');
-    out.push(['info', 'Confluence 문서 · 건너뜀(선택 안 함)']);
-  }
-  if (res.status === 'ok') out.push(['info', `완료 — ${res.detail}`]);
-  else if (res.status === 'partial') out.push(['warn', `일부만 생성 — ${res.detail}`]);
-  else out.push(['error', `실패(${res.status}) — ${res.detail || '사유 없음'}`]);
-  return out;
 }
 
 interface JiraProvisionModalProps {
@@ -230,7 +178,6 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
   const [result, setResult] = useState<ProvisionResult | null>(null);
   // 생성 실행 로그 — 요청·2분 대기 하트비트·Jira/Confluence 단계 결과·인증 경고(D-136).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('jira-provision');
   const clearLog = runLog.clear;
   useEffect(() => {
     if (open) clearLog();
@@ -330,18 +277,9 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
       return;
     }
     const requested = { jira: createJira, confluence: createConfluence };
-    const linked = { jira: Boolean(item.jiraIssueKey), confluence: Boolean(item.confluencePageId) };
-    const targets = [
-      createJira ? `Jira ${item.jiraIssueKey ? `(${item.jiraIssueKey} 연결됨)` : `${projectKey.trim()} · ${issueType}`}` : null,
-      createConfluence ? `Confluence ${spaceKey.trim() || '기본 스페이스'}` : null,
-    ].filter(Boolean).join(' / ');
     const r = await runLogged(runLog, {
       title: 'Jira · Confluence 생성',
-      first: `${item.title || item.content} — ${targets} 생성 요청`,
       fn: async () => {
-        runLog.setStep('jira', requested.jira ? 'Jira 이슈' : 'Jira 이슈 · 건너뜀', requested.jira ? 'running' : 'done');
-        runLog.setStep('confluence', requested.confluence ? 'Confluence 문서' : 'Confluence 문서 · 건너뜀',
-          requested.confluence ? 'running' : 'done');
         const { data } = await provision.mutateAsync({
           workItemId: item.id,
           createJira, createConfluence,
@@ -363,8 +301,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
           rememberPreset,
         });
         return data;
-      },
-      summarize: (res) => provisionLogLines(runLog, res, requested, linked),
+      }
     });
     if (r.ok) {
       const data = r.data;
@@ -378,8 +315,8 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
       else if (data.status === 'partial') toast.error('일부만 생성됨', data.detail);
       else toast.error('생성 실패', data.detail);
     } else if (!r.aborted) {
-      if (requested.jira) runLog.setStep('jira', 'Jira 이슈', 'failed');
-      if (requested.confluence) runLog.setStep('confluence', 'Confluence 문서', 'failed');
+      requested.jira;
+      requested.confluence;
       toast.error('요청 실패', formatApiError(r.error));
     }
   };
@@ -388,7 +325,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="jira-provision-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
@@ -497,7 +434,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             ? 'Jira 인증(토큰/세션) 문제로 보입니다 — 아래에서 바로 고칠 수 있습니다.'
                             : 'Confluence 인증(세션) 문제로 보입니다 — 같은 세션 쿠키를 다시 등록하면 Confluence 도 함께 갱신됩니다.'}
                       </p>
-                      <JiraConnectCard compact />
+                      <JiraConnectCard />
                     </div>
                   )}
                   <div className="flex items-center gap-2">
@@ -507,7 +444,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                       다시 시도 {result.jiraKey ? '(Confluence만)' : result.confluenceUrl ? '(Jira만)' : ''}
                     </button>
                     <button type="button" onClick={() => setResult(null)} disabled={busy}
-                      className="inline-flex items-center h-8 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                      className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                       설정 수정
                     </button>
                     <button type="button" onClick={onClose} disabled={busy}
@@ -520,11 +457,11 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
               {result.status === 'ok' && (
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setResult(null)}
-                    className="inline-flex items-center h-8 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                    className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80">
                     다시 설정
                   </button>
                   <button type="button" onClick={onClose}
-                    className="inline-flex items-center h-8 ml-auto px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                    className={cn(buttonVariants(), 'ml-auto')}>
                     닫기
                   </button>
                 </div>
@@ -611,14 +548,10 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                         Epic 은 상위가 없고, Task 는 Epic 링크, Sub-task 는 상위 이슈가 필요하다. */}
                     {issueType === 'Epic' && (
                       <div className="col-span-2">
-                        <span className="text-xs font-medium text-muted-foreground mb-1 block">Epic 이름</span>
+                        <span className="text-xs font-medium text-muted-foreground mb-1 block">Epic 이름 <InfoHint text="Epic 은 상위 연결(Epic 키·상위 이슈)이 필요 없습니다. 관리자가 Epic Name 필드를 설정하지 않았으면 이 값은 전송되지 않습니다." /></span>
                         <input className={inputCls} placeholder={summary || '에픽 이름'} value={epicName}
                           title="Jira 의 'Epic Name' 필드 — Epic 보드에 표시되는 짧은 이름(제목과 별개). 비우면 제목(summary)으로 채웁니다."
                           onChange={(e) => setEpicName(e.target.value)} />
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          Epic 은 상위 연결이 필요 없습니다 (Epic 키 / 상위 이슈 입력 불필요). 관리자가
-                          Epic Name 필드를 설정하지 않았으면 이 값은 전송되지 않습니다.
-                        </p>
                       </div>
                     )}
                     {issueType === 'Task' && (
@@ -630,7 +563,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setEpicKey(e.target.value)} />
                           <button type="button" onClick={openEpicPicker} disabled={!projectKey.trim()}
                             title="프로젝트의 Epic 목록에서 선택" aria-label="Epic 목록에서 선택"
-                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-xl border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <ListChecks className="w-3.5 h-3.5" /> 목록
                           </button>
                         </div>
@@ -651,7 +584,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setParentKey(e.target.value)} />
                           <button type="button" onClick={openParentPicker} disabled={!projectKey.trim()}
                             title="프로젝트의 상위 이슈 목록에서 선택" aria-label="상위 이슈 목록에서 선택"
-                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-xl border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <ListChecks className="w-3.5 h-3.5" /> 목록
                           </button>
                         </div>
@@ -702,7 +635,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setParentPageId(e.target.value)} />
                           <button type="button" onClick={openChildPicker} disabled={!parentPageId.trim()}
                             title="이 페이지의 하위 페이지 목록에서 선택" aria-label="하위 페이지 목록에서 선택"
-                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-xl border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <FolderTree className="w-3.5 h-3.5" /> 가져오기
                           </button>
                         </div>
@@ -774,7 +707,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
           )}
 
           {/* 실행 로그 — 생성 요청·대기·Jira/Confluence 단계 결과. "로그 보기" 는 사용자가 정한다. */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
         </div>
       </div>
     </div>

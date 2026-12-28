@@ -6,6 +6,7 @@ import { useToastSafe } from '@/components/common';
 import { formatApiError, cn } from '@/lib/utils';
 import { Assignee } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // 사용자 메뉴 SidePane 상단에 표시되는 "본인 담당자 정보" 폼.
 // 본인 행은 GET /ui-settings/assignees/me 로 받는다(로그인 계정 = 명부 행이라 사번 없는 계정도 대상).
@@ -72,8 +73,8 @@ export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () 
 
   const field = (key: keyof Assignee, label: string, placeholder: string, required = false) => (
     <div>
-      <label htmlFor={f(key)} className="block text-xs font-medium text-muted-foreground mb-1">
-        {label}{required && <span className="text-destructive ml-0.5" aria-hidden>*</span>}
+      <label htmlFor={f(key)} className="block text-xs font-semibold text-foreground mb-1">
+        {label}{required && <span className="text-status-critical ml-0.5" aria-hidden>*</span>}
       </label>
       <input
         id={f(key)}
@@ -96,13 +97,13 @@ export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () 
       {field('email', '이메일', 'user@company.com', true)}
       {field('ip', 'IP 주소', '10.0.0.1', true)}
       {field('seatLocation', '좌석 위치', '3층 A-12', true)}
-      {field('duty', '담당 업무', 'K8s 운영, CI/CD')}
+      {field('duty', '담당 업무', 'K8S 운영, CI/CD')}
       {missingRequired && <p className="text-xs text-destructive">이메일·IP 주소·좌석 위치는 필수입니다.</p>}
       <button
         type="button"
         onClick={handleSave}
         disabled={!dirty || missingRequired || updateMyAssignee.isPending}
-        className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className={cn(buttonVariants(), 'w-full flex gap-2')}
       >
         {updateMyAssignee.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         저장

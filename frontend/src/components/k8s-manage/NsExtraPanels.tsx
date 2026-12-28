@@ -10,6 +10,9 @@ import { EmptyState, Skeleton } from '@/components/common';
 import { k8sResourcesApi } from '@/services/api';
 import { NS_BINDING_QUERY, type NsBindingScope } from './nsBindingQueries';
 import type { K8sBindingRow, K8sCrdInfo, K8sResourceRow, K8sRoleRule } from '@/types';
+import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { InfoHint } from '@/components/common/InfoHint';
 
 function ageText(sec?: number | null): string {
   if (sec == null) return '-';
@@ -62,7 +65,7 @@ export function NsCrdObjectsPanel({ clusterId, ns, crd, onOpenObject }: {
         </button>
       }
     >
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={grid}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={grid}>
         <span>이름</span>
         {dynCols.length > 0 ? dynCols.map((c) => <span key={c.key} className="truncate">{c.label}</span>) : <span>Summary</span>}
         <span className="text-right">Age</span>
@@ -74,7 +77,7 @@ export function NsCrdObjectsPanel({ clusterId, ns, crd, onOpenObject }: {
       ) : (
         q.data!.items.map((r) => (
           <button key={r.name} type="button" onClick={() => onOpenObject(crd, r)}
-            className="w-full grid gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-secondary/30 items-center" style={grid}>
+            className="w-full grid gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-row-hover items-center" style={grid}>
             <span className="truncate font-medium">{r.name}</span>
             {dynCols.length > 0
               ? dynCols.map((c) => <span key={c.key} className="truncate text-muted-foreground" title={r.cols?.[c.key] ?? ''}>{r.cols?.[c.key] ?? '—'}</span>)
@@ -130,8 +133,8 @@ function RoleRulesView({ row, scope }: { row: K8sBindingRow; scope: NsBindingSco
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{scopeNote}</p>
-          <div className="rounded-md border border-border overflow-hidden">
-            <div className="grid gap-2 px-3 py-1 text-xs font-semibold text-muted-foreground bg-secondary/40 border-b border-border" style={RULE_GRID}>
+          <div className="rounded-xl border border-border overflow-hidden">
+            <div className={cn('grid gap-2 px-3 py-1', SHEET_HEAD)} style={RULE_GRID}>
               <span>동작(verbs)</span><span>API 그룹</span><span>리소스 / URL</span><span>리소스 이름</span>
             </div>
             {row.rules.map((rule: K8sRoleRule, i) => (
@@ -181,7 +184,7 @@ export function NsBindingsPanel({ clusterId, ns, scope, onOpenDetail }: {
   return (
     <MacCard
       title={text.title}
-      description={`${text.description} · 행 앞 화살표로 참조 ${withNs ? 'Role' : 'ClusterRole'} 의 권한을 펼친다`}
+      titleExtra={<InfoHint text={`${text.description} · 행 앞 화살표로 참조 ${withNs ? 'Role' : 'ClusterRole'} 의 권한을 펼친다`} />}
       bodyPadding="p-0"
       actions={hasRows ? (
         <button type="button" onClick={() => { setAllOpen((v) => !v); setExpanded(new Set()); }}
@@ -190,7 +193,7 @@ export function NsBindingsPanel({ clusterId, ns, scope, onOpenDetail }: {
         </button>
       ) : undefined}
     >
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={grid}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={grid}>
         <span aria-hidden />
         {withNs && <span>네임스페이스</span>}
         <span>이름</span><span>Role</span><span>이 NS 의 Subjects</span><span className="text-right">Age</span>
@@ -206,7 +209,7 @@ export function NsBindingsPanel({ clusterId, ns, scope, onOpenDetail }: {
           const open = allOpen || expanded.has(key);
           return (
             <div key={key}>
-              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={grid}>
+              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-row-hover items-center" style={grid}>
                 <button type="button" onClick={() => toggle(key)} aria-expanded={open}
                   title={open ? '권한 접기' : '권한 펼치기'} aria-label={`${r.name} 권한 ${open ? '접기' : '펼치기'}`}
                   className="flex items-center justify-center w-5 h-5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60">

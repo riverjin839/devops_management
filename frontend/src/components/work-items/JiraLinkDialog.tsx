@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Link2, Link2Off, AlertTriangle, Trash2, ExternalLink } from 'lucide-react';
 import { useJiraUnlink, useJiraRelink } from '@/hooks/useJira';
-import { useToast, ConfirmDialog, RunLogPanel } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useToast, ConfirmDialog } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { WorkItem } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface JiraLinkDialogProps {
   open: boolean;
@@ -39,7 +39,6 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
   const [confirmDelete, setConfirmDelete] = useState(false);
   // 연결 변경·해제·삭제 실행 로그(D-136). 성공하면 기존처럼 닫히고, 실패하면 열린 채 error 줄을 보여준다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('jira-link');
   const clearLog = runLog.clear;
 
   useEffect(() => {
@@ -53,18 +52,7 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
   const runUnlink = async (deleteWorkItem: boolean) => {
     const r = await runLogged(runLog, {
       title: deleteWorkItem ? '연결 해제 · 업무 삭제' : '연결 해제',
-      first: `${currentKey || '연결 없음'} — ${deleteWorkItem ? '연결 해제 후 업무 삭제' : '연결 해제'} 요청`,
-      fn: async () => (await unlink.mutateAsync({ itemId: item.id, data: { deleteWorkItem } })).data,
-      summarize: (res): RunLogEntry[] => {
-        if (res.status !== 'ok') return [['error', `연결 해제 실패 — ${res.detail || '사유 없음'}`]];
-        const out: RunLogEntry[] = [['info', `연결 해제 완료 — ${res.detail}`]];
-        if (deleteWorkItem) {
-          out.push(res.workItemDeleted
-            ? ['info', '업무 삭제 완료']
-            : ['warn', '업무 삭제 안 됨 — 연결만 해제됨']);
-        }
-        return out;
-      },
+      fn: async () => (await unlink.mutateAsync({ itemId: item.id, data: { deleteWorkItem } })).data
     });
     if (!r.ok) {
       if (!r.aborted) toast.error('연결 해제 실패', formatApiError(r.error));
@@ -83,17 +71,7 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
     if (!value) return;
     const r = await runLogged(runLog, {
       title: '연결 변경',
-      first: `${currentKey || '연결 없음'} → ${value} 연결 변경 요청`,
-      fn: async () => (await relink.mutateAsync({ itemId: item.id, data: { keyOrUrl: value } })).data,
-      summarize: (res): RunLogEntry[] => {
-        if (res.status === 'ok') {
-          const out: RunLogEntry[] = [['info', `연결 변경 완료 — ${res.jiraKey ?? value} · ${res.detail}`]];
-          if (res.jiraUrl) out.push(['info', `Jira URL ${res.jiraUrl}`]);
-          return out;
-        }
-        const level = res.status === 'missing' ? 'warn' : 'error';
-        return [[level, `연결 변경 실패(${res.status}) — ${res.detail || '사유 없음'}`]];
-      },
+      fn: async () => (await relink.mutateAsync({ itemId: item.id, data: { keyOrUrl: value } })).data
     });
     if (!r.ok) {
       if (!r.aborted) toast.error('연결 변경 실패', formatApiError(r.error));
@@ -150,7 +128,7 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
             {/* 연결 변경 */}
             <div>
               <span className="text-sm font-medium text-muted-foreground mb-1 block">
-                다른 이슈로 연결 변경
+                다른 이슈로 연결 변경 <InfoHint text="Jira 에 실제로 있는 이슈인지 확인한 뒤 연결하고, 제목·상태·Epic 을 바로 가져옵니다." />
               </span>
               <input
                 className={inputCls}
@@ -160,9 +138,6 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
                 onKeyDown={(e) => { if (e.key === 'Enter' && keyOrUrl.trim()) { e.preventDefault(); void runRelink(); } }}
                 disabled={busy}
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                Jira 에 실제로 있는 이슈인지 확인한 뒤 연결하고, 제목·상태·Epic 을 바로 가져옵니다.
-              </p>
             </div>
 
             {/* 업무까지 삭제 */}
@@ -177,7 +152,7 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
             </button>
 
             {/* 실행 로그 — "로그 보기" 는 사용자가 정한다. */}
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
           </div>
 
           <DialogFooter className="pt-0">

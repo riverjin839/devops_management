@@ -8,6 +8,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { authApi } from '@/services/api';
 import { useAuthStore, type AuthUser } from '@/stores/authStore';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // 첫 로그인 "내 정보 등록" 팝업 — 두 가지를 한 번에 받는다.
 //  1) 비밀번호 변경: GET /auth/me 의 mustChangePassword 가 true 면(사번으로 자동 발급된 초기 비밀번호,
@@ -145,8 +146,8 @@ export function ProfileSetupDialog() {
     const msg = touched ? errors[key] : undefined;
     return (
       <div>
-        <label htmlFor={id} className="block text-xs font-medium text-muted-foreground mb-1">
-          {label}{required && <span className="text-destructive ml-0.5" aria-hidden>*</span>}
+        <label htmlFor={id} className="block text-xs font-semibold text-foreground mb-1">
+          {label}{required && <span className="text-status-critical ml-0.5" aria-hidden>*</span>}
         </label>
         <input
           id={id}
@@ -160,7 +161,7 @@ export function ProfileSetupDialog() {
           autoComplete={autoComplete}
           className={cn(fieldClass, 'w-full px-3 text-sm h-8', msg ? 'border-destructive' : 'border-border')}
         />
-        {msg && <p id={`${id}-err`} className="mt-1 text-xs text-destructive">{msg}</p>}
+        {msg && <p id={`${id}-err`} className="mt-1 text-xs text-status-critical">{msg}</p>}
       </div>
     );
   };
@@ -181,7 +182,7 @@ export function ProfileSetupDialog() {
               {needPassword
                 ? '처음 로그인하셨습니다. 초기 비밀번호를 바꾸고, 업무 연락·접속 확인을 위해 내 정보를 등록해 주세요.'
                 : '업무 연락·접속 확인을 위해 아래 정보를 등록해 주세요.'}
-              <span className="text-destructive"> *</span> 표시 항목은 필수입니다.
+              <span className="text-status-critical"> *</span> 표시 항목은 필수입니다.
             </DialogDescription>
           </DialogHeader>
           <div className="px-5 pb-4 space-y-3">
@@ -190,7 +191,7 @@ export function ProfileSetupDialog() {
               <span className="ml-2 text-xs font-normal text-muted-foreground">{currentUser.username}</span>
             </div>
             {needPassword && (
-              <fieldset className="space-y-3 rounded-md border border-border p-3">
+              <fieldset className="space-y-3 rounded-xl border border-border p-3">
                 <legend className="px-1 text-xs font-semibold flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-primary" /> 비밀번호 변경
                 </legend>
@@ -202,7 +203,7 @@ export function ProfileSetupDialog() {
             {field('email', '이메일', 'user@company.com', true, 'email', 'email')}
             {field('ip', 'IP 주소', '10.0.0.1', true)}
             {field('seatLocation', '좌석 위치', '3층 A-12', true)}
-            {field('duty', '담당 업무', 'K8s 운영, CI/CD', false)}
+            {field('duty', '담당 업무', 'K8S 운영, CI/CD', false)}
           </div>
           <DialogFooter className="justify-between">
             <button
@@ -215,7 +216,7 @@ export function ProfileSetupDialog() {
             <button
               type="submit"
               disabled={busy || (touched && hasErrors)}
-              className="flex h-8 items-center gap-2 px-4 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className={cn(buttonVariants(), 'flex gap-2')}
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
               등록

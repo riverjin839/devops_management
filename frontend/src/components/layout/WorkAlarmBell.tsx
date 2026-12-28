@@ -15,7 +15,7 @@ import {
   useNotificationStream,
   useRestoreWorkAlarms,
 } from '@/hooks/useNotifications';
-import { cn, stripHtml } from '@/lib/utils';
+import { cn, stripHtml, formatNumber } from '@/lib/utils';
 import type { NotificationCategory, UserNotification, WorkAlarm } from '@/types';
 
 /**
@@ -23,7 +23,7 @@ import type { NotificationCategory, UserNotification, WorkAlarm } from '@/types'
  *
  * - **업무** 탭: 일정 알람(지연 · 오늘 마감 · 내일 마감 — 서버 판정 `GET /work-items/my-alarms`, 마감일 우선)
  *   + 업무 알림(배정·멘션·댓글·상태 변경·마감 알림·VOC 답변).
- * - **운영** 탭: 알람 인박스 알림 규칙·K8S 이벤트 알림.
+ * - **운영** 탭: 노드 알림·가입 신청·계정 잠금·운영 점검 리포트 알림.
  * - 라인마다 지우기: 일정 알람은 '오늘 그만 보기'(내일도 미완료면 다시 보임), 알림은 읽음 처리.
  * - 실시간: `GET /notifications/my/stream`(SSE) 으로 새 알림이 오면 토스트 + 배지 갱신.
  * 전체 이력·알림 설정은 `/notifications` 화면.
@@ -49,13 +49,13 @@ function AlarmRow({ a, onOpen, onDismiss }: { a: WorkAlarm; onOpen: () => void; 
       <button
         type="button"
         onClick={onOpen}
-        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-muted/40 focus-visible:bg-muted/40 outline-none transition-colors flex flex-col gap-0.5"
+        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-row-hover focus-visible:bg-muted/40 outline-none transition-colors flex flex-col gap-0.5"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-sm text-foreground line-clamp-1 flex-1 min-w-0">{label}</span>
           {a.kind === 'overdue' && (
             <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-status-critical/15 text-status-critical whitespace-nowrap flex-shrink-0">
-              {a.overdueDays}일 지연
+              {formatNumber(a.overdueDays)}일 지연
             </span>
           )}
         </div>
@@ -87,7 +87,7 @@ function NotifRow({ n, onOpen, onRead }: { n: UserNotification; onOpen: () => vo
       <button
         type="button"
         onClick={onOpen}
-        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-muted/40 focus-visible:bg-muted/40 outline-none transition-colors"
+        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-row-hover focus-visible:bg-muted/40 outline-none transition-colors"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" aria-hidden />
@@ -112,7 +112,7 @@ function NotifRow({ n, onOpen, onRead }: { n: UserNotification; onOpen: () => vo
 function SectionHead({ icon: Icon, label, count, tone }: { icon: typeof Bell; label: string; count: number; tone: string }) {
   return (
     <div className={cn('flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold sticky top-0 bg-popover', tone)}>
-      <Icon className="w-3.5 h-3.5" aria-hidden /> {label} {count}
+      <Icon className="w-3.5 h-3.5" aria-hidden /> {label} {formatNumber(count)}
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function WorkAlarmBell() {
   const readAll = () => notificationsApi.markAllRead(tab).then(invalidate).catch(() => {});
 
   const tooltip = badge > 0
-    ? `알림 — 처리할 항목 ${badge}건 (지연 ${overdue.length} · 오늘 마감 ${dueToday.length} · 안 읽은 알림 ${unreadWork + unreadOps})`
+    ? `알림 — 처리할 항목 ${formatNumber(badge)}건 (지연 ${overdue.length} · 오늘 마감 ${dueToday.length} · 안 읽은 알림 ${unreadWork + unreadOps})`
     : '알림 (처리할 항목 없음)';
   const list = tab === 'work' ? workNotifs : opsNotifs;
   const unreadInTab = tab === 'work' ? unreadWork : unreadOps;
@@ -180,7 +180,7 @@ export function WorkAlarmBell() {
         aria-label={tooltip}
         title={tooltip}
         className={cn(
-          'relative flex items-center justify-center w-7 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'relative flex items-center justify-center w-7 h-7 rounded-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
           open ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
         )}
       >
@@ -195,7 +195,7 @@ export function WorkAlarmBell() {
                 : 'bg-primary text-primary-foreground border-primary',
             )}
           >
-            {badge > 99 ? '99+' : badge}
+            {badge > 99 ? '99+' : formatNumber(badge)}
           </span>
         )}
       </PopoverTrigger>
@@ -221,7 +221,7 @@ export function WorkAlarmBell() {
           )}
           {tab === 'ops' && opsNotifs.length === 0 && (
             <EmptyState compact icon={Bell} title="안 읽은 운영 알림이 없습니다."
-              description="알람 인박스 알림 규칙이 보낸 알람이 여기에 표시됩니다." />
+              description="노드 알림·가입 신청·계정 잠금·운영 점검 리포트 알림이 여기에 표시됩니다." />
           )}
 
           {tab === 'work' && (
@@ -260,7 +260,7 @@ export function WorkAlarmBell() {
           <button
             type="button"
             onClick={() => { close(); navigate('/notifications'); }}
-            className="px-2 py-1 rounded-md text-primary hover:bg-primary/5"
+            className="px-2 py-1 rounded-xl text-primary hover:bg-primary/5"
           >
             알림 전체 보기
           </button>
@@ -268,7 +268,7 @@ export function WorkAlarmBell() {
             <button
               type="button"
               onClick={() => restore.mutate()}
-              className="px-2 py-1 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="px-2 py-1 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               숨긴 {alarms?.dismissed}건 다시 보기
             </button>
@@ -277,7 +277,7 @@ export function WorkAlarmBell() {
             <button
               type="button"
               onClick={readAll}
-              className="ml-auto px-2 py-1 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="ml-auto px-2 py-1 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               모두 읽음
             </button>

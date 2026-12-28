@@ -30,12 +30,12 @@ spec:
             - name: POSTGRES_USER
               valueFrom:
                 secretKeyRef:
-                  name: k8s-monitor-secret
+                  name: {{ include "k8s-daily-monitor.secretName" . }}
                   key: DATABASE_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: k8s-monitor-secret
+                  name: {{ include "k8s-daily-monitor.secretName" . }}
                   key: DATABASE_PASSWORD
             - name: POSTGRES_DB
               value: k8s_monitor

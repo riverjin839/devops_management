@@ -102,22 +102,22 @@ const COLOR_BADGE: Record<string, string> = {
 export const COLOR_OPTIONS = Object.keys(COLOR_BADGE);
 
 // 클러스터 목록 그룹 섹션(면·머리글·구분선) — 배지와 같은 chart-N 수렴 규칙. Tailwind 가 읽도록 리터럴로 둔다.
-export interface LevelSectionClasses { section: string; header: string; divider: string }
+export interface LevelSectionClasses { section: string; header: string; divider: string; dot: string }
 const SECTION_BY_CHART: Record<number, LevelSectionClasses> = {
-  1: { section: 'border-chart-1/30 bg-chart-1/[0.04]', header: 'bg-chart-1/15 text-chart-1-text border-chart-1/30', divider: 'border-chart-1/15' },
-  2: { section: 'border-chart-2/30 bg-chart-2/[0.04]', header: 'bg-chart-2/15 text-chart-2-text border-chart-2/30', divider: 'border-chart-2/15' },
-  3: { section: 'border-chart-3/30 bg-chart-3/[0.04]', header: 'bg-chart-3/15 text-chart-3-text border-chart-3/30', divider: 'border-chart-3/15' },
-  4: { section: 'border-chart-4/30 bg-chart-4/[0.04]', header: 'bg-chart-4/15 text-chart-4-text border-chart-4/30', divider: 'border-chart-4/15' },
-  5: { section: 'border-chart-5/30 bg-chart-5/[0.04]', header: 'bg-chart-5/15 text-chart-5-text border-chart-5/30', divider: 'border-chart-5/15' },
-  6: { section: 'border-chart-6/30 bg-chart-6/[0.04]', header: 'bg-chart-6/15 text-chart-6-text border-chart-6/30', divider: 'border-chart-6/15' },
-  7: { section: 'border-chart-7/30 bg-chart-7/[0.04]', header: 'bg-chart-7/15 text-chart-7-text border-chart-7/30', divider: 'border-chart-7/15' },
-  8: { section: 'border-chart-8/30 bg-chart-8/[0.04]', header: 'bg-chart-8/15 text-chart-8-text border-chart-8/30', divider: 'border-chart-8/15' },
+  1: { section: 'border-chart-1/30 bg-chart-1/[0.04]', header: 'bg-chart-1/15 text-chart-1-text border-chart-1/30', divider: 'border-chart-1/15', dot: 'bg-chart-1' },
+  2: { section: 'border-chart-2/30 bg-chart-2/[0.04]', header: 'bg-chart-2/15 text-chart-2-text border-chart-2/30', divider: 'border-chart-2/15', dot: 'bg-chart-2' },
+  3: { section: 'border-chart-3/30 bg-chart-3/[0.04]', header: 'bg-chart-3/15 text-chart-3-text border-chart-3/30', divider: 'border-chart-3/15', dot: 'bg-chart-3' },
+  4: { section: 'border-chart-4/30 bg-chart-4/[0.04]', header: 'bg-chart-4/15 text-chart-4-text border-chart-4/30', divider: 'border-chart-4/15', dot: 'bg-chart-4' },
+  5: { section: 'border-chart-5/30 bg-chart-5/[0.04]', header: 'bg-chart-5/15 text-chart-5-text border-chart-5/30', divider: 'border-chart-5/15', dot: 'bg-chart-5' },
+  6: { section: 'border-chart-6/30 bg-chart-6/[0.04]', header: 'bg-chart-6/15 text-chart-6-text border-chart-6/30', divider: 'border-chart-6/15', dot: 'bg-chart-6' },
+  7: { section: 'border-chart-7/30 bg-chart-7/[0.04]', header: 'bg-chart-7/15 text-chart-7-text border-chart-7/30', divider: 'border-chart-7/15', dot: 'bg-chart-7' },
+  8: { section: 'border-chart-8/30 bg-chart-8/[0.04]', header: 'bg-chart-8/15 text-chart-8-text border-chart-8/30', divider: 'border-chart-8/15', dot: 'bg-chart-8' },
 };
 const COLOR_CHART: Record<string, number> = {
   red: 5, pink: 5, amber: 3, yellow: 3, emerald: 2, sky: 6, cyan: 6, blue: 1, purple: 4, violet: 4, orange: 7, slate: 8,
 };
 const SECTION_MUTED: LevelSectionClasses = {
-  section: 'border-border bg-card', header: 'bg-muted text-muted-foreground border-border', divider: 'border-border',
+  section: 'border-border bg-card', header: 'bg-muted text-muted-foreground border-border', divider: 'border-border', dot: 'bg-muted-foreground/40',
 };
 
 /** 운영레벨 색 키 → 클러스터 목록 그룹 섹션 클래스. 등급 미지정·muted 는 무채색. */

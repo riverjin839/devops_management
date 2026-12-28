@@ -4,6 +4,8 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import type { IsilonCommand } from '@/types';
 import { useIsilonCommands } from '@/hooks/useIsilonNfs';
 import { ISILON_SECTION_LABEL } from './sectionLabels';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface Props {
   serverId?: string;
@@ -49,7 +51,7 @@ export function IsilonCommandSelector({
         {onManage && (
           <button
             onClick={onManage}
-            className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-lg border border-border hover:bg-muted"
+            className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-xl border border-border hover:bg-muted"
           >
             <Settings2 className="w-3.5 h-3.5" /> 명령 관리
           </button>
@@ -98,11 +100,11 @@ export function IsilonCommandSelector({
 
       <div className="flex items-center gap-2 pt-1">
         <button onClick={() => onSelectAll(effective.map((c) => c.key))} disabled={effective.length === 0}
-          className="inline-flex items-center h-7 text-xs px-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
+          className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border hover:bg-muted disabled:opacity-50">
           전체 선택
         </button>
         <button onClick={onClear} disabled={selectedKeys.size === 0}
-          className="inline-flex items-center h-7 text-xs px-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
+          className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border hover:bg-muted disabled:opacity-50">
           선택 해제
         </button>
       </div>
@@ -113,7 +115,7 @@ export function IsilonCommandSelector({
           disabled={!canOperate || selectedKeys.size === 0 || running}
           title={withHint('선택한 명령 실행')}
           aria-label={ariaWithHint(`선택 실행 (${selectedKeys.size})`)}
-          className="flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className={cn(buttonVariants(), 'flex gap-2')}
         >
           {running ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Play className="w-4 h-4" aria-hidden="true" />}
           선택 실행 ({selectedKeys.size})

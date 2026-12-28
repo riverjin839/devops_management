@@ -205,7 +205,7 @@ class UnlockError(Exception):
 def _email_channel(db):
     """메일 발송 채널 — 개인 알림 발송 설정(`user_notify.delivery`)의 메일 채널, 없으면 켜진 메일 채널 하나,
     그것도 없으면 환경변수 SMTP(설정돼 있을 때). 저장하지 않는 임시 채널 객체를 돌려준다."""
-    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
     from app.services.user_notify_delivery import get_delivery_settings
 
     ch = None
@@ -238,7 +238,7 @@ def _send_code_mail(db, user, code: str, ttl_minutes: int) -> tuple[bool, str | 
     body = (
         f"{user.display_name or user.username} 님,\n\n"
         f"PEP 계정({user.username})의 잠금 해제 인증번호는 {code} 입니다.\n"
-        f"{ttl_minutes}분 안에 로그인 화면에 입력하세요.\n\n"
+        f"{ttl_minutes:,}분 안에 로그인 화면에 입력하세요.\n\n"
         "본인이 요청하지 않았다면 이 메일을 무시하고 관리자에게 알려 주세요."
     )
     try:

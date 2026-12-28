@@ -4,16 +4,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, RefreshCw } from 'lucide-react';
-import { EmptyState, ErrorState, LoadingState, RunLogPanel, SegTabs, useToast } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { dcKeys, useDcLinkPreview } from '@/hooks/useDcInventory';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { camelizeKeys, dcApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import type { DcLinkCategory, DcLinkItem, DcLinkResult } from '@/types';
 import { BTN, BTN_PRIMARY, TD, TH, fmt } from './shared';
+import { formatNumber } from '@/lib/utils';
 
 const CATEGORY_LABEL: Record<DcLinkCategory, string> = {
   linkable: '바로 연결', create: '장비 생성 후 연결', mismatch: '값이 다름', duplicate_hostname: '호스트명 중복',
@@ -31,7 +31,6 @@ export function DcLinkPanel() {
   const qc = useQueryClient();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('dc-inventory-link');
   const query = useDcLinkPreview(true);
   const [category, setCategory] = useState<DcLinkCategory>('mismatch');
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -81,11 +80,9 @@ export function DcLinkPanel() {
       error = e instanceof Error ? e.message : String(e);
     }
     const final = result as DcLinkResult | null;
-    if (error) {
-      run.log('error', error);
-      toast.error('연결 실패', error);
-    } else if (final) {
-      if (final.failed > 0) toast.error('일부만 연결했습니다', `연결 ${fmt(final.linked)}건 · 실패 ${fmt(final.failed)}건 — 로그에서 사유를 확인하세요.`);
+    if (error) run.fail(error);
+    else if (final) {
+      if (final.failed > 0) run.fail(`연결 ${fmt(final.linked)}건 · 실패 ${fmt(final.failed)}건`);
       else toast.success('연결 완료', `${fmt(final.linked)}건`);
     }
     setPicked(new Set());
@@ -181,7 +178,7 @@ export function DcLinkPanel() {
                             </div>
                           ) : (
                             <span className="text-sm text-muted-foreground">
-                              {[i.specCount > 0 && `서버스펙 ${i.specCount}`, i.infraNodeCount > 0 && `인프라 노드 ${i.infraNodeCount}`]
+                              {[i.specCount > 0 && `서버스펙 ${formatNumber(i.specCount)}`, i.infraNodeCount > 0 && `인프라 노드 ${formatNumber(i.infraNodeCount)}`]
                                 .filter(Boolean).join(' · ')}
                             </span>
                           )}
@@ -195,7 +192,7 @@ export function DcLinkPanel() {
           </>
         )}
       </MacCard>
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64" />
+
     </div>
   );
 }

@@ -34,7 +34,7 @@ class Ctx:
     def add(self, component: str, data: Any, meta: Optional[dict[str, Any]] = None) -> int:
         flat = F.flatten(data)
         self.components[component] = {"flat": flat, "meta": meta or {}}
-        self.log("info", f"{component}: 설정 {len(flat)}개")
+        self.log("info", f"{component}: 설정 {len(flat):,}개")
         return len(flat)
 
     # ── K8S ──
@@ -358,7 +358,7 @@ def collect_ldap(ctx: Ctx) -> None:
         base = (ctx.params.get("base_dn") or "").strip() or str(root.get("defaultNamingContext") or "")
         attrs = ctx.params.get("attributes") or []
         if base and attrs:
-            ctx.log("info", f"도메인 객체 {base} 속성 {len(attrs)}개 조회")
+            ctx.log("info", f"도메인 객체 {base} 속성 {len(attrs):,}개 조회")
             conn.search(base, "(objectClass=*)", search_scope=ldap3.BASE, attributes=attrs)
             dom = conn.entries[0].entry_attributes_as_dict if conn.entries else {}
             ctx.add("ldap:domain", {k: (v[0] if isinstance(v, list) and len(v) == 1 else (v or None)) for k, v in dom.items()})

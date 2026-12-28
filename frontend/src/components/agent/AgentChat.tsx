@@ -7,7 +7,7 @@ import { StreamHttpError, describeLlmError, streamChat } from './agentStream';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useAgentChatStore } from '@/stores/agentChatStore';
-import { NAV_OFFSET } from '@/stores/sidebarStore';
+import { useNavMetrics } from '@/stores/sidebarStore';
 import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { CitationList } from '@/components/common/CitationList';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -15,6 +15,7 @@ import { InfoRequestChips } from '@/components/agent/InfoRequestChips';
 import type { AgentInfoRequest, RagCitation } from '@/types';
 import { generateUUID, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ChatMessage {
   id: string;
@@ -42,6 +43,7 @@ const FEATURE_KEY = AGENT_CHAT_FEATURE_KEY;
  */
 export function AgentChat() {
   const { open: isOpen, setOpen: setIsOpen } = useAgentChatStore();
+  const { offset: navOffset } = useNavMetrics();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -181,6 +183,11 @@ export function AgentChat() {
         },
       );
     } catch (err) {
+      if (!streamStarted && err instanceof StreamHttpError && err.status === 429) {
+        // 사용자당 동시 답 상한 — 폴백으로 다시 보내지 않는다(같은 상한에 걸린다).
+        addMessage('system', '동시에 진행 중인 답이 많습니다 — 하나가 끝난 뒤 다시 보내 주세요.');
+        return;
+      }
       if (!streamStarted && err instanceof StreamHttpError && err.status === 404 && cid) {
         // 이어갈 대화가 서버에 없다(삭제됐거나 저장되지 못함) — 새 대화로 다시 묻는다.
         setConversationId(null);
@@ -276,8 +283,8 @@ export function AgentChat() {
       {/* Chat Window */}
       {isOpen && (
         <div
-          style={{ left: NAV_OFFSET + 4 }}
-          className="fixed bottom-4 z-50 w-[420px] h-[560px] bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
+          style={{ left: navOffset + 4 }}
+          className="fixed bottom-4 z-50 w-[420px] h-[560px] bg-card border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-card">
@@ -372,10 +379,10 @@ export function AgentChat() {
                 <div
                   className={`max-w-[90%] px-3 py-2 rounded-xl text-sm leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-primary text-primary-foreground rounded-br-sm whitespace-pre-wrap'
+                      ? 'bg-primary text-primary-foreground rounded-br whitespace-pre-wrap'
                       : msg.role === 'system'
-                        ? 'bg-status-warning/15 text-status-warning border border-status-warning/20 rounded-bl-sm whitespace-pre-wrap'
-                        : 'bg-secondary text-foreground rounded-bl-sm'
+                        ? 'bg-status-warning/15 text-status-warning border border-status-warning/20 rounded-bl whitespace-pre-wrap'
+                        : 'bg-secondary text-foreground rounded-bl'
                   }`}
                 >
                   {msg.role === 'assistant' ? (
@@ -411,7 +418,7 @@ export function AgentChat() {
 
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-secondary text-muted-foreground px-3 py-2 rounded-xl rounded-bl-sm text-sm flex items-center gap-2">
+                <div className="bg-secondary text-muted-foreground px-3 py-2 rounded-xl rounded-bl text-sm flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   생각 중…
                 </div>
@@ -439,7 +446,7 @@ export function AgentChat() {
                 disabled={isLoading || !input.trim()}
                 title="보내기"
                 aria-label="질문 보내기"
-                className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className={cn(buttonVariants({ size: 'icon' }), 'flex')}
               >
                 <Send className="w-4 h-4" />
               </button>

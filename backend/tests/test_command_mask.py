@@ -1,13 +1,9 @@
-"""DB-free — 명령 비밀값 마스킹(`services/command_mask`)과 cilium-dbg 읽기 전용 allowlist 판정.
+"""DB-free — 명령 비밀값 마스킹(`services/command_mask`).
 
 마스킹 규칙은 프론트 `lib/commandMask.ts` 와 같아야 한다(감사 로그·응답·화면이 같은 값을 가린다).
 """
 import pytest
 
-from app.services.cilium_trace_service import (
-    cilium_readonly_command_labels,
-    is_cilium_readonly_command,
-)
 from app.services.command_mask import (
     AUDIT_COMMAND_MAX,
     AUDIT_HOSTS_MAX,
@@ -133,32 +129,3 @@ def test_audit_hosts_keeps_first_twenty():
     hosts = [f"10.0.0.{i}" for i in range(30)] + [None, ""]
     out = audit_hosts(hosts)
     assert out == [f"10.0.0.{i}" for i in range(AUDIT_HOSTS_MAX)]
-
-
-# ── cilium-dbg 읽기 전용 allowlist ──────────────────────────────────────────
-
-@pytest.mark.parametrize("cmd", [
-    "status", "status --verbose", "cilium-dbg status", "version",
-    "endpoint list -o json", "bpf ct list global", "bpf lb list", "bpf policy get 123",
-    "bpf fs show", "service list", "identity get 1234", "config", "config -o json",
-    "fqdn cache list", "status --help",
-])
-def test_cilium_readonly_allowed(cmd):
-    assert is_cilium_readonly_command(cmd)
-
-
-@pytest.mark.parametrize("cmd", [
-    "", "   ", "bpf ct flush global", "endpoint delete 123", "config Debug=true",
-    "service delete 1", "cleanup --all-state", "shell -- db/show", "kvstore set k v",
-    "endpoint config 12 Debug=true", "policy delete --all", "'unterminated",
-    "bpf lb delete",
-    # -h/--help 는 허용 명령 뒤에서만 — 쓰기 명령 뒤 --help 로 allowlist 를 우회하지 못한다.
-    "bpf ct flush global --help",
-])
-def test_cilium_mutating_or_unknown_blocked(cmd):
-    assert not is_cilium_readonly_command(cmd)
-
-
-def test_cilium_allowlist_labels_are_human_readable():
-    labels = cilium_readonly_command_labels()
-    assert "status" in labels and "bpf <맵> list" in labels

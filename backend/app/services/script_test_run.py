@@ -19,6 +19,7 @@ from typing import Any, Optional
 
 from app.config import settings
 from app.schemas.executable_script import ScriptTestRunTarget
+from app.services import ssh_session
 from app.services.playbook_executor import run_playbook
 from app.services.ssh_runner import SSHTarget, run_bulk
 
@@ -88,7 +89,7 @@ async def run_ansible_test(
             inventory_hosts = [target.host]
             extra_vars.setdefault("ansible_user", target.username)
             if target.password:
-                extra_vars.setdefault("ansible_ssh_pass", target.password)
+                extra_vars.setdefault("ansible_ssh_pass", ssh_session.reveal(target.password, target.username, target.host))
         else:
             raise ScriptTestRunError(
                 "inventory_content 가 없으면 target(kind=ssh, host) 로부터 자동 생성합니다 — "

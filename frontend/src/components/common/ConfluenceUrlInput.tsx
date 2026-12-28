@@ -71,7 +71,7 @@ export function ConfluenceUrlInput({
               target="_blank"
               rel="noopener noreferrer"
               title="새 창에서 열기"
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
@@ -104,7 +104,7 @@ export function ConfluenceUrlInput({
             target="_blank"
             rel="noopener noreferrer"
             title="새 창에서 열기"
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
           </a>

@@ -109,6 +109,8 @@ export function useRailIndicator({ railRef, navRef, navStyle, activeKey, layoutK
     const nav = navRef.current;
     const rail = railRef.current;
     if (!enabled || !nav || !rail || e.pointerType === 'touch') return;
+    // 접힌 레일의 하위 목록은 포털이라 React 이벤트가 여기로 올라온다 — 목록 안 움직임은 따라가지 않는다.
+    if (!nav.contains(e.target as Node)) return;
     const centers = Array.from(nav.querySelectorAll(ITEM_SELECTOR)).map(centerOf);
     if (centers.length === 0) return;
     const y = e.clientY - rail.getBoundingClientRect().top;

@@ -14,6 +14,8 @@ ARG KUBECTL_VERSION="v1.30.0"
 ARG KUBECTL_MIRROR_URL=""
 ARG HUBBLE_VERSION="v1.16.3"
 ARG HUBBLE_MIRROR_URL=""
+ARG HELM_VERSION="v3.16.4"
+ARG HELM_MIRROR_URL=""
 # mc(MinIO/AIStor client) — 대화창 도구 aistor_mc·공통 서비스 AIStor 수집이 조회 명령(ls·du·stat·admin info)에 쓴다.
 # 폐쇄망이면 MC_DOWNLOAD_URL 을 Nexus raw 저장소의 mc 바이너리로. 받기 실패는 빌드를 막지 않는다(optional 의존).
 ARG MC_DOWNLOAD_URL=""
@@ -62,6 +64,19 @@ RUN set -eux; \
     fi; \
     chmod +x /usr/local/bin/hubble; \
     hubble version || true
+
+# helm CLI 설치 — Helm 릴리스 롤백 전용(목록·리비전·비교는 K8S API 로 읽어 helm 없이 동작)
+# 폐쇄망이면 HELM_MIRROR_URL 로 Nexus raw 저장소를 가리키게 함. 받지 못하면 건너뛰고 롤백만 503 이 된다.
+RUN set -eux; \
+    BASE="${HELM_MIRROR_URL:-https://get.helm.sh}"; \
+    if curl -fsSL -o /tmp/helm.tar.gz "${BASE}/helm-${HELM_VERSION}-linux-${TARGETARCH}.tar.gz"; then \
+        tar -xzf /tmp/helm.tar.gz -C /tmp "linux-${TARGETARCH}/helm" \
+        && mv "/tmp/linux-${TARGETARCH}/helm" /usr/local/bin/helm \
+        && rm -rf /tmp/helm.tar.gz "/tmp/linux-${TARGETARCH}"; \
+        helm version --short || true; \
+    else \
+        echo "helm 다운로드 실패 — 건너뜀(롤백 불가)"; \
+    fi
 
 # pip 프록시 설정 (폐쇄망)
 RUN if [ -n "${PIP_INDEX_URL}" ]; then \

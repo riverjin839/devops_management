@@ -1,4 +1,5 @@
 import React from 'react';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -40,7 +41,7 @@ export class ErrorBoundary extends React.Component<
             </p>
             {/* 스크롤되는 오류 상세는 키보드로도 스크롤할 수 있어야 한다(axe scrollable-region-focusable). */}
             {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-            <pre tabIndex={0} aria-label="오류 상세" className="bg-secondary border border-border rounded-md p-4 text-xs font-mono text-foreground overflow-auto max-h-80 whitespace-pre-wrap break-words">
+            <pre tabIndex={0} aria-label="오류 상세" className="bg-secondary border border-border rounded-xl p-4 text-xs font-mono text-foreground overflow-auto max-h-80 whitespace-pre-wrap break-words">
               {this.state.error?.message}
               {'\n\n'}
               {this.state.error?.stack}
@@ -49,7 +50,7 @@ export class ErrorBoundary extends React.Component<
               <button
                 type="button"
                 onClick={this.handleRetry}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={buttonVariants()}
               >
                 다시 시도
               </button>

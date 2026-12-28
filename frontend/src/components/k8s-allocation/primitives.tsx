@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StatTile } from '@/components/common/StatTile';
 import {
   ArrowUp, ArrowDown, ChevronsUpDown, FileSpreadsheet, Search, Cpu, MemoryStick, HelpCircle,
-  AlertTriangle, RefreshCw,
+  RefreshCw,
 } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { ratio, utilRatio } from './format';
@@ -11,7 +11,9 @@ import { fmtAmount, fmtMetric, useMetricMode } from './metricMode';
 import type { MetricUnit } from './metricMode';
 import type { SortState } from './tableSort';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { cn, formatNumber } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // SegTabs 는 `components/common/SegTabs` 로 승격됐다 — 기존 import 경로 호환용 re-export.
 export { SegTabs } from '@/components/common/SegTabs';
@@ -25,7 +27,7 @@ export function SortableTh({ label, k, sort, onSort, align = 'left', title }: {
   const active = sort.key === k;
   const Icon = !active ? ChevronsUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
-    <th className={`border border-border bg-secondary px-1.5 py-0.5 text-xs font-semibold ${align === 'right' ? 'text-right' : ''}`} title={title}
+    <th className={`border px-1.5 py-0.5 ${SHEET_HEAD} ${align === 'right' ? 'text-right' : ''}`} title={title}
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button
         type="button"
@@ -55,7 +57,7 @@ export function PageSizeSelect({ value, onChange, options }: {
   value: number; onChange: (n: number) => void; options: number[];
 }) {
   return (
-    <label className="flex items-center gap-1 text-xs text-muted-foreground">
+    <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
       페이지당
       <select
         value={value}
@@ -63,7 +65,7 @@ export function PageSizeSelect({ value, onChange, options }: {
         className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
         title="페이지당 표시 개수"
       >
-        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        {options.map((o) => <option key={o} value={o}>{formatNumber(o)}</option>)}
       </select>
       개
     </label>
@@ -77,7 +79,7 @@ export function Pager({ page, totalPages, onPage }: { page: number; totalPages: 
     <div className="flex items-center gap-1">
       <button type="button" onClick={() => onPage(Math.max(1, page - 1))} disabled={page <= 1}
         className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">이전</button>
-      <span className="px-2 text-sm tabular-nums">{page} / {totalPages}</span>
+      <span className="px-2 text-sm tabular-nums">{formatNumber(page)} / {formatNumber(totalPages)}</span>
       <button type="button" onClick={() => onPage(Math.min(totalPages, page + 1))} disabled={page >= totalPages}
         className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">다음</button>
     </div>
@@ -210,8 +212,7 @@ export function StatTooltip({ children }: { children: ReactNode }) {
   );
 }
 
-// 공용 StatTile 위임(D-118) — warn: true = 주의, 'critical' = 위험. 색 단독으로 위험도를 전달하지 않도록
-// 경고·위험이면 값 앞에 AlertTriangle 을 함께 그린다. icon 은 회색 타일 규칙상 표시하지 않는다(호환용으로만 받음).
+// 공용 StatTile 위임(D-118) — warn: true = 주의, 'critical' = 위험. 경고·위험이면 값 앞에 상태 원을 함께 그린다. icon 은 회색 타일 규칙상 표시하지 않는다(호환용으로만 받음).
 export function Stat({ label, value, sub, warn, help, valueClassName }: {
   label: string; value: string; sub?: string; icon?: ReactNode; warn?: boolean | 'critical'; help?: ReactNode;
   valueClassName?: string;
@@ -222,7 +223,7 @@ export function Stat({ label, value, sub, warn, help, valueClassName }: {
       tone={warn === 'critical' ? 'critical' : warn ? 'warning' : undefined}
       value={
         <span className={`inline-flex items-center gap-1 ${warn ? '' : (valueClassName ?? '')}`}>
-          {warn && <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />}
+          {warn && (warn === 'critical' ? <CIRCLE_ICON.critical className="w-3.5 h-3.5" /> : <CIRCLE_ICON.warning className="w-3.5 h-3.5" />)}
           {value}
         </span>
       }

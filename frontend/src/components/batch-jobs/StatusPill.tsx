@@ -1,4 +1,5 @@
-import { CheckCircle, Clock, Play, ShieldAlert, Wifi, XCircle } from 'lucide-react';
+import { Play } from 'lucide-react';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface StatusMeta {
   label: string;
@@ -7,13 +8,13 @@ interface StatusMeta {
 }
 
 const STATUS_META: Record<string, StatusMeta> = {
-  ok:            { label: '정상',      cls: 'bg-secondary text-muted-foreground border-border', Icon: CheckCircle },
-  error:         { label: '에러',      cls: 'bg-status-critical/10 text-status-critical border-status-critical/30',             Icon: XCircle },
-  timeout:       { label: '타임아웃',  cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',       Icon: Clock },
-  auth_error:    { label: '인증 실패', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30', Icon: ShieldAlert },
-  connect_error: { label: '연결 실패', cls: 'bg-status-unknown/10 text-status-unknown border-status-unknown/30',       Icon: Wifi },
+  ok:            { label: '정상',      cls: 'bg-secondary text-muted-foreground border-border', Icon: CIRCLE_ICON.healthy },
+  error:         { label: '에러',      cls: 'bg-status-critical/10 text-status-critical border-status-critical/30',             Icon: CIRCLE_ICON.critical },
+  timeout:       { label: '타임아웃',  cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',       Icon: CIRCLE_ICON.warning },
+  auth_error:    { label: '인증 실패', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30', Icon: CIRCLE_ICON.warning },
+  connect_error: { label: '연결 실패', cls: 'bg-status-unknown/10 text-status-unknown border-status-unknown/30',       Icon: CIRCLE_ICON.pending },
   running:       { label: '실행 중',   cls: 'bg-status-info/10 text-status-info border-status-info/30',    Icon: Play },
-  unknown:       { label: '미실행',    cls: 'bg-muted text-muted-foreground border-border',             Icon: Clock },
+  unknown:       { label: '미실행',    cls: 'bg-muted text-muted-foreground border-border',             Icon: CIRCLE_ICON.neutral },
 };
 
 interface StatusPillProps {

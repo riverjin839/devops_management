@@ -10,13 +10,14 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { MaintenanceScope, NodeHubRow } from '@/types';
 import { matchesQuery } from './nodeHubShared';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'w-full h-8 text-sm px-2.5 disabled:opacity-60');
 
-function Field({ label, help, children }: { label: string; help?: ReactNode; children: ReactNode }) {
+function Field({ label, hint, help, children }: { label: string; hint?: string; help?: ReactNode; children: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{hint && <InfoHint text={hint} />}</span>
       <div className="mt-1">{children}</div>
       {help && <span className="mt-1 block text-xs leading-snug text-muted-foreground">{help}</span>}
     </label>
@@ -50,7 +51,6 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
   const [target, setTarget] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [reason, setReason] = useState('');
-  const [suppressAlerts, setSuppressAlerts] = useState(true);
   const [excludeBulk, setExcludeBulk] = useState(true);
 
   useEffect(() => {
@@ -59,7 +59,6 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
     setTarget(initialTarget);
     setEndsAt(toLocalInput(new Date(Date.now() + 4 * 3600_000)));
     setReason('');
-    setSuppressAlerts(true);
     setExcludeBulk(true);
   }, [open, initialTarget]);
 
@@ -76,7 +75,7 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
     try {
       await start.mutateAsync({
         scope, target: scope === 'node' ? target.trim() : null, reason: reason.trim(),
-        startsAt: null, endsAt: end.toISOString(), suppressAlerts, excludeBulk,
+        startsAt: null, endsAt: end.toISOString(), excludeBulk,
       });
       toast.success('유지보수를 시작했습니다', scope === 'cluster' ? `${clusterName} 전체` : `${matched.length}개 노드 일치`);
       onClose();
@@ -108,19 +107,15 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
           <Field label={`종료 시각 (필수 · 최대 ${maxHours}시간)`} help={endError ?? undefined}>
             <input type="datetime-local" className={INPUT} value={endsAt} onChange={(e) => setEndsAt(e.target.value)} aria-label="종료 시각" />
           </Field>
-          <Field label="사유 (필수)" help="감사 로그와 노드 상세에 그대로 남는다.">
+          <Field label="사유 (필수)" hint="감사 로그와 노드 상세에 그대로 남는다.">
             <textarea className={cn(INPUT, 'h-auto py-1.5', 'min-h-[64px]')} value={reason} onChange={(e) => setReason(e.target.value)}
               placeholder="GPU 보드 교체 · 벤더 작업" aria-label="사유" maxLength={2000} />
           </Field>
-          <fieldset className="space-y-2 rounded-md border border-border p-3 text-sm">
+          <fieldset className="space-y-2 rounded-xl border border-border p-3 text-sm">
             <legend className="px-1 text-xs text-muted-foreground">적용할 효과</legend>
             <label className="flex items-start gap-2">
-              <input type="checkbox" className="mt-0.5" checked={suppressAlerts} onChange={(e) => setSuppressAlerts(e.target.checked)} />
-              <span>알림 억제 <span className="text-xs text-muted-foreground">— 알람은 인박스에 남고 개인 알림·채널 전송만 멈춘다</span></span>
-            </label>
-            <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-0.5" checked={excludeBulk} onChange={(e) => setExcludeBulk(e.target.checked)} />
-              <span>일괄 작업 대상에서 기본 제외 <span className="text-xs text-muted-foreground">— 작업 화면에서 다시 넣을 수 있다</span></span>
+              <span>일괄 작업 대상에서 기본 제외 <InfoHint text="작업 화면에서 다시 넣을 수 있다." /></span>
             </label>
           </fieldset>
         </div>

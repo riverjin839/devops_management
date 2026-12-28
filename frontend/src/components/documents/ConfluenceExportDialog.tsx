@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, Loader2, UploadCloud, X, AlertTriangle } from 'lucide-react';
-import { RunLogPanel, useModalA11y, useToast } from '@/components/common';
+import { InfoHint, useModalA11y, useToast } from '@/components/common';
 import { useConfluenceDocExport, useConfluenceDocRemote, useConfluenceDocsSettings } from '@/hooks/useConfluenceDocs';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
-import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import type { ConfluenceDocExportResult, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatApiError } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
@@ -46,7 +46,6 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
   const linkedOpen = open && Boolean(guide?.confluencePageId);
   const remote = useConfluenceDocRemote(guide?.id, linkedOpen && !result);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('confluence-doc-export');
 
   useEffect(() => {
     if (!open || !guide) return;
@@ -55,7 +54,6 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
     setTitle(guide.title);
     setResult(null);
     setConflict(null);
-    runLog.clear();
     // 설정 로드가 늦게 끝나도 사용자가 입력한 값을 덮지 않도록 open/guide 변경 시에만 초기화
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, guide?.id]);
@@ -73,13 +71,9 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
 
   const publish = async () => {
     const force = Boolean(ahead);
-    const pageTitle = title.trim() || guide.title;
     const r = await runLogged(runLog, {
       title: 'Confluence 게시',
-      first: linked
-        ? `"${pageTitle}" — 연결된 페이지 ${guide.confluencePageId}(v${guide.confluenceVersion ?? '?'}) 새 버전 게시 요청`
-          + (force ? ` · Confluence v${ahead?.version ?? '?'} 덮어쓰기 확인됨` : '')
-        : `"${pageTitle}" — 스페이스 ${spaceKey.trim()}${parentPageId.trim() ? ` · 부모 ${parentPageId.trim()}` : ' 루트'} 에 새 페이지 생성 요청`,
+
       fn: () => exportMut.mutateAsync({
         guideId: guide.id,
         data: {
@@ -88,26 +82,10 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
           title: title.trim() || undefined,
           force: force || undefined,
         },
-      }),
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.status === 'conflict') {
-          out.push(['warn', `중단 · Confluence 가 v${res.remoteVersion ?? '?'} 로 앞서 있어 게시하지 않았습니다`
-            + `${res.remoteUpdatedBy ? ` (수정: ${res.remoteUpdatedBy})` : ''} — 확인 필요`]);
-        } else if (res.status !== 'ok') {
-          const soft = res.status === 'partial' || res.status === 'missing';
-          out.push([soft ? 'warn' : 'error', `게시 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`]);
-        } else {
-          out.push(['info', `${res.action === 'created' ? '페이지 생성' : res.action === 'updated' ? '새 버전 갱신' : `처리 ${res.action}`}`
-            + `${res.pageId ? ` · 페이지 ${res.pageId}` : ''} · 버전 v${res.version ?? '?'}`]);
-          if (res.pageUrl) out.push(['info', `페이지 URL — ${res.pageUrl}`]);
-        }
-        for (const w of res.warnings ?? []) out.push(['warn', `변환 경고 — ${w}`]);
-        return out;
-      },
+      })
     });
     if (!r.ok) {
-      if (!r.aborted) toast.error('게시 실패', '실행 로그에서 사유를 확인하세요.');
+      if (!r.aborted) toast.error('게시 실패', formatApiError(r.error));
       return;
     }
     const data = r.data;
@@ -134,23 +112,26 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div
         ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confluence-export-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
-            <h2 id="confluence-export-title" className="text-base font-semibold leading-tight">Confluence 게시</h2>
+            <h2 id="confluence-export-title" className="flex items-center gap-1 text-base font-semibold leading-tight">
+              Confluence 게시
+              <InfoHint label="Confluence 게시" text={'붙여넣기 이미지는 페이지 첨부파일로 올라갑니다.\nCallout·토글·코드 블록은 Confluence 매크로로 변환됩니다.'} />
+            </h2>
             <p className="text-xs text-muted-foreground truncate">{guide.title}</p>
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
+            className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="px-5 pb-5 space-y-3.5">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-48" />
+
           {result ? (
             <>
               <div className="rounded-xl border border-status-healthy/30 bg-status-healthy/5 p-4">
@@ -175,7 +156,7 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
               <div className="flex justify-end">
                 <button
                   type="button" onClick={onClose}
-                  className="inline-flex items-center h-8 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+                  className={buttonVariants()}
                 >
                   닫기
                 </button>
@@ -209,7 +190,7 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
                 </div>
               ) : linked ? (
                 <div className="rounded-xl border border-border bg-secondary/60 px-3 py-2.5 text-xs text-muted-foreground">
-                  연결된 페이지(v{guide.confluenceVersion ?? '?'})의 <b className="text-foreground">새 버전</b>으로 게시됩니다.
+                  연결된 페이지(v{guide.confluenceVersion ?? '?'})의 <span className="font-medium text-foreground">새 버전</span>으로 게시됩니다.
                   {remote.isFetching && <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin align-[-2px]" aria-label="Confluence 버전 확인 중" />}
                 </div>
               ) : (
@@ -237,10 +218,6 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
                   className={`mt-1 ${inputCls}`} disabled={busy}
                 />
               </label>
-              <p className="text-xs text-muted-foreground">
-                본문의 붙여넣기 이미지는 페이지 첨부파일로 업로드되고, Callout·토글·코드 블록은
-                Confluence 매크로로 변환됩니다.
-              </p>
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="button" onClick={onClose} disabled={busy}

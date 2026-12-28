@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { X, Upload, Loader2, AlertTriangle, CheckCircle2, FileSpreadsheet, Info } from 'lucide-react';
 import { nodeSpecsApi } from '@/services/api';
@@ -10,6 +11,8 @@ import {
   HEADER_TO_FIELD, NODE_SPEC_COLUMNS, normalizeHeader, parseCellValue,
 } from './columns';
 import { ActionCountPills, ACTION_LABEL, DiffRow } from './DiffRow';
+import { buttonVariants } from '@/components/ui/button';
+import { cn, formatNumber } from '@/lib/utils';
 
 // 대용량 붙여넣기/CSV 가 UI 를 그대로 얼릴 수 있어 임계치 이상이면 경고만 하고 계속 진행
 // (거부하지 않음 — 서버 처리량은 별개 문제이므로 프론트는 "느릴 수 있다"만 알려준다).
@@ -107,7 +110,7 @@ function rowsFromCsv(table: string[][]): { rows: NodeSpecCsvRow[]; errors: strin
     rows.push(obj as NodeSpecCsvRow);
   }
   if (rows.length > LARGE_ROW_WARN_THRESHOLD) {
-    errors.push(`${rows.length}행 — 대용량 업로드는 미리보기 계산이 느릴 수 있습니다. 필요하면 파일을 나눠 올리세요.`);
+    errors.push(`${formatNumber(rows.length)}행 — 대용량 업로드는 미리보기 계산이 느릴 수 있습니다. 필요하면 파일을 나눠 올리세요.`);
   }
   return { rows, errors };
 }
@@ -176,8 +179,8 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
         ignoreEmptyOnUpdate,
       });
       const data = r.data;
-      setResultMsg(`적용됨 — 신규 ${data.inserted} / 업데이트 ${data.updated} / 건너뜀 ${data.skipped}` +
-        (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''));
+      setResultMsg(`적용됨 — 추가 ${formatNumber(data.inserted)} / 갱신 ${formatNumber(data.updated)} / 건너뜀 ${formatNumber(data.skipped)}` +
+        (data.errors.length ? ` · 오류 ${formatNumber(data.errors.length)}건` : ''));
       setApplyErrors(data.errors);
       onApplied();
     } catch (e: unknown) {
@@ -201,11 +204,11 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={() => !applying && onClose()} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-csv-upload-modal-title" className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
+      <div className="absolute inset-0 bg-black/50" onClick={() => !applying && onClose()} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-csv-upload-modal-title" className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <FileSpreadsheet className="w-5 h-5 text-primary" />
-          <h2 id="node-spec-csv-upload-modal-title" className="text-sm font-semibold">CSV 업로드 — 노드 서버스펙</h2>
+          <h2 id="node-spec-csv-upload-modal-title" className="text-base font-semibold">CSV 업로드 — 노드 서버스펙</h2>
           <button onClick={onClose} disabled={applying} title="닫기" aria-label="닫기"
             className="ml-auto p-1 rounded hover:bg-secondary text-muted-foreground disabled:opacity-40">
             <X className="w-4 h-4" />
@@ -227,7 +230,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
             </label>
             {fileName && (
               <span className="text-sm text-muted-foreground">
-                {fileName} · {parsedRows.length} 행 {parseErrors.length ? `· 경고 ${parseErrors.length}` : ''}
+                {fileName} · {formatNumber(parsedRows.length)} 행 {parseErrors.length ? `· 경고 ${formatNumber(parseErrors.length)}` : ''}
               </span>
             )}
             {fileName && (
@@ -242,7 +245,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
           {parseErrors.length > 0 && (
             <div className="px-3 py-2 rounded-lg bg-status-warning/10 border border-status-warning/30 text-xs text-status-warning">
               <p className="font-medium mb-0.5 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> 파싱 경고 {parseErrors.length}건
+                <AlertTriangle className="w-3 h-3" /> 파싱 경고 {formatNumber(parseErrors.length)}건
               </p>
               <ul className="list-disc pl-4 space-y-0.5">
                 {parseErrors.slice(0, 6).map((e, i) => <li key={i}>{e}</li>)}
@@ -265,7 +268,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
                 cluster_id 까지 매칭
               </label>
               <button onClick={handlePreview} disabled={previewLoading}
-                className="ml-auto flex h-7 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+                className={cn(buttonVariants({ size: 'sm' }), 'ml-auto flex h-7')}>
                 {previewLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                 미리보기 (diff 확인)
               </button>
@@ -280,7 +283,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
                 <div className="ml-auto flex items-center gap-1">
                   {(['all', 'insert', 'update', 'skip', 'error'] as const).map((f) => (
                     <button key={f} onClick={() => setFilter(f)}
-                      className={`px-2 py-0.5 text-xs rounded-md border ${
+                      className={`px-2 py-0.5 text-xs rounded-xl border ${
                         filter === f ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:text-foreground'
                       }`}>
                       {f === 'all' ? '전체' : ACTION_LABEL[f]}
@@ -291,12 +294,12 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
 
               <div className="border border-border rounded-xl overflow-hidden max-h-[400px] overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30 sticky top-0">
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="px-2 py-1.5">#</th>
-                      <th className="px-2 py-1.5">동작</th>
-                      <th className="px-2 py-1.5">hostname</th>
-                      <th className="px-2 py-1.5">변경</th>
+                  <thead className="sticky top-0 bg-card">
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>#</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>동작</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>hostname</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>변경</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -355,14 +358,14 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
           </p>
           <div className="flex gap-2">
             <button onClick={onClose} disabled={applying}
-              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
               닫기
             </button>
             <button onClick={handleApply}
               disabled={!preview || preview.insertCount + preview.updateCount === 0 || applying}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+              className={cn(buttonVariants(), 'flex')}>
               {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
-              {preview ? `적용 (${preview.insertCount + preview.updateCount}건)` : '적용'}
+              {preview ? `적용 (${formatNumber(preview.insertCount + preview.updateCount)}건)` : '적용'}
             </button>
           </div>
         </div>

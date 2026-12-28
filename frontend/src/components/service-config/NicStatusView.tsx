@@ -2,22 +2,19 @@
 // 경고(본딩/LACP·링크·MTU·ring buffer·드롭·CRC·offload, 노드 간 값 차이) + 노드 × 인터페이스 표. 행을 펼치면 전체 offload·카운터·본딩 하위 상태.
 // 노드 수백 대 클러스터를 위해 검색·종류·경고만 필터와 페이지는 서버가 하고(한 페이지 100행), 행 상세는 펼칠 때만 읽는다.
 // 정상은 중립색, 상태색은 비정상에만(DESIGN_SYSTEM §12.12). 판정 기준은 설정 대화상자(admin)에서 고친다(UI-First).
-import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Network, Settings2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/components/common';
 import { useNicInterfaceDetail, useNicWatch } from '@/hooks/useNicWatch';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { formatRelativeTime, cn } from '@/lib/utils';
+import { formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import type { NicFinding, NicInterfaceDetail, NicInterfaceRow, NicLevel } from '@/types';
 import { NicSettingsDialog } from './NicSettingsDialog';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
-const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 const INPUT = cn(fieldClass, 'h-7 px-2 text-sm');
 const PAGE = 100;
 
@@ -58,7 +55,7 @@ function BondCell({ r }: { r: NicInterfaceRow }) {
     const b = r.bond;
     return (
       <div className="text-xs space-y-0.5">
-        <div className="font-mono text-foreground">{[b.mode, b.xmitHashPolicy, b.mode === '802.3ad' ? b.lacpRate : null].filter(Boolean).join(' · ') || '-'}</div>
+        <div className="font-mono text-foreground">{[b.mode, b.xmitHashPolicy, b.mode === '802.3ad' ? b.lacpRate : null].filter(Boolean).join(' · ') || '—'}</div>
         {b.active.aggregatorId != null && (
           <div className="text-muted-foreground">Aggregator {b.active.aggregatorId} · {b.active.ports ?? '?'}/{b.slaves.length} 포트</div>
         )}
@@ -73,16 +70,16 @@ function BondCell({ r }: { r: NicInterfaceRow }) {
       </div>
     );
   }
-  return <span className="text-muted-foreground">-</span>;
+  return <span className="text-muted-foreground">—</span>;
 }
 
 function RingCell({ r }: { r: NicInterfaceRow }) {
-  if (!r.ring) return <span className="text-muted-foreground">-</span>;
+  if (!r.ring) return <span className="text-muted-foreground">—</span>;
   const { rx, rxMax, tx, txMax } = r.ring;
   return (
     <div className="text-xs font-mono tabular-nums whitespace-nowrap" title="현재 / 최대 (ethtool -g)">
-      <div>RX {rx ?? '-'}<span className="text-muted-foreground">/{rxMax ?? '-'}</span></div>
-      <div>TX {tx ?? '-'}<span className="text-muted-foreground">/{txMax ?? '-'}</span></div>
+      <div>RX {formatNumber(rx)}<span className="text-muted-foreground">/{formatNumber(rxMax)}</span></div>
+      <div>TX {formatNumber(tx)}<span className="text-muted-foreground">/{formatNumber(txMax)}</span></div>
     </div>
   );
 }
@@ -95,7 +92,7 @@ function RowDetailLoader({ clusterId, row }: { clusterId: string; row: NicInterf
   return (
     <>
       {d.findings.length > 0 && (
-        <ul className="mb-3 rounded-md border border-border bg-card">{d.findings.map((f, i) => <FindingItem key={`${f.code}|${i}`} f={f} />)}</ul>
+        <ul className="mb-3 rounded-xl border border-border bg-card">{d.findings.map((f, i) => <FindingItem key={`${f.code}|${i}`} f={f} />)}</ul>
       )}
       <RowDetail r={d} />
     </>
@@ -109,9 +106,9 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
         <p className="font-semibold text-foreground">드라이버</p>
         {r.driver ? (
           <ul className="space-y-0.5 text-muted-foreground">
-            <li>드라이버 <span className="font-mono text-foreground">{r.driver.driver || '-'}</span> {r.driver.version}</li>
-            <li>펌웨어 <span className="font-mono text-foreground">{r.driver.firmware || '-'}</span></li>
-            <li>버스 <span className="font-mono">{r.driver.bus || '-'}</span></li>
+            <li>드라이버 <span className="font-mono text-foreground">{r.driver.driver || '—'}</span> {r.driver.version}</li>
+            <li>펌웨어 <span className="font-mono text-foreground">{r.driver.firmware || '—'}</span></li>
+            <li>버스 <span className="font-mono">{r.driver.bus || '—'}</span></li>
             <li>autoneg {r.autoneg == null ? '-' : r.autoneg ? 'on' : 'off'}</li>
           </ul>
         ) : <p className="text-muted-foreground">정보 없음(가상 인터페이스·드라이버 미지원)</p>}
@@ -123,10 +120,10 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
               {r.bond.slaveState.map((s) => (
                 <tr key={s.name}>
                   <td className="px-3 py-1 font-mono">{s.name}</td>
-                  <td className={`px-3 py-1 ${s.miiStatus && s.miiStatus !== 'up' ? 'text-status-critical' : ''}`}>{s.miiStatus ?? '-'}</td>
+                  <td className={`px-3 py-1 ${s.miiStatus && s.miiStatus !== 'up' ? 'text-status-critical' : ''}`}>{s.miiStatus ?? '—'}</td>
                   <td className="px-3 py-1">{speedText(s.speed)}</td>
-                  <td className="px-3 py-1">{s.aggregatorId ?? '-'}</td>
-                  <td className="px-3 py-1 tabular-nums">{s.linkFailures ?? '-'}</td>
+                  <td className="px-3 py-1">{s.aggregatorId ?? '—'}</td>
+                  <td className="px-3 py-1 tabular-nums">{formatNumber(s.linkFailures)}</td>
                 </tr>
               ))}
             </tbody>
@@ -149,7 +146,7 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
       <div className="space-y-1">
         <p className="font-semibold text-foreground">카운터 <span className="font-normal text-muted-foreground">(누적, drv: = ethtool -S)</span></p>
         {r.rates && (
-          <p className="text-muted-foreground">최근 {r.rates.windowMinutes}분: 드롭 {r.rates.drops}{r.rates.dropCounter ? ` (${r.rates.dropCounter})` : ''} · CRC {r.rates.crc} · 끊김 {r.rates.flaps} · rx_dropped {r.rates.rxDropped}</p>
+          <p className="text-muted-foreground">최근 {r.rates.windowMinutes}분: 드롭 {formatNumber(r.rates.drops)}{r.rates.dropCounter ? ` (${r.rates.dropCounter})` : ''} · CRC {formatNumber(r.rates.crc)} · 끊김 {formatNumber(r.rates.flaps)} · rx_dropped {formatNumber(r.rates.rxDropped)}</p>
         )}
         <ul className="space-y-0.5 max-h-56 overflow-y-auto">
           {r.counters.map((c) => (
@@ -166,7 +163,6 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
 
 /** ``embedded`` = 서비스 구성 NIC 의 상태 탭 안(서비스 이름 제목은 페이지가 그린다). */
 export function NicStatusView({ clusterId, isAdmin, embedded = false }: { clusterId: string; isAdmin: boolean; embedded?: boolean }) {
-  const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const [query, setQuery] = useState('');
@@ -196,7 +192,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
         </h2>}
         {data && (
           <span className="text-xs text-muted-foreground">
-            노드 {data.summary.nodes}개{latest ? ` · 마지막 보고 ${formatRelativeTime(latest)}` : ''}
+            노드 {formatNumber(data.summary.nodes)}개{latest ? ` · 마지막 보고 ${formatRelativeTime(latest)}` : ''}
             {data.settings.enabled ? '' : ' · 수집 꺼짐'}
             {data.overridden.length > 0 ? ` · 이 클러스터 기준 ${data.overridden.length}개 재정의` : ''}
           </span>
@@ -215,8 +211,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
           <EmptyState icon={Network} title="NIC 상태가 아직 없음"
             description={(data.agentCount === 0
               ? '「SSH 로 수집」으로 지금 읽어 오거나, 노드 파라미터 에이전트(1.2.0 이상)를 설치하면 1분마다 들어온다(드롭·플래핑 감시는 에이전트가 있을 때만).'
-              : `${data.pendingAgents[0]?.reason ?? '다음 보고를 기다리는 중'} — 「SSH 로 수집」으로 지금 읽어 올 수도 있다.`)}
-            action={{ label: '에이전트 설치 화면으로', onClick: () => navigate(`${CLUSTER_BASE}/${clusterId}/os-param-watch`) }} />
+              : `${data.pendingAgents[0]?.reason ?? '다음 보고를 기다리는 중'} — 「SSH 로 수집」으로 지금 읽어 올 수도 있다.`)} />
         </MacCard>
       ) : (
         <>
@@ -232,12 +227,12 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
 
           <MacCard title="경고" bodyPadding="p-0"
             titleExtra={(
-              <span className="text-xs text-muted-foreground">위험 {data.summary.critical} · 확인 필요 {data.summary.warning} · 참고 {data.summary.info}
-                {showInfo && data.findingsTotal > data.findings.length ? ` · 앞 ${data.findings.length}건 표시` : ''}
+              <span className="text-xs text-muted-foreground">위험 {formatNumber(data.summary.critical)} · 확인 필요 {formatNumber(data.summary.warning)} · 참고 {formatNumber(data.summary.info)}
+                {showInfo && data.findingsTotal > data.findings.length ? ` · 앞 ${formatNumber(data.findings.length)}건 표시` : ''}
               </span>
             )}
             actions={(
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">
                 <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} /> 참고 포함
               </label>
             )}>
@@ -256,7 +251,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                   <option value="">전체 종류</option>
                   {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">
                   <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> 경고만
                 </label>
               </div>
@@ -278,7 +273,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                       const down = r.operstate === 'down' && r.level !== 'ok' && r.level !== 'info';
                       return (
                         <Fragment key={k}>
-                          <tr className="hover:bg-secondary/50">
+                          <tr className="hover:bg-row-hover">
                             <td className={`${TD} text-xs whitespace-nowrap`}>{r.node}</td>
                             <td className={TD}>
                               <button type="button" onClick={() => toggle(k)} aria-expanded={expanded}
@@ -294,17 +289,17 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                                 </span>
                               </button>
                             </td>
-                            <td className={`${TD} text-xs ${down ? 'text-status-critical' : ''}`}>{r.operstate ?? '-'}</td>
+                            <td className={`${TD} text-xs ${down ? 'text-status-critical' : ''}`}>{r.operstate ?? '—'}</td>
                             <td className={`${TD} text-xs whitespace-nowrap`}>{speedText(r.speed)}{r.duplex && r.duplex !== 'full' ? ` ${r.duplex}` : ''}</td>
-                            <td className={`${TD} text-xs tabular-nums`}>{r.mtu ?? '-'}</td>
+                            <td className={`${TD} text-xs tabular-nums`}>{r.mtu ?? '—'}</td>
                             <td className={TD}><BondCell r={r} /></td>
                             <td className={TD}><RingCell r={r} /></td>
                             <td className={`${TD} text-xs tabular-nums`}>
                               {r.rates ? r.rates.dropsPerMin.toLocaleString() : <span className="text-muted-foreground" title="카운터 표본이 쌓이면 계산한다(최대 몇 분)">측정 중</span>}
                             </td>
-                            <td className={`${TD} text-xs tabular-nums`}>{r.rates ? `${r.rates.crc} · ${r.rates.flaps}` : '-'}</td>
+                            <td className={`${TD} text-xs tabular-nums`}>{r.rates ? `${formatNumber(r.rates.crc)} · ${formatNumber(r.rates.flaps)}` : '—'}</td>
                             <td className={`${TD} text-xs`}>
-                              {r.offload.length === 0 ? <span className="text-muted-foreground">-</span> : (
+                              {r.offload.length === 0 ? <span className="text-muted-foreground">—</span> : (
                                 <span className="flex flex-wrap gap-x-2 gap-y-0.5">
                                   {r.offload.map((o) => (
                                     <span key={o.name} title={`${o.label} ${o.on ? 'on' : 'off'}`}
@@ -315,7 +310,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                             </td>
                             <td className={TD}>
                               {r.level === 'ok' || r.level === 'info' ? <span className="text-xs text-muted-foreground">{r.level === 'info' ? '참고' : '정상'}</span> : (
-                                <span className="inline-flex items-center gap-1 whitespace-nowrap">{levelBadge(r.level)}<span className="text-xs text-muted-foreground">{r.findingCount}</span></span>
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap">{levelBadge(r.level)}<span className="text-xs text-muted-foreground">{formatNumber(r.findingCount)}</span></span>
                               )}
                             </td>
                           </tr>
@@ -335,7 +330,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                   <div className="flex items-center justify-end gap-2 px-3 py-2 text-xs text-muted-foreground">
                     <span>{(page * PAGE + 1).toLocaleString()}–{Math.min(total, (page + 1) * PAGE).toLocaleString()} / {total.toLocaleString()}</span>
                     <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label="이전 페이지">이전</Button>
-                    <span className="tabular-nums">{page + 1} / {pages}</span>
+                    <span className="tabular-nums">{formatNumber(page + 1)} / {formatNumber(pages)}</span>
                     <Button size="sm" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)} aria-label="다음 페이지">다음</Button>
                   </div>
                 )}

@@ -97,6 +97,13 @@ class SectionChangesTest(unittest.TestCase):
         head2 = AFTER_RELEASE.split("## [1.41.1]")[0]
         self.assertTrue(any("사라졌다" in p for p in section_changes(AFTER_RELEASE, head2)))
 
+    def test_section_moved_to_archive_passes(self):
+        head, moved = AFTER_RELEASE.split("## [1.41.1]")
+        archive = "# Changelog 아카이브\n\n## [1.41.1]" + moved
+        self.assertEqual(section_changes(AFTER_RELEASE, head, [archive]), [])
+        edited = archive.replace("viewer 는 변경 불가.", "viewer 는 변경 가능.")
+        self.assertTrue(any("[1.41.1] 본문" in p for p in section_changes(AFTER_RELEASE, head, [edited])))
+
     def test_blank_line_only_difference_passes(self):
         head = AFTER_RELEASE.replace("변경 불가.\n", "변경 불가.\n\n\n")
         self.assertEqual(section_changes(AFTER_RELEASE, head), [])

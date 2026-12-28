@@ -10,6 +10,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRightLeft, Download, Eye, Loader2, Rocket, Save, Trash2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { NsMigrationRunPanel, RuleEditor } from '@/components/ns-migration';
@@ -24,6 +25,7 @@ import { nsMigrationApi } from '@/services/api';
 import { formatApiError, formatDateTime, cn } from '@/lib/utils';
 import type { NsMigKind, NsMigProfile, NsMigRule, NsMigSpec } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const fieldCls = cn(fieldClass, 'w-full h-8 px-2 text-sm disabled:opacity-50');
 const btnCls = 'shrink-0 whitespace-nowrap inline-flex h-8 items-center justify-center gap-1.5 px-3 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
@@ -104,7 +106,7 @@ export function NsMigrationPage() {
     createRun.mutate({ ...spec, mode }, {
       onSuccess: (run) => {
         setRunId(run.id);
-        toast.success(mode === 'apply' ? '운영 적용을 시작했습니다' : '계획(dry-run)을 시작했습니다', '실행 로그에서 진행을 확인하세요');
+        toast.success(mode === 'apply' ? '운영 적용을 시작했습니다' : '계획(dry-run)을 시작했습니다');
       },
       onError: (e) => toast.error('실행 실패', formatApiError(e, '실행을 큐잉하지 못했습니다.')),
     });
@@ -145,7 +147,7 @@ export function NsMigrationPage() {
         <PageHeader
           icon={ArrowRightLeft}
           title="NS 마이그레이션"
-          description="개발 클러스터의 네임스페이스 리소스를 운영 클러스터로 옮긴다 — 미리보기(diff·서버 dry-run) 후 적용하거나 YAML 로 내려받는다."
+          hint="개발 클러스터의 네임스페이스 리소스를 운영 클러스터로 옮긴다 — 미리보기(diff·서버 dry-run) 후 적용하거나 YAML 로 내려받는다."
         />
         <div className="flex gap-3 items-start flex-col xl:flex-row">
           {/* 좌: 컨트롤 */}
@@ -161,8 +163,8 @@ export function NsMigrationPage() {
                   <input value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="프로필 이름"
                     aria-label="프로필 이름" className={fieldCls} />
                   <button type="button" onClick={onSaveProfile} disabled={!canOperate || !!invalid || saveProfile.isPending}
-                    title={withHint(invalid ?? '현재 설정을 프로필로 저장')} aria-label={ariaWithHint('프로필 저장')} className={btnCls}>
-                    <Save className="w-4 h-4" /> 저장
+                    title={withHint(invalid ?? '현재 설정을 프로필로 저장')} aria-label={ariaWithHint('프로필 저장')} className={btnCls} aria-busy={saveProfile.isPending}>
+                    <BusyLabel busy={saveProfile.isPending}><Save className="w-4 h-4" /> 저장</BusyLabel>
                   </button>
                   {profileId && (
                     <button type="button" disabled={!canOperate || deleteProfile.isPending}
@@ -222,14 +224,13 @@ export function NsMigrationPage() {
                 <div className="space-y-1">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={includeSecrets} onChange={(e) => setIncludeSecrets(e.target.checked)} />
-                    Secret 포함
+                    Secret 포함 <InfoHint text="기본은 제외. 포함해도 ServiceAccount 토큰·Helm release Secret 은 항상 빠지고, 로그·미리보기에서는 값이 가려진다." />
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    기본 제외. 포함해도 ServiceAccount 토큰·Helm release Secret 은 항상 제외되고, 로그·미리보기에서는 값이 가려진다.
                     YAML 번들에는 원문이 들어간다.
                   </p>
                 </div>
-                <div className="space-y-1 pt-1 border-t border-border">
+                <div className="flex flex-col items-start gap-2 pt-2 border-t border-border">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={keepNodePorts} onChange={(e) => setKeepNodePorts(e.target.checked)} />
                     Service nodePort 유지
@@ -291,7 +292,7 @@ export function NsMigrationPage() {
                           {clusterName(r.sourceClusterId)}/{r.sourceNamespace} → {clusterName(r.targetClusterId)}/{r.targetNamespace}
                         </span>
                         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                          {r.triggeredBy ?? '—'} · {r.queuedAt ? formatDateTime(r.queuedAt) : '-'}
+                          {r.triggeredBy ?? '—'} · {r.queuedAt ? formatDateTime(r.queuedAt) : '—'}
                         </span>
                       </button>
                     </li>

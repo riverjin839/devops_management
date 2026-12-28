@@ -52,14 +52,14 @@ export function McPresetManager({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">프리셋 — 누르면 인자 칸에 채웁니다</p>
+        <p className="text-sm text-muted-foreground" title="누르면 인자 칸에 채웁니다">프리셋</p>
         <div className="flex items-center gap-1.5">
           {isAdmin && (
             <button
               type="button"
               aria-pressed={adminOpen}
               onClick={() => setAdminOpen((v) => !v)}
-              className={`h-7 flex items-center gap-1 px-2 text-xs rounded-xl border transition-colors ${
+              className={`h-7 flex items-center gap-1 whitespace-nowrap px-2 text-xs rounded-xl border transition-colors ${
                 adminOpen ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-secondary hover:bg-secondary/80'
               }`}
             >
@@ -70,7 +70,7 @@ export function McPresetManager({
             type="button"
             aria-pressed={managing}
             onClick={() => setManaging((v) => !v)}
-            className={`h-7 flex items-center gap-1 px-2 text-xs rounded-xl border transition-colors ${
+            className={`h-7 flex items-center gap-1 whitespace-nowrap px-2 text-xs rounded-xl border transition-colors ${
               managing ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-secondary hover:bg-secondary/80'
             }`}
           >
@@ -178,7 +178,7 @@ function PersonalEditor({
   const restoreHidden = (key: string) => setHidden((prev) => prev.filter((k) => k !== key));
 
   return (
-    <div className="rounded-md border border-border bg-background/60 p-3 space-y-3">
+    <div className="rounded-xl border border-border bg-background/60 p-3 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold text-foreground">개인 프리셋 관리 (추가 · 변경 · 삭제)</p>
         <button type="button" onClick={onClose} title="개인 프리셋 관리 닫기" aria-label="개인 프리셋 관리 닫기" className="p-0.5 rounded-xl hover:bg-secondary text-muted-foreground"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>
@@ -284,7 +284,7 @@ function SharedEditor({ onClose, qcInvalidate }: { onClose: () => void; qcInvali
     setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...changes } : r)));
 
   return (
-    <div className="rounded-md border border-border bg-secondary/40 p-3 space-y-3">
+    <div className="rounded-xl border border-border bg-secondary/40 p-3 space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold text-foreground flex items-center gap-1"><Megaphone className="w-3.5 h-3.5" aria-hidden="true" /> 공용 프리셋 배포 (모든 사용자에게 '공용'으로 표시)</p>
         <button type="button" onClick={onClose} title="공용 프리셋 배포 닫기" aria-label="공용 프리셋 배포 닫기" className="p-0.5 rounded-xl hover:bg-secondary text-muted-foreground"><X className="w-3.5 h-3.5" aria-hidden="true" /></button>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useNodeOverview } from '@/hooks/useNodeHub';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface ClusterProblem {
   key: string;
@@ -50,7 +51,7 @@ export function HubClusterProblems({ clusterId }: { clusterId: string }) {
         onClick={() => setPinned((v) => !v)}
         className="inline-flex h-6 items-center gap-1 rounded-full border border-status-warning/40 bg-status-warning/15 px-2 text-xs font-semibold text-status-warning focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+        <CIRCLE_ICON.warning className="h-3.5 w-3.5" />
         {problems.length}
       </button>
       <span

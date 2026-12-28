@@ -1,9 +1,11 @@
-import { AlertTriangle, CheckCircle2, KeyRound, Play, Search, type LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { KeyRound, Play, Search } from 'lucide-react';
 import type { BatchJob } from '@/services/api';
 import type { FilterKey } from './types';
 import { FILTER_PREDICATES } from './filters';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface BatchJobFiltersProps {
   jobs: BatchJob[];
@@ -16,7 +18,7 @@ interface BatchJobFiltersProps {
 interface ChipConfig {
   key: FilterKey;
   label: string;
-  Icon?: LucideIcon;
+  Icon?: ComponentType<{ className?: string }>;
   baseCls: string;       // 비활성 상태 클래스
   activeCls: string;     // 활성 상태 클래스
 }
@@ -36,7 +38,7 @@ const CHIPS: ChipConfig[] = [
   {
     key: 'failed',
     label: '실패',
-    Icon: AlertTriangle,
+    Icon: CIRCLE_ICON.critical,
     baseCls: 'bg-status-critical/10 text-status-critical border-status-critical/30 hover:bg-status-critical/15',
     activeCls: 'bg-status-critical/20 text-status-critical border-status-critical',
   },
@@ -50,7 +52,7 @@ const CHIPS: ChipConfig[] = [
   {
     key: 'ok',
     label: '정상',
-    Icon: CheckCircle2,
+    Icon: CIRCLE_ICON.healthy,
     baseCls: NEUTRAL_BASE,
     activeCls: NEUTRAL_ACTIVE,
   },

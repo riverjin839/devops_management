@@ -6,6 +6,8 @@ import { dcApi } from '@/services/api';
 import type { DcDeviceRole, DcDeviceStatus, DcTopoEdge, DcTopoRack, DcTopoZone, DcTopology } from '@/types';
 import type { EntityDraft } from './DcEntityDialog';
 import { BTN, INPUT, ROLE_LABEL, ROLE_OPTIONS } from './shared';
+import { formatNumber } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 export type Selection =
   | { kind: 'device'; id: string }
@@ -101,17 +103,12 @@ export function DcTopologyInspector({
   const title = device ? ROLE_LABEL[device.role] : rack ? '랙' : zone ? '구간' : edge ? '연결' : '';
 
   return (
-    <aside aria-label="속성" className="w-full xl:w-72 shrink-0 rounded-md border border-border bg-card p-4 space-y-3 self-stretch">
-      <p className="text-sm font-semibold">속성{title && <span className="font-normal text-muted-foreground"> · {title}</span>}</p>
+    <aside aria-label="속성" className="w-full xl:w-72 shrink-0 rounded-xl border border-border bg-card p-4 space-y-3 self-stretch">
+      <p className="text-sm font-semibold">속성{title && <span className="font-normal text-muted-foreground"> · {title}</span>}{!selection && <InfoHint text={'왼쪽 도형을 캔버스로 끌어다 놓으면 바로 만들어집니다.\n장비를 누르면 나오는 파란 손잡이를 다른 장비로 끌면 연결됩니다.\n더블클릭으로 이름 고치기, Delete 로 삭제, 빈 곳을 끌어 화면 이동, 휠로 확대.'} />}</p>
 
       {!selection && (
         <>
-          <ul className="text-sm text-muted-foreground space-y-1.5 list-disc pl-4">
-            <li>왼쪽 도형을 캔버스로 끌어다 놓으면 바로 만들어집니다.</li>
-            <li>장비를 누르면 나오는 파란 손잡이를 다른 장비로 끌면 연결됩니다.</li>
-            <li>더블클릭으로 이름 고치기, Delete 로 삭제, 빈 곳을 끌어 화면 이동, 휠로 확대.</li>
-          </ul>
-          <div className="pt-3 border-t border-border space-y-1.5">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">DC</span>
               <button type="button" className={`${BTN} py-1 text-xs`} disabled={!canOperate} title={hint ?? 'DC 추가'}
@@ -175,7 +172,7 @@ export function DcTopologyInspector({
             </div>
           </div>
           <div>
-            <label className={LABEL} htmlFor="ti-cluster">K8s 클러스터</label>
+            <label className={LABEL} htmlFor="ti-cluster">K8S 클러스터</label>
             <select id="ti-cluster" className={FIELD} value={form.clusterId ?? ''} disabled={!canOperate}
               onChange={(e) => { set('clusterId')(e); saveDevice({ clusterId: e.target.value || null }, '클러스터'); }}>
               <option value="">없음</option>
@@ -219,7 +216,7 @@ export function DcTopologyInspector({
             </div>
           </div>
           <p className="text-sm text-muted-foreground">
-            장비 {rack.devices.length}대 · {rack.usedU}/{rack.uHeight}U 사용
+            장비 {formatNumber(rack.devices.length)}대 · {rack.usedU}/{rack.uHeight}U 사용
           </p>
           <button type="button" className={`${BTN} w-full justify-center`} onClick={() => onToggleRack(rack.id)}>
             {rackOpen ? '접기' : '펼쳐서 ToR · 서버 보기'}
@@ -261,7 +258,7 @@ export function DcTopologyInspector({
               }} />
           </div>
           <div>
-            <span className={LABEL}>연결된 K8s 클러스터</span>
+            <span className={LABEL}>연결된 K8S 클러스터</span>
             <div className="flex flex-wrap gap-1.5">
               {zone.clusters.length === 0 && <span className="text-sm text-muted-foreground">없음</span>}
               {zone.clusters.map((c) => (
@@ -301,7 +298,7 @@ export function DcTopologyInspector({
         <div className="text-sm space-y-1.5">
           <p>{names.get(edge.upperId)?.name} → {names.get(edge.lowerId)?.name}</p>
           <p className="text-muted-foreground">
-            {edge.cableCount > 0 ? `등록된 케이블 ${edge.cableCount}개` : '화면에서 그은 연결 — 케이블은 아직 등록되지 않았습니다'}
+            {edge.cableCount > 0 ? `등록된 케이블 ${formatNumber(edge.cableCount)}개` : '화면에서 그은 연결 — 케이블은 아직 등록되지 않았습니다'}
             {edge.linkId && edge.cableCount > 0 ? ' + 논리 연결' : ''}
           </p>
           {!edge.linkId && <p className="text-xs text-muted-foreground">케이블에서 파생된 선이라 케이블을 지워야 사라집니다.</p>}
@@ -328,7 +325,7 @@ export function DcTopologyInspector({
                   </li>
                 );
               })}
-              {relations.length > 40 && <li className="text-xs text-muted-foreground">+{relations.length - 40}개 더</li>}
+              {relations.length > 40 && <li className="text-xs text-muted-foreground">+{formatNumber(relations.length - 40)}개 더</li>}
             </ul>
           )}
         </div>

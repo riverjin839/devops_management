@@ -23,7 +23,6 @@ from app.main import _ensure_pgvector_extension
 from app.models.audit_log import AuditLog
 from app.models.cluster import Cluster
 from app.models.tenant import ClusterBinding, Tenant, TenantMember
-from app.models.alert_event import AlertEvent
 from app.models.user import User
 from app.services.cluster_access import (
     cluster_access_level,
@@ -258,43 +257,3 @@ def test_cluster_list_is_filtered(client_as, world):
 def test_cluster_detail_is_blocked(client_as, world):
     assert client_as(world["op_outsider"]).get(f"/api/v1/clusters/{world['bound'].id}").status_code == 403
     assert client_as(world["op_member"]).get(f"/api/v1/clusters/{world['bound'].id}").status_code == 200
-
-
-def test_check_matrix_grid_hides_columns(client_as, world):
-    r = client_as(world["op_outsider"]).get("/api/v1/check-matrix/grid")
-    assert r.status_code == 200
-    cols = {c["id"] for c in r.json()["clusters"]}
-    assert str(world["bound"].id) not in cols
-    assert str(world["open"].id) in cols
-    for row in r.json()["cells"].values():
-        assert str(world["bound"].id) not in row
-
-
-def test_dashboard_summary_is_filtered(client_as, world):
-    r = client_as(world["op_outsider"]).get("/api/v1/daily-check/summary")
-    assert r.status_code == 200
-    assert str(world["bound"].id) not in {s["cluster_id"] for s in r.json()}
-
-
-def test_alerts_are_filtered(client_as, world, db):
-    tag = world["tenant"].name
-    rows = [
-        AlertEvent(fingerprint=f"fp-bound-{tag}", alertname=f"A-{tag}", status="firing", severity="critical",
-                   cluster_id=world["bound"].id),
-        AlertEvent(fingerprint=f"fp-none-{tag}", alertname=f"A-{tag}", status="firing", severity="warning",
-                   cluster_id=None),
-    ]
-    db.add_all(rows)
-    db.commit()
-    try:
-        r = client_as(world["op_outsider"]).get("/api/v1/observability/alerts", params={"alertname": f"A-{tag}"})
-        assert r.status_code == 200
-        got = {a["fingerprint"] for a in r.json()["data"]}
-        assert got == {f"fp-none-{tag}"}  # 클러스터 무관 알람은 남고, 가려진 클러스터 알람은 빠진다
-        assert client_as(world["op_outsider"]).get(
-            f"/api/v1/observability/alerts/{rows[0].id}").status_code == 404
-        assert client_as(world["op_member"]).get(
-            f"/api/v1/observability/alerts/{rows[0].id}").status_code == 200
-    finally:
-        db.query(AlertEvent).filter(AlertEvent.id.in_([r.id for r in rows])).delete(synchronize_session=False)
-        db.commit()

@@ -44,7 +44,7 @@ class CommonServiceInstance(Base):
     status = Column(String(16), nullable=False, default="unknown")  # unknown | ok | partial | error
     last_collected_at = Column(DateTime, nullable=True)
     last_error = Column(Text, nullable=True)
-    fail_count = Column(Integer, nullable=False, default=0)         # 연속 수집 실패 수(도달 불가 알람)
+    fail_count = Column(Integer, nullable=False, default=0)         # 연속 수집 실패 수
     tenant_id = Column(UUID(as_uuid=True), nullable=True, index=True)
     created_by = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

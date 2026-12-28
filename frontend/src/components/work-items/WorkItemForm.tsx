@@ -14,6 +14,7 @@ import { useWorkItemCustomFields, sortedWorkItemFields } from '@/hooks/useWorkIt
 import { useWorkItems } from '@/hooks/useWorkItems';
 import { useAuthStore } from '@/stores/authStore';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const DEFAULT_TASK_CATEGORIES = [
   'Cluster 점검',
@@ -341,7 +342,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
         {/* 업무 분류 — 옵션 */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label htmlFor={f('category')} className="text-xs font-medium text-muted-foreground">업무 분류</label>
+            <label htmlFor={f('category')} className="text-xs font-semibold text-foreground">업무 분류</label>
             <button
               type="button"
               onClick={() => setShowCatManage((v) => !v)}
@@ -572,12 +573,12 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={type === 'issue' ? '이슈 제목 (예: master1 kubelet 재기동 필요)' : '업무 제목 (예: 노드 NIC 점검)'}
-          className={cn(fieldClass, 'w-full h-8 px-2.5 bg-white text-zinc-900 placeholder:text-zinc-400 text-sm font-medium')}
+          className={cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-medium')}
         />
       </div>
 
       {/* ── 업무 내용 — 접이식 (기본 접힘) ──────────────────────────────── */}
-      <details className="group rounded-md border border-border bg-muted/10 open:bg-card open:shadow-sm">
+      <details className="group rounded-xl border border-border bg-muted/10 open:bg-card open:shadow-sm">
         <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm font-medium select-none">
           <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" />
           <span>{type === 'issue' ? '이슈 내용' : '업무 내용'}</span>
@@ -599,7 +600,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
 
       {/* ── 이슈 상세 — type=issue 일 때만, 접이식 ────────────────────────── */}
       {type === 'issue' && (
-        <details className="group rounded-md border border-border bg-muted/10 open:bg-card open:shadow-sm">
+        <details className="group rounded-xl border border-border bg-muted/10 open:bg-card open:shadow-sm">
           <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm font-medium select-none">
             <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" />
             <span>이슈 상세</span>
@@ -622,7 +623,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
 
       {/* ── 사용자 정의 필드 ─────────────────────────────────────────────── */}
       {customFields.length > 0 && (
-        <details className="group rounded-md border border-border bg-muted/10 open:bg-card open:shadow-sm" open>
+        <details className="group rounded-xl border border-border bg-muted/10 open:bg-card open:shadow-sm" open>
           <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm font-medium select-none">
             <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" />
             <span>사용자 정의 필드</span>
@@ -666,14 +667,14 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60"
+          className={buttonVariants()}
         >
           {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
         </button>
@@ -683,7 +684,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
 
   if (embedded) return formInner;
   return (
-    <div className="bg-card border border-border rounded-md p-5 shadow-card">
+    <div className="bg-card border border-border rounded-xl p-5 shadow-card">
       {formInner}
     </div>
   );

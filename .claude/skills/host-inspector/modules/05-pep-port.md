@@ -1,3 +1,5 @@
+> **2026-12-23**: 아래 설계의 점검 매트릭스·점검 항목 카탈로그(`OpsCheckService`)·`DeepCheckResult` 는 지웠다. 정기 실행은 K8S 인스펙터가 맡는다(D-319).
+
 # 05. PEP 이식 설계 — 노드 인스펙터 (목업 기준 구현 계획)
 
 > 목표: K8S 허브 **점검** 카테고리에 "노드 인스펙터" 보기를 두고, 한 번 실행으로 클러스터 노드 전체의 **OS 기준 준수·노드 간
@@ -123,7 +125,7 @@ NodeInspectRun     (node_inspect_runs)             # 실행 1회 = 1행, append-
 
 ### 3.1 허브 등록
 
-- `components/k8s-hub/hubViews.ts` `HUB_VIEWS` 에 `{ id: 'node-inspector', category: 'checks', label: '노드 인스펙터', navKey: '/node-inspector', component: NodeInspectorPage }`
+- (2026-12-12 이후) 별도 허브 뷰 없음 — K8S 인스펙터(`HUB_VIEWS` `inspector`, navKey `/node-inspector`)의 「노드」 보기(`?scope=node`)로 마운트. 옛 뷰 `node-inspector` 는 `RETIRED_HUB_VIEWS` 로 redirect
   — 순서는 점검 항목 다음(D1). 2행 탭 배지 = 최근 Run 실패 수(없으면 경고 수, 정상이면 없음).
 - `navConfig.ts` `NAV_MAP` 에 `/node-inspector`(접근 제어 키) — 옛 라우트가 없으므로 `RedirectToHub`·`HUB_ABSORBED_PATHS` 불필요.
 - 허브 툴바 슬롯(`K8sHubEmbed.toolbarSlot`)에 「검사 관리 · 텍스트 보고서 · JSON 내보내기」.
@@ -132,7 +134,7 @@ NodeInspectRun     (node_inspect_runs)             # 실행 1회 = 1행, append-
 ### 3.2 화면 파일
 
 ```
-pages/NodeInspectorPage.tsx                 # 모드 분기: 정기·업그레이드 전 = 실행 화면 / prejoin = 마법사 / panel=checks = 검사 관리
+components/k8s-inspector/NodeInspectorView.tsx  # 모드 분기: 정기·업그레이드 전 = 실행 화면 / prejoin = 마법사 / panel=checks = 검사 관리
 components/node-inspector/
   InspectorControls.tsx                     # 좌: 모드·검사 그룹·대상 glob·유지보수 포함·SSH(계정·방식·비밀번호|키) + 하단 고정 실행 바
   InspectorRunLog.tsx                       # RunLogPanel fill + useLogPref('node-inspector') + 단계 필터

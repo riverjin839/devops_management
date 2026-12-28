@@ -1,6 +1,6 @@
 """라이프사이클 판정기 레지스트리 — ``probe`` 키 → 함수(ctx, params) → ``{status, evidence, nodes?}``.
 
-- 클러스터 판정기는 PEP DB 의 기존 기능 데이터(DC 인벤토리·알람 요청·서비스 구성 …)를 읽는다. 클러스터에 명령을 보내는
+- 클러스터 판정기는 PEP DB 의 기존 기능 데이터(DC 인벤토리·서비스 구성 …)를 읽는다. 클러스터에 명령을 보내는
   것은 ``k8s_rbac.applied`` 와 노드 판정기의 K8S 노드 조회뿐이고, 둘 다 ``command_trace.record`` 로 관리자 로그에 남는다.
 - 노드 판정기 중 노드 인스펙터 검사를 쓰는 항목(``node.inspector``)은 K8S API·에이전트 사실만으로 판정할 수 있으면
   바로 판정하고(``params.live``), SSH 사실이 필요하면 노드 인스펙터의 같은 모드 마지막 실행 결과를 읽는다.
@@ -18,6 +18,9 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.services import command_trace
+from app.services.inspector.checks import probes as registered_probes
+from app.services.inspector.cilium import PROBES as CILIUM_PROBES
+from app.services.number_format import fmt_num
 
 _log = logging.getLogger(__name__)
 
@@ -36,6 +39,7 @@ class Ctx:
         self.db = db
         self.cluster = cluster
         self.log: Log = log or (lambda _lvl, _msg: None)
+        self.cache: dict[Any, Any] = {}  # 판정기 묶음이 한 실행 동안 나눠 쓰는 조회 결과
         self._facts: Optional[tuple[dict[str, dict], Optional[str], Optional[str]]] = None
 
     def node_facts(self) -> tuple[dict[str, dict], Optional[str], Optional[str]]:
@@ -49,7 +53,7 @@ class Ctx:
             agent, agent_err = COL.agent_facts(self.db, self.cluster)
             facts = COL.merge_facts(api, api_err, agent, agent_err) if (api or agent) else {}
             n_api = len(api or {})
-            self.log("info", f"노드 사실 — K8S API {n_api}대 · 에이전트 보고 {len(agent or {})}대")
+            self.log("info", f"노드 사실 — K8S API {n_api:,}대 · 에이전트 보고 {len(agent or {}):,}대")
             if api_err:
                 self.log("warn", api_err)
             if agent_err:
@@ -123,7 +127,7 @@ def parse_cpu(raw: Any) -> Optional[float]:
 
 
 def _cnt(n: int, unit: str = "건") -> str:
-    return f"{n}{unit}"
+    return f"{n:,}{unit}"
 
 
 # ── 클러스터 판정기 ────────────────────────────────────────────────────────────
@@ -134,15 +138,8 @@ def p_dc_prefix(ctx: Ctx, params: dict) -> Result:
         return R("fail", "DC 인벤토리에 이 클러스터 구간 연결 없음")
     if not pfx:
         return R("fail", "구간은 연결됐지만 등록된 Prefix 없음")
-    shown = " · ".join(c for c, _ in pfx[:4]) + (f" 외 {len(pfx) - 4}" if len(pfx) > 4 else "")
-    return R("pass", f"Prefix {len(pfx)}건 ({shown})")
-
-
-def p_arch_docs(ctx: Ctx, params: dict) -> Result:
-    from app.models.service_arch_doc import ServiceArchDoc
-
-    n = ctx.db.query(ServiceArchDoc).filter(ServiceArchDoc.cluster_id == ctx.cluster.id).count()
-    return R("pass", f"문서 {n}건") if n else R("fail", "이 클러스터 대상 아키텍처 문서 없음")
+    shown = " · ".join(c for c, _ in pfx[:4]) + (f" 외 {len(pfx) - 4:,}" if len(pfx) > 4 else "")
+    return R("pass", f"Prefix {len(pfx):,}건 ({shown})")
 
 
 def p_tenant_binding(ctx: Ctx, params: dict) -> Result:
@@ -154,28 +151,8 @@ def p_tenant_binding(ctx: Ctx, params: dict) -> Result:
     r = ctx.db.query(ClusterRoleGrant).filter(ClusterRoleGrant.cluster_id == cid).count()
     if not (b or u or r):
         return R("fail", "테넌트 바인딩·사용자·역할 권한 지정 없음")
-    parts = [f"테넌트 바인딩 {b}" if b else "", f"사용자 지정 {u}" if u else "", f"역할 지정 {r}" if r else ""]
+    parts = [f"테넌트 바인딩 {b:,}" if b else "", f"사용자 지정 {u:,}" if u else "", f"역할 지정 {r:,}" if r else ""]
     return R("pass", " · ".join(p for p in parts if p))
-
-
-def p_alarm_requests(ctx: Ctx, params: dict) -> Result:
-    from app.models.alarm_request import AlarmRequest
-
-    cid = str(ctx.cluster.id)
-    done = progress = 0
-    for st, clusters in ctx.db.query(AlarmRequest.status, AlarmRequest.clusters).all():
-        ids = {str((c or {}).get("id")) for c in (clusters or []) if isinstance(c, dict)}
-        if cid not in ids:
-            continue
-        if st == "done":
-            done += 1
-        elif st == "in_progress":
-            progress += 1
-    need = int(params.get("min_done") or 1)
-    ev = f"완료 {done}건 · 진행 중 {progress}건"
-    if done >= need:
-        return R("pass", ev)
-    return R("warn" if progress else "fail", ev + (f" (기준 {need}건)" if need > 1 else ""))
 
 
 def p_work_guide(ctx: Ctx, params: dict) -> Result:
@@ -186,7 +163,7 @@ def p_work_guide(ctx: Ctx, params: dict) -> Result:
     for (tags,) in ctx.db.query(WorkGuide.tags).filter(WorkGuide.tags.isnot(None)).all():
         if name and name in {t.strip().lower() for t in (tags or "").split(",")}:
             n += 1
-    return R("pass", f"가이드 {n}건") if n else R("warn", f"태그 「{ctx.cluster.name}」 가이드 없음")
+    return R("pass", f"가이드 {n:,}건") if n else R("warn", f"태그 「{ctx.cluster.name}」 가이드 없음")
 
 
 def p_prejoin(ctx: Ctx, params: dict) -> Result:
@@ -199,7 +176,7 @@ def p_prejoin(ctx: Ctx, params: dict) -> Result:
            .order_by(NodeInspectRun.started_at.desc()).first())
     g = PREJOIN.gate(run, max_age_hours=int(params.get("max_age_hours") or 0) or None)
     if g["state"] == "none":
-        return R("pending", "노드 인스펙터 「노드 추가 전」 실행 기록 없음")
+        return R("pending", "K8S 인스펙터 노드 보기 「노드 추가 전」 실행 기록 없음")
     ev = f"#{g.get('seq')} {g.get('reason')}"
     return R({"ready": "pass", "needs_ack": "warn", "stale": "pending"}.get(g["state"], "fail"), ev)
 
@@ -216,7 +193,7 @@ def p_service_config_applied(ctx: Ctx, params: dict) -> Result:
         by.setdefault(svc, set()).add(st)
     applied = sorted(s for s, sts in by.items() if "applied" in sts)
     waiting = sorted(s for s, sts in by.items() if "applied" not in sts and "saved" in sts)
-    ev = f"{len(applied)}/{len(by)} 서비스 적용" + (f" — 저장만: {', '.join(waiting)}" if waiting else "")
+    ev = f"{len(applied):,}/{len(by):,} 서비스 적용" + (f" — 저장만: {', '.join(waiting)}" if waiting else "")
     if not applied:
         return R("fail", ev)
     return R("warn" if waiting else "pass", ev)
@@ -237,7 +214,7 @@ def p_rbac_applied(ctx: Ctx, params: dict) -> Result:
                          f"GET /apis/rbac.authorization.k8s.io/v1/rolebindings?labelSelector={sel}")
     rb = raw_call(api.list_role_binding_for_all_namespaces, timeout=KR._LIST_TIMEOUT, label_selector=sel).to_dict()
     n_crb, n_rb = len(crb.get("items") or []), len(rb.get("items") or [])
-    ev = f"ClusterRoleBinding {n_crb} · RoleBinding {n_rb} ({sel})"
+    ev = f"ClusterRoleBinding {n_crb:,} · RoleBinding {n_rb:,} ({sel})"
     return R("pass", ev) if (n_crb or n_rb) else R("fail", ev)
 
 
@@ -257,93 +234,41 @@ def p_manager_apps(ctx: Ctx, params: dict) -> Result:
     from app.models.manager_service import ManagerAppService
 
     n = ctx.db.query(ManagerAppService).filter(ManagerAppService.cluster_id == ctx.cluster.id).count()
-    return R("pass", f"앱 서비스 {n}개") if n else R("warn", "등록된 앱 서비스 없음")
+    return R("pass", f"앱 서비스 {n:,}개") if n else R("warn", "등록된 앱 서비스 없음")
 
 
-def p_ops_check(ctx: Ctx, params: dict) -> Result:
-    from app.services.ops_check_service import OpsCheckService
+def p_inspector_summary(ctx: Ctx, params: dict) -> Result:
+    from app.services.inspector.health import check_summary
 
-    s = OpsCheckService(ctx.db).summarize(ctx.cluster.id)
-    c = s.get("counts") or {}
-    ev = f"위험 {c.get('critical', 0)} · 경고 {c.get('warning', 0)} · 정상 {c.get('healthy', 0)}"
-    top = ", ".join(p["name"] for p in (s.get("problems") or [])[:3])
-    if top:
-        ev += f" ({top})"
-    return R({"healthy": "pass", "warning": "warn", "critical": "fail"}.get(s.get("status"), "pending"),
-             ev if s.get("status") != "none" else "운영 점검 결과 없음")
-
-
-def p_check_cron(ctx: Ctx, params: dict) -> Result:
-    from app.models.check_matrix import CheckMatrixSchedule
-
-    core = (ctx.cluster.check_cron_expr or "").strip()
-    n = ctx.db.query(CheckMatrixSchedule).filter(
-        CheckMatrixSchedule.cluster_id == ctx.cluster.id, CheckMatrixSchedule.enabled.is_(True),
-        CheckMatrixSchedule.cron_expr.isnot(None), CheckMatrixSchedule.cron_expr != "").count()
-    if not core and not n:
-        return R("fail", "코어 점검 cron·매트릭스 스케줄 없음")
-    return R("pass", " · ".join(p for p in (f"코어 {core}" if core else "", f"매트릭스 스케줄 {n}개" if n else "") if p))
+    s = check_summary(ctx.db, ctx.cluster.id, skip_builtin="inspector.summary")
+    if s["status"] == "none":
+        return R("pending", "정기 실행 결과 없음")
+    c = s["counts"]
+    ev = f"실패 {fmt_num(c['critical'])} · 경고 {fmt_num(c['warning'])} · 정상 {fmt_num(c['healthy'])}"
+    top = ", ".join(p["name"] for p in s["problems"][:3])
+    return R({"healthy": "pass", "warning": "warn", "critical": "fail"}[s["status"]], ev + (f" ({top})" if top else ""))
 
 
-def p_notify_rule(ctx: Ctx, params: dict) -> Result:
-    from app.models.alert_notify_rule import AlertNotifyRule
+def p_inspector_schedule(ctx: Ctx, params: dict) -> Result:
+    from app.models.inspector import InspectorSchedule
 
-    rows = ctx.db.query(AlertNotifyRule.cluster_id).filter(AlertNotifyRule.enabled.is_(True)).all()
-    own = sum(1 for (c,) in rows if c == ctx.cluster.id)
-    common = sum(1 for (c,) in rows if c is None)
-    if not (own or common):
-        return R("fail", "이 클러스터 알람을 받는 켜진 규칙 없음")
-    return R("pass", f"클러스터 규칙 {own} · 전체 규칙 {common}")
-
-
-def p_cert_expiry(ctx: Ctx, params: dict) -> Result:
-    from app.models.check_definitions import DeepCheckResult
-
-    row = (ctx.db.query(DeepCheckResult)
-           .filter(DeepCheckResult.cluster_id == ctx.cluster.id, DeepCheckResult.check_type == "cert_expiry")
-           .order_by(DeepCheckResult.checked_at.desc()).first())
-    if row is None:
-        return R("pending", "인증서 만료 점검 결과 없음 — 운영 점검에서 실행")
-    d = row.details or {}
-    days = d.get("min_residual_days")
-    try:
-        days = float(days) if days is not None else None
-    except (TypeError, ValueError):
-        days = None
-    when = row.checked_at.strftime("%m-%d %H:%M") if row.checked_at else ""
-    if days is None:
-        st = getattr(row.status, "value", row.status)
-        return R({"healthy": "pass", "warning": "warn", "critical": "fail"}.get(st, "pending"),
-                 f"{row.message or '결과'} ({when})")
-    warn_d, fail_d = float(params.get("warn_days") or 30), float(params.get("fail_days") or 7)
-    ev = f"최소 {int(days)}일 남음 ({when})"
-    return R("fail" if days < fail_d else "warn" if days < warn_d else "pass", ev)
-
-
-def _firing(ctx: Ctx):
-    from app.models.alert_event import AlertEvent
-
-    return ctx.db.query(AlertEvent).filter(AlertEvent.cluster_id == ctx.cluster.id, AlertEvent.status == "firing")
-
-
-def p_critical_alerts(ctx: Ctx, params: dict) -> Result:
-    from app.models.alert_event import AlertEvent
-
-    rows = _firing(ctx).filter(AlertEvent.severity == "critical", AlertEvent.acked.is_(False)).all()
+    rows = ctx.db.query(InspectorSchedule).filter(
+        InspectorSchedule.cluster_id == ctx.cluster.id, InspectorSchedule.enabled.is_(True)).all()
     if not rows:
-        return R("pass", "0건")
-    names = sorted({r.alertname for r in rows})
-    return R("fail", f"미확인 위험 {len(rows)}건 ({', '.join(names[:4])}{' …' if len(names) > 4 else ''})")
+        return R("fail", "켜진 정기 실행 없음")
+    return R("pass", " · ".join(f"{r.group_key} {r.cron}" for r in rows))
 
 
 def p_config_drift(ctx: Ctx, params: dict) -> Result:
-    from app.models.alert_event import AlertEvent
+    from app.services.service_config import status as SC
+    from app.services.service_config.catalog_seed import SERVICE_KEYS
 
-    rows = _firing(ctx).filter(AlertEvent.alertname == "ServiceConfigDrift").all()
-    if not rows:
-        return R("pass", "기준과 다른 노드 알람 0")
-    nodes = sorted({r.resource for r in rows if r.resource})
-    return R("warn", f"드리프트 알람 {len(rows)}건", [{"name": n, "value": "기준과 다름"} for n in nodes])
+    nodes: set[str] = set()
+    for svc in SERVICE_KEYS:
+        nodes.update(SC.drift(ctx.db, ctx.cluster, svc)["nodes"])
+    if not nodes:
+        return R("pass", "기준과 다른 노드 0")
+    return R("warn", f"기준과 다른 노드 {len(nodes):,}개", [{"name": n, "value": "기준과 다름"} for n in sorted(nodes)])
 
 
 def p_efficiency_policy(ctx: Ctx, params: dict) -> Result:
@@ -354,7 +279,7 @@ def p_efficiency_policy(ctx: Ctx, params: dict) -> Result:
     qe = sum(1 for r in rows if r.quota_elastic)
     if not (rs or qe):
         return R("warn", "자동화를 켠 네임스페이스 없음")
-    return R("pass", f"NS {rs}개 자동 rightsizing · 쿼터 탄력 {qe}")
+    return R("pass", f"NS {rs:,}개 자동 rightsizing · 쿼터 탄력 {qe:,}")
 
 
 def p_llm_ops(ctx: Ctx, params: dict) -> Result:
@@ -406,18 +331,18 @@ def p_node_spec(ctx: Ctx, params: dict) -> Result:
         want_cpu = spec.cpu_threads or spec.cpu_cores
         diffs = []
         if want_cpu and cpu is not None and int(cpu) != int(want_cpu):
-            diffs.append(f"CPU {int(cpu)} (설계 {want_cpu})")
+            diffs.append(f"CPU {int(cpu):,} (설계 {want_cpu})")
         if spec.memory_gb and mem is not None and abs(mem - spec.memory_gb) > spec.memory_gb * tol:
-            diffs.append(f"메모리 {mem:.0f}Gi (설계 {spec.memory_gb}G)")
+            diffs.append(f"메모리 {mem:,.0f}Gi (설계 {spec.memory_gb}G)")
         if diffs:
             bad.append({"name": node, "value": " · ".join(diffs)})
     for n in missing:
         bad.append({"name": n, "value": "스펙 미등록"})
     if not bad:
-        return R("pass", f"{len(api)}대 모두 설계와 같음")
+        return R("pass", f"{len(api):,}대 모두 설계와 같음")
     mismatch = len(bad) - len(missing)
-    ev = f"{len(api)}대 중 " + " · ".join(p for p in (f"{mismatch}대 설계와 다름" if mismatch else "",
-                                                     f"{len(missing)}대 스펙 미등록" if missing else "") if p)
+    ev = f"{len(api):,}대 중 " + " · ".join(p for p in (f"{mismatch:,}대 설계와 다름" if mismatch else "",
+                                                     f"{len(missing):,}대 스펙 미등록" if missing else "") if p)
     return R("warn", ev, bad)
 
 
@@ -449,8 +374,8 @@ def p_node_ip(ctx: Ctx, params: dict) -> Result:
         elif not any(addr in n for n in nets):
             bad.append({"name": node, "value": f"{ip} 대역 밖"})
     if not bad:
-        return R("pass", f"{len(api)}대 모두 대역 안 ({', '.join(str(n) for n in nets[:3])})")
-    return R("fail", f"{len(api)}대 중 {len(bad)}대 대역 밖", bad)
+        return R("pass", f"{len(api):,}대 모두 대역 안 ({', '.join(str(n) for n in nets[:3])})")
+    return R("fail", f"{len(api):,}대 중 {len(bad):,}대 대역 밖", bad)
 
 
 def p_node_dc(ctx: Ctx, params: dict) -> Result:
@@ -471,8 +396,8 @@ def p_node_dc(ctx: Ctx, params: dict) -> Result:
         if not ((spec and spec.device_id) or (inf and inf.device_id)):
             bad.append({"name": node, "value": "장비 미연결" if (spec or inf) else "미등록"})
     if not bad:
-        return R("pass", f"{len(api)}대 모두 DC 장비 연결")
-    return R("warn", f"{len(api)}대 중 {len(bad)}대 DC 미연결", bad)
+        return R("pass", f"{len(api):,}대 모두 DC 장비 연결")
+    return R("warn", f"{len(api):,}대 중 {len(bad):,}대 DC 미연결", bad)
 
 
 _INSPECT_STATUS = {"pass": "pass", "warn": "warn", "fail": "fail", "error": "warn", "skip": "na"}
@@ -510,7 +435,7 @@ def p_node_inspector(ctx: Ctx, params: dict, node_mode: Optional[str] = None) ->
         return R("pending", "params.inspector_checks 비어 있음")
     defs = [d for d in C.load_checks(ctx.db, ctx.cluster.id) if d["check_id"] in ids and d["enabled"]]
     if not defs:
-        return R("na", f"노드 인스펙터 검사 꺼짐 ({', '.join(ids)})")
+        return R("na", f"노드 검사 꺼짐 ({', '.join(ids)})")
     mode = node_mode if node_mode in ("prejoin", "regular", "preupgrade") else "regular"
     if params.get("live") and all(set(d["sources"]) <= {"api", "agent"} for d in defs):
         facts, api_err, _ = ctx.node_facts()
@@ -527,11 +452,11 @@ def p_node_inspector(ctx: Ctx, params: dict, node_mode: Optional[str] = None) ->
            .order_by(NodeInspectRun.started_at.desc()).first())
     label = {"prejoin": "노드 추가 전", "regular": "정기 점검", "preupgrade": "업그레이드 전"}[mode]
     if run is None:
-        return R("pending", f"노드 인스펙터 「{label}」 실행 필요")
+        return R("pending", f"K8S 인스펙터 노드 보기 「{label}」 실행 필요")
     max_age = int(params.get("max_age_hours") or 0)
     if max_age and run.finished_at and datetime.utcnow() - run.finished_at > timedelta(hours=max_age):
-        return R("pending", f"노드 인스펙터 「{label}」 #{run.seq} 이 {max_age}시간보다 오래됨 — 다시 실행")
-    ctx.log("info", f"노드 인스펙터 「{label}」 #{run.seq} 결과를 읽음")
+        return R("pending", f"K8S 인스펙터 노드 보기 「{label}」 #{run.seq} 이 {max_age:,}시간보다 오래됨 — 다시 실행")
+    ctx.log("info", f"K8S 인스펙터 노드 보기 「{label}」 #{run.seq} 결과를 읽음")
     res = _combine([f for f in (run.findings or []) if f.get("check_id") in ids])
     res["evidence"] = f"#{run.seq} " + res["evidence"]
     return res
@@ -560,26 +485,21 @@ def p_node_sysctl_min(ctx: Ctx, params: dict) -> Result:
     if unknown and not bad and unknown >= len(agents) * len(mins):
         return R("pending", "에이전트가 이 파라미터를 보고하지 않음 — OS 파라미터 감시 규칙에 추가")
     if bad:
-        return R("warn", f"{len(agents)}대 중 {len({b['name'] for b in bad})}대 기준 미달", bad)
-    return R("pass", f"{len(agents)}대 기준 충족 ({', '.join(f'{k}≥{v}' for k, v in mins.items())})")
+        return R("warn", f"{len(agents):,}대 중 {len({b['name'] for b in bad}):,}대 기준 미달", bad)
+    return R("pass", f"{len(agents):,}대 기준 충족 ({', '.join(f'{k}≥{v}' for k, v in mins.items())})")
 
 
 PROBES: dict[str, Callable[..., Result]] = {
     "dc_inventory.prefix": p_dc_prefix,
-    "architecture_docs.exists": p_arch_docs,
     "tenants.binding": p_tenant_binding,
-    "alarm_requests.done": p_alarm_requests,
     "work_guide.tagged": p_work_guide,
     "node_inspector.prejoin": p_prejoin,
     "service_config.applied": p_service_config_applied,
     "k8s_rbac.applied": p_rbac_applied,
     "common_services.link": p_common_link,
     "manager.apps": p_manager_apps,
-    "ops_check.summary": p_ops_check,
-    "check_matrix.cron": p_check_cron,
-    "alert_notify_rule.exists": p_notify_rule,
-    "checker.cert_expiry": p_cert_expiry,
-    "alert_event.firing": p_critical_alerts,
+    "inspector.summary": p_inspector_summary,
+    "inspector.schedule": p_inspector_schedule,
     "service_config.drift": p_config_drift,
     "k8s_efficiency.policy": p_efficiency_policy,
     "llm_ops.settings": p_llm_ops,
@@ -589,6 +509,8 @@ PROBES: dict[str, Callable[..., Result]] = {
     "node.dc": p_node_dc,
     "node.inspector": p_node_inspector,
     "node.sysctl_min": p_node_sysctl_min,
+    **registered_probes(),
+    **CILIUM_PROBES,
 }
 
 

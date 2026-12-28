@@ -1,5 +1,6 @@
 // DevOps Manager — 서버 상태(TanStack Query). 집계는 60초, 차트는 시간창마다 따로 캐시한다.
 // 앱 서비스·노드 OS 상세는 K8S 를 직접 읽으므로 30초마다만 다시 읽는다.
+import { useMemo } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { managerApi } from '@/services/api';
 import type { ManagerAppInput, ManagerChartDef, ManagerDevopsInput, ManagerDevopsKind, ManagerOsSettings } from '@/types';
@@ -23,6 +24,12 @@ export function useManagerOverview() {
     refetchInterval: 60_000,
     placeholderData: keepPreviousData,
   });
+}
+
+/** 클러스터 id → Manager 판정(상태·알람·구성 문제). 다른 화면이 Manager 와 같은 기준으로 상태를 그릴 때 쓴다. */
+export function useManagerClusterMap() {
+  const { data } = useManagerOverview();
+  return useMemo(() => new Map((data?.clusters ?? []).map((c) => [c.id, c])), [data?.clusters]);
 }
 
 /** 홈 차트 실시간 갱신 주기(ms) — 범위가 짧을수록 촘촘하게. 서버 점 간격은 30분·1시간 15초, 6시간 1분, 1일 5분, 7일 30분. */

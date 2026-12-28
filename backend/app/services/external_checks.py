@@ -18,6 +18,7 @@ import ssl
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from typing import Any, Callable, Optional
+from app.services.number_format import fmt_num
 
 Emit = Callable[[str, str], None]
 
@@ -116,7 +117,7 @@ def resolve_forward_ssh(domains: list[str], target, command: str, emit: Emit) ->
     if not doms:
         return {}
     script = "\n".join(f"echo '@@PTR {d}'; {command.replace('{domain}', d)}; echo" for d in doms)
-    emit("info", f"노드 {target.host} 에서 정방향 조회 {len(doms)}건 — 명령: {command}")
+    emit("info", f"노드 {target.host} 에서 정방향 조회 {len(doms):,}건 — 명령: {command}")
     res = _exec_ssh(target, script, connect_timeout=10, exec_timeout=min(600, 10 + 3 * len(doms)),
                     max_stdout_chars=400_000)
     if res.status != "ok" and not res.stdout:
@@ -266,7 +267,7 @@ def probe_ssh(targets: list[dict[str, Any]], target, tcp_cmd: str, http_cmd: str
     if not targets:
         return {}
     script = build_probe_script(targets, tcp_cmd, http_cmd, timeout)
-    emit("info", f"노드 {target.host} 에서 응답 확인 {len(targets)}건(타임아웃 {timeout}s)")
+    emit("info", f"노드 {target.host} 에서 응답 확인 {len(targets):,}건(타임아웃 {timeout:,}s)")
     res = _exec_ssh(target, script, connect_timeout=10, exec_timeout=min(900, 10 + (timeout + 1) * len(targets)),
                     max_stdout_chars=400_000)
     if res.status != "ok" and not res.stdout:
@@ -279,5 +280,5 @@ def probe_ssh(targets: list[dict[str, Any]], target, tcp_cmd: str, http_cmd: str
 def probe_label(r: dict[str, Any]) -> str:
     if r.get("reachable"):
         head = f"HTTP {r['http_status']}" if r.get("http_status") else "열림"
-        return f"{head} · {r['latency_ms']}ms" if r.get("latency_ms") is not None else head
+        return f"{head} · {fmt_num(r['latency_ms'])}ms" if r.get("latency_ms") is not None else head
     return r.get("error") or "응답 없음"

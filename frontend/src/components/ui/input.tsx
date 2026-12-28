@@ -6,14 +6,14 @@ import { cn } from '@/lib/utils';
  * 입력 상자 공용 모양(D-256).
  * - 테두리는 --input 토큰(배경 대비 3:1 이상), 바탕은 카드와 같은 색(회색 채움 없음).
  * - 포커스는 테두리 + 1px 링 하나(흐린 2px 후광 없음).
- * - 모서리는 rounded-xl 토큰 — 기본 각진 모서리, 설정 「모서리」에서 둥글게(D-258).
+ * - 모서리는 rounded-xl 토큰 — 기본 6px, 설정 「모서리」에서 각지게(D-266).
  * 크기·폭·여백은 들어 있지 않다. 쓰는 쪽이 한 줄 입력은 `cn(fieldClass, 'w-full h-8 px-2.5')`,
  * 여러 줄 입력은 `cn(fieldClass, 'w-full px-2.5 py-1.5')` 처럼 붙인다.
  */
 export const fieldClass =
-  'rounded-xl border border-input bg-card text-sm text-foreground placeholder:text-muted-foreground ' +
+  'rounded-xl border border-input bg-card text-sm text-foreground ' +
   'focus-visible:outline-none focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary ' +
-  'disabled:cursor-not-allowed disabled:opacity-60';
+  'disabled:cursor-not-allowed disabled:opacity-50';
 
 /** 한 줄 입력·선택은 높이 32px(h-8) — ui/button 기본·sm·icon 과 같은 높이(D-257). */
 const fieldSize = 'h-8 px-2.5';

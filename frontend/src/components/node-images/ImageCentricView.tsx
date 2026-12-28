@@ -1,9 +1,12 @@
+import { SHEET_TH } from '@/components/ui/sheet';
+import { cn, formatNumber } from '@/lib/utils';
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Layers, Server, Send } from 'lucide-react';
 import type { NodeImagesInfo } from '@/hooks/useNodeImages';
 import { formatBytes, pickPrimaryName } from './utils';
 import { DoubleScrollX, EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { useFlip } from '@/hooks/useFlip';
 
 interface Props {
   nodes: NodeImagesInfo[];
@@ -80,6 +83,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
     });
     return sorted;
   }, [nodes, searchQuery, sortKey, sortDesc]);
+  const tbodyRef = useFlip<HTMLTableSectionElement>(rows.map((r) => r.primary).join());
 
   const setSort = (key: SortKey) => {
     if (key === sortKey) {
@@ -106,31 +110,31 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
   return (
     <MacCard
       title="이미지별 분포"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">고유 이미지 {rows.length}개 · {totalNodes}개 노드 기준</span>}
+      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">고유 이미지 {formatNumber(rows.length)}개 · {formatNumber(totalNodes)}개 노드 기준</span>}
       bodyPadding="p-0"
       className="overflow-hidden"
     >
       <DoubleScrollX>
         <table className="w-full text-sm">
-          <thead className="bg-muted/20">
+          <thead>
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">
+              <th className={cn(SHEET_TH, 'px-4')}>
                 <SortHeader label="Image" active={sortKey === 'name'} onClick={() => setSort('name')} icon={sortIcon('name')} />
               </th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground w-40">
+              <th className={cn(SHEET_TH, 'px-4 text-right w-40')}>
                 <SortHeader label="노드 수" align="right" active={sortKey === 'nodes'} onClick={() => setSort('nodes')} icon={sortIcon('nodes')} />
               </th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground w-32">
+              <th className={cn(SHEET_TH, 'px-4 text-right w-32')}>
                 <SortHeader label="Size" align="right" active={sortKey === 'size'} onClick={() => setSort('size')} icon={sortIcon('size')} />
               </th>
-              {onDistribute && <th className="text-right px-4 py-3 font-medium text-muted-foreground w-24">배포</th>}
+              {onDistribute && <th className={cn(SHEET_TH, 'px-4 text-right w-24')}>배포</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={tbodyRef}>
             {rows.map((r) => {
               const coverage = totalNodes > 0 ? (r.nodes.length / totalNodes) * 100 : 0;
               return (
-                <tr key={r.primary} className="border-t border-border hover:bg-muted/10 align-top">
+                <tr key={r.primary} data-flip-key={r.primary} className="border-t border-border hover:bg-row-hover align-top">
                   <td className="px-4 py-3 font-mono break-all">
                     <div className="flex items-start gap-2">
                       <Layers className="w-3.5 h-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />
@@ -139,7 +143,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                         {r.aliases.length > 1 && (
                           <details className="mt-0.5">
                             <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground">
-                              +{r.aliases.length - 1} alias
+                              +{formatNumber(r.aliases.length - 1)} alias
                             </summary>
                             <ul className="mt-1 ml-1 space-y-0.5 text-xs text-muted-foreground">
                               {r.aliases.filter((a) => a !== r.primary).map((a) => (
@@ -152,7 +156,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                           <details className="mt-1">
                             <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground inline-flex items-center gap-1">
                               <Server className="w-2.5 h-2.5" />
-                              {r.nodes.length}개 노드
+                              {formatNumber(r.nodes.length)}개 노드
                             </summary>
                             <ul className="mt-1 ml-1 space-y-0.5 text-xs text-muted-foreground font-mono">
                               {r.nodes.map((n) => <li key={n} className="break-all">{n}</li>)}
@@ -163,9 +167,9 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                     </div>
                   </td>
                   <td className="px-4 py-3 align-top">
-                    <div className="flex items-center justify-end gap-2" aria-label={`${r.nodes.length}/${totalNodes} 노드에 적재됨`}>
+                    <div className="flex items-center justify-end gap-2" aria-label={`${formatNumber(r.nodes.length)}/${formatNumber(totalNodes)} 노드에 적재됨`}>
                       <span className="text-sm tabular-nums text-muted-foreground">
-                        {r.nodes.length}/{totalNodes}
+                        {formatNumber(r.nodes.length)}/{formatNumber(totalNodes)}
                       </span>
                       <div className="w-16 h-1.5 rounded-full bg-secondary overflow-hidden">
                         <div
@@ -184,7 +188,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                         onClick={() => onDistribute(r.primary)}
                         title={`${r.primary} 를 다른 노드로 배포`}
                         aria-label={`${r.primary} 를 다른 노드로 배포`}
-                        className="h-7 inline-flex items-center gap-1 px-2 text-xs font-medium rounded-md bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
+                        className="h-7 inline-flex items-center gap-1 px-2 text-xs font-medium rounded-xl bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
                       >
                         <Send className="w-3 h-3" /> 배포
                       </button>

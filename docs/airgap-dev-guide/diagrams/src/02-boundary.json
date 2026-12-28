@@ -1,0 +1,22 @@
+{"schema_version":1,"diagram_type":"architecture",
+"meta":{"title":"코어와 사내 코드의 경계","locale":"ko","output":"02-boundary.html","quality_profile":"showcase"},
+"layout":{"mode":"auto"},
+"components":[
+{"id":"ov","type":"cloud","label":"deploy/internal","sublabel":"사내 overlay"},
+{"id":"fi","type":"frontend","label":"frontend/src/internal","sublabel":"사내 화면 · 메뉴"},
+{"id":"asgi","type":"backend","label":"backend/internal","sublabel":"asgi.py · 라우터 · 모델"},
+{"id":"corepy","type":"security","label":"internal/core.py","sublabel":"코어 접점 한 파일"},
+{"id":"base","type":"cloud","label":"deploy/k8s/base","sublabel":"외부 매니페스트"},
+{"id":"app","type":"frontend","label":"App.tsx","sublabel":"접점 2줄"},
+{"id":"main","type":"backend","label":"backend/app","sublabel":"외부 백엔드 · 무수정"},
+{"id":"db","type":"database","label":"PostgreSQL","sublabel":"int_ 접두사로 분리"}],
+"boundaries":[
+{"kind":"region","label":"사내 전용 경로","wraps":["ov","fi","asgi","corepy"]},
+{"kind":"region","label":"코어 (외부 릴리스)","wraps":["base","app","main"]}],
+"connections":[
+{"id":"b1","from":"ov","to":"base","label":"base 위에 덧씀"},
+{"id":"b2","from":"app","to":"fi","label":"라우트 한 묶음"},
+{"id":"b3","from":"asgi","to":"corepy","label":"코어 기능 사용","variant":"emphasis"},
+{"id":"b4","from":"corepy","to":"main","label":"인증 · DB · Celery","variant":"emphasis"},
+{"id":"b5","from":"main","to":"db","label":"코어 테이블"},
+{"id":"b6","from":"asgi","to":"db","label":"int_ 테이블"}]}

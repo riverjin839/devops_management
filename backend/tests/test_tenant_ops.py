@@ -21,7 +21,6 @@ from app.database import SessionLocal, Base, engine
 from app.main import _ensure_pgvector_extension, _run_migrations
 from app.models.audit_log import AuditLog
 from app.models.cluster import Cluster
-from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.tenant import ClusterBinding, Tenant, TenantMember
 from app.models.user import User
 from app.services import audit_logger
@@ -69,10 +68,6 @@ def world(db):
     uids = [u.id for u in users.values()]
     db.query(AuditLog).filter(AuditLog.action.like(f"%{tag}%")).delete(synchronize_session=False)
     db.query(AuditLog).filter(AuditLog.actor_user_id.in_(uids)).delete(synchronize_session=False)
-    run_ids = [r for (r,) in db.query(OpsCheckRun.id).filter(OpsCheckRun.cluster_id == cluster.id).all()]
-    if run_ids:
-        db.query(OpsCheckRunItem).filter(OpsCheckRunItem.run_id.in_(run_ids)).delete(synchronize_session=False)
-        db.query(OpsCheckRun).filter(OpsCheckRun.id.in_(run_ids)).delete(synchronize_session=False)
     db.query(ClusterBinding).filter(ClusterBinding.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(TenantMember).filter(TenantMember.user_id.in_(uids)).delete(synchronize_session=False)
     db.query(Tenant).filter(Tenant.name.like(f"%{tag}%")).delete(synchronize_session=False)
@@ -204,13 +199,13 @@ def test_acquire_run_slot_waits_then_times_out(db, world):
     r = _redis_or_skip()
     slots = tc.TenantRunSlots(lambda: r)
     cid = world["cluster"].id
-    held = tc.acquire_run_slot(_FakeTask(), db, cluster_id=cid, kind="ops_check", ref="r1", slots=slots)
+    held = tc.acquire_run_slot(_FakeTask(), db, cluster_id=cid, kind="k8s_efficiency_run", ref="r1", slots=slots)
     assert held.tenant_id == str(world["b"].id)  # b 의 상한 1 을 차지
 
     notes: list[str] = []
     task = _FakeTask()
     with pytest.raises(_Retry):
-        tc.acquire_run_slot(task, db, cluster_id=cid, kind="ops_check", ref="r2", on_wait=notes.append,
+        tc.acquire_run_slot(task, db, cluster_id=cid, kind="k8s_efficiency_run", ref="r2", on_wait=notes.append,
                             slots=slots)
     assert task.retry_kwargs["countdown"] == tc.WAIT_INTERVAL
     assert "동시 실행 상한(1건)" in notes[0]
@@ -218,52 +213,25 @@ def test_acquire_run_slot_waits_then_times_out(db, world):
 
     late = _FakeTask(task_id=task.request.id, retries=tc.MAX_WAIT_RETRIES)
     with pytest.raises(tc.TenantRunLimitTimeout):
-        tc.acquire_run_slot(late, db, cluster_id=cid, kind="ops_check", ref="r2", slots=slots)
+        tc.acquire_run_slot(late, db, cluster_id=cid, kind="k8s_efficiency_run", ref="r2", slots=slots)
     assert slots.snapshot(str(world["b"].id))["waiting"] == []
-
-    # 호출부별 대기 상한(점검 매트릭스는 stale 스위퍼보다 짧게)
-    with pytest.raises(tc.TenantRunLimitTimeout):
-        tc.acquire_run_slot(_FakeTask(retries=5), db, cluster_id=cid, kind="check_matrix_run", ref="r3",
-                            slots=slots, max_wait_retries=5)
 
     held.release()
     ok = tc.acquire_run_slot(_FakeTask(task_id=task.request.id, retries=3), db, cluster_id=cid,
-                             kind="ops_check", ref="r2", on_wait=notes.append, slots=slots)
+                             kind="k8s_efficiency_run", ref="r2", on_wait=notes.append, slots=slots)
     assert "슬롯 확보" in notes[-1]
     ok.release()
 
 
 def test_acquire_run_slot_noop_without_limit_or_redis(db, world):
     # Redis 불가 → 제한 없이 진행
-    s = tc.acquire_run_slot(_FakeTask(), db, cluster_id=world["cluster"].id, kind="deep_check", ref="x",
+    s = tc.acquire_run_slot(_FakeTask(), db, cluster_id=world["cluster"].id, kind="k8s_efficiency_run", ref="x",
                             slots=tc.TenantRunSlots(lambda: None))
     assert s.tenant_id is None
     # 바인딩 없는 클러스터 → 제한 없음
-    s = tc.acquire_run_slot(_FakeTask(), db, cluster_id=uuid.uuid4(), kind="deep_check", ref="x",
+    s = tc.acquire_run_slot(_FakeTask(), db, cluster_id=uuid.uuid4(), kind="k8s_efficiency_run", ref="x",
                             slots=tc.TenantRunSlots(lambda: None))
     assert s.tenant_id is None
-
-
-def test_ops_check_task_records_timeout(db, world, monkeypatch):
-    """대기 초과 시 운영 점검 항목에 사유가 남고 묶음이 종료된다(콘솔 "로그 보기"에 노출)."""
-    from app import celery_app as ca
-
-    run = OpsCheckRun(cluster_id=world["cluster"].id, status="pending", total=1, triggered_by="t")
-    db.add(run)
-    db.commit()
-    db.add(OpsCheckRunItem(run_id=run.id, source="deep_check", item_ref_id=str(uuid.uuid4()), status="queued", name="x"))
-    db.commit()
-
-    def _timeout(*a, **kw):
-        raise tc.TenantRunLimitTimeout("테넌트 상한 대기 초과")
-
-    monkeypatch.setattr(tc, "acquire_run_slot", _timeout)
-    out = ca.run_ops_check_batch.run(str(run.id))
-    assert out["error"] == "tenant_limit_timeout"
-    db.expire_all()
-    run = db.query(OpsCheckRun).filter(OpsCheckRun.id == run.id).first()
-    item = db.query(OpsCheckRunItem).filter(OpsCheckRunItem.run_id == run.id).first()
-    assert run.status == "done" and item.status == "error" and "상한 대기 초과" in item.message
 
 
 def test_tenant_limit_api(db, world):

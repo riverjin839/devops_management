@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import { Database, Plus, AlertCircle } from 'lucide-react';
-import { ClusterSidebar, EmptyState, PageShell, RunLogPanel, Skeleton } from '@/components/common';
+import { ClusterSidebar, EmptyState, PageShell, Skeleton } from '@/components/common';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useClusters } from '@/hooks/useCluster';
 import {
   useLakeServices,
@@ -54,11 +53,9 @@ export function LakeServicesPage() {
 
   // 카드의 "지금 점검" — 페이지 상단 실행 로그 하나에 어느 서비스인지 제목으로 남긴다(D-128).
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('lake-services-check');
   const handleRunCheck = async (svc: LakeService) => {
     await runLakeCheckLogged(runLog, {
       name: svc.name,
-      endpoint: svc.endpointUrl,
       call: async () => (await runCheck.mutateAsync(svc.id)).data,
     });
   };
@@ -93,7 +90,7 @@ export function LakeServicesPage() {
             <PageHeader
               icon={Database}
               title="LAKE 서비스"
-              description="K8s 위의 LAKE 도메인 OSS (airflow / spark / iceberg / trino / starrocks / jupyterlab / superset / polaris) 모니터링"
+              hint="K8S 위의 LAKE 도메인 OSS (airflow / spark / iceberg / trino / starrocks / jupyterlab / superset / polaris) 모니터링"
               className="flex-1 min-w-[180px]"
             />
             <button
@@ -126,11 +123,11 @@ export function LakeServicesPage() {
             ))}
           </div>
 
-          <RunLogPanel run={runLog} show={showRunLog} onShowChange={setShowRunLog} />
+
 
           {/* Error state */}
           {error && (
-            <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
+            <div className="rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="font-medium">LAKE 서비스 조회 실패</div>
@@ -145,7 +142,7 @@ export function LakeServicesPage() {
           {isLoading && (
             <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="block w-full h-32 rounded-md" />
+                <Skeleton key={i} className="block w-full h-32 rounded-xl" />
               ))}
             </div>
           )}

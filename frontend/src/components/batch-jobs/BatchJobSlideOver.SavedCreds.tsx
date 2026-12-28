@@ -5,11 +5,9 @@ import type { BatchJob, BatchJobTestConnectionResponse } from '@/services/api';
 import { formatApiError, cn } from '@/lib/utils';
 import { useUpdateBatchJob, useTestBatchJobConnection } from '@/hooks/useBatchJobs';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { RunLogPanel } from '@/components/common';
 import { TestConnectionResult } from './BatchJobSlideOver.RunForm';
-import { testConnectionLines } from './runLogLines';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface SavedCredsProps {
   job: BatchJob;
@@ -35,7 +33,6 @@ export function SavedCreds({ job }: SavedCredsProps) {
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<BatchJobTestConnectionResponse | null>(null);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('batch-job-saved-creds-test');
 
   const hasAnyCreds = job.hasSavedPassword || job.hasSavedPrivateKey;
   const cronRequiresCreds = Boolean(job.cron) && !hasAnyCreds;
@@ -79,7 +76,6 @@ export function SavedCreds({ job }: SavedCredsProps) {
     }
     const r = await runLogged(runLog, {
       title: '연결 테스트',
-      first: `${job.name} — ${job.defaultUsername || 'root'}@${job.defaultHost}:${job.defaultPort} ${credsProvided ? '입력한' : '저장된'} 자격증명으로 연결 테스트 요청`,
       fn: () => testConn.mutateAsync({
         id: job.id,
         payload: {
@@ -88,8 +84,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
           password: password || undefined,
           privateKey: privateKey || undefined,
         },
-      }),
-      summarize: ({ data }) => testConnectionLines(data),
+      })
     });
     if (r.ok) setTestResult(r.data.data);
   };
@@ -133,7 +128,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
       {/* 비밀번호 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label htmlFor={f('pw')} className="block text-xs text-muted-foreground">
+          <label htmlFor={f('pw')} className="block text-xs text-foreground font-semibold">
             새 비밀번호
           </label>
           {job.hasSavedPassword && (
@@ -161,7 +156,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
       {/* 개인키 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label htmlFor={f('pem')} className="block text-xs text-muted-foreground">
+          <label htmlFor={f('pem')} className="block text-xs text-foreground font-semibold">
             새 개인키 (PEM)
           </label>
           {job.hasSavedPrivateKey && (
@@ -195,7 +190,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
 
       <TestConnectionResult result={testResult} />
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
       <div className="flex items-center gap-1.5">
         <button
@@ -218,7 +213,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
           type="button"
           onClick={save}
           disabled={update.isPending || testConn.isPending || (!password && !privateKey)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-60"
+          className={cn(buttonVariants(), 'flex-1')}
         >
           <Save className="w-3.5 h-3.5" />
           {update.isPending ? '저장 중…' : '자격증명 저장'}
