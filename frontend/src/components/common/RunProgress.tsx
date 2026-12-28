@@ -13,7 +13,7 @@ interface RunProgressProps {
   className?: string;
 }
 
-/** 긴 실행 진행 — 「실행 중 · 12초 · 3/6」(D-335). 실행 중일 때만 그린다(나타난 때가 시작이다). */
+/** 긴 실행 진행 — 「실행 중 · 12초 · 3/6」(D-340). 실행 중일 때만 그린다(나타난 때가 시작이다). */
 export function RunProgress({ progress, since, className }: RunProgressProps) {
   const [mountedAt] = useState(Date.now);
   const [now, setNow] = useState(mountedAt);

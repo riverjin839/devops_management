@@ -4,7 +4,7 @@ import { useIsFetching, type Query } from '@tanstack/react-query';
 const isUserVisible = (q: Query) =>
   q.state.data === undefined || !q.observers.some((o) => o.options.refetchInterval);
 
-/** 상단바 아래 진행 줄 — 조회가 300ms 를 넘을 때만 보인다(D-335). */
+/** 상단바 아래 진행 줄 — 조회가 300ms 를 넘을 때만 보인다(D-340). */
 export function FetchLine() {
   const on = useIsFetching({ predicate: isUserVisible }) > 0;
   return (

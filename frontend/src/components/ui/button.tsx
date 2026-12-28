@@ -39,7 +39,7 @@ export interface ButtonProps
     VariantProps<typeof buttonVariants> {
   /** true면 자식 엘리먼트에 버튼 스타일/props 만 전달(Radix Slot) — 링크를 버튼처럼 쓸 때 등 */
   asChild?: boolean;
-  /** 처리 중 — 스피너를 보이고 잠근다. 버튼 폭은 그대로다(D-335). */
+  /** 처리 중 — 스피너를 보이고 잠근다. 버튼 폭은 그대로다(D-340). */
   loading?: boolean;
 }
 

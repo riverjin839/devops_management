@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useMutation } from '@tanstack/react-query';
 import {
-  ChevronLeft, ChevronRight, Key, Loader2, Play, Plug, Radio, ShieldAlert, SlidersHorizontal, TerminalSquare,
+  ChevronLeft, ChevronRight, Key, Loader2, Plug, Radio, ShieldAlert, TerminalSquare,
 } from 'lucide-react';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
 import { useClusters } from '@/hooks/useCluster';
@@ -275,6 +275,7 @@ export function NodeSshPage() {
   useEffect(() => { resetTest(); }, [testTarget?.key, port, username, authMode, password, privateKey, resetTest]);
 
   // ── 툴바(허브 2행 SSH 탭 옆) ──
+  // 허브 탭 줄에 붙는다 — 1280px 에서도 한 줄에 들어가도록 라벨은 자리표시자로 대신한다.
   const toolbar = (
     <div className="flex items-center gap-2 flex-wrap">
       <NodeMultiSelect
@@ -285,20 +286,15 @@ export function NodeSshPage() {
         openLabels={openLabels}
         blockedReason={blockedReason}
       />
-      <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        사용자
-        <input value={username} onChange={(e) => setUsername(e.target.value)} className={`${INPUT} w-24`} aria-label="SSH 사용자" />
-      </label>
+      <input value={username} onChange={(e) => setUsername(e.target.value)}
+        placeholder="사용자" title="SSH 사용자" aria-label="SSH 사용자" className={`${INPUT} w-20`} />
       {authMode === 'password' ? (
-        <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          비밀번호
-          <input
-            type="password" value={password} autoComplete="off"
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') requestConnect(); }}
-            className={`${INPUT} w-32`} aria-label="SSH 비밀번호"
-          />
-        </label>
+        <input
+          type="password" value={password} autoComplete="off"
+          onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') requestConnect(); }}
+          placeholder="비밀번호" title="SSH 비밀번호" aria-label="SSH 비밀번호" className={`${INPUT} w-24`}
+        />
       ) : (
         <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
           <Key className="w-3 h-3" aria-hidden="true" /> 개인키 {privateKey.trim() ? '입력됨' : '없음'}
@@ -310,16 +306,17 @@ export function NodeSshPage() {
           onClick={() => setOptionsOpen((v) => !v)}
           aria-expanded={optionsOpen}
           aria-haspopup="dialog"
+          title="인증 방식·포트·접속 후 실행"
           className={`h-8 px-2.5 text-sm rounded-xl border inline-flex items-center gap-1 ${optionsOpen ? 'bg-secondary border-border' : 'border-border hover:bg-secondary'}`}
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" /> 인증·포트·접속 후 실행
+          옵션
         </button>
         {optionsOpen && (
           <>
             <div className="fixed inset-0 z-30" onClick={() => setOptionsOpen(false)} aria-hidden />
             <div role="dialog" aria-label="접속 옵션"
               onKeyDown={(e) => { if (e.key === 'Escape') setOptionsOpen(false); }}
-              className="absolute left-0 top-full mt-1 z-40 w-[360px] max-w-[calc(100vw_-_32px)] bg-popover text-popover-foreground border border-border rounded-xl shadow-lg p-3 flex flex-col gap-3">
+              className="absolute right-0 top-full mt-1 z-40 w-[360px] max-w-[calc(100vw_-_32px)] bg-popover text-popover-foreground border border-border rounded-xl shadow-lg p-3 flex flex-col gap-3">
               <div>
                 <p id={`${fid}-auth`} className="text-sm text-muted-foreground mb-1">인증 방식</p>
                 <SegTabs<'password' | 'key'>
@@ -378,8 +375,7 @@ export function NodeSshPage() {
         aria-label={connectHint ? `연결 — ${connectHint}` : '연결'}
         className={buttonVariants()}
       >
-        <Play className="w-3.5 h-3.5" aria-hidden="true" />
-        연결{newTargets.length > 0 ? ` (${Math.min(newTargets.length, Math.max(capacity, 0))}개 새로)` : ''}
+        연결{newTargets.length > 0 ? ` ${Math.min(newTargets.length, Math.max(capacity, 0))}개` : ''}
       </button>
     </div>
   );

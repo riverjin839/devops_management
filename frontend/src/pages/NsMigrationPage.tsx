@@ -230,7 +230,7 @@ export function NsMigrationPage() {
                     YAML 번들에는 원문이 들어간다.
                   </p>
                 </div>
-                <div className="space-y-1 pt-1 border-t border-border">
+                <div className="flex flex-col items-start gap-2 pt-2 border-t border-border">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={keepNodePorts} onChange={(e) => setKeepNodePorts(e.target.checked)} />
                     Service nodePort 유지
