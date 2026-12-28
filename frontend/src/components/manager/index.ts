@@ -1,4 +1,4 @@
-export { ManagerClusterSheet } from './ManagerClusterSheet';
+export { ManagerClusterSheet, ProblemClusterSheet } from './ManagerClusterSheet';
 export { ManagerChartAddPane } from './ManagerChartAddPane';
 export { ManagerCharts } from './ManagerCharts';
 export { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
