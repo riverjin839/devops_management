@@ -9,15 +9,17 @@
 
 ## [Unreleased]
 
-2.44.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.45.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.45.0] - 2026-12-28
+
+### Added
+- **서비스 구성 적용 진행 수치의 숫자 모핑** — 「적용 실행」의 처리 노드 수와 「노드별 결과」의 `n/m` 이 오르면 바뀐 자리만 밀려 바뀐다(D-328).
 
 ## [2.44.0] - 2026-12-28
 
 ### Added
 - **실행 명령 기록 — K8S API 쓰기 포함(효율화 적용·NS 이전)**: 자원 효율화 적용·롤백·쿼터·CR 스케일과 NS 마이그레이션 계획·적용 실행 기록에 클러스터로 나간 K8S API 쓰기 요청(`PATCH /apis/apps/v1/namespaces/…/deployments/…?dryRun=All` 처럼 메서드·경로·동작을 바꾸는 쿼리)이 `CMD` 줄로 남는다. 요청 본문(Secret·ConfigMap 값)은 남기지 않고, 읽기 요청은 남기지 않는다. 실행 기록 조회 API 는 관리자에게만 이 줄을 돌려준다. 같은 길목이라 다른 실행(서비스 구성 cilium 적용 등)의 기록에도 K8S API 쓰기가 남는다. Backend: `k8s_client_pool._trace_k8s_write`(풀 `HardenedApiClient` 의 모든 요청 경유), `RunLogger.log_cmd`·`bind_commands`, `command_trace.visible_text`(`routers/k8s_efficiency.py`·`routers/ns_migration.py`).
-
-### Added
-- **서비스 구성 적용 진행 수치의 숫자 모핑** — 「적용 실행」의 처리 노드 수와 「노드별 결과」의 `n/m` 이 오르면 바뀐 자리만 밀려 바뀐다(D-328).
 
 ## [2.43.1] - 2026-12-28
 
