@@ -40,9 +40,10 @@ function enqueue(job: Job) {
 export function MorphText({ text }: { text: string }) {
   const reduced = usePrefersReducedMotion();
   const [{ from, to }, setPair] = useState({ from: text, to: text });
-  if (to !== text) setPair({ from: to, to: text });
   const root = useRef<HTMLSpanElement>(null);
   const morph = !reduced && from !== to && unitOf(from) === unitOf(to);
+  // 움직이는 도중 온 값은 바로 보인다 — 실행 진행처럼 몰아서 바뀔 때 다시 굴리면 계속 흐려 읽을 수 없다.
+  if (to !== text) setPair({ from: morph ? text : to, to: text });
 
   useLayoutEffect(() => {
     const el = root.current;
@@ -57,7 +58,7 @@ export function MorphText({ text }: { text: string }) {
       animations = [...el.querySelectorAll('[data-digit]')].map((d) => (d.getAttribute('data-digit') === 'in'
         ? d.animate([{ transform: `translateY(${shift}%)`, opacity: 0 }, rest], TIMING)
         : d.animate([rest, { transform: `translateY(${-shift}%)`, opacity: 0 }], TIMING)));
-      // 도중에 값이 또 바뀌면 cancel 이 finished 를 거절한다 — 새 전환이 이어받으므로 할 일이 없다.
+      // 도중에 값이 또 바뀌면 cancel 이 finished 를 거절한다 — 새 값은 이미 보이므로 할 일이 없다.
       void Promise.all(animations.map((a) => a.finished)).then(settle, () => undefined);
     };
     enqueue({ el, play, skip: settle });
