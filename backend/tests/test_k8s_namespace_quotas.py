@@ -69,7 +69,6 @@ def test_aggregates_per_namespace(env):
     assert [c.key for c in res.resources] == ["rcpu", "rmem", "lcpu", "lmem", "pods"]
     rows = {r.namespace: r for r in res.items}
     a = rows["team-a"]
-    assert a.quota_count == 2
     # 4 코어 중 3.5(87.5%) 보다 1 코어 중 0.95(95%) 가 먼저 막힌다
     assert a.cells["rcpu"].quota == "burst"
     assert a.cells["rcpu"].ratio == pytest.approx(0.95)
@@ -91,3 +90,16 @@ def test_cached_until_refresh(env):
     assert len(env) == 2
     kr.list_namespace_quotas(cid, refresh=True, db=None)
     assert len(env) == 4
+
+
+def test_pod_metric_parsers_share_quantity_parser():
+    assert kr._parse_cpu_to_millicores("123456789n") == pytest.approx(123.456789)
+    assert kr._parse_cpu_to_millicores("12m") == pytest.approx(12)
+    assert kr._parse_cpu_to_millicores("2") == pytest.approx(2000)
+    assert kr._parse_mem_to_bytes("123Mi") == 123 * 2**20
+    assert kr._parse_mem_to_bytes("128974848") == 128974848
+    assert kr._parse_cpu_to_millicores("x") is None
+
+
+def test_count_has_thousands_separator():
+    assert kr._fmt_quantity(1500, "count") == "1,500"

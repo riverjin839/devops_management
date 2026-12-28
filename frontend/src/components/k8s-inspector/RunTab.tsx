@@ -10,7 +10,7 @@ import { useUrlParams } from '@/hooks/useUrlParams';
 import { useInspectorCluster, useInspectorDefs, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
-import { LoadingState, SegTabs, useToast } from '@/components/common';
+import { LoadingState, MorphText, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
@@ -45,6 +45,11 @@ function RowState({ phase, status }: { phase: RowPhase | undefined; status: Insp
   return <span className={cn('whitespace-nowrap text-xs', LEVEL_TEXT[STATUS_LEVEL[status]] || 'text-muted-foreground')}>{STATUS_LABEL[status] ?? status}</span>;
 }
 
+/** 진행 수치 — 전환 때 바뀌는 요소를 `aria-live` 가 다시 읽지 않게 읽을 글자는 따로 둔다. */
+function LiveCount({ text }: { text: string }) {
+  return <><span className="sr-only">{text}</span><span aria-hidden="true"><MorphText text={text} /></span></>;
+}
+
 /** 실행기 단계 바 + 항목 진행 막대 — 실행 중·직후에만 보인다. */
 function Progress({ live }: { live: Live }) {
   const total = live.order.length;
@@ -66,7 +71,7 @@ function Progress({ live }: { live: Live }) {
               <StepDot st={s.status} n={i + 1} />
               <span className={cn('whitespace-nowrap text-xs', s.status === 'running' ? 'font-semibold text-foreground'
                 : s.status === 'failed' ? 'text-status-critical' : s.status === 'done' ? 'text-foreground' : 'text-muted-foreground')}>{s.label}</span>
-              <span className="h-4 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{s.total ? `${formatNumber(s.done)}/${formatNumber(s.total)}` : ''}</span>
+              <span className="h-4 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{s.total ? <LiveCount text={`${formatNumber(s.done)}/${formatNumber(s.total)}`} /> : null}</span>
             </span>
             {i < steps.length - 1 && (
               <span aria-hidden className="mx-2 mt-3 h-0.5 flex-1 overflow-hidden rounded-full bg-border">
@@ -83,10 +88,10 @@ function Progress({ live }: { live: Live }) {
           {!live.finished && <span className="absolute inset-0 animate-pulse bg-primary/10 motion-reduce:animate-none" />}
         </span>
         <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-          {formatNumber(done)}/{formatNumber(total)}
-          {tally.fail ? <span className="ml-2 font-semibold text-status-critical">실패 {formatNumber(tally.fail)}</span> : null}
-          {tally.warn ? <span className="ml-2 text-status-warning">경고 {formatNumber(tally.warn)}</span> : null}
-          {tally.error ? <span className="ml-2">수집 실패 {formatNumber(tally.error)}</span> : null}
+          <LiveCount text={`${formatNumber(done)}/${formatNumber(total)}`} />
+          {tally.fail ? <span className="ml-2 font-semibold text-status-critical">실패 <LiveCount text={formatNumber(tally.fail)} /></span> : null}
+          {tally.warn ? <span className="ml-2 text-status-warning">경고 <LiveCount text={formatNumber(tally.warn)} /></span> : null}
+          {tally.error ? <span className="ml-2">수집 실패 <LiveCount text={formatNumber(tally.error)} /></span> : null}
         </span>
       </div>
     </div>

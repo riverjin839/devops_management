@@ -9,7 +9,7 @@
 
 ## [Unreleased]
 
-2.42.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.44.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Changed
 - **K8S 점검 첫 화면이 현재 DAY 그룹의 결과로 열린다** — 만든 그룹이 있으면 실패가 가려지고, 없으면 「실행」이 꺼져 있던 것을 고쳤다. 현재 DAY 그룹은 실행 조건 목록에 늘 보인다 (D-335).
@@ -19,6 +19,24 @@
 - K8S 인스펙터 결과 카드에 다른 그룹의 실행 번호가 붙던 것을 고른 그룹의 실행으로 바로잡았다.
 - K8S 인스펙터 실행 탭의 결과 행과 「정상 N개」를 키보드(Tab·Enter)로 펼칠 수 있다.
 - K8S 인스펙터 카드 아래에 남던 빈 공간을 없앴다.
+
+## [2.44.0] - 2026-12-28
+
+### Added
+- **실행 명령 기록 — K8S API 쓰기 포함(효율화 적용·NS 이전)**: 자원 효율화 적용·롤백·쿼터·CR 스케일과 NS 마이그레이션 계획·적용 실행 기록에 클러스터로 나간 K8S API 쓰기 요청(`PATCH /apis/apps/v1/namespaces/…/deployments/…?dryRun=All` 처럼 메서드·경로·동작을 바꾸는 쿼리)이 `CMD` 줄로 남는다. 요청 본문(Secret·ConfigMap 값)은 남기지 않고, 읽기 요청은 남기지 않는다. 실행 기록 조회 API 는 관리자에게만 이 줄을 돌려준다. 같은 길목이라 다른 실행(서비스 구성 cilium 적용 등)의 기록에도 K8S API 쓰기가 남는다. Backend: `k8s_client_pool._trace_k8s_write`(풀 `HardenedApiClient` 의 모든 요청 경유), `RunLogger.log_cmd`·`bind_commands`, `command_trace.visible_text`(`routers/k8s_efficiency.py`·`routers/ns_migration.py`).
+
+## [2.43.1] - 2026-12-28
+
+### Changed
+- **Namespaces 목록 Quota 열 정리** — 표 하단 범례 문구와 열 머리 툴팁을 걷었다(막대 색·셀 툴팁이 같은 내용을 전한다). Pods 한도는 세 자리마다 쉼표. Backend: 쓰지 않던 `quota_count` 응답 필드 제거, 파드 지표의 CPU·메모리 파서가 `_parse_quantity` 하나를 쓴다.
+
+## [2.43.0] - 2026-12-28
+
+### Added
+- **인스펙터 실행 진행 수치의 숫자 모핑** — 단계별 `n/m`, 전체 진행 `n/m`, 실패·경고·수집 실패 수가 오르면 바뀐 자리만 밀려 바뀐다(D-328).
+
+### Changed
+- 숫자 모핑 중에 값이 또 바뀌면 새 값을 바로 보여 준다 — 값이 빠르게 이어 바뀌어도 숫자가 흐려지지 않는다.
 
 ## [2.42.2] - 2026-12-28
 
