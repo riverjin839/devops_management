@@ -72,7 +72,7 @@ def _clean_header(value: Any) -> str:
 def parse_file(content: bytes, filename: str, sheet_hint: str | None = None) -> dict[str, dict[str, Any]]:
     """파일 → ``{시트: {"header": [...], "rows": [(엑셀 행 번호, {열: 원시값})], "unknown": [...]}}``."""
     if len(content) > MAX_FILE_BYTES:
-        raise FileError(f"파일이 너무 큽니다 (최대 {MAX_FILE_BYTES // 1024 // 1024}MB)", 413)
+        raise FileError(f"파일이 너무 큽니다 (최대 {MAX_FILE_BYTES // 1024 // 1024:,}MB)", 413)
     lower = (filename or "").lower()
     raw: dict[str, list[list[Any]]] = {}
     if lower.endswith(".csv"):
@@ -504,7 +504,7 @@ def run_parsed(db: Session, parsed: dict[str, dict[str, Any]], *, sha256: str, f
 
     wanted = [s for s in SHEETS if s.name in parsed and (not only_sheets or s.name in only_sheets)]
     total_rows = sum(len(parsed[s.name]["rows"]) for s in wanted)
-    say("info", f"입력 읽기  {filename} — 시트 {len(wanted)}개, {total_rows:,}행")
+    say("info", f"입력 읽기  {filename} — 시트 {len(wanted):,}개, {total_rows:,}행")
     for note in notes or []:
         say("info", note)
 

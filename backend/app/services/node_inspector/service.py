@@ -28,6 +28,7 @@ from app.services.node_inspector import evaluate as E
 from app.services.node_inspector import ssh_collect as SSH
 from app.services.node_inspector.settings import get_settings
 from app.services.node_param_watch.rules import node_matches
+from app.services.number_format import fmt_num
 
 Emit = Callable[[dict], None]
 
@@ -129,7 +130,7 @@ def judge(db: Session, run: NodeInspectRun, cluster: Cluster, rec: Optional[_Rec
     run.version_matrix = cross.version_matrix({n: facts[n] for n in targets if n in facts})
     if rec is not None:
         local = sum(1 for d in defs if d["scope"] == "local")
-        rec.log("info", f"판정 — 검사 {len(defs)}개 (노드 단독 {local} · 노드 간 {len(defs) - local}) · "
+        rec.log("info", f"판정 — 검사 {len(defs):,}개 (노드 단독 {local:,} · 노드 간 {len(defs) - local:,}) · "
                         f"비교 묶음: {', '.join(sorted(set(ctx['groups'].get(n) for n in targets if ctx['groups'].get(n)))) or '없음'}")
         for f in findings:
             if f["status"] in ("warn", "fail", "error") and f["check_id"] != "inspector.ran":
@@ -173,7 +174,7 @@ def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder
     peers = cross.pair_sample(peer_nodes, full_max=peer_max, k=int(cfg["pair_sample"]))
     sampled = len(peer_nodes) - 1 > peer_max
     sudo = creds.use_sudo and creds.username != "root"
-    rec.log("info", f"SSH 수집 — {len(nodes)}대 · 검사 {len(ssh_defs)}개 · {creds.username}@:{creds.port}"
+    rec.log("info", f"SSH 수집 — {len(nodes):,}대 · 검사 {len(ssh_defs):,}개 · {creds.username}@:{creds.port}"
                     f"{' · sudo' if sudo else ''} · 동시 {cfg['ssh_parallel']}"
                     + (f" · 이름 해석은 노드마다 이웃 {cfg['pair_sample']}대(이름순 고리 표본)" if sampled else ""))
     done = {"n": 0}
@@ -185,8 +186,8 @@ def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder
             rec.log("error", f"{prefix} — {res['error']}")
             return
         errs = res.get("ssh_errors") or {}
-        bad = f" · 읽지 못한 검사 {len(errs)} ({', '.join(sorted(errs)[:4])})" if errs else ""
-        rec.log("warn" if errs else "info", f"{prefix} — 검사 {len(res.get('ssh') or {})}개 읽음{bad}")
+        bad = f" · 읽지 못한 검사 {len(errs):,} ({', '.join(sorted(errs)[:4])})" if errs else ""
+        rec.log("warn" if errs else "info", f"{prefix} — 검사 {len(res.get('ssh') or {}):,}개 읽음{bad}")
 
     results = SSH.collect(nodes, defs, creds, cfg, peers=peers, log=rec.log, on_node=on_node, watch=watch)
     ok_n = 0
@@ -201,7 +202,7 @@ def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder
     opts["_ssh"] = {"used": True, "port": creds.port, "sudo": sudo,
                     "auth": "key" if creds.private_key else "password", "ok": ok_n, "total": len(targets)}
     run.options = opts
-    rec.step("ssh", "failed" if ok_n == 0 else "done", f"{ok_n}/{len(targets)}대")
+    rec.step("ssh", "failed" if ok_n == 0 else "done", f"{ok_n:,}/{len(targets):,}대")
 
 
 def _judge_and_finish(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder) -> None:
@@ -209,11 +210,11 @@ def _judge_and_finish(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _
     rec.step("judge", "running")
     judge(db, run, cluster, rec)
     local = sum(1 for d in run.checks_snapshot if d["scope"] == "local")
-    rec.step("judge", "done", f"노드 단독 {local} · 노드 간 {len(run.checks_snapshot) - local}")
+    rec.step("judge", "done", f"노드 단독 {local:,} · 노드 간 {len(run.checks_snapshot) - local:,}")
     rec.flush(db)
     # 5) 결과
     s = run.summary or {}
-    detail = f"실패 {s.get('fail', 0)} · 경고 {s.get('warn', 0)} · 수집 실패 {s.get('error', 0)}"
+    detail = f"실패 {fmt_num(s.get('fail', 0))} · 경고 {fmt_num(s.get('warn', 0))} · 수집 실패 {fmt_num(s.get('error', 0))}"
     prev = f" · 직전 #{s['previous_seq']} 대비 새로 {s.get('new', 0)} · 해소 {s.get('resolved', 0)}" if s.get("previous_seq") else ""
     rec.log("info", f"완료 — {detail} · 통과 {s.get('pass', 0)} · 해당 없음 {s.get('skip', 0)}{prev}")
     rec.step("result", "done", detail)
@@ -246,8 +247,8 @@ async def _prejoin_steps(db: Session, run: NodeInspectRun, cluster: Cluster, rec
     opts["_targets"], opts["_skipped"], opts["_peer_extra"] = targets, {}, existing
     run.options = opts
     run.node_count = len(targets)
-    rec.log("info", f"노드 추가 전 — 새 호스트 {len(targets)}대 · 기존 노드 {len(existing)}대(이름 해석 상대)")
-    rec.step("target", "done", f"새 호스트 {len(targets)}대")
+    rec.log("info", f"노드 추가 전 — 새 호스트 {len(targets):,}대 · 기존 노드 {len(existing):,}대(이름 해석 상대)")
+    rec.step("target", "done", f"새 호스트 {len(targets):,}대")
     rec.flush(db)
     rec.step("facts", "done", "K8S·에이전트 사실 없음 (SSH 로만 읽음)")
     rec.log("info", "아직 클러스터 노드가 아니어서 K8S API·에이전트 검사는 해당 없음")
@@ -295,12 +296,12 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
             opts["_targets"], opts["_skipped"] = targets, skipped
             run.options = opts
             run.node_count = len(targets)
-            rec.log("info", f"대상 {len(targets)}대" + (f" · 유지보수 제외 {len(skipped)}대 ({', '.join(sorted(skipped))})" if skipped else "")
+            rec.log("info", f"대상 {len(targets):,}대" + (f" · 유지보수 제외 {len(skipped):,}대 ({', '.join(sorted(skipped))})" if skipped else "")
                     + (f" · 대상 패턴 {glob}" if glob else ""))
             if not targets:
                 rec.step("target", "failed", "대상 노드 없음")
                 raise RuntimeError("대상 노드가 없습니다 (K8S 노드·에이전트 보고 모두 없음 또는 패턴 불일치)")
-            rec.step("target", "done", f"{len(targets)}대" + (f" · 유지보수 제외 {len(skipped)}" if skipped else ""))
+            rec.step("target", "done", f"{len(targets):,}대" + (f" · 유지보수 제외 {len(skipped):,}" if skipped else ""))
             rec.flush(db)
 
             # 2) 사실 읽기 — 이미 읽은 K8S·에이전트 사실을 대상 노드로 정리
@@ -308,7 +309,7 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
             api_n = sum(1 for n in targets if facts[n].get("api"))
             ok_states = set(cfg["agent_ok_states"])
             agent_n = sum(1 for n in targets if (facts[n].get("agent") or {}).get("state") in ok_states)
-            rec.log("info", f"K8S API 노드 정보 {api_n}/{len(targets)} · 에이전트 보고 {agent_n}/{len(targets)}")
+            rec.log("info", f"K8S API 노드 정보 {api_n:,}/{len(targets):,} · 에이전트 보고 {agent_n:,}/{len(targets):,}")
             for n in targets:
                 ag = facts[n].get("agent")
                 if ag is None:
@@ -316,7 +317,7 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
                 elif ag.get("state") not in ok_states:
                     rec.log("warn", f"{n} 에이전트 {ag.get('state')} — 에이전트 검사에서 수집 실패로 셉니다")
             bad_facts = api_n == 0 and agent_n == 0
-            rec.step("facts", "failed" if bad_facts else "done", f"K8S API {api_n}/{len(targets)} · 에이전트 {agent_n}/{len(targets)}")
+            rec.step("facts", "failed" if bad_facts else "done", f"K8S API {api_n:,}/{len(targets):,} · 에이전트 {agent_n:,}/{len(targets):,}")
             rec.flush(db)
 
             # 3) SSH 수집 — 접속 정보가 있을 때만(노드당 접속 1번, 묶음 스크립트 1번)
@@ -362,7 +363,7 @@ async def test_check(db: Session, cluster: Cluster, defn: dict[str, Any], node: 
     candidates = [n for n in sorted(facts) if node_matches(defn.get("node_glob"), n)]
     if defn.get("scope") == "cross":
         targets = [n for n in candidates if not MAINT.is_under_maintenance(db, cluster.id, n)]
-        log("info", f"노드 간 검사 — 비교할 노드 {len(targets)}대 전부")
+        log("info", f"노드 간 검사 — 비교할 노드 {len(targets):,}대 전부")
     else:
         pick = node or (candidates[0] if candidates else None)
         if pick and pick not in facts:

@@ -106,7 +106,7 @@ def validate_patch(patch: dict[str, Any]) -> list[str]:
                 errors.append(f"{key} 는 정수여야 합니다.")
                 continue
             if not lo <= v <= hi:
-                errors.append(f"{key} 는 {lo}~{hi} 사이여야 합니다.")
+                errors.append(f"{key} 는 {lo:,}~{hi:,} 사이여야 합니다.")
     return errors
 
 

@@ -180,7 +180,7 @@ def delete_guide(guide_id: UUID, db: Session = Depends(get_db),
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                f"하위 페이지 {child_count}개가 있어 삭제할 수 없습니다. "
+                f"하위 페이지 {child_count:,}개가 있어 삭제할 수 없습니다. "
                 "하위 페이지를 다른 상위로 옮기거나 먼저 삭제하세요."
             ),
         )

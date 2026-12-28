@@ -89,9 +89,9 @@ def _shorten(cmd: str) -> str:
     lines = cmd.splitlines()
     if len(lines) > MAX_HEREDOC_PREVIEW_LINES + 1:
         head = "\n".join(lines[:MAX_HEREDOC_PREVIEW_LINES])
-        cmd = f"{head}\n… (이하 {len(lines) - MAX_HEREDOC_PREVIEW_LINES}줄 생략)"
+        cmd = f"{head}\n… (이하 {len(lines) - MAX_HEREDOC_PREVIEW_LINES:,}줄 생략)"
     if len(cmd) > MAX_COMMAND_CHARS:
-        cmd = cmd[:MAX_COMMAND_CHARS] + f" … ({len(cmd)}자 중 {MAX_COMMAND_CHARS}자)"
+        cmd = cmd[:MAX_COMMAND_CHARS] + f" … ({len(cmd):,}자 중 {MAX_COMMAND_CHARS:,}자)"
     return cmd
 
 
@@ -280,7 +280,7 @@ def encode_header(commands: list[str]) -> Optional[bytes]:
         return None
     items = list(commands[:MAX_HEADER_COMMANDS])
     if len(commands) > MAX_HEADER_COMMANDS:
-        items.append(f"… 명령 {len(commands) - MAX_HEADER_COMMANDS}건 더 (헤더 상한)")
+        items.append(f"… 명령 {len(commands) - MAX_HEADER_COMMANDS:,}건 더 (헤더 상한)")
     while items:
         raw = base64.urlsafe_b64encode(json.dumps(items, ensure_ascii=False).encode()).rstrip(b"=")
         if len(raw) <= MAX_HEADER_BYTES:

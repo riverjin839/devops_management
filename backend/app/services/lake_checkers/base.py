@@ -73,7 +73,7 @@ class LakeBaseChecker(ABC):
             if r.status_code == 200:
                 return LakeCheckResult(
                     status=StatusEnum.healthy,
-                    message=f"OK ({elapsed}ms)",
+                    message=f"OK ({elapsed:,}ms)",
                     response_time_ms=elapsed,
                     details=base_details,
                 )

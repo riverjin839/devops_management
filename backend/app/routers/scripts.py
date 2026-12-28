@@ -241,7 +241,7 @@ def delete_script(
     if used_by > 0:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"이 스크립트를 참조하는 Batch Job {used_by}건이 있어 삭제할 수 없습니다 — 먼저 연결을 해제하거나 해당 Job 을 삭제해주세요.",
+            detail=f"이 스크립트를 참조하는 Batch Job {used_by:,}건이 있어 삭제할 수 없습니다 — 먼저 연결을 해제하거나 해당 Job 을 삭제해주세요.",
         )
     audit_logger.record(
         db, action="script.delete", actor=actor, target_type="executable_script", target_id=script.id,

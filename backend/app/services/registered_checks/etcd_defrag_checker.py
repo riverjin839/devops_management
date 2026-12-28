@@ -126,7 +126,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                 frag_pct = round((1 - (db_size_in_use / db_size)) * 100, 2)
             alarms = (alarm_proc.stdout or "").strip().splitlines()
             alarms = [a for a in alarms if a.strip()]
-            st.detail = f"단편화 {frag_pct}% · 알람 {len(alarms)}건"
+            st.detail = f"단편화 {frag_pct}% · 알람 {len(alarms):,}건"
             st.metrics = {"fragmentation_pct": frag_pct, "alarms": len(alarms)}
 
         status_enum = StatusEnum.healthy
@@ -134,7 +134,7 @@ class EtcdDefragChecker(DeepCheckerBase):
         with self._step("verdict", "단편화/알람 임계 비교") as st:
             if alarms:
                 status_enum = StatusEnum.critical
-                msg_parts.append(f"알람 {len(alarms)}건")
+                msg_parts.append(f"알람 {len(alarms):,}건")
             if frag_pct >= critical_frag:
                 status_enum = StatusEnum.critical
                 msg_parts.append(f"단편화 {frag_pct}%")
@@ -229,7 +229,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                     message=f"수집된 etcd 스냅샷이 없습니다. {collect_hint}",
                     details={"reason": "no_snapshot"},
                 )
-            st.detail = f"호스트 {len(latest_per_host)}개"
+            st.detail = f"호스트 {len(latest_per_host):,}개"
 
         with self._step("parse", "db size 파싱 · 단편화율 계산") as st:
             hosts: list[dict[str, Any]] = []
@@ -275,7 +275,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                     message=f"스냅샷에 endpoint status 가 없습니다. {collect_hint}",
                     details={"source": "snapshot", "hosts": hosts},
                 )
-            st.detail = f"최대 단편화 {worst_frag}% ({len(hosts)}개 호스트)"
+            st.detail = f"최대 단편화 {worst_frag}% ({len(hosts):,}개 호스트)"
             st.metrics = {"fragmentation_pct": worst_frag}
 
         with self._step("verdict", "단편화/알람 임계 비교") as st:
@@ -287,7 +287,7 @@ class EtcdDefragChecker(DeepCheckerBase):
                 status_enum = StatusEnum.pending
                 message = (
                     f"스냅샷이 {age_hours}시간 전 것이라 판정하지 않습니다"
-                    f"(허용 {max_age_hours}h). {collect_hint}"
+                    f"(허용 {max_age_hours:,}h). {collect_hint}"
                 )
             elif worst_frag >= critical_frag:
                 status_enum = StatusEnum.critical

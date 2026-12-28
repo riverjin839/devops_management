@@ -143,7 +143,7 @@ def execute_run(db: Session, run: K8sEfficiencyRun, cluster) -> K8sEfficiencyRun
 
     rl = RunLogger(db, run)
     rl.start()
-    rl.log(f"실행 시작 — type={run.run_type} trigger={run.trigger} dry_run={run.dry_run} targets={len(run.targets or [])}")
+    rl.log(f"실행 시작 — type={run.run_type} trigger={run.trigger} dry_run={run.dry_run} targets={len(run.targets or []):,}")
     before: dict[str, Any] = {}
     after: dict[str, Any] = {}
     ok = fail = 0
@@ -224,6 +224,6 @@ def execute_run(db: Session, run: K8sEfficiencyRun, cluster) -> K8sEfficiencyRun
              .update({"status": "applied", "applied_run_id": run.id, "updated_at": datetime.utcnow()},
                      synchronize_session=False))
             db.commit()
-    rl.log(f"실행 종료 — {state} (성공 {ok} / 실패 {fail})")
+    rl.log(f"실행 종료 — {state} (성공 {ok:,} / 실패 {fail:,})")
     rl.finish(state, before=before, after=after, summary={"ok": ok, "failed": fail, "dry_run": run.dry_run})
     return run

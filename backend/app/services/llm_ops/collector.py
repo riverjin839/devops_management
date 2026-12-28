@@ -139,7 +139,7 @@ def collect(db: Session, cluster, *, window_hours: int = 24, min_severity: str =
             continue
         if log:
             n = sum(1 for s in snap.signals if s["source"] == name)
-            log("info", f"{SOURCE_LABELS[name]}: {snap.counts.get(name, 0)}건 읽음 · 이상 {n}건")
+            log("info", f"{SOURCE_LABELS[name]}: {snap.counts.get(name, 0):,}건 읽음 · 이상 {n:,}건")
     floor = SEV_RANK.get(min_severity, 2)
     out = [s for s in snap.signals if SEV_RANK.get(s["severity"], 0) >= floor]
     out.sort(key=lambda s: (-SEV_RANK.get(s["severity"], 0), s["group"]))
@@ -160,7 +160,7 @@ def prompt_block(signals: list[dict[str, Any]]) -> str:
     lines: list[str] = []
     for g, items in groups(signals).items():
         top = max(items, key=lambda s: SEV_RANK.get(s["severity"], 0))
-        lines.append(f"- group={g} severity={top['severity']} count={len(items)}")
+        lines.append(f"- group={g} severity={top['severity']} count={len(items):,}")
         for s in items[:5]:
             lines.append(f"  · [{SOURCE_LABELS[s['source']]}] {s['title']}: {s['message']}")
             if s.get("evidence"):

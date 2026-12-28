@@ -416,7 +416,7 @@ def custom_scale(cluster_id: UUID, payload: CustomScaleBody, request: Request, d
     t = targets[payload.target_index]
     lo, hi = int(t.get("min") or 0), int(t.get("max") or 10 ** 9)
     if not (lo <= payload.value <= hi):
-        raise HTTPException(status_code=422, detail=f"값 {payload.value} 이(가) 허용 범위 [{lo}, {hi}] 밖입니다.")
+        raise HTTPException(status_code=422, detail=f"값 {payload.value:,} 이(가) 허용 범위 [{lo:,}, {hi:,}] 밖입니다.")
     run = create_run(db, cluster_id, "custom_scale", trigger="manual", triggered_by=actor.username, dry_run=payload.dry_run,
                      targets=[{"type": "custom_resource", "namespace": payload.namespace, "group": t["group"],
                                "version": t["version"], "plural": t["plural"], "name": t["name"],

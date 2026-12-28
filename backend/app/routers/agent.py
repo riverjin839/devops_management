@@ -385,7 +385,7 @@ def _acquire_chat_slot(db: Session, user: User) -> tuple[str, str]:
     if token is None:
         raise HTTPException(
             status_code=429,
-            detail=f"동시에 진행 중인 답이 {limit}개입니다 — 하나가 끝난 뒤 다시 보내 주세요.",
+            detail=f"동시에 진행 중인 답이 {limit:,}개입니다 — 하나가 끝난 뒤 다시 보내 주세요.",
         )
     return key, token
 

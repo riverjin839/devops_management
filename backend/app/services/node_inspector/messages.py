@@ -24,7 +24,7 @@ class _Safe(dict):
 def nodes_text(nodes: list[str]) -> str:
     if len(nodes) <= NODES_MAX:
         return ", ".join(nodes)
-    return ", ".join(nodes[:NODES_MAX]) + f" 외 {len(nodes) - NODES_MAX}대"
+    return ", ".join(nodes[:NODES_MAX]) + f" 외 {len(nodes) - NODES_MAX:,}대"
 
 
 def fill(template: str, values: dict[str, Any]) -> str:

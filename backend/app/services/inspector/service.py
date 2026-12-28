@@ -118,10 +118,10 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
     if g["total"] == 0:
         raise InspectorError(409, f"{st.stage.upper()} 그룹에 항목이 없습니다 — 항목 탭에서 그룹을 지정하세요.")
     if g["blockers"]:
-        raise InspectorError(409, f"실패 항목 {len(g['blockers'])}건 — "
+        raise InspectorError(409, f"실패 항목 {len(g['blockers']):,}건 — "
                                   + ", ".join(b["title"] for b in g["blockers"][:5]))
     if g["warns"] and not ack_warns:
-        raise InspectorError(409, f"경고 {len(g['warns'])}건 확인이 필요합니다.")
+        raise InspectorError(409, f"경고 {len(g['warns']):,}건 확인이 필요합니다.")
     LS.move(st, nxt, actor, note, warns=[w["key"] for w in g["warns"]], kind="advance")
     db.commit()
     return LS.state_out(st)
@@ -221,7 +221,7 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
     status = "done"
     with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
         log("info", f"실행 #{run.seq} 시작 — {cluster.name} · 그룹 {', '.join(run.group_keys) or '선택 항목'}"
-                    f" · 항목 {len(pool)}개 · 요청 {run.requested_by or 'system'}")
+                    f" · 항목 {len(pool):,}개 · 요청 {run.requested_by or 'system'}")
         ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds, watch)
         for ex in plan:
             group = by_ex[ex]
@@ -262,7 +262,7 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
     summary = {s: 0 for s in CAT.STATUSES}
     for r in results:
         summary[r["status"]] = summary.get(r["status"], 0) + 1
-    log("info", ("중지 — " if status == "cancelled" else "완료 — ") + " · ".join(f"{k} {v}" for k, v in summary.items() if v))
+    log("info", ("중지 — " if status == "cancelled" else "완료 — ") + " · ".join(f"{k} {v:,}" for k, v in summary.items() if v))
     run.summary = summary
     run.results = results
     run.steps = list(steps)
