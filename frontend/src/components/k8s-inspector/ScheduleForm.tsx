@@ -1,6 +1,7 @@
 // K8S 인스펙터 ▸ 정기 실행 ▸ 설정 — 주기(cron)·사용·상태 반영·SSH 접속. SSH 비밀번호·키는 서버가 암호화해 두고 다시 보여 주지 않는다.
 import { useState } from 'react';
 import { Save, Trash2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteInspectorSchedule, useSaveInspectorSchedule } from '@/hooks/useInspector';
 import { checkCron } from '@/lib/cron';
@@ -98,7 +99,7 @@ export function ScheduleForm({ clusterId, schedule, groups, timezone, onDone }: 
         {schedule && <button type="button" className={cn(BTN, 'text-status-critical')} onClick={() => setDeleting(true)} disabled={!canOperate} title={canOperate ? undefined : withHint('삭제')}><Trash2 className="h-4 w-4" aria-hidden />삭제</button>}
         <span className="ml-auto flex gap-1.5">
           {!schedule && <button type="button" className={BTN} onClick={() => onDone()}>취소</button>}
-          <button type="button" className={BTN_PRIMARY} onClick={() => save()} disabled={!canOperate || !cronOk || !groupKey || saveM.isPending} title={canOperate ? undefined : withHint('저장')}><Save className="h-4 w-4" aria-hidden />저장</button>
+          <button type="button" className={BTN_PRIMARY} onClick={() => save()} disabled={!canOperate || !cronOk || !groupKey || saveM.isPending} title={canOperate ? undefined : withHint('저장')} aria-busy={saveM.isPending}><BusyLabel busy={saveM.isPending}><Save className="h-4 w-4" aria-hidden />저장</BusyLabel></button>
         </span>
       </div>
     </div>

@@ -53,7 +53,7 @@ class NodeTrace:
 
 def clip(lines: list[str]) -> str:
     more = len(lines) - MAX_RAW_LINES
-    return "\n".join(lines[:MAX_RAW_LINES] + ([f"… {more}줄 더"] if more > 0 else []))
+    return "\n".join(lines[:MAX_RAW_LINES] + ([f"… {more:,}줄 더"] if more > 0 else []))
 
 
 def read_tcpdump(node: NodeTrace, packets: list[dict[str, Any]], sports: set[int], iface: str) -> None:
@@ -131,7 +131,7 @@ def _top(values: list[str]) -> str:
     if not values:
         return ""
     best = max(dict.fromkeys(values), key=values.count)
-    return f"{best} {values.count(best)}"
+    return f"{best} {values.count(best):,}"
 
 
 # ── 매트릭스 칸 ──────────────────────────────────────────────────────────────
@@ -155,14 +155,14 @@ def cells(n: NodeTrace, total: int, lost: set[int]) -> dict[str, dict[str, str] 
     all_, dev = n.rp_filter or (None, None)
     rp = " / ".join("—" if v is None else str(v) for v in (all_, dev))
     return {
-        "syn": step("tcpdump", n.syn, _cell(f"{len(n.syn or {})}/{total}", "" if seen else "muted")),
+        "syn": step("tcpdump", n.syn, _cell(f"{len(n.syn or {}):,}/{total:,}", "" if seen else "muted")),
         "synack": step("tcpdump", n.syn,
-                       _cell(f"{len(n.synack)}/{total}", "bad" if lost & set(n.syn or {}) - n.synack else "") if seen else na),
+                       _cell(f"{len(n.synack):,}/{total:,}", "bad" if lost & set(n.syn or {}) - n.synack else "") if seen else na),
         "cilium": step("cilium", n.cilium, _cell(_top([r for _, r in n.cilium]), "bad") if n.cilium
                        else _cell("없음", "muted") if seen else na),
         "func": step("pwru", n.drops, _cell(n.last_func or "—", "bad" if drops else "muted" if not n.last_func else "")),
         "reason": step("pwru", n.drops, _cell(_top([d.reason or "이름 없음" for d in drops]), "bad") if drops else na),
-        "counter": step("nstat", n.counters, _cell(f"+{delta}" if delta else "0",
+        "counter": step("nstat", n.counters, _cell(f"+{delta:,}" if delta else "0",
                                                    "bad" if _rpf_delta(n) else "warn" if delta else "muted")),
         "rp_filter": step("rp_filter", n.rp_filter,
                           _cell(rp, "warn" if seen and max(all_ or 0, dev or 0) == 1 else "" if seen else "muted")),
@@ -217,7 +217,7 @@ def verdict(nodes: list[NodeTrace], calls: list[dict[str, Any]], *, watched: int
     failed = [n.name for n in nodes if not n.sender and "tcpdump" in n.errors]
     if not reached:
         if failed or watched < total_nodes:
-            return out("warn", "unknown", f"지켜본 노드 {watched - len(failed)}/{total_nodes} 에 SYN 이 오지 않음", "판정 불가",
+            return out("warn", "unknown", f"지켜본 노드 {watched - len(failed):,}/{total_nodes:,} 에 SYN 이 오지 않음", "판정 불가",
                        detail=f"캡처 실패: {', '.join(failed[:5])}" if failed else "나머지 노드는 보지 않았습니다.")
         where = "노드 앞(라우터·LB) 또는 XDP" if xdp else "노드 앞(라우터·LB)"
         return out("error", "upstream", f"{where} 에서 버림", where,

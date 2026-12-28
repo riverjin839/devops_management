@@ -48,7 +48,7 @@ class NexusChecker(BaseChecker):
         if writable:
             return CheckResult(
                 StatusEnum.healthy,
-                f"Nexus writable & available ({elapsed}ms)",
+                f"Nexus writable & available ({elapsed:,}ms)",
                 elapsed,
                 details,
             )

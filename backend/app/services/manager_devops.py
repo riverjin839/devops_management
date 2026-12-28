@@ -27,6 +27,7 @@ from app.models.common_service import (
 )
 from app.models.isilon_server import IsilonServer
 from app.models.manager_service import ManagerDevopsMeta
+from app.services.number_format import fmt_num
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +169,7 @@ def _common_row(inst: CommonServiceInstance, names: dict[UUID, str], links: dict
         reasons.append(("수집 실패" if inst.status == "error" else "일부 수집 실패")
                        + (f" — {inst.last_error[:160]}" if inst.last_error else ""))
     if inst.fail_count and inst.fail_count > 1:
-        reasons.append(f"연속 실패 {inst.fail_count}회")
+        reasons.append(f"연속 실패 {fmt_num(inst.fail_count)}회")
     m = meta.get((inst.service_type, str(inst.id)))
     return {
         "kind": inst.service_type, "id": str(inst.id), "name": inst.name, "level": level, "reasons": reasons,
@@ -288,7 +289,7 @@ def _isilon_row(s: IsilonServer, names: dict[UUID, str], meta: dict[tuple[str, s
         level = "ok"
     if snap and snap.get("errors"):
         level = worst([level, "warning"])
-        reasons.append(f"명령 실패 {len(snap['errors'])}개")
+        reasons.append(f"명령 실패 {len(snap['errors']):,}개")
     m = meta.get(("isilon", str(s.id)))
     cids = [c for c in (m.cluster_ids if m else []) or [] if UUID(c) not in hidden]
     return {
@@ -472,7 +473,7 @@ def collect_isilon(db: Session, server: IsilonServer, log: Callable[[str, str], 
         try:
             client = ssh_runner._build_client(target, I.CONNECT_TIMEOUT)
             snap["connection_ok"] = True
-            log("info", f"연결됨 — 명령 {len(commands)}개 차례로 실행(읽기 전용)")
+            log("info", f"연결됨 — 명령 {len(commands):,}개 차례로 실행(읽기 전용)")
             for cmd in commands:
                 t0 = time.monotonic()
                 res = I._run_one(client, cmd)
@@ -480,9 +481,9 @@ def collect_isilon(db: Session, server: IsilonServer, log: Callable[[str, str], 
                 ms = int((time.monotonic() - t0) * 1000)
                 if res.get("error"):
                     snap["errors"].append(f"{cmd.label}: {res['error']}")
-                    log("error", f"{cmd.label} 실패 ({ms}ms): {str(res['error'])[:200]}")
+                    log("error", f"{cmd.label} 실패 ({ms:,}ms): {str(res['error'])[:200]}")
                 else:
-                    log("info", f"{cmd.label} 완료 ({ms}ms)")
+                    log("info", f"{cmd.label} 완료 ({ms:,}ms)")
         except paramiko.AuthenticationException as e:
             snap["connection_error"] = f"인증 실패: {str(e)[:150]}"
         except Exception as e:  # noqa: BLE001
@@ -503,6 +504,6 @@ def collect_isilon(db: Session, server: IsilonServer, log: Callable[[str, str], 
     quotas = quota_rows(snap, settings)
     bad = [q for q in quotas if q["level"] != "ok"]
     if quotas:
-        log("warn" if bad else "info", f"쿼터 {len(quotas)}개 — 임계치({settings['quota_warn']}%) 넘은 경로 {len(bad)}개")
+        log("warn" if bad else "info", f"쿼터 {len(quotas):,}개 — 임계치({settings['quota_warn']}%) 넘은 경로 {len(bad):,}개")
     return {"ok": snap["connection_ok"] and not snap["errors"], "connection_ok": snap["connection_ok"],
             "errors": snap["errors"], "quotas": len(quotas), "over": len(bad)}

@@ -334,12 +334,12 @@ def _run_collect(db: Session, inst: CommonServiceInstance, run: CommonServiceRun
         for comp, payload in ctx.components.items():
             chs = store_snapshot(db, inst, comp, payload["flat"], payload["meta"], now, run.trigger)
             if chs:
-                log.log("warn", f"{comp}: {len(chs)}개 변경 — " + ", ".join(
+                log.log("warn", f"{comp}: {len(chs):,}개 변경 — " + ", ".join(
                     f"{c['key']} {c['old'] or '없음'} → {c['new'] or '없음'}" for c in chs[:5]) + (" …" if len(chs) > 5 else ""))
             changes.extend({**c, "component": comp} for c in chs)
         db.commit()
         log.step("store", "변경 비교·저장", "done")
-        log.log("info", f"변경 {len(changes)}건" if changes else "직전 수집과 같습니다(변경 없음).")
+        log.log("info", f"변경 {len(changes):,}건" if changes else "직전 수집과 같습니다(변경 없음).")
 
     status = "succeeded" if failed == 0 and ok > 0 else ("partial" if ok > 0 else "failed")
     total_keys = sum(len(p["flat"]) for p in ctx.components.values())
@@ -349,7 +349,7 @@ def _run_collect(db: Session, inst: CommonServiceInstance, run: CommonServiceRun
     if store:
         _after_collect(db, inst, status, errors)
     log.log("info" if status == "succeeded" else ("warn" if status == "partial" else "error"),
-            f"끝 — {({'succeeded': '성공', 'partial': '일부 실패', 'failed': '실패'})[status]} · 컴포넌트 {len(ctx.components)} · 설정 {total_keys}개")
+            f"끝 — {({'succeeded': '성공', 'partial': '일부 실패', 'failed': '실패'})[status]} · 컴포넌트 {len(ctx.components):,} · 설정 {total_keys:,}개")
     log.flush()
     return {"run_id": str(run.id), "status": status, **summary}
 

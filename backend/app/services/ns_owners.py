@@ -107,7 +107,7 @@ def refresh_labels(db: Session, cluster, emit: Optional[Callable[[str, str], Non
     cache = label_cache(db)
     cache[str(cluster.id)] = {"updated_at": datetime.utcnow().isoformat(), "ns": found}
     _put(db, CACHE_KEY, cache)
-    emit("info", f"{cluster.name}: NS {len(items)}개 중 담당자 라벨 {len(found)}개 ({', '.join(keys)})")
+    emit("info", f"{cluster.name}: NS {len(items):,}개 중 담당자 라벨 {len(found):,}개 ({', '.join(keys)})")
     return {"ok": True, "found": len(found), "namespaces": len(items)}
 
 

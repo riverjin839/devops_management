@@ -13,7 +13,7 @@ import {
 } from '@/hooks/useScripts';
 import { ScriptKindBadge } from './ScriptListPanel';
 import { fieldClass } from '@/components/ui/input';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
@@ -248,8 +248,9 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                   title={withHint(nameDraft.trim() ? '이름/설명/태그 저장' : '이름은 비울 수 없습니다')}
                   aria-label={ariaWithHint('저장')}
                   className={cn(buttonVariants({ size: 'sm' }), 'h-7')}
+                  aria-busy={updateScript.isPending}
                 >
-                  저장
+                  <BusyLabel busy={updateScript.isPending}>저장</BusyLabel>
                 </button>
                 <button onClick={() => setEditingMeta(false)} className="inline-flex items-center h-7 px-2 text-xs border border-border rounded-lg hover:bg-secondary">취소</button>
               </>

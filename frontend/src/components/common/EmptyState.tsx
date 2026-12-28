@@ -103,7 +103,7 @@ export function LoadingState({ label, compact = false }: { label?: string; compa
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className={`flex items-center justify-center gap-2 text-sm text-muted-foreground ${compact ? 'py-6' : 'py-12'}`}
+      className={`wait-in flex items-center justify-center gap-2 text-sm text-muted-foreground ${compact ? 'py-6' : 'py-12'}`}
     >
       <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
       {label ?? t('common.status.loading')}

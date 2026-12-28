@@ -76,12 +76,12 @@ class AuditRbacChecker(DeepCheckerBase):
             msg_parts.append("audit policy ConfigMap 미발견")
         if n >= critical_admins:
             status = StatusEnum.critical
-            msg_parts.append(f"cluster-admin {n}명")
+            msg_parts.append(f"cluster-admin {n:,}명")
         elif n >= warning_admins and status != StatusEnum.critical:
             status = StatusEnum.warning
-            msg_parts.append(f"cluster-admin {n}명")
+            msg_parts.append(f"cluster-admin {n:,}명")
         else:
-            msg_parts.append(f"cluster-admin {n}명")
+            msg_parts.append(f"cluster-admin {n:,}명")
 
         return DeepCheckOutcome(
             status=status,

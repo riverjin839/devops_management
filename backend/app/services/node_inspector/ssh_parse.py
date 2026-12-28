@@ -112,15 +112,15 @@ def peer_resolve(out: str, params: dict[str, Any]) -> Any:
             ms = 0
         worst = max(worst, ms)
         if r[1] != "-" and ms > slow_ms:
-            slow.append(f"{r[0]}({ms}ms)")
+            slow.append(f"{r[0]}({ms:,}ms)")
     if failed or slow:
         parts = []
         if failed:
-            parts.append(f"못 풂 {len(failed)}: {', '.join(failed[:5])}" + (" …" if len(failed) > 5 else ""))
+            parts.append(f"못 풂 {len(failed):,}: {', '.join(failed[:5])}" + (" …" if len(failed) > 5 else ""))
         if slow:
-            parts.append(f"느림 {len(slow)}: {', '.join(slow[:3])}" + (" …" if len(slow) > 3 else ""))
+            parts.append(f"느림 {len(slow):,}: {', '.join(slow[:3])}" + (" …" if len(slow) > 3 else ""))
         return {"value": "bad", "display": " · ".join(parts)}
-    return {"value": "ok", "display": f"{len(rows)}대 모두 풀림 (최대 {worst}ms)"}
+    return {"value": "ok", "display": f"{len(rows):,}대 모두 풀림 (최대 {worst:,}ms)"}
 
 
 def nofile(out: str, params: dict[str, Any]) -> Any:
@@ -201,5 +201,5 @@ def clock_facts(samples: dict[str, dict[str, float]], params: dict[str, Any]) ->
     for n, s in ok.items():
         d = s["offset_ms"] - ref
         out[n] = {"value": f"{abs(d):.0f}",
-                  "display": f"{ref_label} 대비 {d:+.0f}ms (±{s['rtt_ms'] / 2:.0f}ms)"}
+                  "display": f"{ref_label} 대비 {d:+,.0f}ms (±{s['rtt_ms'] / 2:,.0f}ms)"}
     return out, errors

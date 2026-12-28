@@ -138,7 +138,7 @@ class ShellCommandExecutor(BatchJobExecutor):
                 st.status = "skipped"
                 st.detail = "중지됨"
             else:
-                st.detail = f"stdout {len(r.stdout or '')}자 / stderr {len(r.stderr or '')}자"
+                st.detail = f"stdout {len(r.stdout or ''):,}자 / stderr {len(r.stderr or ''):,}자"
         return ExecutionResult(
             status="cancelled" if cancelled else r.status,
             exit_code=r.exit_code,

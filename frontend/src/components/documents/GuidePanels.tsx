@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { RotateCcw, Send, Trash2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { SHEET_TD } from '@/components/ui/sheet';
 import { fieldClass } from '@/components/ui/input';
@@ -129,8 +130,8 @@ export function GuideCommentsPanel({ guideId }: { guideId: string }) {
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit(); }}
           placeholder="댓글" aria-label="댓글" className={cn(fieldClass, 'w-full resize-y px-3 py-2 text-sm')} />
         <div className="flex justify-end">
-          <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={!body.trim() || add.isPending}>
-            <Send className="h-4 w-4" /> 남기기
+          <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={!body.trim() || add.isPending} aria-busy={add.isPending}>
+            <BusyLabel busy={add.isPending}><Send className="h-4 w-4" /> 남기기</BusyLabel>
           </button>
         </div>
       </div>

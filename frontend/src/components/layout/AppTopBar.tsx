@@ -3,6 +3,7 @@ import { Bot } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { FetchLine } from './FetchLine';
 import { WorkAlarmBell } from './WorkAlarmBell';
 import { ManagerClusterSelect } from '@/components/manager/ManagerClusterSelect';
 
@@ -38,6 +39,7 @@ export function AppTopBar() {
       // 홈은 히어로가 상단바 바로 아래에서 시작해 밑줄 없이 이어 보이게 한다(목업 「main 기준 + 히어로」).
       onHome ? 'border-transparent' : 'border-border',
     )}>
+      <FetchLine />
       {onK8s && (
         <div className="flex min-w-0 items-center gap-2">
           <ManagerClusterSelect />

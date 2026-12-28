@@ -11,6 +11,7 @@ import {
   SearchableSelect,
   PageHeader,
   PageShell,
+  RunProgress,
 } from '@/components/common';
 import { PodLogStream } from '@/components/k8s';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
@@ -973,10 +974,10 @@ export function IncidentAnalysisPage() {
               ) : (
                 <MacCard title="분석 결과" bodyPadding="p-5">
                   {analyzing ? (
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      분석기 응답을 기다리는 중입니다(최대 2분 30초). 중지하려면 "중지"를 누르세요.
-                    </p>
+                    <div className="flex items-center gap-2" title="최대 2분 30초">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" aria-hidden />
+                      <RunProgress />
+                    </div>
                   ) : analyzeMut.isError ? (
                     isCanceled(analyzeMut.error) ? (
                       <p className="text-sm text-muted-foreground">분석을 중지했습니다. 다시 시작하려면 "장애 분석 시작"을 누르세요.</p>

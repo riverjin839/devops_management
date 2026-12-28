@@ -232,7 +232,7 @@ def delete_type(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={"error": "LAKE_SERVICE_TYPE_IN_USE",
-                    "message": f"이 type 으로 등록된 LakeService 인스턴스 {used}개 — 먼저 삭제하세요",
+                    "message": f"이 type 으로 등록된 LakeService 인스턴스 {used:,}개 — 먼저 삭제하세요",
                     "in_use_count": used, "service_type": row.service_type},
         )
 

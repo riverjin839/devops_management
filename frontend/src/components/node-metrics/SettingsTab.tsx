@@ -1,6 +1,7 @@
 // 노드 메트릭 ▸ 설정 — 좌 수집 여부·보고 주기·이력 보관과 에이전트 기본값 / 우 에이전트 설치 매니페스트.
 import { useState } from 'react';
 import { Save } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import type { NodeMetricSettings } from '@/types';
 import { useSaveNodeMetricSettings } from '@/hooks/useNodeMetrics';
 import { cn, formatApiError } from '@/lib/utils';
@@ -33,8 +34,8 @@ export function SettingsTab({ clusterId, clusterName, settings, isAdmin }: { clu
               <label className="space-y-1"><span className={LABEL}>이력(시간) <InfoHint text="노드별 추이를 보관하는 시간 — 1~72시간. 노드 100대(디스크 8개)가 60초마다 6시간이면 DB 약 100MB, 시간과 비례해 늘어납니다." /></span>
                 <input className={INPUT} type="number" min={1} max={72} value={d.historyHours} onChange={(e) => setD({ ...d, historyHours: Number(e.target.value) })} /></label>
             </div>
-            <div className="flex"><button type="button" className={cn(BTN_PRIMARY, 'ml-auto')} onClick={save} disabled={!isAdmin || !ok || saveM.isPending} title={isAdmin ? undefined : ADMIN_HINT}>
-              <Save className="h-4 w-4" aria-hidden />저장</button></div>
+            <div className="flex"><button type="button" className={cn(BTN_PRIMARY, 'ml-auto')} onClick={save} disabled={!isAdmin || !ok || saveM.isPending} title={isAdmin ? undefined : ADMIN_HINT} aria-busy={saveM.isPending}>
+              <BusyLabel busy={saveM.isPending}><Save className="h-4 w-4" aria-hidden />저장</BusyLabel></button></div>
           </fieldset>
         </MacCard>
         <AgentDefaultsCard isAdmin={isAdmin} />

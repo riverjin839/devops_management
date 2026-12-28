@@ -591,7 +591,7 @@ def check_connection(issuer: str) -> dict[str, Any]:
     algs = allowed_algs(meta)
     steps.append({
         "name": "discovery", "ok": True,
-        "detail": f"{issuer}/.well-known/openid-configuration · {int((time.perf_counter() - t0) * 1000)}ms",
+        "detail": f"{issuer}/.well-known/openid-configuration · {int((time.perf_counter() - t0) * 1000):,}ms",
     })
     out.update({
         "authorization_endpoint": meta.get("authorization_endpoint"),
@@ -618,7 +618,7 @@ def check_connection(issuer: str) -> dict[str, Any]:
     out["jwks_keys"] = len(keyset.keys)
     steps.append({
         "name": "jwks", "ok": True,
-        "detail": f"서명 키 {len(keyset.keys)}개 · {int((time.perf_counter() - t1) * 1000)}ms",
+        "detail": f"서명 키 {len(keyset.keys):,}개 · {int((time.perf_counter() - t1) * 1000):,}ms",
     })
     out["ok"] = True
     return out

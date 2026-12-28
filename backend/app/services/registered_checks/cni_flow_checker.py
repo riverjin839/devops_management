@@ -97,7 +97,7 @@ class CniFlowChecker(DeepCheckerBase):
 
         return DeepCheckOutcome(
             status=status,
-            message=f"{total}건 중 drop {dropped}건 ({drop_pct}%)",
+            message=f"{total:,}건 중 drop {dropped:,}건 ({drop_pct}%)",
             details={
                 "total_flows": total,
                 "dropped": dropped,

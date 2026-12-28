@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 
 from app.models import StatusEnum
+from app.services.number_format import fmt_num
 from app.services.registered_checks.base import (
     DeepCheckContext,
     DeepCheckOutcome,
@@ -53,7 +54,7 @@ class CustomHttpChecker(DeepCheckerBase):
         body_regex = str(ctx.params.get("body_regex", "") or "")
 
         with self._step("resolve", "대상 endpoint 해석") as st:
-            st.detail = f"{len(endpoints)}개 endpoint"
+            st.detail = f"{len(endpoints):,}개 endpoint"
             st.metrics = {"endpoints": len(endpoints)}
         if not endpoints:
             return DeepCheckOutcome(
@@ -75,7 +76,7 @@ class CustomHttpChecker(DeepCheckerBase):
                 r["target"] = target
                 results.append(r)
             ok_n = sum(1 for r in results if r["ok"])
-            st.detail = f"성공 {ok_n} / 실패 {len(results) - ok_n}"
+            st.detail = f"성공 {ok_n:,} / 실패 {len(results) - ok_n:,}"
             st.metrics = {"success": ok_n, "failure": len(results) - ok_n}
 
         with self._step("verdict", "실패율 · 지연 임계 비교") as st:
@@ -96,16 +97,16 @@ class CustomHttpChecker(DeepCheckerBase):
             if max_latency is not None:
                 if critical_latency and max_latency >= critical_latency:
                     status = StatusEnum.critical
-                    reasons.append(f"최대 지연 {max_latency}ms ≥ {critical_latency}ms")
+                    reasons.append(f"최대 지연 {fmt_num(max_latency)}ms ≥ {critical_latency:,}ms")
                 elif warning_latency and max_latency >= warning_latency and status == StatusEnum.healthy:
                     status = StatusEnum.warning
-                    reasons.append(f"최대 지연 {max_latency}ms ≥ {warning_latency}ms")
+                    reasons.append(f"최대 지연 {fmt_num(max_latency)}ms ≥ {warning_latency:,}ms")
             st.detail = "; ".join(reasons) or "임계 이내"
             st.metrics = {"failure_pct": fail_pct, "max_latency_ms": max_latency}
 
-        message = f"{total}개 endpoint 프로브 — 성공 {total - fail} / 실패 {fail} (실패율 {fail_pct}%)"
+        message = f"{total:,}개 endpoint 프로브 — 성공 {total - fail:,} / 실패 {fail:,} (실패율 {fail_pct}%)"
         if max_latency is not None:
-            message += f", 최대 지연 {max_latency}ms"
+            message += f", 최대 지연 {fmt_num(max_latency)}ms"
         return DeepCheckOutcome(
             status=status,
             message=message,

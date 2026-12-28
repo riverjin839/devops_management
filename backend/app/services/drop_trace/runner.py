@@ -207,7 +207,7 @@ class Trace:
             t.errors["cilium"] = str(e)[:300]
 
     def _arrive(self, caps: list[TM.Capture], agents: dict[str, dict[str, Any]]) -> dict[str, dict[str, int]]:
-        self.step("arrive", f"도착 노드 0/{len(self.nodes)}", "running")
+        self.step("arrive", f"도착 노드 0/{len(self.nodes):,}", "running")
         opts = TM.Options(duration=self.cfg["max_sec"])
         ready = TM.open_captures(caps, self.target_for, opts, "", self.connect_timeout)
         for c in caps:
@@ -237,7 +237,7 @@ class Trace:
             P.read_tcpdump(self.traces[c.point.name], TM.parse_packets("\n".join(c.lines)), set(self.sports),
                            by_name[c.point.name].iface)
         arrived = sum(1 for t in self.traces.values() if t.arrived and not t.sender)
-        self.step("arrive", f"도착 노드 {arrived}", "done")
+        self.step("arrive", f"도착 노드 {arrived:,}", "done")
         self.push(self.snapshot())
         self.step("cilium", "Cilium", "running")
         self._join(monitors)
@@ -329,7 +329,7 @@ class Trace:
             try:
                 old, new = before[t.name], self._nstat(cap)
                 t.counters = {k: max(0, v - old.get(k, 0)) for k, v in new.items()}
-                t.raw["nstat"] = "\n".join(f"{k}  {old.get(k, 0)} → {v}  (+{t.counters[k]})" for k, v in new.items())
+                t.raw["nstat"] = "\n".join(f"{k}  {old.get(k, 0):,} → {v:,}  (+{t.counters[k]:,})" for k, v in new.items())
             except Exception as e:  # noqa: BLE001
                 t.errors["nstat"] = str(e)[:300]
         devs = ["all", *([t.iface] if _IFACE_RE.match(t.iface) and t.iface not in ("any", "..") else [])]
@@ -371,10 +371,10 @@ class Trace:
             if self.cfg["kernel_nodes"] == "arrived":
                 targets = [n for n in targets if self.traces[n.name].arrived]
             if kernel_on and lost and targets:
-                self.step("kernel", f"커널 {len(targets)}", "running")
+                self.step("kernel", f"커널 {len(targets):,}", "running")
                 self._kernel(targets)
                 ok = sum(1 for n in targets if "pwru" not in self.traces[n.name].errors)
-                self.step("kernel", f"커널 {ok}/{len(targets)}", "done" if ok else "failed")
+                self.step("kernel", f"커널 {ok:,}/{len(targets):,}", "done" if ok else "failed")
             else:
                 self.step("kernel", "커널", "done")
             for t in self.traces.values():

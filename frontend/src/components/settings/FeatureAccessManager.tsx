@@ -8,7 +8,7 @@ import { InfoHint, ScreenCatalogList, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError } from '@/lib/utils';
 import type { FeatureAccessMap, FeatureAccessRule } from '@/types';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 
 /** 화면별 노출 토글 대상에서 제외 — 자기 자신이거나 이미 다른 방식(RequireAdmin)으로
  *  admin 전용인 화면. 여기 포함해도 동작엔 영향 없지만(admin 전용은 어차피 non-admin 이
@@ -212,8 +212,9 @@ export function FeatureAccessManager() {
           onClick={save}
           disabled={update.isPending}
           className={buttonVariants()}
+          aria-busy={update.isPending}
         >
-          <Save className="w-4 h-4" /> 저장
+          <BusyLabel busy={update.isPending}><Save className="w-4 h-4" /> 저장</BusyLabel>
         </button>
       </div>
     </div>

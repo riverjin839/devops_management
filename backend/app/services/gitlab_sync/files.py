@@ -216,7 +216,7 @@ class _Loader(yaml.SafeLoader):
 
 def load(text: str) -> dict[str, Any]:
     if len(text.encode()) > MAX_BYTES:
-        raise FileError(f"파일이 {MAX_BYTES // 1024}KB 를 넘습니다")
+        raise FileError(f"파일이 {MAX_BYTES // 1024:,}KB 를 넘습니다")
     try:
         data = yaml.load(text, Loader=_Loader)  # noqa: S506 — SafeLoader 를 더 좁힌 것
     except FileError:
@@ -289,7 +289,7 @@ def summary(path: str, old: Optional[Mapping[str, Any]], new: Optional[Mapping[s
             parts.append(label)
         else:
             parts.append(f"{label} {_short(a)} → {_short(b)}")
-    return " · ".join(parts[:3]) + (f" 외 {len(parts) - 3}" if len(parts) > 3 else "")
+    return " · ".join(parts[:3]) + (f" 외 {len(parts) - 3:,}" if len(parts) > 3 else "")
 
 
 def name_of(path: str, *objs: Optional[Mapping[str, Any]]) -> str:
