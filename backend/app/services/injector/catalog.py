@@ -33,7 +33,8 @@ def ansible_tasks(text: str) -> tuple[list[dict[str, Any]], list[str]]:
     return tasks, []
 
 
-def validate(job: dict[str, Any], item_keys: set[str]) -> list[str]:
+def validate(job: dict[str, Any], items: dict[str, str]) -> list[str]:
+    """``items`` = 인스펙터 항목 {key: executor}."""
     ex, spec = job["executor"], job.get("spec") or {}
     if ex not in EXECUTOR_LABEL:
         return [f"알 수 없는 EXECUTOR: {ex}"]
@@ -62,9 +63,14 @@ def validate(job: dict[str, Any], item_keys: set[str]) -> list[str]:
     bad = [k for k in names if _SECRET_PARAM.search(k)]
     if bad:
         errs.append(f"기준 값에 자격증명을 넣지 않습니다: {', '.join(bad)}")
-    unknown = [k for k in [*(job.get("pre_checks") or []), *(job.get("post_checks") or [])] if k not in item_keys]
+    checks = [*(job.get("pre_checks") or []), *(job.get("post_checks") or [])]
+    unknown = [k for k in checks if k not in items]
     if unknown:
         errs.append(f"없는 인스펙터 항목: {', '.join(unknown)}")
+    # 파드 exec·K8S API 작업은 SSH 접속 정보를 받지 않는다 — SSH 점검을 붙이면 항상 실패한다.
+    ssh = [k for k in checks if items.get(k) in NODE_EXECUTORS]
+    if ex not in NODE_EXECUTORS and ssh:
+        errs.append(f"SSH 점검은 Bash·Ansible 작업에만 붙일 수 있습니다: {', '.join(ssh)}")
     return errs
 
 

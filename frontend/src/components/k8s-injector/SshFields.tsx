@@ -21,7 +21,7 @@ export function SshFields({ state }: { state: ReturnType<typeof useSshAuth> }) {
         options={[['pw', '비밀번호'], ['key', '개인 키']] as const} />
       {ssh.keyMode
         ? <textarea className={cn(fieldClass, 'w-full p-2 font-mono text-xs')} rows={3} value={ssh.privateKey} onChange={(e) => setSsh({ ...ssh, privateKey: e.target.value })} aria-label="개인 키" spellCheck={false} />
-        : <input className={INPUT} type="password" value={login.password} onChange={(e) => login.setPassword(e.target.value)} aria-label="SSH 비밀번호" autoComplete="current-password" />}
+        : <input className={INPUT} type="password" value={login.password} onChange={(e) => login.setPassword(e.target.value)} aria-label="SSH 비밀번호" autoComplete="new-password" />}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={ssh.useSudo} onChange={(e) => setSsh({ ...ssh, useSudo: e.target.checked })} />sudo</label>
     </fieldset>
   );

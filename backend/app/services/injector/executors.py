@@ -20,9 +20,14 @@ from app.services.run_control import RunWatch
 Outcome = tuple[bool, str]
 
 
-def script_of(command: str) -> str:
-    """중간 명령이 실패하면 멈춘다. 함수로 감싸 표준 입력(스크립트 자체)을 명령이 읽어 가지 않게 한다."""
-    return f"set -eo pipefail\npep_job() {{\n{command}\n}}\npep_job </dev/null\n"
+def script_of(command: str, limit: int) -> str:
+    """노드에서 ``limit`` 초가 지나면 명령을 끝낸다. 중간 명령이 실패하면 멈춘다.
+
+    함수로 감싸 표준 입력(스크립트 자체)을 명령이 읽어 가지 않게 한다.
+    """
+    tag = f"PEP_JOB_{new_token()}"
+    return (f"timeout -k 10 {int(limit)} bash -s <<'{tag}'\n"
+            f"set -eo pipefail\npep_job() {{\n{command}\n}}\npep_job </dev/null\n{tag}\n")
 
 
 def _last_line(*texts: str) -> str:
@@ -43,10 +48,14 @@ def run_bash(job: Any, node: dict[str, Any], creds: SshCreds, cfg: dict[str, Any
     host = node["name"] if cfg["address"] == "name" else (node.get("ip") or node["name"])
     command_trace.record("ssh", f"{creds.username}@{host}:{creds.port}", command)
     t0 = time.monotonic()
-    res = collect_node(node["name"], host, creds, script_of(command), connect_timeout=cfg["connect_timeout"],
-                       exec_timeout=job.timeout, want_clock=False, watch=watch)
+    # 접속 쪽 제한(무응답 시간)은 노드의 timeout 보다 늦게 걸리게 여유를 둔다.
+    res = collect_node(node["name"], host, creds, script_of(command, job.timeout), connect_timeout=cfg["connect_timeout"],
+                       exec_timeout=job.timeout + 20, want_clock=False, watch=watch)
+    over = time.monotonic() - t0 >= job.timeout
+    if res["ok"] and (res["rc"] == 124 or (res["rc"] == 137 and over)):
+        return False, f"시간 초과({job.timeout:,}초) — 노드의 명령을 끝냄"
     if not res["ok"]:
-        if time.monotonic() - t0 >= job.timeout:
+        if over:
             return False, f"시간 초과({job.timeout:,}초) — 노드에서 명령이 계속 돌고 있을 수 있음"
         return False, res["error"] or "SSH 실패"
     if res["rc"] != 0:
@@ -66,7 +75,7 @@ def run_ansible(job: Any, node: dict[str, Any], creds: SshCreds, cfg: dict[str, 
     if errs:
         return False, errs[0]
     item = SimpleNamespace(key=f"injector:{job.name}")
-    obs = IEX.ansible_once(ctx, {"forks": cfg["forks"], "timeout": job.timeout}, binary, item, tasks,
+    obs = IEX.ansible_once(ctx, {"forks": 1, "timeout": job.timeout}, binary, item, tasks,
                            {node["name"]: {"internal_ip": node.get("ip")}}, new_token())[0]
     if obs.get("error"):
         return False, obs["error"]
@@ -88,7 +97,7 @@ def run_pod_exec(job: Any, cluster: Any, pod: str, watch: RunWatch) -> Outcome:
     command = CAT.render(spec["command"], job.params or [])
     command_trace.record("pod-exec", f"{namespace}/{pod}" + (f" -c {container}" if container else ""), command)
     api = k8s.CoreV1Api(get_api_client(cluster))
-    kwargs: dict[str, Any] = {"command": ["/bin/sh", "-c", f"set -e\n{command}"], "stderr": True, "stdin": False,
+    kwargs: dict[str, Any] = {"command": ["/bin/sh", "-c", f"set -e\n(set -o pipefail) 2>/dev/null && set -o pipefail\n{command}"], "stderr": True, "stdin": False,
                               "stdout": True, "tty": False, "_preload_content": False, "_request_timeout": job.timeout}
     if container:
         kwargs["container"] = container

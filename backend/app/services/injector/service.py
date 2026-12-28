@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import time
 from concurrent.futures import as_completed
-from datetime import datetime
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
@@ -75,11 +75,23 @@ def plan(db: Session, cluster: Cluster, job: InjectorJob) -> dict[str, Any]:
     return {"targets": targets, "missing": missing, "blocked": blocked, "command": command_preview(job)}
 
 
+MAX_WAIT = timedelta(hours=1)
+
+
+def close_abandoned(db: Session, cluster_id: Any) -> None:
+    """죽은 실행과, 작업자가 없어 시작하지 못한 대기 실행을 닫는다. commit 은 호출자."""
+    run_control.close_stale(db, InjectorRun, cluster_id)
+    db.query(InjectorRun).filter(InjectorRun.cluster_id == cluster_id, InjectorRun.status == "queued",
+                                 InjectorRun.started_at < datetime.utcnow() - MAX_WAIT) \
+        .update({"status": "failed", "error": "1시간 안에 시작하지 못함 — 작업자를 확인하세요", "finished_at": datetime.utcnow()},
+                synchronize_session="fetch")
+
+
 def create_run(db: Session, cluster: Cluster, job: InjectorJob, requested_by: str, *, trigger: str = "manual",
                status: str = "running") -> InjectorRun:
     """실행 기록 — 클러스터마다 한 번에 하나. commit 한다."""
     run_control.lock(db, InjectorRun, cluster.id)
-    run_control.close_stale(db, InjectorRun, cluster.id)
+    close_abandoned(db, cluster.id)
     busy = db.query(InjectorRun).filter(InjectorRun.cluster_id == cluster.id,
                                         InjectorRun.status.in_(("queued", "running"))).first()
     if busy:

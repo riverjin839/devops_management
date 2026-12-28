@@ -14,11 +14,11 @@ NODE_EXECUTORS = ("bash", "ansible")
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     "bash": {"enabled": True, "address": "internal_ip", "connect_timeout": 8},
-    "ansible": {"enabled": True, "binary": "ansible-playbook", "forks": 10},
+    "ansible": {"enabled": True, "binary": "ansible-playbook"},
     "pod_exec": {"enabled": False, "namespaces": ""},
     "k8s_api": {"enabled": False},
 }
-_INTS = {"connect_timeout": (1, 60), "forks": (1, 50)}
+_INTS = {"connect_timeout": (1, 60)}
 
 
 def normalize(stored: Any) -> dict[str, dict[str, Any]]:

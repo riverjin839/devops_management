@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.injector import InjectorJob, InjectorRun
-from app.services import run_control
 from app.services.injector import service as svc
 from app.services.inspector.schedule import next_fire
 from app.services.node_inspector.ssh_collect import SshCreds
@@ -27,7 +26,7 @@ def dispatch(db: Session) -> list[str]:
     from app.celery_app import run_injector_job
 
     for (cid,) in db.query(InjectorRun.cluster_id).filter(InjectorRun.status.in_(("queued", "running"))).distinct().all():
-        run_control.close_stale(db, InjectorRun, cid)
+        svc.close_abandoned(db, cid)
     db.commit()
     now = datetime.utcnow()
     queued: list[str] = []
@@ -45,11 +44,16 @@ def dispatch(db: Session) -> list[str]:
             continue
         try:
             run = svc.create_run(db, db.get(Cluster, job.cluster_id), job, "system", trigger="schedule", status="queued")
-            run_injector_job.delay(str(run.id))
-            queued.append(str(run.id))
         except svc.InjectorError as e:
             # 앞 실행이 있으면 이번 차례를 건너뛰고 사유를 남긴다.
             db.query(InjectorJob).filter(InjectorJob.id == job.id).update({"last_note": e.message[:300]})
+            db.commit()
+            continue
+        try:
+            run_injector_job.delay(str(run.id))
+            queued.append(str(run.id))
+        except Exception as e:  # noqa: BLE001 — 브로커 장애도 이력에 실패로 남기고 다음 작업으로
+            run.status, run.error, run.finished_at = "failed", f"작업 큐에 넣지 못함: {str(e)[:300]}", datetime.utcnow()
             db.commit()
     return queued
 

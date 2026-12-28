@@ -17,7 +17,7 @@ const INPUT = cn(fieldClass, 'h-8 w-full max-w-md px-2.5');
 const WHERE: Record<InjectorExecutor, string> = { bash: '노드 (SSH)', ansible: 'PEP → 노드', pod_exec: '파드 컨테이너', k8s_api: 'api-server 쓰기' };
 const FIELD_LABEL: Record<string, [string, string]> = {
   address: ['접속 주소', 'internal_ip 또는 name'], connectTimeout: ['접속 제한(초)', '1~60'], binary: ['실행 파일', 'ansible-playbook 경로·이름'],
-  forks: ['forks', '1~50'], namespaces: ['허용 네임스페이스', '쉼표로 여러 개. 여기 있는 네임스페이스의 파드에만 실행합니다.'],
+  namespaces: ['허용 네임스페이스', '쉼표로 여러 개. 여기 있는 네임스페이스의 파드에만 실행합니다.'],
 };
 
 function Settings({ info, isAdmin }: { info: InjectorMeta['executors'][number]; isAdmin: boolean }) {

@@ -22,7 +22,7 @@ from app.models.cluster import Cluster
 from app.models.injector import InjectorJob, InjectorRun
 from app.models.user import User
 from app.routers.node_inspector import SshAuth, _creds
-from app.services import audit_logger, run_control
+from app.services import audit_logger, run_control, ssh_session
 from app.services.injector import catalog as CAT
 from app.services.injector import check as CHK
 from app.services.injector import nodes as N
@@ -79,6 +79,11 @@ def _job_out(j: InjectorJob, user: User, last: Optional[InjectorRun]) -> dict[st
     }
 
 
+def _ensure_idle(db: Session, job: InjectorJob) -> None:
+    if db.query(InjectorRun.id).filter(InjectorRun.job_id == job.id, InjectorRun.status.in_(("queued", "running"))).first():
+        raise HTTPException(status_code=409, detail="실행 중인 작업입니다. 끝나거나 중지한 뒤에 바꾸세요.")
+
+
 def _audit(db: Session, user: User, request: Request, action: str, cluster_id: UUID, target: str, **details: Any) -> None:
     audit_logger.record(db, action=f"injector.{action}", actor=user, target_type="k8s", target_id=target,
                         details={"cluster_id": str(cluster_id), **details}, request=request)
@@ -128,7 +133,7 @@ class JobBody(BaseModel):
 
 def _apply(db: Session, job: InjectorJob, body: JobBody, user: User) -> None:
     data = body.model_dump()
-    errs = CAT.validate(data, {i.key for i in ICAT.load_items(db)})
+    errs = CAT.validate(data, {i.key: i.executor for i in ICAT.load_items(db)})
     if errs:
         raise HTTPException(status_code=422, detail="; ".join(errs)[:500])
     data["target_nodes"] = list(dict.fromkeys(data["target_nodes"]))
@@ -165,6 +170,7 @@ def create_job(cluster_id: UUID, body: JobBody, request: Request, db: Session = 
 def update_job(cluster_id: UUID, job_id: UUID, body: JobBody, request: Request, db: Session = Depends(get_db),
                user: User = Depends(require_admin)) -> dict[str, Any]:
     job = _job(db, cluster_id, job_id)
+    _ensure_idle(db, job)
     _apply(db, job, body, user)
     db.commit()
     _audit(db, user, request, "job.update", cluster_id, job.name, executor=job.executor)
@@ -175,6 +181,7 @@ def update_job(cluster_id: UUID, job_id: UUID, body: JobBody, request: Request, 
 def delete_job(cluster_id: UUID, job_id: UUID, request: Request, db: Session = Depends(get_db),
                user: User = Depends(require_admin)) -> dict[str, bool]:
     job = _job(db, cluster_id, job_id)
+    _ensure_idle(db, job)
     name = job.name
     db.delete(job)
     db.commit()
@@ -254,11 +261,12 @@ def list_runs(cluster_id: UUID, job_id: Optional[UUID] = None, limit: int = Quer
 
 @router.get("/clusters/{cluster_id}/runs/{run_id}")
 def get_run(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db),
-            _: User = Depends(get_current_user)) -> dict[str, Any]:
+            user: User = Depends(get_current_user)) -> dict[str, Any]:
     run = db.query(InjectorRun).filter(InjectorRun.id == run_id, InjectorRun.cluster_id == cluster_id).first()
     if run is None:
         raise HTTPException(status_code=404, detail="실행 기록을 찾을 수 없습니다.")
-    return _run_out(run)
+    # 결과는 노드·파드 명령의 출력이다 — 명령과 같이 operator 이상만.
+    return _run_out(run, detail=user.role in ("admin", "operator"))
 
 
 class ScheduleBody(BaseModel):
@@ -282,6 +290,8 @@ def put_schedule(cluster_id: UUID, job_id: UUID, body: ScheduleBody, request: Re
             raise HTTPException(status_code=422, detail=str(e)) from None
     elif body.enabled:
         raise HTTPException(status_code=422, detail="주기(cron)를 넣으세요.")
+    if body.ssh and body.ssh.password and body.ssh.password.get_secret_value() == ssh_session.SENTINEL:
+        raise HTTPException(status_code=422, detail="정기 실행에는 비밀번호를 직접 입력하세요(로그인 세션 계정은 저장할 수 없음).")
     if body.clear_ssh:
         job.ssh_username, job.encrypted_password, job.encrypted_private_key = None, None, None
     elif body.ssh and (body.ssh.password or body.ssh.private_key):

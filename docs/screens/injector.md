@@ -12,6 +12,7 @@
   - **EXECUTOR**: Bash·Ansible·Pod exec·K8S API 설정(관리자 저장) + 「기능 확인」(접속·권한만 조회). Pod exec·K8S API 는 꺼진 채로 시작한다.
 - **권한**: 작업 정의·정기 실행·실행기 설정 admin, 실행·중지·확인 operator. viewer 에게는 명령·기준 값을 내려주지 않는다.
 - **Backend**: `backend/app/routers/injector.py`(`_cluster_scoped`) — `GET /injector/meta` · `PUT /injector/executors/{key}` · `GET|POST|PUT|DELETE /injector/clusters/{id}/jobs[/{job_id}]` · `GET …/nodes` · `GET …/jobs/{job_id}/plan` · `POST …/jobs/{job_id}/runs`(SSE run·item·result) · `POST …/runs/{run_id}/cancel` · `GET …/runs[/{run_id}]` · `PUT …/jobs/{job_id}/schedule` · `POST …/executors/{key}/check`. 서비스 `services/injector/`(`catalog` 검사·틀 · `nodes` · `executors` · `service` 실행 · `schedule` · `check` · `settings`), 모델 `injector_jobs`·`injector_runs`, beat `injector-schedule-dispatcher`.
+- **실행 규칙**: 클러스터마다 한 번에 하나. Bash 는 노드의 `timeout` 으로 제한 시간이 지나면 명령을 끝낸다(중지는 접속만 끊어 노드의 명령이 남을 수 있다). 1시간 안에 시작하지 못한 대기 실행은 실패로 닫는다. 실행 중인 작업은 고치거나 지울 수 없다. 결과 출력은 operator 이상만 본다.
 - **안 한 것**: 작업 간 분기·2인 승인, 이름 붙인 노드 묶음, AI 노드 묶음, 배치잡·노드 일괄 실행·플레이북 흡수.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_

@@ -19,7 +19,7 @@ NODES = [{"name": n, "role": r, "ip": ip, "ready": True, "labels": {}} for n, r,
 
 
 def test_templates_are_valid():
-    keys = {i["key"] for i in ICAT.all_default_items()}
+    keys = {i["key"]: i["executor"] for i in ICAT.all_default_items()}
     for t in CAT.TEMPLATES:
         body = {**t, "target_nodes": []}
         assert CAT.validate(body, keys) == [], t["key"]
@@ -33,10 +33,23 @@ def test_render_quotes_values_and_keeps_shell_syntax():
 
 def test_validate_rejects_bad_input():
     base = {**CAT.TEMPLATES[0], "target_nodes": [], "pre_checks": [], "post_checks": []}
-    assert CAT.validate({**base, "target_mode": "pick"}, set())
-    assert CAT.validate({**base, "params": [{"name": "db_password", "value": "x"}]}, set())
-    assert CAT.validate({**base, "pre_checks": ["nope"]}, set())
-    assert CAT.validate({**base, "executor": "ansible", "spec": {"tasks": "- a: ["}}, set())
+    assert CAT.validate({**base, "target_mode": "pick"}, {})
+    assert CAT.validate({**base, "params": [{"name": "db_password", "value": "x"}]}, {})
+    assert CAT.validate({**base, "pre_checks": ["nope"]}, {})
+    assert CAT.validate({**base, "executor": "ansible", "spec": {"tasks": "- a: ["}}, {})
+
+
+def test_non_node_jobs_cannot_use_ssh_checks():
+    job = {**CAT.TEMPLATES[4], "target_nodes": [], "post_checks": ["os.swap_off"]}
+    assert any("SSH 점검" in e for e in CAT.validate(job, {"os.swap_off": "bash"}))
+
+
+def test_time_limit_kills_the_command_even_while_it_prints():
+    import subprocess
+
+    script = EX.script_of("while true; do echo tick; sleep 0.2; done", 1)
+    done = subprocess.run(["bash", "-s"], input=script, capture_output=True, text=True, timeout=30)
+    assert done.returncode == 124
 
 
 def test_select_targets_and_report_missing():
@@ -50,7 +63,7 @@ def test_select_targets_and_report_missing():
 def test_script_stops_on_failure_and_does_not_eat_stdin():
     import subprocess
 
-    script = EX.script_of("cat\nfalse\necho after")
+    script = EX.script_of("cat\nfalse\necho after", 30)
     done = subprocess.run(["bash", "-s"], input=script, capture_output=True, text=True, timeout=30)
     assert done.returncode != 0 and "after" not in done.stdout and "pep_job" not in done.stdout
 
@@ -58,7 +71,7 @@ def test_script_stops_on_failure_and_does_not_eat_stdin():
 def test_risky_executors_start_disabled():
     cfg = ST.normalize(None)
     assert cfg["bash"]["enabled"] and not cfg["pod_exec"]["enabled"] and not cfg["k8s_api"]["enabled"]
-    assert ST.normalize({"ansible": {"forks": 999}})["ansible"]["forks"] == 10
+    assert ST.normalize({"bash": {"connect_timeout": 999}})["bash"]["connect_timeout"] == 8
 
 
 # ── API ─────────────────────────────────────────────────────────────────────
@@ -241,6 +254,36 @@ def test_schedule_only_for_low_risk_and_dispatch(db, cluster, client_for, ssh, m
     assert run.status == "failed" and run.trigger == "schedule" and alerted == [run.id]
     assert SCH.execute(db, run.id) is None
     assert db.query(InjectorRun).filter(InjectorRun.cluster_id == cluster.id).count() == 1
+
+
+def test_schedule_rejects_session_placeholder_and_viewer_gets_no_output(db, cluster, client_for, ssh):
+    from app.services.ssh_session import SENTINEL
+
+    admin = client_for("admin")
+    job = _job(admin, cluster, risk="low", target_mode="pick", target_nodes=["cp-01"])
+    url = f"/api/v1/injector/clusters/{cluster.id}"
+    sched = {"cron": "0 2 * * *", "enabled": True, "ssh": {"username": "ops", "password": SENTINEL}}
+    assert admin.put(f"{url}/jobs/{job['id']}/schedule", json=sched).status_code == 422
+    run = _final(_run(client_for("operator"), cluster, job))
+    assert client_for("operator").get(f"{url}/runs/{run['id']}").json()["results"]
+    assert "results" not in client_for("viewer").get(f"{url}/runs/{run['id']}").json()
+
+
+def test_abandoned_queue_is_closed_and_running_job_is_locked(db, cluster, client_for, ssh):
+    from app.models.injector import InjectorRun
+
+    admin = client_for("admin")
+    job = _job(admin, cluster)
+    stuck = InjectorRun(cluster_id=cluster.id, job_id=uuid.UUID(job["id"]), job_name="restart", status="queued", seq=1)
+    db.add(stuck)
+    db.commit()
+    url = f"/api/v1/injector/clusters/{cluster.id}/jobs/{job['id']}"
+    assert admin.delete(url).status_code == 409
+    stuck.started_at = datetime.utcnow() - timedelta(hours=2)
+    db.commit()
+    assert _final(_run(client_for("operator"), cluster, job))["status"] == "done"
+    db.refresh(stuck)
+    assert stuck.status == "failed"
 
 
 def test_one_run_per_cluster(db, cluster, client_for, ssh):

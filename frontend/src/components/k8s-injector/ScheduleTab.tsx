@@ -15,7 +15,7 @@ import { useSshAuth } from './useSshAuth';
 function ScheduleForm({ clusterId, job }: { clusterId: string; job: InjectorJob }) {
   const [cron, setCron] = useState(job.cron ?? '');
   const [enabled, setEnabled] = useState(job.cronEnabled);
-  const ssh = useSshAuth();
+  const ssh = useSshAuth({ typedOnly: true });
   const saveM = useSaveInjectorSchedule(clusterId);
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const toast = useToast();
