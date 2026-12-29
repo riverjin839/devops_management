@@ -1,4 +1,4 @@
-// K8S 구축 ▸ 클러스터(`/build/clusters/:clusterId`) — 진행·구성·시험·이력. `?run=` 이면 지난 작업을, `?bench=` 이면 지난 부하 시험을 연다.
+// K8S 구축 ▸ 클러스터(`/build/clusters/:clusterId`) — 진행·구성·시험·이력. `?run=` 이면 지난 작업을, `?bench=`·`?suite=` 이면 부하 시험의 결과를 연다.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isAxiosError } from 'axios';
@@ -15,7 +15,7 @@ const TABS = [{ id: 'run', label: '진행' }, { id: 'config', label: '구성' },
 const IDS = ['run', 'config', 'bench', 'history'] as const;
 
 function Registered({ clusterId }: { clusterId: string }) {
-  const [params, setParams] = useUrlParams({ tab: 'run', run: '', bench: '' });
+  const [params, setParams] = useUrlParams({ tab: 'run', run: '', bench: '', suite: '', ask: '' });
   const tab = pickParam(params.tab, IDS, 'run');
   const build = useBuildCluster(clusterId);
   const runs = useBuildRuns(clusterId);
@@ -24,10 +24,10 @@ function Registered({ clusterId }: { clusterId: string }) {
   return (
     <>
       <h1 className="sr-only">K8S 구축 — {build.data.name}</h1>
-      <PageTabs label={build.data.name} tabs={build.data.preparing ? TABS.filter((t) => t.id !== 'bench') : TABS} value={tab} onChange={(t) => setParams({ tab: t, run: null, bench: null })} />
+      <PageTabs label={build.data.name} tabs={build.data.preparing ? TABS.filter((t) => t.id !== 'bench') : TABS} value={tab} onChange={(t) => setParams({ tab: t, run: null, bench: null, suite: null, ask: null })} />
       {tab === 'run' ? <RunTab build={build.data} runId={params.run || null} latest={runs.data[0]?.id ?? null} />
         : tab === 'config' ? <ConfigTab build={build.data} />
-          : tab === 'bench' ? <LoadTestTab clusterId={clusterId} benchId={params.bench} onOpen={(id) => setParams({ tab: 'bench', bench: id })} /> : <HistoryTab clusterId={clusterId} />}
+          : tab === 'bench' ? <LoadTestTab clusterId={clusterId} view={params} onView={(v) => setParams({ tab: 'bench', ...v })} /> : <HistoryTab clusterId={clusterId} />}
     </>
   );
 }

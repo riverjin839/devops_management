@@ -75,7 +75,7 @@ def build(cfg: dict[str, Any], kind: str, params: dict[str, Any], target: dict[s
                       target="etcd", node=nodes[0], cert_dir=cert_dir)]
     if kind == "network":
         if len(nodes) < 2:
-            raise LoadTestError(422, "노드를 2대 이상 고르세요")
+            raise LoadTestError(422, "노드가 2대 이상이어야 합니다")
         if len(nodes) > params["max_nodes"]:
             raise LoadTestError(422, f"이 강도는 노드 {params['max_nodes']}대까지입니다")
         # 노드마다 한 번씩 보내고 받는다(고리) — 모든 쌍은 노드 수의 제곱이라 부하가 크다

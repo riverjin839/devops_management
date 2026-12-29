@@ -8198,7 +8198,7 @@ export interface BuildRegisterInput {
 // ── K8S 부하 시험(`/build` 시험) ──
 export type BenchKind = 'etcd_disk' | 'storage' | 'network' | 'etcd_perf' | 'storage_check' | 'cluster_load';
 export type BenchLevel = 'light' | 'standard' | 'heavy';
-export type BenchStatus = 'queued' | 'running' | 'cancelling' | 'done' | 'failed' | 'cancelled';
+export type BenchStatus = 'waiting' | 'queued' | 'running' | 'cancelling' | 'done' | 'failed' | 'cancelled';
 export type BenchOp = '<=' | '>=' | '==';
 export interface BenchResultRow {
   metric: string; label: string; unit: string; target: string; value: number | null; previous: number | null;
@@ -8206,13 +8206,20 @@ export interface BenchResultRow {
 }
 export interface BenchParam { key: string; label: string; value: string }
 export interface BenchRunRow {
-  id: string; seq: number; kind: BenchKind; title: string; tool: string; level: BenchLevel; status: BenchStatus; verdict: 'pass' | 'fail' | 'none' | null; error: string | null;
+  id: string; suiteId: string | null; seq: number; kind: BenchKind; title: string; tool: string; level: BenchLevel; status: BenchStatus; verdict: 'pass' | 'fail' | 'none' | null; error: string | null;
   requestedBy: string; createdAt: string; startedAt: string | null; finishedAt: string | null; seconds: number | null; target: string; headline: BenchResultRow | null;
 }
 export interface BenchStep { no: number; title: string; command: string; status: 'wait' | 'running' | 'done' | 'failed' | 'stopped'; seconds: number; error: string | null }
-export interface BenchRun extends BenchRunRow { clusterId: string; params: BenchParam[]; results: BenchResultRow[]; leftovers: string[]; steps: BenchStep[] }
+export interface BenchRun extends BenchRunRow { clusterId: string; params: BenchParam[]; results: BenchResultRow[]; leftovers: string[]; steps: BenchStep[]; analysis: BenchAnalysis | null }
+export interface BenchAnalysis {
+  status: 'pending' | 'ok' | 'error'; error: string | null; model: string | null; requestedBy: string; finishedAt: string | null;
+  summary: string; actions: string[]; findings: { title: string; detail: string; evidence: (BenchResultRow & { test: string })[] }[];
+}
+export interface BenchSuite { id: string; requestedBy: string; createdAt: string; liveRunId: string | null; runs: BenchRunRow[]; analysis: BenchAnalysis | null }
+export interface BenchSuiteItem { kind: BenchKind; title: string; tool: string; target: string; seconds: number; impact: string; error: string | null }
+export type BenchSubject = 'runs' | 'suites';
 export interface BenchKindRow { kind: BenchKind; title: string; tool: string; target: 'control_plane' | 'storage_class' | 'nodes' | 'cluster'; last: BenchRunRow | null }
-export interface BenchOverview { name: string; adminOnly: boolean; canRun: boolean; liveRunId: string | null; kinds: BenchKindRow[] }
+export interface BenchOverview { name: string; adminOnly: boolean; canRun: boolean; liveRunId: string | null; lastSuiteId: string | null; kinds: BenchKindRow[] }
 export interface BenchOptions {
   nodes: { name: string; controlPlane: boolean; ready: boolean }[];
   storageClasses: { name: string; provisioner: string; default: boolean }[];

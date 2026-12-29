@@ -26,6 +26,13 @@ PARAM_LABELS = {
     "storage_check": {"pvc_gb": "PVC(GiB)"},
     "cluster_load": {"pods": "파드", "per_namespace": "네임스페이스당 파드", "qps": "초당 요청", "wait_min": "Ready 대기(분)"},
 }
+
+
+def params_text(kind: str, params: dict[str, Any], sep: str = " · ") -> str:
+    # JSONB 는 키 순서를 바꾼다 — 화면 이름을 정한 순서로 쓴다
+    return sep.join(f"{label} {params[k]}" for k, label in PARAM_LABELS[kind].items())
+
+
 # 자원을 스스로 만드는 도구 — 시험마다 전용 네임스페이스와 임시 권한을 준다
 OWN_NAMESPACE = ("storage_check", "cluster_load")
 # 글로만 출력하는 도구 — 직접 지정 지표를 JSON 경로가 아니라 정규식으로 읽는다

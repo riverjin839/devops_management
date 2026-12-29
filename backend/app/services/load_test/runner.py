@@ -26,7 +26,8 @@ from app.services.load_test import plan as PLAN
 from app.services.load_test.settings import coerce_params, get_settings
 
 _log = logging.getLogger(__name__)
-LIVE = ("queued", "running", "cancelling")
+ACTIVE = ("queued", "running", "cancelling")
+LIVE = (*ACTIVE, "waiting")
 QUEUE_TIMEOUT = timedelta(minutes=10)
 STALE = timedelta(minutes=3)
 MAX_LOG = 2_000_000
@@ -39,7 +40,8 @@ class Cancelled(Exception):
 
 
 def live_run(db: Session, cluster_id: Any) -> Optional[BenchRun]:
-    return db.query(BenchRun).filter(BenchRun.cluster_id == cluster_id, BenchRun.status.in_(LIVE)).first()
+    """지금 도는 시험. 묶음이면 차례를 기다리는 것보다 도는 것이 먼저다."""
+    return db.query(BenchRun).filter(BenchRun.cluster_id == cluster_id, BenchRun.status.in_(LIVE)).order_by(BenchRun.status == "waiting", BenchRun.seq).first()
 
 
 def prepare(db: Session, cluster: Cluster, kind: str, level: str, target: dict[str, Any], patch: dict[str, Any], run_id: str = "x" * 8) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -68,7 +70,33 @@ def prepare(db: Session, cluster: Cluster, kind: str, level: str, target: dict[s
     return params, PLAN.build(cfg, kind, params, target, ns=f"{cfg['namespace']}-{run_id[:8]}", label=(K.LABEL, run_id), **facts)
 
 
-def create(db: Session, cluster: Cluster, kind: str, level: str, target: dict[str, Any], patch: dict[str, Any], actor: str) -> BenchRun:
+def suite_plan(db: Session, cluster: Cluster, level: str, storage_class: Optional[str]) -> list[dict[str, Any]]:
+    """「한 번에 시험」 — 종류마다 대상을 알아서 고른다. 할 수 없는 시험은 사유를 단다."""
+    if level not in CAT.LEVELS:
+        raise LoadTestError(422, "모르는 강도입니다")
+    try:
+        nodes = [n for n in K.nodes(get_api_client(cluster)) if n["ready"]]
+    except Exception as e:  # noqa: BLE001
+        raise LoadTestError(502, f"클러스터를 읽을 수 없음 — {K.reason(e)}") from e
+    control = [n["name"] for n in nodes if n["control_plane"]]
+    levels, out = get_settings(db)["levels"], []
+    targets: dict[str, dict[str, Any]] = {
+        "etcd_disk": {"nodes": control}, "etcd_perf": {"nodes": control[:1]}, "cluster_load": {},
+        "network": {"nodes": [n["name"] for n in nodes][:levels["network"][level]["max_nodes"]]}}
+    for kind, meta in CAT.KINDS.items():
+        target = targets.get(kind, {"storage_class": storage_class})
+        row = {"kind": kind, "title": meta["title"], "tool": meta["tool"], "target": target, "seconds": 0, "impact": "", "error": None}
+        try:
+            params, steps = prepare(db, cluster, kind, level, target, {})
+            row |= {"seconds": PLAN.estimate_seconds(kind, params, len(steps)), "impact": PLAN.impact(kind, params, target)}
+        except LoadTestError as e:
+            row["error"] = e.message
+        out.append(row)
+    return out
+
+
+def create(db: Session, cluster: Cluster, items: list[tuple[str, dict[str, Any], dict[str, Any]]], level: str, actor: str, *, suite: bool = False) -> list[BenchRun]:
+    """``items`` = (종류, 대상, 바꾼 값). 묶음이면 첫 시험만 대기열에 넣고 나머지는 차례를 기다린다."""
     from app.services.cluster_build import runs as BUILD
 
     CR.seed(db)                                              # 커밋하므로 잠그기 전에
@@ -79,22 +107,45 @@ def create(db: Session, cluster: Cluster, kind: str, level: str, target: dict[st
         raise LoadTestError(409, f"시험 #{cur.seq} 이 실행 중입니다")
     if (work := BUILD.open_run(db, cluster.id)) and work.status in BUILD.ACTIVE:
         raise LoadTestError(409, f"구축 작업 #{work.seq} 이 실행 중입니다")
-    run_id = uuid.uuid4()
-    params, steps = prepare(db, cluster, kind, level, target, patch, str(run_id))
-    rows = db.query(BenchCriterion).filter(BenchCriterion.kind == kind, BenchCriterion.enabled.is_(True)).all()
-    run = BenchRun(id=run_id, cluster_id=cluster.id, cluster_name=cluster.name, seq=run_control.next_seq(db, BenchRun, cluster.id), kind=kind, level=level, target=target, params=params,
-                   steps=[{**s, "no": i, "status": "wait", "seconds": 0, "error": None} for i, s in enumerate(steps, 1)], criteria=[CR.out(c) for c in rows], requested_by=actor)
-    db.add(run)
+    suite_id = uuid.uuid4() if suite else None
+    runs: list[BenchRun] = []
+    for kind, target, patch in items:
+        run_id = uuid.uuid4()
+        params, steps = prepare(db, cluster, kind, level, target, patch, str(run_id))
+        rows = db.query(BenchCriterion).filter(BenchCriterion.kind == kind, BenchCriterion.enabled.is_(True)).all()
+        runs.append(BenchRun(id=run_id, cluster_id=cluster.id, cluster_name=cluster.name, suite_id=suite_id, seq=run_control.next_seq(db, BenchRun, cluster.id), kind=kind, level=level,
+                             target=target, params=params, steps=[{**s, "no": i, "status": "wait", "seconds": 0, "error": None} for i, s in enumerate(steps, 1)],
+                             criteria=[CR.out(c) for c in rows], requested_by=actor, status="waiting" if runs else "queued", queued_at=None if runs else datetime.utcnow()))
+        db.add(runs[-1])
+        db.flush()
     db.commit()
-    return run
+    return runs
 
 
 def stop(db: Session, run: BenchRun) -> None:
+    """도는 시험을 멈춘다. 묶음이면 남은 시험도 하지 않는다."""
     db.refresh(run, with_for_update=True)
     if run.status not in LIVE:
         raise LoadTestError(409, "이미 끝난 시험입니다")
-    run.status = "cancelling"
+    rest = db.query(BenchRun).filter(BenchRun.suite_id == run.suite_id, BenchRun.status == "waiting").with_for_update().all() if run.suite_id else []
+    if run.status == "waiting" and (cur := live_run(db, run.cluster_id)):
+        run = cur
+    for r in rest:
+        r.status, r.finished_at = "cancelled", datetime.utcnow()
+    if run.status in ACTIVE:
+        run.status = "cancelling"
     db.commit()
+
+
+def next_in_suite(db: Session, suite_id: Any) -> Optional[str]:
+    """묶음의 다음 시험을 대기열 상태로 바꾸고 id 를 돌려준다. 앞 시험이 실패해도 다음으로 간다."""
+    rows = db.query(BenchRun).filter(BenchRun.suite_id == suite_id, BenchRun.status.in_(LIVE)).order_by(BenchRun.seq).with_for_update().all()
+    if not rows or any(r.status in ACTIVE for r in rows):
+        db.rollback()
+        return None
+    rows[0].status, rows[0].queued_at = "queued", datetime.utcnow()
+    db.commit()
+    return str(rows[0].id)
 
 
 class _Runner:
@@ -319,13 +370,12 @@ def execute(db: Session, run_id: Any) -> None:
     finish(db, run, status, error, runner.results if runner else [], left)
 
 
-def watch(db: Session) -> int:
-    """워커가 죽어 끊긴 시험을 실패로 닫고 만든 자원을 지운다."""
+def watch(db: Session) -> list[str]:
+    """워커가 죽어 끊긴 시험을 실패로 닫고 만든 자원을 지운다 → 이어서 돌릴 묶음의 다음 시험."""
     now = datetime.utcnow()
-    n = 0
-    for run in db.query(BenchRun).filter(BenchRun.status.in_(LIVE)).with_for_update(skip_locked=True).all():
+    for run in db.query(BenchRun).filter(BenchRun.status.in_(ACTIVE)).with_for_update(skip_locked=True).all():
         seen = run.heartbeat_at
-        if (seen and now - seen < STALE) or (not seen and now - run.created_at < QUEUE_TIMEOUT):
+        if (seen and now - seen < STALE) or (not seen and now - (run.queued_at or run.created_at) < QUEUE_TIMEOUT):
             continue
         left = []
         if seen:
@@ -334,8 +384,8 @@ def watch(db: Session) -> int:
             except Exception as e:  # noqa: BLE001
                 left = [f"시험 자원 — {K.reason(e)}"]
         finish(db, run, "cancelled" if run.status == "cancelling" else "failed", "시험을 돌리던 워커가 멈췄습니다" if seen else "Celery 워커가 시험을 가져가지 않았습니다", [], left)
-        n += 1
-    return n
+    suites = [s for (s,) in db.query(BenchRun.suite_id).filter(BenchRun.status == "waiting").distinct()]
+    return [i for i in (next_in_suite(db, s) for s in suites) if i]
 
 
 def read_log(db: Session, run: BenchRun, no: int) -> str:

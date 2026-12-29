@@ -1,10 +1,11 @@
-// K8S 구축 ▸ 클러스터 ▸ 시험 — 시험 종류마다 마지막 결과와 「실행」, 아래는 이력. `?bench=` 이면 그 시험의 결과를 연다.
+// K8S 구축 ▸ 클러스터 ▸ 시험 — 시험 종류마다 마지막 결과와 「실행」, 아래는 이력. `?bench=` 이면 시험, `?suite=` 이면 묶음의 결과를 연다.
+// `?ask=suite` 는 「한 번에 시험」 창을 연 채로 시작한다(구축을 마친 화면의 버튼).
 import { useState } from 'react';
-import { Play, SlidersHorizontal } from 'lucide-react';
+import { ListChecks, Play, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { duration } from '@/components/cluster-build/buildMeta';
-import { BTN } from '@/components/manager/shared';
+import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -15,12 +16,16 @@ import { cn, formatDateTime, formatNumber, formatRelativeTime } from '@/lib/util
 import type { BenchKind, BenchRunRow } from '@/types';
 import { BenchResult } from './BenchResult';
 import { RunDialog } from './RunDialog';
+import { SuiteDialog } from './SuiteDialog';
+import { SuiteResult } from './SuiteResult';
 import { LEVEL_NAME, isBadBench, valueText, verdictText } from './benchMeta';
 
 const ADMIN_HINT = '운영 클러스터의 부하 시험은 관리자만 할 수 있습니다(운영레벨이 비어 있어도 운영으로 봅니다)';
 const headline = (r: BenchRunRow | null) => (r?.headline ? `${r.headline.label} ${valueText(r.headline.value, r.headline.unit)}` : '—');
 
-export function LoadTestTab({ clusterId, benchId, onOpen }: { clusterId: string; benchId: string; onOpen: (id: string | null) => void }) {
+type View = { bench?: string | null; suite?: string | null; ask?: string | null };
+
+export function LoadTestTab({ clusterId, view, onView }: { clusterId: string; view: { bench: string; suite: string; ask: string }; onView: (v: View) => void }) {
   const q = useBenchOverview(clusterId);
   const runs = useBenchRuns(clusterId, !!q.data?.liveRunId);
   const { canOperate, withHint } = useCanOperate(clusterId);
@@ -31,12 +36,21 @@ export function LoadTestTab({ clusterId, benchId, onOpen }: { clusterId: string;
   const canRun = canOperate && o.canRun;
   const why = o.liveRunId ? '다른 시험이 실행 중입니다' : canOperate && !o.canRun ? ADMIN_HINT : withHint('대상과 강도를 고릅니다');
   const kind = o.kinds.find((k) => k.kind === asking);
+  const open = (v: View) => onView({ bench: null, suite: null, ask: null, ...v });
   const href = (id: string) => buildHref(clusterId, `?tab=bench&bench=${id}`);
+  const blocked = !canRun || !!o.liveRunId;
   return (
     <>
-      {benchId ? <BenchResult key={benchId} clusterId={clusterId} runId={benchId} canRun={canRun} onBack={() => onOpen(null)} onAgain={setAsking} /> : (
+      {view.bench ? <BenchResult key={view.bench} clusterId={clusterId} runId={view.bench} canRun={canRun} onBack={(suite) => open({ suite })} onAgain={setAsking} />
+        : view.suite ? <SuiteResult key={view.suite} clusterId={clusterId} suiteId={view.suite} canRun={canRun} onBack={() => open({})} /> : (
         <>
-          <MacCard title="시험" bodyPadding="p-0" actions={<Link className={BTN} to="/build?tab=criteria"><SlidersHorizontal className="h-4 w-4" aria-hidden />합격 기준</Link>}>
+          <MacCard title="시험" bodyPadding="p-0" actions={(
+            <>
+              <Link className={BTN} to="/build?tab=criteria"><SlidersHorizontal className="h-4 w-4" aria-hidden />합격 기준</Link>
+              {o.lastSuiteId && <button type="button" className={BTN} onClick={() => open({ suite: o.lastSuiteId })}>지난 묶음</button>}
+              <button type="button" className={BTN_PRIMARY} disabled={blocked} title={blocked ? why : '여러 시험을 차례로 돌리고 결과를 한 보고서로 봅니다'} onClick={() => open({ ask: 'suite' })}><ListChecks className="h-4 w-4" aria-hidden />한 번에 시험</button>
+            </>
+          )}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-sm">
                 <thead><tr>{['시험', '도구', '대상', '마지막 결과', '판정'].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
@@ -47,7 +61,7 @@ export function LoadTestTab({ clusterId, benchId, onOpen }: { clusterId: string;
                     <td className={SHEET_TD}>{k.tool}</td><td className={SHEET_TD}>{k.last?.target ?? '—'}</td><td className={SHEET_TD}>{headline(k.last)}</td>
                     <td className={cn(SHEET_TD, k.last && isBadBench(k.last) && 'font-semibold text-status-critical')} title={k.last?.error ?? undefined}>{k.last ? verdictText(k.last) : '—'}</td>
                     <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{k.last ? formatRelativeTime(k.last.finishedAt ?? k.last.createdAt) : '—'}</td>
-                    <td className={cn(SHEET_TD, 'text-right')}><button type="button" className={BTN} aria-label={`${k.title} 실행`} disabled={!canRun || !!o.liveRunId} title={why} onClick={() => setAsking(k.kind)}><Play className="h-4 w-4" aria-hidden />실행</button></td>
+                    <td className={cn(SHEET_TD, 'text-right')}><button type="button" className={BTN} aria-label={`${k.title} 실행`} disabled={blocked} title={why} onClick={() => setAsking(k.kind)}><Play className="h-4 w-4" aria-hidden />실행</button></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -74,7 +88,8 @@ export function LoadTestTab({ clusterId, benchId, onOpen }: { clusterId: string;
           </MacCard>
         </>
       )}
-      {kind && <RunDialog clusterId={clusterId} name={o.name} kind={kind} onClose={() => setAsking(null)} onStarted={(r) => { setAsking(null); afterModalClose(() => onOpen(r.id)); }} />}
+      {kind && <RunDialog clusterId={clusterId} name={o.name} kind={kind} onClose={() => setAsking(null)} onStarted={(r) => { setAsking(null); afterModalClose(() => open({ bench: r.id })); }} />}
+      {view.ask === 'suite' && !blocked && <SuiteDialog clusterId={clusterId} name={o.name} onClose={() => onView({ ask: null })} onStarted={(s) => { onView({ ask: null }); afterModalClose(() => open({ suite: s.id })); }} />}
     </>
   );
 }

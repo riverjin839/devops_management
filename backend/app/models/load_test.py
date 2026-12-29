@@ -20,11 +20,12 @@ class BenchRun(Base):
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="SET NULL"), nullable=True, index=True)
     cluster_name = Column(String(100), nullable=False)
     seq = Column(Integer, nullable=False)
+    suite_id = Column(UUID(as_uuid=True), nullable=True, index=True)     # 「한 번에 시험」으로 함께 만든 시험들
     kind = Column(String(16), nullable=False)               # etcd_disk | storage | network | etcd_perf | storage_check | cluster_load
     level = Column(String(8), nullable=False)               # light | standard | heavy
     target = Column(JSONB, nullable=False, default=dict)    # {storage_class?, nodes[]}
     params = Column(JSONB, nullable=False, default=dict)
-    # queued → running → done | failed | cancelled (중지 요청 중에는 cancelling)
+    # (waiting: 묶음에서 차례를 기다림 →) queued → running → done | failed | cancelled (중지 요청 중에는 cancelling)
     status = Column(String(16), nullable=False, default="queued")
     verdict = Column(String(8), nullable=True)              # pass | fail | none
     steps = Column(JSONB, nullable=False, default=list)     # [{no, title, command, node, status, seconds, error}]
@@ -33,6 +34,7 @@ class BenchRun(Base):
     leftovers = Column(JSONB, nullable=False, default=list)  # 지우지 못한 자원 이름
     error = Column(Text, nullable=True)
     requested_by = Column(String(128), nullable=False)
+    queued_at = Column(DateTime, nullable=True)
     heartbeat_at = Column(DateTime, nullable=True)
     started_at = Column(DateTime, nullable=True)
     finished_at = Column(DateTime, nullable=True)
@@ -47,6 +49,21 @@ class BenchLog(Base):
     run_id = Column(UUID(as_uuid=True), ForeignKey("bench_runs.id", ondelete="CASCADE"), primary_key=True)
     step_no = Column(Integer, primary_key=True)
     content = Column(LargeBinary, nullable=False)           # gzip
+
+
+class BenchAnalysis(Base):
+    """AI 분석 — 시험 1번이나 묶음 1개에 하나. 다시 분석하면 덮어쓴다."""
+    __tablename__ = "bench_analyses"
+
+    subject_id = Column(UUID(as_uuid=True), primary_key=True)   # bench_runs.id 또는 suite_id
+    status = Column(String(8), nullable=False)                  # pending | ok | error
+    # {summary, findings: [{title, detail, evidence: [결과 행]}], actions: [글]}
+    content = Column(JSONB, nullable=True)
+    error = Column(Text, nullable=True)
+    model = Column(String(200), nullable=True)
+    requested_by = Column(String(128), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    finished_at = Column(DateTime, nullable=True)
 
 
 class BenchCriterion(Base):

@@ -10,6 +10,8 @@ import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { isBenchLive, useBenchLog, useBenchRun, useStopBench } from '@/hooks/useLoadTest';
 import { cn, formatApiError, formatDateTime } from '@/lib/utils';
 import type { BenchKind, BenchResultRow, BenchRun, BenchStep } from '@/types';
+import { AnalysisCard, AnalyzeButton } from './Analysis';
+import { ReportMenu } from './ReportMenu';
 import { BENCH_STATUS, LEVEL_NAME, change, isBadBench, limitText, valueText, verdictText } from './benchMeta';
 
 const NUM = cn(SHEET_TD, 'text-right tabular-nums');
@@ -80,7 +82,7 @@ function Steps({ run }: { run: BenchRun }) {
   );
 }
 
-export function BenchResult({ clusterId, runId, canRun, onBack, onAgain }: { clusterId: string; runId: string; canRun: boolean; onBack: () => void; onAgain: (kind: BenchKind) => void }) {
+export function BenchResult({ clusterId, runId, canRun, onBack, onAgain }: { clusterId: string; runId: string; canRun: boolean; onBack: (suiteId: string | null) => void; onAgain: (kind: BenchKind) => void }) {
   const q = useBenchRun(clusterId, runId);
   const stop = useStopBench(clusterId);
   const toast = useToast();
@@ -92,12 +94,18 @@ export function BenchResult({ clusterId, runId, canRun, onBack, onAgain }: { clu
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={BTN} onClick={onBack}><ArrowLeft className="h-4 w-4" aria-hidden />시험</button>
+        <button type="button" className={BTN} onClick={() => onBack(run.suiteId)}><ArrowLeft className="h-4 w-4" aria-hidden />{run.suiteId ? '묶음' : '시험'}</button>
         <h2 className="text-lg font-semibold">{run.title} #{run.seq}</h2>
         <span className={cn('text-sm font-semibold', isBadBench(run) && 'text-status-critical')} aria-live="polite">{verdictText(run)}</span>
         <div className="ml-auto flex gap-2">
           {live ? <button type="button" className={BTN} disabled={!canRun || run.status === 'cancelling'} onClick={() => setAsking(true)}><Square className="h-4 w-4" aria-hidden />중지</button>
-            : <button type="button" className={BTN} disabled={!canRun} onClick={() => onAgain(run.kind)}><Play className="h-4 w-4" aria-hidden />다시 실행</button>}
+            : (
+              <>
+                <AnalyzeButton clusterId={clusterId} subject="runs" subjectId={run.id} analysis={run.analysis} />
+                <ReportMenu clusterId={clusterId} subject="runs" subjectId={run.id} name={`${run.kind}-${run.seq}`} />
+                <button type="button" className={BTN} disabled={!canRun} onClick={() => onAgain(run.kind)}><Play className="h-4 w-4" aria-hidden />다시 실행</button>
+              </>
+            )}
         </div>
       </div>
       {run.error && <div role="alert" className="rounded-lg border border-status-critical/40 bg-status-critical/10 p-3 text-sm text-status-critical">{run.error}</div>}
@@ -107,12 +115,13 @@ export function BenchResult({ clusterId, runId, canRun, onBack, onAgain }: { clu
       <MacCard title="결과" bodyPadding="p-0">
         {run.results.length ? <Results rows={run.results} /> : <EmptyState compact title={live ? BENCH_STATUS[run.status] : '결과 없음'} />}
       </MacCard>
+      <AnalysisCard analysis={run.analysis} />
       <Steps run={run} />
       <dl className="detail-section">
         <dt>대상</dt><dd>{run.target}</dd><dt>강도</dt><dd>{LEVEL_NAME[run.level]} · {run.params.map((p) => `${p.label} ${p.value}`).join(' · ')}</dd>
         <dt>실행</dt><dd>{run.requestedBy} · {formatDateTime(run.startedAt ?? run.createdAt)}{run.seconds !== null && ` · ${duration(run.seconds)}`}</dd>
       </dl>
-      <ConfirmDialog open={asking} title="시험 중지" description="시험 파드와 PVC 를 지우고 끝냅니다" confirmLabel="중지" danger busy={stop.isPending} onCancel={() => setAsking(false)}
+      <ConfirmDialog open={asking} title="시험 중지" description={run.suiteId ? '시험이 만든 것을 지우고, 묶음의 남은 시험도 하지 않습니다' : '시험이 만든 것을 지우고 끝냅니다'} confirmLabel="중지" danger busy={stop.isPending} onCancel={() => setAsking(false)}
         onConfirm={() => stop.mutate(run.id, { onSettled: () => setAsking(false), onError: (e) => toast.error('중지 실패', formatApiError(e)) })} />
     </>
   );

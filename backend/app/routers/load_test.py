@@ -1,4 +1,4 @@
-"""K8S 부하 시험 라우터 — 시험(실행·중지·결과·로그), 합격 기준 항목, 설정.
+"""K8S 부하 시험 라우터 — 시험(실행·묶음·중지·결과·로그·AI 분석·내보내기), 합격 기준 항목, 설정.
 
 대상은 설치를 마친 구축 클러스터만. 실행·중지는 operator, 보호(guarded) 운영레벨이거나 운영레벨이 비어 있는 클러스터는 admin 만이다.
 """
@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -15,15 +15,17 @@ from app.auth.deps import get_current_user, require_admin, require_operator
 from app.database import get_db
 from app.models.cluster import Cluster
 from app.models.cluster_build import ClusterBuild
-from app.models.load_test import BenchCriterion, BenchRun
+from app.models.load_test import BenchAnalysis, BenchCriterion, BenchRun
 from app.models.user import User
 from app.services import audit_logger
 from app.services.k8s_client_pool import get_api_client
 from app.services.load_test import LoadTestError
+from app.services.load_test import ai as AI
 from app.services.load_test import catalog as CAT
 from app.services.load_test import criteria as CR
 from app.services.load_test import kube as K
 from app.services.load_test import plan as PLAN
+from app.services.load_test import report as REPORT
 from app.services.load_test import runner as R
 from app.services.load_test import settings as ST
 from app.services.operation_levels import is_operation_level_guarded
@@ -70,15 +72,15 @@ def _params_out(kind: str, params: dict[str, Any]) -> list[dict[str, Any]]:
     return [{"key": k, "label": CAT.PARAM_LABELS[kind][k], "value": str(params[k])} for k in CAT.PARAM_LABELS[kind]]
 
 
-def _run_out(run: BenchRun, detail: bool = True) -> dict[str, Any]:
+def _run_out(run: BenchRun, detail: bool = True, analysis: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     end = run.finished_at
     bad = [r for r in run.results if r.get("verdict") == "fail"]
-    out = {"id": str(run.id), "seq": run.seq, "kind": run.kind, "title": CAT.KINDS[run.kind]["title"], "tool": CAT.KINDS[run.kind]["tool"], "level": run.level,
+    out = {"id": str(run.id), "suite_id": str(run.suite_id) if run.suite_id else None, "seq": run.seq, "kind": run.kind, "title": CAT.KINDS[run.kind]["title"], "tool": CAT.KINDS[run.kind]["tool"], "level": run.level,
            "status": run.status, "verdict": run.verdict, "error": run.error, "requested_by": run.requested_by, "created_at": run.created_at, "started_at": run.started_at,
            "finished_at": end, "seconds": round((end - run.started_at).total_seconds()) if end and run.started_at else None,
            "target": run.target.get("storage_class") or ", ".join(run.target.get("nodes") or []) or f"파드 {run.params.get('pods')}개", "headline": (bad or run.results or [None])[0]}
     if detail:
-        out |= {"cluster_id": str(run.cluster_id), "params": _params_out(run.kind, run.params), "results": run.results, "leftovers": run.leftovers,
+        out |= {"cluster_id": str(run.cluster_id), "params": _params_out(run.kind, run.params), "results": run.results, "analysis": analysis, "leftovers": run.leftovers,
                 "steps": [{"no": s["no"], "title": s["title"], "command": PLAN.shown(s), "status": s["status"], "seconds": s["seconds"], "error": s["error"]} for s in run.steps]}
     return out
 
@@ -227,8 +229,9 @@ def overview(cluster_id: UUID, db: Session = Depends(get_db), user: User = Depen
     cluster = _cluster(db, cluster_id)
     last = {r.kind: r for r in db.query(BenchRun).filter(BenchRun.cluster_id == cluster_id).distinct(BenchRun.kind).order_by(BenchRun.kind, BenchRun.seq.desc())}
     live = R.live_run(db, cluster_id)
+    suite = db.query(BenchRun.suite_id).filter(BenchRun.cluster_id == cluster_id, BenchRun.suite_id.isnot(None)).order_by(BenchRun.seq.desc()).first()
     admin_only = _admin_only(db, cluster)
-    return {"name": cluster.name, "admin_only": admin_only, "can_run": user.role == "admin" or not admin_only, "live_run_id": str(live.id) if live else None,
+    return {"name": cluster.name, "admin_only": admin_only, "can_run": user.role == "admin" or not admin_only, "live_run_id": str(live.id) if live else None, "last_suite_id": str(suite[0]) if suite else None,
             "kinds": [{"kind": k, "title": v["title"], "tool": v["tool"], "target": v["target"], "last": _run_out(last[k], False) if k in last else None}
                       for k, v in CAT.KINDS.items()]}
 
@@ -281,25 +284,131 @@ def preview(cluster_id: UUID, body: PlanInput, db: Session = Depends(get_db), us
             "impact": PLAN.impact(body.kind, params, body.target())}
 
 
-@router.post("/clusters/{cluster_id}/runs", status_code=202)
-def start(cluster_id: UUID, body: RunInput, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
+def _enqueue(db: Session, runs: list[BenchRun]) -> None:
     from app.celery_app import run_load_test
 
+    try:
+        run_load_test.delay(str(runs[0].id))
+    except Exception as e:  # noqa: BLE001
+        for run in runs:
+            R.finish(db, run, "failed", f"작업 대기열에 넣을 수 없음 — {str(e)[:200]}", [], [])
+
+
+def _ready_to_start(db: Session, cluster_id: UUID, user: User, confirm: str) -> Cluster:
     cluster = _cluster(db, cluster_id)
     _may_run(db, cluster, user)
-    if body.confirm != cluster.name:
+    if confirm != cluster.name:
         raise HTTPException(status_code=422, detail=f"{cluster.name} 을(를) 그대로 입력하세요")
+    return cluster
+
+
+@router.post("/clusters/{cluster_id}/runs", status_code=202)
+def start(cluster_id: UUID, body: RunInput, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
+    cluster = _ready_to_start(db, cluster_id, user, body.confirm)
     try:
-        run = R.create(db, cluster, body.kind, body.level, body.target(), body.patch(), user.username)
+        [run] = R.create(db, cluster, [(body.kind, body.target(), body.patch())], body.level, user.username)
     except LoadTestError as e:
         db.rollback()
         raise _http(e) from e
     _audit(db, request, user, "run.start", cluster_id, {"seq": run.seq, "kind": run.kind, "level": run.level, "target": run.target, "params": run.params})
-    try:
-        run_load_test.delay(str(run.id))
-    except Exception as e:  # noqa: BLE001
-        R.finish(db, run, "failed", f"작업 대기열에 넣을 수 없음 — {str(e)[:200]}", [], [])
+    _enqueue(db, [run])
     return _run_out(run)
+
+
+# ── 한 번에 시험 ─────────────────────────────────────────────────────────────
+
+class SuitePlanInput(BaseModel):
+    level: Literal["light", "standard", "heavy"] = "light"
+    storage_class: Optional[str] = Field(default=None, max_length=253, pattern=_NAME)
+
+
+class SuiteInput(SuitePlanInput):
+    kinds: list[Kind] = Field(min_length=1, max_length=len(CAT.KINDS))
+    confirm: str = Field(max_length=100)
+
+
+def _suite(db: Session, cluster_id: UUID, suite_id: UUID) -> list[BenchRun]:
+    runs = db.query(BenchRun).filter(BenchRun.suite_id == suite_id, BenchRun.cluster_id == cluster_id).order_by(BenchRun.seq).all()
+    if not runs:
+        raise HTTPException(status_code=404, detail="묶음을 찾을 수 없습니다")
+    return runs
+
+
+def _suite_out(db: Session, runs: list[BenchRun]) -> dict[str, Any]:
+    live = next((r for r in runs if r.status in R.ACTIVE), None) or next((r for r in runs if r.status in R.LIVE), None)
+    return {"id": str(runs[0].suite_id), "requested_by": runs[0].requested_by, "created_at": runs[0].created_at, "live_run_id": str(live.id) if live else None,
+            "runs": [_run_out(r, False) for r in runs], "analysis": AI.out(db.get(BenchAnalysis, runs[0].suite_id))}
+
+
+@router.post("/clusters/{cluster_id}/suites/preview")
+def preview_suite(cluster_id: UUID, body: SuitePlanInput, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> dict[str, Any]:
+    cluster = _cluster(db, cluster_id)
+    try:
+        items = R.suite_plan(db, cluster, body.level, body.storage_class)
+    except LoadTestError as e:
+        raise _http(e) from e
+    return {"items": [{**i, "target": i["target"].get("storage_class") or ", ".join(i["target"].get("nodes") or []) or "클러스터 전체"} for i in items]}
+
+
+@router.post("/clusters/{cluster_id}/suites", status_code=202)
+def start_suite(cluster_id: UUID, body: SuiteInput, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
+    """고른 시험을 하나씩 차례로 돌린다. 하나가 실패해도 다음으로 간다."""
+    cluster = _ready_to_start(db, cluster_id, user, body.confirm)
+    try:
+        plan = [i for i in R.suite_plan(db, cluster, body.level, body.storage_class) if i["kind"] in body.kinds]
+        if bad := next((i for i in plan if i["error"]), None):
+            raise LoadTestError(422, f"{bad['title']}: {bad['error']}")
+        runs = R.create(db, cluster, [(i["kind"], i["target"], {}) for i in plan], body.level, user.username, suite=True)
+    except LoadTestError as e:
+        db.rollback()
+        raise _http(e) from e
+    _audit(db, request, user, "suite.start", cluster_id, {"seq": [r.seq for r in runs], "kinds": [r.kind for r in runs], "level": body.level})
+    _enqueue(db, runs)
+    return _suite_out(db, runs)
+
+
+@router.get("/clusters/{cluster_id}/suites/{suite_id}")
+def get_suite(cluster_id: UUID, suite_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    return _suite_out(db, _suite(db, cluster_id, suite_id))
+
+
+# ── AI 분석 · 내보내기 — ``subject`` 는 runs(시험 1번) 또는 suites(묶음) ───────
+
+Subject = Literal["runs", "suites"]
+
+
+def _subject(db: Session, cluster_id: UUID, subject: Subject, subject_id: UUID) -> list[BenchRun]:
+    return [_run(db, cluster_id, subject_id)] if subject == "runs" else _suite(db, cluster_id, subject_id)
+
+
+@router.post("/clusters/{cluster_id}/{subject}/{subject_id}/analysis", status_code=202)
+def analyze(cluster_id: UUID, subject: Subject, subject_id: UUID, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
+    from app.celery_app import run_load_test_analysis
+
+    _subject(db, cluster_id, subject, subject_id)
+    try:
+        a = AI.request(db, subject_id, user.username)
+    except LoadTestError as e:
+        db.rollback()
+        raise _http(e) from e
+    _audit(db, request, user, "analysis", cluster_id, {"subject": subject, "id": str(subject_id)})
+    try:
+        run_load_test_analysis.delay(str(subject_id))
+    except Exception as e:  # noqa: BLE001
+        a.status, a.error = "error", f"작업 대기열에 넣을 수 없음 — {str(e)[:200]}"
+        db.commit()
+    return AI.out(a)
+
+
+@router.get("/clusters/{cluster_id}/{subject}/{subject_id}/export")
+def export(cluster_id: UUID, subject: Subject, subject_id: UUID, format: Literal["html", "csv"] = "html", db: Session = Depends(get_db),
+           _: User = Depends(get_current_user)) -> Response:
+    runs = _subject(db, cluster_id, subject, subject_id)
+    if any(r.finished_at is None for r in runs):
+        raise HTTPException(status_code=409, detail="시험이 끝난 뒤에 내보낼 수 있습니다")
+    if format == "csv":
+        return Response(REPORT.to_csv(runs), media_type="text/csv; charset=utf-8")
+    return Response(REPORT.to_html(db, runs, AI.out(db.get(BenchAnalysis, subject_id))), media_type="text/html; charset=utf-8")
 
 
 @router.get("/clusters/{cluster_id}/runs")
@@ -311,7 +420,7 @@ def list_runs(cluster_id: UUID, limit: int = Query(default=50, ge=1, le=200), of
 
 @router.get("/clusters/{cluster_id}/runs/{run_id}")
 def get_run(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
-    return _run_out(_run(db, cluster_id, run_id))
+    return _run_out(_run(db, cluster_id, run_id), analysis=AI.out(db.get(BenchAnalysis, run_id)))
 
 
 @router.get("/clusters/{cluster_id}/runs/{run_id}/log")

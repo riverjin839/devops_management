@@ -2943,6 +2943,12 @@ export const loadTestApi = {
   run: (id: string, runId: string) => api.get<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}`),
   log: (id: string, runId: string, step: number) => api.get<{ text: string }>(`${benchPath(id)}/runs/${runId}/log`, { params: { step } }),
   stop: (id: string, runId: string) => api.post<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}/stop`),
+  previewSuite: (id: string, body: { level: string; storageClass?: string }) => api.post<{ items: import('@/types').BenchSuiteItem[] }>(`${benchPath(id)}/suites/preview`, body),
+  startSuite: (id: string, body: { level: string; storageClass?: string; kinds: string[]; confirm: string }) => api.post<import('@/types').BenchSuite>(`${benchPath(id)}/suites`, body),
+  suite: (id: string, suiteId: string) => api.get<import('@/types').BenchSuite>(`${benchPath(id)}/suites/${suiteId}`),
+  analyze: (id: string, subject: import('@/types').BenchSubject, subjectId: string) => api.post<import('@/types').BenchAnalysis>(`${benchPath(id)}/${subject}/${subjectId}/analysis`),
+  exportReport: (id: string, subject: import('@/types').BenchSubject, subjectId: string, format: 'html' | 'csv') =>
+    api.get<Blob>(`${benchPath(id)}/${subject}/${subjectId}/export`, { params: { format }, responseType: 'blob' }),
   criteria: () => api.get<{ items: import('@/types').BenchCriterion[]; kinds: import('@/types').BenchKindMeta[] }>('/load-test/criteria'),
   saveCriterion: (id: string | null, body: import('@/types').BenchCriterionInput) =>
     (id ? api.put<import('@/types').BenchCriterion>(`/load-test/criteria/${id}`, body) : api.post<import('@/types').BenchCriterion>('/load-test/criteria', body)),

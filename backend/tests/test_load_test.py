@@ -15,7 +15,8 @@ from app.main import app
 from app.models.app_setting import AppSetting
 from app.models.cluster import Cluster
 from app.models.cluster_build import ClusterBuild
-from app.models.load_test import BenchCriterion, BenchRun
+from app.models.load_test import BenchAnalysis, BenchCriterion, BenchRun
+from app.services.load_test import ai as AI
 from app.services.load_test import catalog as CAT
 from app.services.load_test import criteria as CR
 from app.services.load_test import kube as K
@@ -141,6 +142,7 @@ class FakeK8s:
         self.log, self.on_wait, self.free, self.ready, self.snapshot = [], None, 1000, 30, None
         self.outputs = {"fio": _fio(), "etcdctl": ETCD_PASS, "/bin/kube-burner": BURNER, "/kubestr": KUBESTR_LIST, "/kubestr fio": KUBESTR_FIO,
                         "/kubestr csicheck": "CSI application successfully snapshotted and restored."}
+        self.nodes = [{"name": n, "control_plane": n == "m1", "ready": n != "w9"} for n in ("m1", "w1", "w9")]
         self.api = iter([_api_metrics("1", 100, 0), _api_metrics("2", 5, 0), _api_metrics("1", 200, 0)])
 
     def install(self, mp) -> None:
@@ -149,6 +151,7 @@ class FakeK8s:
         mp.setattr(R.K.k8s, "CoreV1Api", lambda _c=None: core)
         mp.setattr(R.K, "wait", self._wait)
         mp.setattr(R.K, "log", self._output)
+        mp.setattr(R.K, "nodes", lambda _c: self.nodes)
         mp.setattr(R.K, "free_pods", lambda _c: self.free)
         mp.setattr(R.K, "snapshot_class", lambda _c, _sc: self.snapshot)
         mp.setattr(R.K, "metrics", lambda _c: next(self.api))
@@ -180,6 +183,7 @@ def site(monkeypatch):
     fake.install(monkeypatch)
     import app.celery_app as celery
     monkeypatch.setattr(celery.run_load_test, "delay", lambda _id: None)
+    monkeypatch.setattr(celery.run_load_test_analysis, "delay", lambda _id: None)
     monkeypatch.setattr("app.routers.load_test.audit_logger.record", lambda *_a, **_k: None)
     user = NS(id=uuid.uuid4(), username="kim", role="operator", is_active=True)
     app.dependency_overrides[get_current_user] = lambda: user
@@ -208,6 +212,8 @@ def site(monkeypatch):
     yield NS(call=call, cid=cid, name=name, user=user, fake=fake, edit=edit, path=f"/clusters/{cid}")
     app.dependency_overrides.pop(get_current_user, None)
     with SessionLocal() as db:
+        ids = [i for row in db.query(BenchRun.id, BenchRun.suite_id).filter(BenchRun.cluster_id == cid) for i in row if i]
+        db.query(BenchAnalysis).filter(BenchAnalysis.subject_id.in_(ids)).delete()
         db.query(BenchRun).filter(BenchRun.cluster_id == cid).delete()
         db.query(BenchCriterion).delete()
         db.query(AppSetting).filter(AppSetting.key.in_([CR.SEEDED_KEY, ST.SETTINGS_KEY])).delete()
@@ -376,3 +382,128 @@ def test_pod_is_locked_down():
     spec = K.pod({"image_pull_secret": ""}, "p", "r", "img", ["fio"], node="m1", certs="/etc/ssl/etcd/ssl", host_network=True)["spec"]
     assert spec["automountServiceAccountToken"] is False and spec["containers"][0]["volumeMounts"][0]["readOnly"] is True
     assert "privileged" not in spec["containers"][0]["securityContext"]
+
+
+# ── 한 번에 시험 ─────────────────────────────────────────────────────────────
+
+def _start_suite(site, kinds, **kw):
+    return site.call("POST", f"{site.path}/suites", {"kinds": kinds, "storage_class": "ceph", "confirm": site.name, **kw}, 202)
+
+
+def _next(suite_id: str):
+    with SessionLocal() as db:
+        return R.next_in_suite(db, suite_id)
+
+
+def test_suite_picks_targets_and_explains_what_it_cannot_run(site):
+    site.fake.nodes, site.fake.free = site.fake.nodes[:1], 0
+    items = {i["kind"]: i for i in site.call("POST", f"{site.path}/suites/preview", {"storage_class": "ceph"})["items"]}
+    assert set(items) == set(CAT.KINDS) and items["etcd_disk"]["target"] == "m1" and items["storage"]["target"] == "ceph"
+    assert "2대 이상" in items["network"]["error"] and "자리가 없습니다" in items["cluster_load"]["error"] and items["etcd_disk"]["error"] is None
+    assert "2대 이상" in site.call("POST", f"{site.path}/suites", {"kinds": ["network"], "confirm": site.name}, 422)["detail"]
+
+
+def test_suite_runs_one_by_one_and_goes_on_after_a_failure(site):
+    suite = _start_suite(site, ["storage", "etcd_disk", "storage_check"])
+    # 순서는 고른 순서가 아니라 정해진 순서다
+    assert [(r["kind"], r["status"]) for r in suite["runs"]] == [("etcd_disk", "queued"), ("storage", "waiting"), ("storage_check", "waiting")]
+    assert _next(suite["id"]) is None                                          # 앞 시험이 아직 도는 중
+    site.call("POST", f"{site.path}/runs", _storage(site), 409)
+    good, site.fake.outputs["fio"] = site.fake.outputs["fio"], "fio: failed\n"
+    assert _execute(site, suite["runs"][0]["id"])["status"] == "failed"
+    site.fake.outputs["fio"] = good
+    for run in suite["runs"][1:]:
+        assert _next(suite["id"]) == run["id"]
+        assert _execute(site, run["id"])["status"] == "done"
+    assert _next(suite["id"]) is None
+    assert site.call("GET", f"{site.path}/suites/{suite['id']}")["live_run_id"] is None and site.call("GET", site.path)["last_suite_id"] == suite["id"]
+
+
+def test_stopping_a_suite_cancels_the_rest_and_watch_resumes_lost_ones(site):
+    suite = _start_suite(site, ["etcd_disk", "storage", "network"])
+    with SessionLocal() as db:                                                 # 앞 시험의 워커가 죽었다
+        row = db.get(BenchRun, suite["runs"][0]["id"])
+        row.status, row.heartbeat_at = "running", datetime.utcnow() - timedelta(hours=1)
+        db.commit()
+        assert R.watch(db) == [suite["runs"][1]["id"]]
+    site.call("POST", f"{site.path}/runs/{suite['runs'][2]['id']}/stop")        # 기다리는 것을 멈춰도 도는 것까지 멈춘다
+    assert [r["status"] for r in site.call("GET", f"{site.path}/suites/{suite['id']}")["runs"]] == ["failed", "cancelling", "cancelled"]
+
+
+# ── AI 분석 · 보고서 ─────────────────────────────────────────────────────────
+
+def _llm(monkeypatch, text: str = "", status: str = "ok", error=None) -> list[str]:
+    from app.services.llm import llm_service
+
+    seen: list[str] = []
+
+    async def chat(purpose, prompt, **_kw):
+        assert purpose == "load_test_report"
+        seen.append(prompt)
+        return NS(status=status, text=text, error=error, model="m1")
+    monkeypatch.setattr(llm_service, "chat_for_purpose", chat)
+    return seen
+
+
+def _analyze(site, path: str, subject_id: str) -> dict:
+    import asyncio
+
+    site.call("POST", f"{site.path}/{path}/{subject_id}/analysis", status=202)
+    site.call("POST", f"{site.path}/{path}/{subject_id}/analysis", status=409)   # 분석 중
+    with SessionLocal() as db:
+        asyncio.run(AI.analyze(db, subject_id))
+    return site.call("GET", f"{site.path}/{path}/{subject_id}")["analysis"]
+
+
+def test_analysis_cites_real_rows_and_never_changes_the_verdict(site, monkeypatch):
+    run = site.call("POST", f"{site.path}/runs", _storage(site), 202)
+    site.call("POST", f"{site.path}/runs/{run['id']}/analysis", status=409)      # 끝나기 전
+    before = _execute(site, run["id"])
+    seen = _llm(monkeypatch, "```json\n" + json.dumps({"summary": "읽기가 느립니다", "verdict": "pass", "actions": ["OSD 확인", ""],
+                                                        "findings": [{"title": "읽기", "detail": "d", "evidence": ["R1", "r3", "R999"]}, {"title": "원인", "detail": "e", "evidence": []}, "x"]}) + "\n```")
+    a = _analyze(site, "runs", run["id"])
+    assert a["status"] == "ok" and a["actions"] == ["OSD 확인"] and [len(f["evidence"]) for f in a["findings"]] == [2, 0]
+    assert a["findings"][0]["evidence"][0]["value"] == before["results"][0]["value"]
+    assert "R1 | 스토리지 · ceph | 랜덤 읽기 4k IOPS | 값 1000" in seen[0] and "수집 데이터 시작" in seen[0]
+    assert site.call("GET", f"{site.path}/runs/{run['id']}")["verdict"] == before["verdict"]
+
+
+@pytest.mark.parametrize("text,status,error,want", [("그냥 글", "ok", None, "형식"), ("", "offline", "connection refused", "connection refused")])
+def test_analysis_failure_keeps_the_reason(site, monkeypatch, text, status, error, want):
+    run = site.call("POST", f"{site.path}/runs", _storage(site), 202)
+    _execute(site, run["id"])
+    _llm(monkeypatch, text, status, error)
+    a = _analyze(site, "runs", run["id"])
+    assert a["status"] == "error" and want in a["error"]
+
+
+def test_analysis_never_stays_pending(site):
+    run = site.call("POST", f"{site.path}/runs", _storage(site), 202)
+    _execute(site, run["id"])
+    site.call("POST", f"{site.path}/runs/{run['id']}/analysis", status=202)
+    with SessionLocal() as db:
+        db.get(BenchAnalysis, run["id"]).created_at = datetime.utcnow() - timedelta(hours=1)
+        db.commit()
+    assert site.call("GET", f"{site.path}/runs/{run['id']}")["analysis"]["status"] == "error"
+    site.call("POST", f"{site.path}/runs/{run['id']}/analysis", status=202)       # 다시 할 수 있다
+
+
+def test_report_covers_the_suite_and_escapes(site, monkeypatch):
+    site.fake.outputs["fio"] = _fio() + "<script>alert(1)</script>\n"
+    items = site.call("GET", "/criteria")["items"]
+    c = next(i for i in items if i["metric"] == "randread_iops")
+    site.call("PUT", f"/criteria/{c['id']}", {**c, "value": 5000})
+    site.call("POST", "/criteria", {"kind": "storage", "metric": "x_ns", "label": "=1+1", "op": "<=", "step": "randread", "extract": "jobs/0/read/iops"}, 201)
+    suite = _start_suite(site, ["etcd_disk", "storage"])
+    base = f"/api/v1/load-test{site.path}/suites/{suite['id']}/export"
+    client = TestClient(app)
+    assert client.get(base).status_code == 409
+    _execute(site, suite["runs"][0]["id"])
+    _execute(site, _next(suite["id"]))
+    _llm(monkeypatch, json.dumps({"summary": "요약 <b>", "findings": [], "actions": []}))
+    _analyze(site, "suites", suite["id"])
+    html = client.get(base).text
+    assert "미달·실패 1개" in html and "etcd 디스크 #1" in html and "5,000 이상" in html and "요약 &lt;b&gt;" in html
+    assert "<script>" not in html and "&lt;script&gt;" in html and "http" not in html.split("</style>")[0]
+    csv_text = client.get(base, params={"format": "csv"}).text
+    assert csv_text.startswith("\ufeff클러스터") and "'=1+1" in csv_text and "랜덤 읽기 4k IOPS,1000,,이상,5000.0,,미달" in csv_text
