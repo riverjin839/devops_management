@@ -303,7 +303,8 @@ git merge --no-ff upstream/v$NEW</pre></figure>
 <p>반입한 이미지로 띄우고 소스는 마운트한다. pip·npm 설치가 없어 인터넷이 필요 없고, 저장하면 바로 반영된다.</p>
 <figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>export REGISTRY=registry.corp.example UPSTREAM=$(cat internal/UPSTREAM_VERSION)
 docker compose -f internal/dev/compose.yml up</pre></figure>
-<div class="scroll"><table><tr><th>주소</th><th>내용</th></tr><tr><td><code>http://localhost:5173</code></td><td>화면. 첫 로그인은 admin / admin 이고 바로 비밀번호를 바꾸게 한다</td></tr><tr><td><code>http://localhost:8000/docs</code></td><td>Swagger. 사내 API 는 internal 그룹에 보인다</td></tr></table></div>
+<div class="scroll"><table><tr><th>주소</th><th>내용</th></tr><tr><td><code>http://localhost:5173</code></td><td>화면. 첫 로그인은 admin / admin 이고 바로 비밀번호를 바꾸게 한다</td></tr><tr><td><code>http://localhost:8000</code></td><td>API</td></tr></table></div>
+<p><code>/docs</code>(Swagger)는 화면 파일을 인터넷에서 받아 오므로 폐쇄망에서는 빈 화면이다. API 는 <a href="#api-list">7장의 목록</a>에서 찾고, 불러 보는 것은 <a href="#api-test">6.7</a> 의 <code>curl</code> 로 한다.</p>
 <p>celery worker 는 소스를 다시 읽지 않는다. 예약 작업을 고쳤으면 <code>docker compose -f internal/dev/compose.yml restart worker</code>.</p>
 <h3>브랜치</h3>
 <p><code>main</code> 에서 <code>feat/…</code>·<code>fix/…</code> 를 따고 MR 로 합친다. 외부 버전 병합은 <code>sync/v…</code> 브랜치에서만 하고, 기능 개발과 한 MR 에 섞지 않는다.</p>
@@ -656,7 +657,7 @@ def test_celery_registered():
 <p><code>test_contract.py</code> 는 외부 업데이트가 사내 코드의 발판을 바꿨는지 알려 주는 시험이다. 사내 코드가 코어 API 를 부르게 되면 <code>CORE_APIS_IN_USE</code> 에 한 줄 더한다.</p>
 
 <h2 id="api-list">7. API 목록</h2>
-<p><a href="api-reference.html"><b>api-reference.html</b></a> — 코어 v2.19.1 의 API 1067개(WebSocket 4개 포함). 경로·설명·파일로 검색하고, 행을 누르면 파라미터·본문·응답·소스 위치가 나온다. 앱에 등록된 라우트에서 바로 뽑은 것이라 코드와 어긋나지 않는다.</p>
+<p><a href="api-reference.html"><b>api-reference.html</b></a> — 코어 API 전체 목록. 기준 버전은 목록 맨 위에 있다. 경로·설명·파일로 검색하고, 행을 누르면 파라미터·본문·응답·소스 위치가 나온다. 앱에 등록된 라우트에서 바로 뽑은 것이라 코드와 어긋나지 않는다.</p>
 <p>사내 API 까지 넣은 목록은 안에서 다시 만든다. 외부 버전을 올린 뒤에도 같은 명령을 돌린다.</p>
 <figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>docker run --rm -v $PWD:/src -w /src/backend $REGISTRY/upstream/backend:$UPSTREAM \
   python ../docs/airgap-dev-guide/build_api_reference.py \
