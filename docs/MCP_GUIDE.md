@@ -37,7 +37,7 @@ python3 pep_mcp.py chat --area 점검 "ops-prod 정기 점검에서 문제만 �
 
 | 영역 | 조회 | 실행 |
 |---|---|---|
-| 운영 점검 | `list_clusters` `upgrade_impact` `inspection_groups` `inspection_results` `inspection_jobs` `inspection_run` `gitlab_changes` | `run_inspection` `save_inspection_job` `create_gitlab_mr` |
+| 운영 점검 | `list_clusters` `best_practices` `upgrade_impact` `inspection_groups` `inspection_results` `inspection_jobs` `inspection_run` `gitlab_changes` | `run_inspection` `save_inspection_job` `create_gitlab_mr` |
 | 운영 모니터링 | `priority_metrics` `query_metrics`(운영자 이상) `node_health` `service_status` | — |
 | 운영 대응 | `service_path` `incidents` `search_wiki` | `update_incident` `propose_wiki_page` |
 | 운영 작업 | `get_resource` `list_changes` `gitops_apps` `work_items` `member_work` | `create_work_item` `update_work_item` |
