@@ -1,4 +1,9 @@
-"""권장 설정 점검·업그레이드 영향·서비스 경로 진단(순수 함수)."""
+"""권장 설정 점검·제거 API 점검·업그레이드 영향·서비스 경로 진단."""
+from types import SimpleNamespace as NS
+
+import pytest
+
+from app.services.inspector.checks import probe
 from app.services.k8s_audit import best_practice as B
 from app.services.k8s_audit import service_path as P
 from app.services.k8s_audit import upgrade as U
@@ -60,6 +65,37 @@ def test_upgrade_minor_and_scans():
     assert [n["name"] for n in U.kubelet_skew(32, nodes)["incompatible"]] == ["b"]
     [s1, s2, s3] = U.steps(29, 32, found)
     assert (s1["to"], s3["found"], s2["removed_apis"]) == ("1.30", 1, [])
+
+
+FLOW = {"level": "crit", "kind": "FlowSchema", "namespace": "", "name": "global", "release": "", "source": "live",
+        "api_version": "flowcontrol.apiserver.k8s.io/v1beta3", "replacement": "flowcontrol.apiserver.k8s.io/v1", "removed_in": "1.32"}
+
+
+@pytest.mark.parametrize("target,found,errors,status,text", [
+    ("", [], [], "pass", "1.31 → 1.32 제거 API 사용 없음"),
+    ("1.33", [FLOW], ["Helm 릴리스 조회 실패"], "warn", "1.31 → 1.33 제거 API 사용 1건 · 확인 못 함: Helm 릴리스 조회 실패"),
+    ("1.33", [], ["Helm 릴리스 조회 실패"], "pending", "확인 못 함"),
+    ("최신", [], [], "pending", "읽지 못했습니다"),
+])
+def test_removed_api_check(monkeypatch, target, found, errors, status, text):
+    from app.services.registered_checks.removed_api_checker import RemovedApiChecker
+
+    monkeypatch.setattr(RemovedApiChecker, "_v1", lambda self, ctx: NS(api_client=None))
+    monkeypatch.setattr(U, "server_minor", lambda api: (31, "v1.31.4"))
+    monkeypatch.setattr(U, "scan", lambda api, current, to: (found, errors))
+    out = probe("removed_api")(NS(cluster=NS(name="c1")), {"target_version": target})
+    assert out["status"] == status and text in out["evidence"]
+    if found:
+        [row] = out["nodes"]
+        assert row["name"] == "FlowSchema/global" and "1.32 제거" in row["value"]
+
+
+def test_scan_reports_versions_beyond_the_verified_list(monkeypatch):
+    monkeypatch.setattr(U.helm_releases, "latest_records", lambda api: [])
+    monkeypatch.setattr(U, "_get", lambda api, path: [])
+    assert U.scan(None, U.VERIFIED_MINOR - 1, U.VERIFIED_MINOR) == ([], [])
+    findings, [error] = U.scan(None, U.VERIFIED_MINOR, U.VERIFIED_MINOR + 1)
+    assert findings == [] and f"1.{U.VERIFIED_MINOR + 1}" in error
 
 
 def _svc(name, selector, ports):

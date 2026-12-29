@@ -16,7 +16,7 @@
     - 구성 확인: 조치 필요 문구와 「MR 만들기」, 열린 MR 과 승인 수.
     - 점검: 「조치 필요」(대상·사유와 기준·조치)와 항목별 결과. 「예외」는 관리자만, 사유 필수.
     - 실행: 세부 단계(Ansible 플레이) → 호스트별 결과와 로그(D-346 — 단계를 눌렀을 때만).
-  - **업그레이드 영향**(`UpgradeTab`, D-353 — K8S 인스펙터에서 옮김, 조회 전용): 목표 버전(다음 minor ~ +5) 선택 → 「제거되는 API」 시트(리소스·현재 apiVersion·대체·제거 버전·출처 = 직접 적용|Helm 릴리스) + 「단계」 시트(1 minor 씩, 제거 API 종류는 hover, 사용 중 수) + 제목 옆 kubelet 호환 수(먼저 올릴 노드는 ⓘ). 「어떤 버전으로 만들었나」는 `managedFields[].apiVersion`·`last-applied-configuration` 과 Helm 최신 리비전 매니페스트로 본다.
+  - **업그레이드 영향**(`UpgradeTab`, D-366 — K8S 인스펙터에서 옮김, 조회 전용): 목표 버전(다음 minor ~ +5) 선택 → 「제거되는 API」 시트(리소스·현재 apiVersion·대체·제거 버전·출처 = 직접 적용|Helm 릴리스) + 「단계」 시트(1 minor 씩, 제거 API 종류는 hover, 사용 중 수) + 제목 옆 kubelet 호환 수(먼저 올릴 노드는 ⓘ). 「어떤 버전으로 만들었나」는 `managedFields[].apiVersion`·`last-applied-configuration` 과 Helm 최신 리비전 매니페스트로 본다.
   - **구성**: 서버·변수 시트(연필 = 값 고쳐 MR), 「비교」(지난 커밋·다른 클러스터), 「원문 고치기」(인벤토리·extra vars 를 고쳐 MR), 「대조」(Git 과 실제 클러스터). 오른쪽 「등록 정보」(브랜치·경로·버전)·「등록 해제」(관리자).
   - 상단바: 등록한 클러스터 셀렉트, 「운영 | 점검 | 구축」 전환(설치 전이면 숨김).
 - **Backend**: `routers/cluster_build.py`(`/cluster-build`, Job 보고용 `/cluster-build-report` 는 작업마다 다른 토큰) · `routers/cluster_build_plan.py`(서버 목록·추천·검사·접속 확인) → `services/cluster_build/`(`plan` 추천과 검사 · `servers` 서버 목록 · `probe` 준비·접속 확인 Job · `inventory` 인벤토리·변수 읽기 · `source` Git·MR · `versions` 버전 규칙 · `job` K8S Job · `runs` 상태 전이 · `settings`), 점검 항목 `services/inspector/cluster_build.py`. 업그레이드 영향은 `routers/k8s_audit.py` `GET /k8s/{id}/audit/upgrade?target=1.NN` → `services/k8s_audit/upgrade.py`(제거 API 표·스캔·kubelet 차이).

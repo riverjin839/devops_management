@@ -1,4 +1,4 @@
-// K8S 인스펙터 ▸ 실행 — 좌: 내가 만든 그룹(그룹명·설명·실행 개수) / 우: 진행(실행기 단계 바·진행 막대) + 결과 시트.
+// K8S 인스펙터 ▸ 실행 — 좌: 현재 DAY 그룹 + 내가 만든 그룹(그룹명·설명·실행 개수) / 우: 진행(실행기 단계 바·진행 막대) + 결과 시트.
 // 실행 중에는 SSE `step`·`item` 이벤트로 단계가 대기 → 진행(회전, 강조색) → 완료(채움)·실패(위험색)로 바뀌고,
 // 행은 대기 → 진행 → 결과(레벨 글자, D-266)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,14 +13,14 @@ import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { LoadingState, MorphText, RunProgress, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
-import { BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
+import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
 import type {
   InspectorExecutor, InspectorItem, InspectorNodeHit, InspectorResult, InspectorRun, InspectorStatus, InspectorStep,
 } from '@/types';
 import {
   AREA_LABEL, EX_LABEL, LAYOUT, ROW, STATUS_LABEL, STATUS_LEVEL, STATUS_RANK, TABLE, fmtTime, targetLabel,
 } from './inspectorMeta';
-import { GroupChips, PassCell, ResultDetail } from './InspectorCells';
+import { PassCell, ResultDetail } from './InspectorCells';
 import { RunHistory } from './RunHistory';
 import { needsSsh, type RunOptions } from './runOptions';
 
@@ -113,10 +113,11 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   const [params, setParams] = useUrlParams({ view: 'results', groups: '' });
   const view = params.view === 'history' ? 'history' : 'results';
   const mine = groups.filter((g) => !g.builtin);
-  // `-` = 모두 해제(빈 값은 첫 그룹). 기본 그룹(DAY0~3 등)은 그룹 탭의 「실행」으로 들어왔을 때만 고른 상태가 된다.
-  const selGroups = params.groups ? params.groups.split(',').filter((k) => k in groupNames) : mine.slice(0, 1).map((g) => g.key);
-  const setGroups = (g: string[]) => setParams({ groups: g.join(',') || '-' });
-  const listed = groups.filter((g) => !g.builtin || selGroups.includes(g.key));
+  // `-` = 모두 해제. 빈 값은 현재 DAY 그룹 — `/inspect` 가 그 실패 수로 클러스터를 골라 열므로 같은 결과가 먼저 보여야 한다(D-353).
+  const stage = detail?.state.stage;
+  const defaultGroup = groups.find((g) => g.key === stage) ?? mine[0];
+  const selGroups = params.groups ? params.groups.split(',').filter((k) => k in groupNames) : defaultGroup ? [defaultGroup.key] : [];
+  const listed = groups.filter((g) => !g.builtin || g.key === stage || selGroups.includes(g.key));
   const [q, setQ] = useState('');
   const [showOk, setShowOk] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -126,6 +127,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   const { canOperate, withHint } = useCanOperate(clusterId || null);
   const invalidate = useInvalidateInspector();
   const runsQ = useInspectorRuns(clusterId, { enabled: view === 'history' });
+  const setGroups = (g: string[]) => { setLive(null); setParams({ groups: g.join(',') || '-' }); };
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => { abortRef.current?.abort(); setLive(null); setOpen(null); }, [clusterId]);
@@ -134,6 +136,8 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   // 다른 창·다른 사람이 시작한 실행도 서버에서 돌고 있으면 여기서 멈출 수 있다
   const lastRun = detail?.lastRun;
   const running = following || lastRun?.status === 'running';
+  const groupRunsQ = useInspectorRuns(clusterId, { enabled: selGroups.length > 0, groupKey: selGroups[0], poll: running });
+  const groupRun = groupRunsQ.data?.find((r) => selGroups.every((g) => r.groupKeys.includes(g)));
   const { stop, stopping } = useRunCancel(following ? live.runId : lastRun?.status === 'running' ? lastRun.id : null,
     (id) => inspectorApi.cancelRun(clusterId, id));
   const saved = useMemo(() => Object.fromEntries((detail?.results ?? []).map((r) => [r.key, r])), [detail]);
@@ -191,10 +195,12 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
     await invalidate();
   };
 
-  // 결과 시트 — 문제 먼저, 진행·대기 다음, 정상은 접기. 만든 그룹이 없으면 현재 DAY 그룹의 저장된 결과를 보여 준다.
-  const viewGroups = selGroups.length || mine.length ? selGroups : [detail?.state.stage ?? 'day2'];
-  const shown = live && live.clusterId === clusterId ? items.filter((it) => live.order.includes(it.key))
-    : selGroups.length ? pool : items.filter((it) => it.groups.some((g) => viewGroups.includes(g)));
+  // 결과 시트 — 문제 먼저, 진행·대기 다음, 정상은 접기.
+  const shown = live && live.clusterId === clusterId ? items.filter((it) => live.order.includes(it.key)) : pool;
+  // 고른 그룹을 함께 돌린 실행이 없으면(따로 돌렸거나 오래됨) 번호 없이 결과의 가장 최근 시각만 보인다.
+  const checkedAt = shown.reduce<string | null>((a, it) => { const t = resultOf(it.key).checkedAt; return t && (!a || t > a) ? t : a; }, null);
+  const runText = running ? '진행 중' : live?.seq ? `#${live.seq} ${live.stopped ? '중지' : '완료'}`
+    : groupRun ? `#${groupRun.seq} · ${fmtTime(groupRun.startedAt)}` : checkedAt ? fmtTime(checkedAt) : !selGroups.length || groupRunsQ.isLoading ? '' : '실행 기록 없음';
   const needle = q.trim().toLowerCase();
   const matches = (it: InspectorItem) => !needle || it.title.toLowerCase().includes(needle) || it.key.includes(needle)
     || resultOf(it.key).nodes.some((n) => n.name.toLowerCase().includes(needle));
@@ -215,28 +221,32 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
     const r = resultOf(it.key);
     const ph = phaseOf(it.key);
     const expanded = open === it.key;
+    const groupText = it.groups.map((g) => groupNames[g] ?? g).join(' · ');
     return (
       <Fragment key={it.key}>
         <tr className={cn(ROW, 'cursor-pointer transition-colors duration-700', ph === 'run' && 'bg-primary/5',
           ph !== 'run' && ph !== 'wait' && r.status === 'fail' && 'bg-status-critical/5')}
-          onClick={() => setOpen(expanded ? null : it.key)} aria-expanded={expanded}>
+          onClick={() => setOpen(expanded ? null : it.key)}>
           <td className={SHEET_TD}><RowState phase={ph} status={r.status} /></td>
-          <td className={cn(SHEET_TD, ph === 'wait' ? 'text-muted-foreground' : 'text-foreground')} title={`${it.key}\n${it.hint}`}>{it.title}</td>
-          <td className={cn(SHEET_TD, 'text-muted-foreground')}>{AREA_LABEL[it.area]}</td>
-          <td className={SHEET_TD}>{EX_LABEL[it.executor]}</td>
-          <td className={cn(SHEET_TD, 'text-muted-foreground')}>{targetLabel(it)}</td>
-          <td className={cn(SHEET_TD, 'max-w-[360px]')}>
+          <td className={cn(SHEET_TD, ph === 'wait' ? 'text-muted-foreground' : 'text-foreground')} title={`${it.title}\n${it.key}\n${it.hint}`}>
+            {/* 키보드용 — Enter 의 click 이 행의 onClick 으로 올라간다. */}
+            <button type="button" className="block h-6 w-full truncate text-left" aria-expanded={expanded}>{it.title}</button>
+          </td>
+          <td className={SHEET_TD}>
             {ph === 'run' ? <span className="text-primary">수집 중</span>
               : ph === 'wait' ? <span className="text-muted-foreground">대기</span>
               : <span className="block truncate" title={r.value}>{r.status === 'pending' ? <span className="text-muted-foreground">미실행</span> : r.value}</span>}
           </td>
           <PassCell item={it} />
-          <td className={SHEET_TD}><GroupChips keys={it.groups} names={groupNames} /></td>
+          <td className={cn(SHEET_TD, 'text-muted-foreground')}>{AREA_LABEL[it.area]}</td>
+          <td className={SHEET_TD}>{EX_LABEL[it.executor]}</td>
+          <td className={cn(SHEET_TD, 'truncate text-muted-foreground')} title={targetLabel(it)}>{targetLabel(it)}</td>
+          <td className={cn(SHEET_TD, 'truncate text-muted-foreground')} title={groupText}>{groupText}</td>
         </tr>
         {expanded && (
           <tr>
             <td className={SHEET_TD} aria-hidden />
-            <td className={cn(SHEET_TD, 'whitespace-normal')} colSpan={7}>
+            <td className={cn(SHEET_TD, 'whitespace-normal break-words')} colSpan={7}>
               <ResultDetail item={it} result={r} />
             </td>
           </tr>
@@ -253,7 +263,6 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
     <div className={cn(LAYOUT, 'lg:grid-cols-[360px_minmax(0,1fr)]')}>
       <MacCard title="실행 조건" rootClassName="flex min-w-0 flex-col lg:min-h-0" bodyPadding="p-0" className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-auto">
-          {mine.length === 0 && <EmptyState compact title="만든 그룹 없음" action={{ label: '그룹 만들기', onClick: () => onGroups() }} />}
           {listed.length > 0 && (
             <table className={cn(TABLE, 'table-fixed')}>
               <colgroup><col className="w-9" /><col className="w-28" /><col /><col className="w-20" /></colgroup>
@@ -280,6 +289,9 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
               </tbody>
             </table>
           )}
+          {itemsQ.data && mine.length === 0 && (
+            <div className="px-3 py-2"><button type="button" className={BTN} title="자주 돌리는 항목을 묶은 그룹" onClick={() => onGroups()}>그룹 만들기</button></div>
+          )}
         </div>
         <div className="space-y-1.5 border-t border-border px-4 py-3">
           {sshNeeded && !opts.auth && (
@@ -297,10 +309,8 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
       </MacCard>
 
       <MacCard
-        title={viewGroups.map((g) => groupNames[g] ?? g).join(' + ') || '결과'}
-        titleExtra={<span className="text-xs tabular-nums text-muted-foreground">
-          {running ? '진행 중' : live?.seq ? `#${live.seq} ${live.stopped ? '중지' : '완료'}` : detail.lastRun ? `#${detail.lastRun.seq} · ${fmtTime(detail.lastRun.startedAt)}` : '실행 기록 없음'}
-        </span>}
+        title={selGroups.map((g) => groupNames[g] ?? g).join(' + ') || '결과'}
+        titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{runText}</span>}
         rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
         actions={<SegTabs mode="tabs" label="결과 보기" value={view} onChange={(v) => setParams({ view: v === 'results' ? null : v })}
           options={[['results', '결과'], ['history', '이력']] as const} />}>
@@ -324,20 +334,26 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
               </label>
             </div>
             {shown.length === 0 ? <EmptyState compact title="실행할 항목 없음" description="그룹을 고르거나 그룹 탭의 실행 설정을 바꾸세요." /> : (
-              <table className={TABLE}>
+              <table className={cn(TABLE, 'min-w-[920px] table-fixed')}>
+                <colgroup>
+                  <col className="w-[76px]" /><col className="w-[17%]" /><col className="w-[20%]" /><col />
+                  <col className="w-[92px]" /><col className="w-[104px]" /><col className="w-20" /><col className="w-24" />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th className={cn(SHEET_TH, 'w-8')} aria-label="상태" />
-                    <th className={SHEET_TH}>항목</th><th className={SHEET_TH}>영역</th><th className={SHEET_TH}>EXECUTOR</th>
-                    <th className={SHEET_TH}>대상</th><th className={SHEET_TH}>결과</th><th className={SHEET_TH}>통과 조건</th><th className={SHEET_TH}>그룹</th>
+                    <th className={SHEET_TH} aria-label="상태" />
+                    <th className={SHEET_TH}>항목</th><th className={SHEET_TH}>결과</th><th className={SHEET_TH}>통과 조건</th>
+                    <th className={SHEET_TH}>영역</th><th className={SHEET_TH}>EXECUTOR</th><th className={SHEET_TH}>대상</th><th className={SHEET_TH}>그룹</th>
                   </tr>
                 </thead>
                 <tbody>
                   {bad.map(renderRow)}
                   {ok.length > 0 && (
-                    <tr className={cn(ROW, 'cursor-pointer')} onClick={() => setShowOk((v) => !v)} aria-expanded={showOk}>
+                    <tr className={cn(ROW, 'cursor-pointer')} onClick={() => setShowOk((v) => !v)}>
                       <td className={SHEET_TD}>{showOk ? <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden /> : <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />}</td>
-                      <td className={cn(SHEET_TD, 'text-muted-foreground')} colSpan={7}>정상 {formatNumber(ok.length)}개</td>
+                      <td className={cn(SHEET_TD, 'text-muted-foreground')} colSpan={7}>
+                        <button type="button" className="block h-6 w-full text-left" aria-expanded={showOk}>정상 {formatNumber(ok.length)}개</button>
+                      </td>
                     </tr>
                   )}
                   {showOk && ok.map(renderRow)}

@@ -1,5 +1,5 @@
 // K8S 구축 ▸ 클러스터(`/build/clusters/:clusterId`) — 진행·업그레이드 영향·구성·이력. `?run=` 이면 지난 작업을 연다.
-// 업그레이드 영향은 K8S API 만 읽어 구축에 등록하지 않은 클러스터에서도 보인다(D-353).
+// 업그레이드 영향은 K8S API 만 읽어 구축에 등록하지 않은 클러스터에서도 보인다(D-366).
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isAxiosError } from 'axios';

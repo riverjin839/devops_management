@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **[2026-12-29] K8S 인스펙터 보기에서 옮김(D-353).** 옛 `/inspect/clusters/:id/inspector?scope=audit` 는 이 화면으로 넘어온다.
+> **[2026-12-29] K8S 인스펙터 보기에서 옮김(D-366).** 옛 `/inspect/clusters/:id/inspector?scope=audit` 는 이 화면으로 넘어온다.
 
 - **파일**: `frontend/src/pages/K8sAuditPage.tsx` + `components/k8s-audit/AuditRulesDialog.tsx`, `hooks/useK8sAudit.ts`, api.ts `k8sAuditApi`. 허브 ▸ 구성 ▸ 권장 설정 점검(허브 뷰 `audit`, 접근 권한은 인스펙터와 같은 `/node-inspector`).
 - **목적 / UX**: 워크로드 설정이 권장 기준에 맞는지 규칙으로 본다. 조회 전용이다.
