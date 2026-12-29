@@ -51,6 +51,7 @@ from app.routers import (
     work_guide_router,
     voc_router,
     notices_router,
+    manuals_router,
     reactions_router,
     sheets_router,
     doc_index_router,
@@ -2664,7 +2665,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.55.0",
+    version="2.56.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2786,6 +2787,7 @@ app.include_router(workflows_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(work_guide_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(manuals_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
@@ -2908,7 +2910,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.55.0",
+        "version": "2.56.0",
         "status": "running"
     }
 

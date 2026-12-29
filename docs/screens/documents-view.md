@@ -4,7 +4,7 @@
 
 > **2026-12-18**: 통합 문서 계획의 `/assistant/docs/:kind/:id`(③ 문서 열람)를 문서 허브로 옮겼다(설계 `docs/02-design/documents-hub` — 문서 집은 `/documents` 하나).
 
-> **2026-12-29 (D-355)**: 폭 제한 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`, 본문 카드 안 여백 `px-4 py-3`, 본문·패널 간격 12px.
+> **2026-12-29 (D-360)**: 폭 제한 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`, 본문 카드 안 여백 `px-4 py-3`, 본문·패널 간격 12px.
 
 > **2026-12-23 (D-322)**: 본문은 Helvetica 계열 13px·줄높이 1.84, 「정보」 탭은 상세 섹션(`detail-section`)으로 그린다.
 

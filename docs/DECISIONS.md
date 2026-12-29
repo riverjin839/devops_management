@@ -185,7 +185,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-120 | 장식 고정 팔레트 329건(7계열)이 lint 사각지대 | 대체됨→D-277 | 2026-10-15 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-121 | 카드 라운딩이 규칙과 역전 | 유효 (일부 →D-277: 그림자·blur·hover-lift·그라디언트·transition-all 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-122 | 카드가 단일 요소와 카드를 감싼다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
-| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 (일부 →D-338: 허브 좌우 여백 · →D-355: 문서 관리 화면 폭 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 (일부 →D-338: 허브 좌우 여백 · →D-360: 문서 관리 화면 폭 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-124 | 공용 `EmptyState` 를 10/72 페이지만 쓴다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-125 | uppercase 아이브로우 177회/74파일 + 전부 대문자 제목 + StatusBadge 2종 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-126 | 이모지 162줄이 상태·아이콘을 대체(DESIGN_SYSTEM §9 금지) | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
@@ -417,4 +417,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-352 | 구축 추천(역할·API 주소·파드 대역·동시 작업)은 정해진 규칙으로만 하고 LLM 을 쓰지 않는다. 인벤토리는 원문이 기준이고 표에서 고치면 해당 줄만 바꾼다 | 유효 | 2026-12-29 | `docs/02-design/cluster-build/README.md` §13.3·§13.4 · `backend/app/services/cluster_build/plan.py` |
 | D-353 | K8S 인스펙터 실행 탭은 **현재 DAY 그룹을 고른 채로 연다** — `/inspect` 가 현재 DAY 의 실패 수로 클러스터를 골라 열므로, 그 실패가 첫 화면에 바로 보이고 바로 다시 돌릴 수 있어야 한다. 현재 DAY 그룹은 내가 만든 그룹과 함께 늘 목록에 있고, 나머지 기본 그룹은 그룹 탭의 「실행」으로 돌린다. 카드 머리의 실행 번호는 고른 그룹이 들어간 실행만 보인다 | 유효 | 2026-12-28 | `docs/screens/manager-clusters-inspector.md` · `frontend/src/components/k8s-inspector/RunTab.tsx` |
 | D-354 | K8S 인스펙터의 **모범 사례·업그레이드 영향 탭을 없앤다** — 열 때마다 조회만 하고 이력·정기 실행·알림에 이어지지 않았다. 모범 사례 규칙·설정·MCP 도구 `best_practices` 는 삭제하고, 제거 API 검사는 정기 점검 항목 `check.removed_api` 로 옮긴다(목표 버전은 항목의 기준 값). MCP `upgrade_impact` 는 남긴다 | 유효 | 2026-12-28 (사용자 결정) | `docs/screens/manager-clusters-inspector.md` · `backend/app/services/registered_checks/removed_api_checker.py` |
-| D-355 | 문서 관리(`/documents`)·문서 열람(`/documents/:kind/:id`)은 폭 제한 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`, 열람 본문 카드 안 여백 `px-4 py-3`. 문서 작성·수정 화면은 D-303 그대로 | 유효 | 2026-12-29 (사용자 결정) | `docs/design/audits/R4-17.md` §19 |
+| D-359 | 사용 매뉴얼은 화면에서 고친다(operator 이상) — 기본 내용은 코드, 저장본이 있으면 저장본이 우선하고 「기본값」으로 되돌린다. 「사용법」 진입은 화면마다 두지 않고 상단바 한 곳에서 현재 라우트로 찾는다. 문장은 짧게 끊는다 | 유효 | 2026-12-29 | `docs/screens/manual.md` |
+| D-360 | 문서 관리(`/documents`)·문서 열람(`/documents/:kind/:id`)은 폭 제한 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`, 열람 본문 카드 안 여백 `px-4 py-3`. 문서 작성·수정 화면은 D-303 그대로 | 유효 | 2026-12-29 (사용자 결정) | `docs/design/audits/R4-17.md` §19 |

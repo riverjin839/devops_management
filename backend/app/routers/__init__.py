@@ -17,6 +17,7 @@ from app.routers.workflows import router as workflows_router
 from app.routers.work_guide import router as work_guide_router
 from app.routers.voc import router as voc_router
 from app.routers.notices import router as notices_router
+from app.routers.manuals import router as manuals_router
 from app.routers.reactions import router as reactions_router
 from app.routers.sheets import router as sheets_router
 from app.routers.doc_index import router as doc_index_router
@@ -165,6 +166,7 @@ __all__ = [
     "work_guide_router",
     "voc_router",
     "notices_router",
+    "manuals_router",
     "reactions_router",
     "sheets_router",
     "doc_index_router",

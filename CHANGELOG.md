@@ -9,13 +9,22 @@
 
 ## [Unreleased]
 
-2.55.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.56.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Added
 - Confluence 에서 가져온 문서의 원본 작성자·마지막 수정자를 남긴다(`work_guides.confluence_owner`·`confluence_last_editor`). 전체 문서 시트 작성자 열은 원본 작성자를 보이고 hover 에 마지막 수정자·가져온 사람, 가져오기 검색·미리보기·열람 「정보」 탭에도 보인다. 작성자를 가린 문서는 함께 가린다. 이미 가져온 문서는 다시 가져오기 한 번으로 채워진다.
 
 ### Changed
-- 문서 관리(`/documents`)·문서 열람(`/documents/:kind/:id`)이 폭 제한 없이 화면 끝까지 쓴다(D-355).
+- 문서 관리(`/documents`)·문서 열람(`/documents/:kind/:id`)이 폭 제한 없이 화면 끝까지 쓴다(D-360).
+
+## [2.56.0] - 2026-12-29
+
+### Added
+- **사용 매뉴얼 편집** — operator 이상이 `/manual/:topic` 에서 「편집」으로 제목·요약·섹션(추가·삭제·순서·본문 서식·이미지)을 고쳐 저장하고, 「기본값」으로 되돌린다(D-359). Backend: `routers/manuals.py`. Frontend: `pages/ManualPage.tsx`, `components/manual/ManualEditor.tsx`.
+- **전 화면 매뉴얼** — k9s·접근 권한·K8S 구축 3개뿐이던 매뉴얼을 주요 화면 전체로 넓히고, 문장을 짧게 끊었다. 목록은 영역별로 묶는다.
+
+### Changed
+- 「사용법」 링크를 화면 머리에서 **상단바**로 옮겼다 — 지금 보는 화면의 매뉴얼이 새 탭으로 열린다.
 
 ## [2.55.0] - 2026-12-29
 

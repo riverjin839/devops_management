@@ -361,7 +361,6 @@ export function K9sPage() {
           <PageHeader
             icon={ShipWheel}
             title="k9s 콘솔"
-            manual="k9s"
             actions={clusterId ? (
               <>
                 {/* 어느 클러스터에 어떤 위험 수준으로 붙는지 — 행동 지점(헤더)에 항상 보인다. 보호 레벨만 경고색. */}
