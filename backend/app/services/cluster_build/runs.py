@@ -104,8 +104,12 @@ def create(db: Session, b: ClusterBuild, cluster: Cluster, kind: str, params: di
 
 def config_state(gl: Gitlab, b: ClusterBuild, run: ClusterBuildRun) -> dict[str, Any]:
     """구성 확인 단계에 보일 것 — 브랜치 끝, 열린 MR, 아직 Git 에 없는 것(``todo``)."""
-    conf, _ = source.load(gl, b)
-    nodes, mrs = conf.nodes(), source.open_mrs(gl, b.branch)
+    mrs = source.open_mrs(gl, b.branch)
+    try:
+        conf, _ = source.load(gl, b)
+    except source.NoConfig as e:
+        return {"head": None, "mrs": mrs, "merged": None, "todo": e.message, "nodes": 0, "k8s_version": ""}
+    nodes = conf.nodes()
     todo = None
     if run.kind == "add_node" and (miss := [n for n in run.params["nodes"] if n not in nodes]):
         todo = f"인벤토리에 없음 — {', '.join(miss)}"
@@ -141,6 +145,7 @@ def begin_check(db: Session, gl: Gitlab, b: ClusterBuild, cluster: Cluster, run:
     run.params = {**run.params, "again": [h for h, n in conf.nodes().items() if tried.get(h) == n["internal_ip"]]}
     if run.kind == "install":
         run.params = {**run.params, "k8s_version": V.clean(conf.vars.get("kube_version"))}
+        PLAN.claim(cluster, conf)
     return _inspect(db, cluster, run, GROUPS[run.kind], actor, "precheck", conf.sha)
 
 

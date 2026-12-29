@@ -37,5 +37,6 @@ export function parseClusterPath(pathname: string): { clusterId?: string; view?:
 
 /** K8S 구축 — 클러스터 화면의 탭(진행·구성·이력)은 `?tab=`, 지난 작업은 `?run=`. */
 export const BUILD_HOME = '/build';
+export const BUILD_NEW = '/build/new';
 export const BUILD_BASE = '/build/clusters';
 export const buildHref = (clusterId: string, search = '') => `${BUILD_BASE}/${clusterId}${search}`;

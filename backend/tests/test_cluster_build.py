@@ -201,7 +201,7 @@ def world(monkeypatch):
     w.runner_ips = set()
     monkeypatch.setattr(JOB, "node_ips", lambda _c: w.runner_ips)
     monkeypatch.setattr(JOB, "denied", lambda _c, _ns: None)
-    monkeypatch.setattr(PLAN, "answers", lambda ip: ip in w.alive)
+    monkeypatch.setattr(PLAN, "answers", lambda ip: "open" if ip in w.alive else None)
     w.alive = set()
     monkeypatch.setattr(JOB, "start", lambda _c, secret, job: w.jobs.append((secret, job)))
     w.deleted = []
@@ -643,8 +643,12 @@ def test_runner_is_prepared_chosen_and_remembered(world, monkeypatch):
         row = next(r for r in world.call("GET", "/cluster-build/runners") if r["cluster_id"] == rid)
         assert row["ready"]["ok"] and row["name"] == other.name and not row["preferred"]
         s = Site(world, world.call("POST", "/cluster-build/clusters", reg)["cluster_id"])
-        s.merge(s.files({"cp1": "10.77.0.1"})["iid"])
+        iid = s.files({"cp1": "10.77.0.1"})["iid"]
+        assert PLAN.used_ips(world.db) >= {"10.77.0.1"}                  # 설치 전에도 다른 구축이 고르지 못한다
         s.new("install")
+        waiting = s.call("GET", s.path + "/config-state")                # MR 이 병합되기 전에도 화면이 열린다
+        assert waiting["todo"].startswith(("브랜치 없음", "인벤토리 없음")) and [m["iid"] for m in waiting["mrs"]] == [iid]
+        s.merge(iid)
         s.check()
         world.runner_ips = {"10.77.0.1"}
         assert "실행 클러스터의 노드" in s.call("POST", s.path + "/start", {**SSH, "confirm": s.name}, status=422)["detail"]

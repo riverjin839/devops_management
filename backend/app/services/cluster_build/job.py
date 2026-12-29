@@ -120,6 +120,7 @@ def probe_manifests(runner: dict[str, Any], *, name: str, image: str, plan: dict
            "nodeSelector": node_selector(runner["node_selector"]), "imagePullSecrets": [{"name": runner["image_pull_secret"]}] if runner["image_pull_secret"] else [],
            "initContainers": [_reporter(runner)],
            "containers": [{"name": "probe", "image": image, "command": ["/pep/reporter", "probe", "/in/plan/plan.json"], "resources": _SMALL,
+                           "terminationMessagePolicy": "FallbackToLogsOnError",
                            "securityContext": {"runAsUser": 0, "allowPrivilegeEscalation": False},
                            "volumeMounts": [{"name": "pep", "mountPath": "/pep", "readOnly": True}, {"name": "plan", "mountPath": "/in/plan", "readOnly": True}]}],
            "volumes": [{"name": "pep", "emptyDir": {}}, {"name": "plan", "secret": {"secretName": name, "defaultMode": 0o400}}]}

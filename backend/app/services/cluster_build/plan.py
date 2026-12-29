@@ -113,24 +113,30 @@ def _ips(text: Any) -> list[str]:
         return []
 
 
-def answers(ip: str) -> bool:
-    """이 IP 를 쓰는 장비가 있는지 — 포트가 열렸거나 거절하면 쓰는 중이다."""
+def claim(cluster: Cluster, conf: INV.Config) -> None:
+    """설치 전에도 다른 구축이 같은 서버를 고르지 못하게 적어 둔다. 설치가 끝나면 K8S 에서 읽은 값으로 바뀐다."""
+    cluster.node_ips = json.dumps(sorted({n["internal_ip"] for n in conf.nodes().values()}))
+
+
+def answers(ip: str) -> Optional[str]:
+    """이 IP 의 응답 — ``open`` 은 쓰는 장비가 있다. ``refused`` 는 장비일 수도, 앞단 방화벽일 수도 있다."""
     import socket
     from concurrent.futures import ThreadPoolExecutor
 
     ports = (22, 443, API_PORT)
     command_trace.record("tcp", ip, f"connect {ip}:{','.join(map(str, ports))}  # 안 쓰는 IP 인지 확인")
 
-    def one(port: int) -> bool:
+    def one(port: int) -> Optional[str]:
         try:
             with socket.create_connection((ip, port), timeout=0.7):
-                return True
+                return "open"
         except ConnectionRefusedError:
-            return True
+            return "refused"
         except OSError:
-            return False
+            return None
     with ThreadPoolExecutor(len(ports)) as pool:
-        return any(pool.map(one, ports))
+        got = set(pool.map(one, ports))
+    return next((x for x in ("open", "refused") if x in got), None)
 
 
 def api_options(db: Session, cps: list[dict[str, str]], taken: Iterable[str], vip: Optional[str]) -> dict[str, Any]:
@@ -148,7 +154,7 @@ def api_options(db: Session, cps: list[dict[str, str]], taken: Iterable[str], vi
             free, addr = vip, ipaddress.ip_address(vip)
             net = next(iter(where))
             problem = f"{vip} 는 컨트롤 플레인의 네트워크 {net} 밖입니다" if addr not in net else f"{vip} 는 다른 서버가 쓰는 IP 입니다" if vip in used else \
-                f"{vip} 를 쓰는 장비가 있습니다" if answers(vip) else None
+                f"{vip} 를 쓰는 장비가 있습니다" if answers(vip) == "open" else None
         else:
             free = _free(next(iter(where)), used)
             problem = None if free else "안 쓰는 IP 를 찾지 못했습니다 — 직접 넣으세요"

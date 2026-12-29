@@ -1,5 +1,6 @@
 // 진행 — 지금 작업(없으면 마지막 작업)의 큰 단계와, 고른 단계의 내용.
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ExternalLink, FilePlus2, GitPullRequestArrow, Plus } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, useToast } from '@/components/common';
 import { BusyLabel } from '@/components/ui/button';
@@ -8,13 +9,14 @@ import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { useBuildAction, useBuildConfig, useBuildConfigState, useBuildRun, useEditBuildConfig } from '@/hooks/useClusterBuild';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { BUILD_NEW } from '@/lib/clusterHref';
 import { cn, formatApiError, formatDateTime, formatNumber } from '@/lib/utils';
 import type { BuildCluster, BuildMr, BuildRun } from '@/types';
 import { BuildProgress, BuildStepper } from './BuildStepper';
 import { CheckPanel } from './CheckPanel';
 import { Field, FormDialog, INPUT } from './Field';
 import { StepsPanel } from './StepsPanel';
-import { CheckDialog, FilesDialog, NewRunDialog, StartDialog } from './dialogs';
+import { CheckDialog, NewRunDialog, StartDialog } from './dialogs';
 import { k8sText, KIND_META, editFor, isBad, short, target } from './buildMeta';
 
 const MR_STATE: Record<string, string> = { opened: '열림', merged: '병합됨', closed: '닫힘' };
@@ -124,7 +126,7 @@ function RunView({ build, run, readAt, past }: { build: BuildCluster; run: Build
     ['Kubespray', run.params.fromKubespray && run.params.fromKubespray !== run.params.kubesprayVersion ? `${run.params.fromKubespray} → ${run.params.kubesprayVersion}` : run.params.kubesprayVersion],
     ['K8S', k8sText(run.params)],
     ['대상', run.params.nodes?.join(', ')], ['플레이북', meta.playbook], ['브랜치', run.branch], ['커밋', run.commitSha && short(run.commitSha), run.commitSha ?? undefined],
-    ['MR', run.mr && `!${run.mr.iid} · ${MR_STATE[run.mr.state] ?? run.mr.state}`], ['승인', run.mr?.approvers.join(', ')], ['요청', run.requestedBy], ['실행', run.startedBy],
+    ['MR', run.mr && `!${run.mr.iid} · ${MR_STATE[run.mr.state] ?? run.mr.state}`], ['승인', run.mr?.approvers.join(', ')], ['실행 클러스터', run.runner?.name], ['요청', run.requestedBy], ['실행', run.startedBy],
     ['저장', run.savedSha && `${short(run.savedSha)} · ${run.savedAt ? formatDateTime(run.savedAt) : ''}`, run.savedSha ? `${run.branch} 브랜치에서 ${run.savedSha} 확인` : undefined], ['메모', run.note],
   ];
   return (
@@ -161,12 +163,13 @@ function RunView({ build, run, readAt, past }: { build: BuildCluster; run: Build
 /** 작업이 없을 때 — 구성 파일이 없으면 파일부터 만든다. */
 function Start({ build }: { build: BuildCluster }) {
   const config = useBuildConfig(build.clusterId);
-  const [dialog, setDialog] = useState<'files' | 'new' | null>(null);
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
   const { canOperate, withHint } = useCanOperate(build.clusterId);
   if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
   if (!config.data) return <LoadingState />;
   const { missing, mrs } = config.data;
-  const label = missing ? '파일 만들기' : build.preparing ? '신규 구축' : '새 작업';
+  const label = missing ? '노드 고르기' : build.preparing ? '신규 구축' : '새 작업';
   const Icon = missing ? FilePlus2 : Plus;
   return (
     <>
@@ -177,12 +180,11 @@ function Start({ build }: { build: BuildCluster }) {
         </>
       ) : (
         <EmptyState title={missing ? '구성 파일 없음' : '작업 없음'} description={missing ?? undefined}>
-          <button type="button" className={cn(BTN_PRIMARY, 'mt-4')} disabled={!canOperate} title={withHint(missing ? '인벤토리와 변수 파일을 만들어 MR 로 올립니다' : label)} onClick={() => setDialog(missing ? 'files' : 'new')}>
+          <button type="button" className={cn(BTN_PRIMARY, 'mt-4')} disabled={!canOperate} title={withHint(missing ? '인벤토리와 변수 파일을 만들어 MR 로 올립니다' : label)} onClick={() => (missing ? navigate(`${BUILD_NEW}?cluster=${build.clusterId}`) : setOpen(true))}>
             <Icon className="h-4 w-4" aria-hidden />{label}</button>
         </EmptyState>
       )}
-      {dialog === 'files' && <FilesDialog build={build} onClose={() => setDialog(null)} />}
-      {dialog === 'new' && <NewRunDialog build={build} onClose={() => setDialog(null)} />}
+      {open && <NewRunDialog build={build} onClose={() => setOpen(false)} />}
     </>
   );
 }

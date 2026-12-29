@@ -56,6 +56,8 @@ def login(hosts: list[dict[str, str]], creds: Any) -> list[dict[str, Any]]:
         res = collect_node(h["name"], h["address"], creds, SCRIPT, connect_timeout=8, exec_timeout=20, want_clock=False)
         got = dict(ln.split("=", 1) for ln in res["output"].splitlines() if "=" in ln)
         err = res["error"]
+        if err and "Unable to connect" in err:
+            err = "PEP 에서 SSH 포트에 접속할 수 없음"
         if not err and got.get("uid") != "0":
             err = "관리자(root) 권한 없음" + (f" — {res['stderr'].strip().splitlines()[-1][:160]}" if res["stderr"].strip() else "")
         num = lambda k: int(got[k]) if got.get(k, "").isdigit() else None  # noqa: E731

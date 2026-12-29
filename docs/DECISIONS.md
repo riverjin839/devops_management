@@ -412,3 +412,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-348 | PEP 의 Job 이 도는 클러스터는 PEP 로 작업하지 않고, 컨트롤 플레인·etcd 노드의 추가·삭제는 열지 않는다. 노드 삭제만 MR 승인 → 삭제 → 병합 순서다(노드가 인벤토리에 있어야 지울 수 있다) | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §5.5·§5.6 |
 | D-349 | DevOps 홈 카드는 7장 — 첫 줄에 K8S 운영·점검·구축 3장, 둘째 줄에 나머지 4장. D-305 의 6장(3열 2줄)을 바꾼다 | 유효 | 2026-12-28 | `docs/screens/home.md` · `frontend/src/pages/DevopsHomePage.tsx` |
 | D-350 | 라이트 바탕은 한 단계 연한 `#F7F7FA` — 상단바·행 공백도 함께 밝힌다 | 유효 | 2026-12-29 | `docs/design/audits/R4-17.md` §18 · `frontend/src/index.css` `html.manager` |
+| D-351 | 구축을 실행하는 클러스터는 여러 개 둘 수 있고, 관리자가 「준비 확인」을 통과시킨 것만 고를 수 있다. 작업은 시작할 때의 실행 클러스터를 끝까지 쓴다 — 설치 중 설정을 바꿔도 중지와 접속 정보 삭제가 다른 클러스터로 가지 않게 | 유효 | 2026-12-29 | `docs/02-design/cluster-build/README.md` §13.8 |
+| D-352 | 구축 추천(역할·API 주소·파드 대역·동시 작업)은 정해진 규칙으로만 하고 LLM 을 쓰지 않는다. 인벤토리는 원문이 기준이고 표에서 고치면 해당 줄만 바꾼다 | 유효 | 2026-12-29 | `docs/02-design/cluster-build/README.md` §13.3·§13.4 · `backend/app/services/cluster_build/plan.py` |

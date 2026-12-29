@@ -369,6 +369,7 @@ class HostInput(BaseModel):
 class FilesInput(BaseModel):
     inventory: str = Field(max_length=1_000_000)
     extra_vars: str = Field(max_length=200_000)
+    api_endpoint: Optional[str] = Field(default=None, max_length=255)   # 노드를 정하면서 고른 API 주소
 
 
 def _vars_path(b: ClusterBuild) -> str:
@@ -391,6 +392,10 @@ def create_files(cluster_id: UUID, body: FilesInput, request: Request, db: Sessi
         _reject(PLAN.check(db, cfg, texts, b.inventory_path, b.extra_vars_path, kubespray=b.kubespray_version, cluster_id=cluster_id))
         return source.first_mr(gl, cfg, b, cluster.name, texts, user.username)
     out = _git(db, go)
+    if b.preparing:
+        cluster.api_endpoint = body.api_endpoint or cluster.api_endpoint
+        PLAN.claim(cluster, INV.build_config("draft", texts, list(texts), b.inventory_path, b.extra_vars_path))
+        db.commit()
     _audit(db, request, user, "create_files", cluster_id, {"branch": b.branch, "iid": out["iid"]})
     return out
 
