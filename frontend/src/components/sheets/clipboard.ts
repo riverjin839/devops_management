@@ -40,19 +40,33 @@ export function toHtml(rows: { text: string; style?: SheetStyle; num?: number }[
   return `<html xmlns:x="urn:schemas-microsoft-com:office:excel"><body><table>${body}</table></body></html>`;
 }
 
-/** TSV(따옴표로 묶인 줄바꿈 포함) → 2차원 문자열. */
+/** 따옴표 칸이 닫히는 위치 — 닫는 `"` 뒤가 탭·줄바꿈·끝이어야 한다. 없으면 -1. */
+function quoteEnd(s: string, open: number): number {
+  // Excel 칸 글자 한도(32,767자) 안에서만 찾는다 — 닫히지 않는 `"` 가 많아도 붙여넣기가 느려지지 않게
+  const stop = Math.min(s.length, open + 70_000);
+  for (let i = open + 1; i < stop; i += 1) {
+    if (s[i] !== '"') continue;
+    if (s[i + 1] === '"') { i += 1; continue; }
+    const next = s[i + 1];
+    return next === undefined || next === '\t' || next === '\n' ? i : -1;
+  }
+  return -1;
+}
+
+/** TSV(따옴표로 묶인 줄바꿈 포함) → 2차원 문자열.
+ * `"24인치` 처럼 `"` 로 시작하지만 닫히지 않는 칸은 글자 그대로 둔다 — 따옴표 칸으로 읽으면 뒤의 행을 전부 한 칸에 삼킨다. */
 export function parseTsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cur = '';
-  let q = false;
   const s = text.replace(/\r\n?/g, '\n');
   for (let i = 0; i < s.length; i += 1) {
     const ch = s[i];
-    if (q) {
-      if (ch === '"' && s[i + 1] === '"') { cur += '"'; i += 1; } else if (ch === '"') q = false; else cur += ch;
-    } else if (ch === '"' && cur === '') q = true;
-    else if (ch === '\t') { row.push(cur); cur = ''; } else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch;
+    if (ch === '"' && cur === '') {
+      const end = quoteEnd(s, i);
+      if (end !== -1) { cur = s.slice(i + 1, end).replace(/""/g, '"'); i = end; continue; }
+    }
+    if (ch === '\t') { row.push(cur); cur = ''; } else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch;
   }
   if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
   return rows;
@@ -89,9 +103,14 @@ export function parseHtmlTable(html: string): { input: ParsedInput; style?: Shee
     while ((m = re.exec(el.textContent ?? ''))) classes[m[1]] = declMap(m[2]);
   });
   const rows: { input: ParsedInput; style?: SheetStyle }[][] = [];
-  doc.querySelectorAll('tr').forEach((tr) => {
+  // 세로 병합(rowspan)이 차지한 칸 — 아래 행에는 그 <td> 가 없어서 비워 두지 않으면 열이 왼쪽으로 밀린다
+  const taken = new Set<string>();
+  doc.querySelectorAll('tr').forEach((tr, ri) => {
     const row: { input: ParsedInput; style?: SheetStyle }[] = [];
+    const skipTaken = () => { while (taken.has(`${ri}:${row.length}`)) row.push({ input: {} }); };
     tr.querySelectorAll('td,th').forEach((td) => {
+      skipTaken();
+      td.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
       const decl: Record<string, string> = {};
       td.classList.forEach((cls) => Object.assign(decl, classes[cls] ?? {}));
       Object.assign(decl, declMap(td.getAttribute('style') ?? ''));
@@ -115,10 +134,14 @@ export function parseHtmlTable(html: string): { input: ParsedInput; style?: Shee
         const fmt = mso.replace(/^["']|["']$/g, '').replace(/\\(.)/g, '$1');
         if (fmt && fmt !== 'General' && fmt !== '@') style.fmt = fmt;
       } else if (input.fmt) style.fmt = input.fmt;
-      const colspan = Number(td.getAttribute('colspan') ?? 1);
+      const colspan = Math.min(Number(td.getAttribute('colspan')) || 1, 1000);
+      const rowspan = Math.min(Number(td.getAttribute('rowspan')) || 1, 1000);
+      const c0 = row.length;
       row.push({ input, style: Object.keys(style).length ? style : undefined });
-      for (let i = 1; i < colspan && i < 1000; i += 1) row.push({ input: {} });
+      for (let i = 1; i < colspan; i += 1) row.push({ input: {} });
+      for (let dr = 1; dr < rowspan; dr += 1) for (let dc = 0; dc < colspan; dc += 1) taken.add(`${ri + dr}:${c0 + dc}`);
     });
+    skipTaken();
     rows.push(row);
   });
   return rows.length ? rows : null;
