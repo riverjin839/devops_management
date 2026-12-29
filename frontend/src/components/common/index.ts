@@ -54,4 +54,3 @@ export { TenantScopeSelect } from './TenantScopeSelect';
 export { ClusterCheckIcon, clusterCheckDescription, clusterCheckHref } from './ClusterCheckIcon';
 export { StepRail } from './StepRail';
 export type { StepRailItem, StepRailStatus } from './StepRail';
-export { ManualLink } from './ManualLink';
