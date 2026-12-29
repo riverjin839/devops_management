@@ -109,6 +109,8 @@ def test_versions_move_one_minor_at_a_time():
     steps = V.path(rows, "v2.29.1", "v1.33.7")
     assert [s["kubespray"] for s in steps] == ["v2.30.0", "v2.31.0", "v2.32.0"]
     assert [s["k8s"] for s in steps] == ["1.34.3", "1.35.4", "1.36.4"]
+    assert V.path(rows, "v2.32.0", "1.35.4") == [{"kubespray": "v2.32.0", "k8s": "1.36.4"}]      # Kubespray 는 최신이어도 K8S 는 올린다
+    assert [s["k8s"] for s in V.path(rows, "v2.32.0", "1.34.0")] == ["1.35.0", "1.36.4"] and V.path(rows, "v2.32.0", "1.36.4") == []
     assert "한 단계" in V.check_step(rows, "v2.29.1", "1.33.7", "v2.32.0", "1.34.3")
     assert "K8S 는" in V.check_step(rows, "v2.31.0", "1.33.7", "v2.32.0", "1.36.4")
     assert "만 설치" in V.check_step(rows, "v2.31.0", "1.33.7", "v2.32.0", "1.33.9")

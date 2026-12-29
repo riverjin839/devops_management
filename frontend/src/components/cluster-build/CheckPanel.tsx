@@ -53,7 +53,7 @@ export function CheckPanel({ run, check, title, canWaive }: { run: BuildRun; che
                       <td className={SHEET_TD}>{i.title}</td>
                       <td className={cn(SHEET_TD, 'max-w-48 truncate')} title={bad.map((n) => n.name).join(', ')}>{bad.length ? `${bad[0].name}${bad.length > 1 ? ` 외 ${formatNumber(bad.length - 1)}` : ''}` : '클러스터'}</td>
                       <td className={cn(SHEET_TD, 'text-status-critical')}>{bad[0]?.value || i.value}{i.want && bad.length > 0 && ` · 기준 ${i.want}`}</td>
-                      <td className={cn(SHEET_TD, 'max-w-72')}>{i.fix || '—'}</td>
+                      <td className={cn(SHEET_TD, 'max-w-72')}>{i.key === 'build.maintenance' ? <Link className="text-primary hover:underline" to={clusterHref(run.clusterId!, 'nodes')}>{i.fix}</Link> : i.fix || '—'}</td>
                       <td className={cn(SHEET_TD, 'text-right')}>
                         {canWaive && <button type="button" className={cn(BTN, 'h-7')} disabled={!isAdmin} title={isAdmin ? '사유를 남기고 통과' : '관리자만 예외로 넘길 수 있습니다'} onClick={() => setWaive(i)}>예외</button>}
                       </td>

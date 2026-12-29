@@ -51,6 +51,7 @@ def path(rows: list[dict[str, str]], kubespray: str, k8s: str) -> list[dict[str,
         if v and v[0] == now_ks[0] and v[1] > now_ks[1]:
             latest[v[1]] = r
     out: list[dict[str, str]] = []
+    last = row_of(rows, kubespray)
     minor, ks = now[1], now_ks[1]
     while ks + 1 in latest:
         ks += 1
@@ -61,7 +62,12 @@ def path(rows: list[dict[str, str]], kubespray: str, k8s: str) -> list[dict[str,
         if target < lo[1]:
             break
         out.append({"kubespray": latest[ks]["kubespray"], "k8s": k})
-        minor = target
+        last, minor, now = latest[ks], target, parse(k)
+    # Kubespray 를 더 올릴 수 없어도 K8S 는 그 버전이 설치하는 데까지 올릴 수 있다
+    hi = parse(last["k8s_max"]) if last else now
+    while now < hi:
+        now = hi if hi[1] - now[1] <= 1 else (hi[0], now[1] + 1, 0)
+        out.append({"kubespray": last["kubespray"], "k8s": clean("{}.{}.{}".format(*now))})
     return out
 
 

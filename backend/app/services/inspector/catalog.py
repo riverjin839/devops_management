@@ -271,7 +271,8 @@ BUILD_ITEMS: list[dict[str, Any]] = [
     _built("conform", "구성 대조", "노드·역할·etcd·버전·대역·CNI·런타임이 Git 과 같으면 통과. 서버에서 직접 고친 값을 찾는다.",
            [_PRE, _UP, _DEL, "build_conform", "build_after"], variables=",".join(BUILD_VARS), extra=""),
     _built("nodes_ready", "노드 준비", "모든 노드가 Ready. 노드 추가 뒤에는 새 노드가 있고, 삭제 뒤에는 그 노드가 없어야 통과.", [_PRE, _UP, _DEL, "build_after"]),
-    _built("maintenance", "유지보수 창", "클러스터 유지보수 창이 걸려 있으면 통과.", [_UP]),
+    _built("maintenance", "유지보수 창", "클러스터 유지보수 창이 걸려 있으면 통과.", [_UP],
+           remediation="운영 → 노드 화면에서 유지보수 시작(범위: 클러스터 전체)"),
     _built("pdb", "비울 수 없는 파드", "PodDisruptionBudget 여유가 0 이라 노드를 비울 때 멈추는 파드.", [_UP, _DEL]),
     _built("unmanaged", "컨트롤러 없는 파드", "노드를 비우면 사라지고 다시 만들어지지 않는 파드.", [_UP, _DEL], severity="warn"),
     _built("local_volumes", "로컬 볼륨", "대상 노드에만 있는 local·hostPath 볼륨. 노드를 삭제하면 쓸 수 없다.", [_DEL]),
@@ -280,6 +281,11 @@ BUILD_ITEMS: list[dict[str, Any]] = [
     _bash("build.sudo", "sudo", "linux", "id -u", "first_number", "eq", "0", [_PRE, _UP], "접속한 사용자가 비밀번호를 다시 묻지 않고 root 로 실행할 수 있으면 통과."),
     _bash("build.python", "Python 3", "linux", "for p in python3 /usr/libexec/platform-python; do command -v $p && break; done || echo", "first_line",
           "not_empty", None, [_PRE], "Ansible 이 서버에서 쓰는 Python."),
+    _bash("build.cert", "인증서 남은 날", "linux",
+          "for f in /etc/kubernetes/ssl/*.crt /etc/kubernetes/pki/*.crt /etc/ssl/etcd/ssl/*.pem; do e=$(openssl x509 -enddate -noout -in \"$f\" 2>/dev/null) "
+          "&& date -d \"${e#*=}\" +%s; done | sort -n | head -1 | awk -v n=$(date +%s) '{printf \"%d\", ($1-n)/86400}'",
+          "first_number", "ge", "7", [_UP], "서버마다 K8S·etcd 인증서 중 가장 먼저 끝나는 것. 업그레이드가 갱신하지만 이미 끝났으면 업그레이드할 수 없다.",
+          remediation="kubeadm certs renew all"),
     _bash("build.leftover", "이전 설치 흔적", "linux", "ls -d /etc/kubernetes/admin.conf /etc/kubernetes/kubelet.conf /var/lib/etcd/member 2>/dev/null | wc -l",
           "first_number", "eq", "0", [_PRE], "이전 K8S 설정이나 etcd 데이터가 남아 있으면 실패.",
           remediation="서버를 새로 설치하거나 kubeadm reset 후 /etc/kubernetes, /var/lib/etcd 를 정리"),
@@ -295,7 +301,7 @@ BUILD_ITEMS: list[dict[str, Any]] = [
 # 이미 있던 기본 항목 중 구축 그룹에 함께 넣는 것
 BUILD_SHARED: dict[str, list[str]] = {
     "os.time_sync": [_PRE, _UP], "os.disk_varlib": [_PRE, _UP], "hw.mem": [_PRE], "hw.cpu": [_PRE], "hw.disk_io_error": [_PRE],
-    "check.cert_expiry": [_UP], "k8s.readyz": [_UP, "build_after"], "k8s.kubelet_same": ["build_after"], "k8s.pending_pods": ["build_after"],
+    "k8s.readyz": [_UP, "build_after"], "k8s.kubelet_same": ["build_after"], "k8s.pending_pods": ["build_after"],
     "core.kube_system": ["build_after"], "core.coredns": ["build_after"],
 }
 

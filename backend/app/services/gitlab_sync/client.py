@@ -103,10 +103,6 @@ class Gitlab:
         with ThreadPoolExecutor(max_workers=8) as pool:
             return {s: t for s, t in zip(shas, pool.map(read, shas)) if t is not None}
 
-    def file(self, path: str, ref: str) -> Optional[str]:
-        r = self.call("GET", f"{self.project}/repository/files/{quote(path, safe='')}/raw", params={"ref": ref}, missing_ok=True)
-        return r.content.decode("utf-8", "replace") if r else None
-
     def commits(self, ref: str, pages: int = 10) -> list[dict[str, Any]]:
         """새것부터. 병합 커밋의 첫 부모만 따라가 MR 하나가 커밋 하나로 보인다."""
         return self.pages("/repository/commits", limit=pages, ref_name=ref, first_parent=True)

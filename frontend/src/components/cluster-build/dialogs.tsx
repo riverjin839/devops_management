@@ -178,7 +178,7 @@ export function NewRunDialog({ build, onClose }: { build: BuildCluster; onClose:
       {kind === 'upgrade' && (path.isError ? <p className="text-sm text-status-critical">{formatApiError(path.error)}</p> : path.data && !next ? <p className="text-sm">더 올릴 버전이 없습니다</p> : next && (
         <>
           <dl className="detail-section">
-            <dt>Kubespray</dt><dd>{path.data?.kubespray} → {next.kubespray}</dd><dt>K8S</dt><dd>{path.data?.k8s} → {next.k8s}</dd>
+            <dt>Kubespray</dt><dd>{path.data?.kubespray === next.kubespray ? next.kubespray : `${path.data?.kubespray} → ${next.kubespray}`}</dd><dt>K8S</dt><dd>{path.data?.k8s} → {next.k8s}</dd>
             <dt title="한 번에 한 단계만 올립니다">남은 단계</dt><dd>{path.data?.steps.slice(1).map((s) => s.k8s).join(' → ') || '없음'}</dd>
           </dl>
           <Field label="동시 노드" hint="한꺼번에 비우고 올릴 노드 수"><input className={cn(INPUT, 'max-w-24')} type="number" min={1} max={50} value={serial} onChange={(e) => setSerial(Math.min(50, Math.max(1, Number(e.target.value) || 1)))} /></Field>
