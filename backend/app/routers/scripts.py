@@ -17,8 +17,6 @@ from sqlalchemy.orm import Session
 from app.auth.deps import require_admin, require_operator
 from app.database import get_db
 from app.models.app_setting import AppSetting
-from app.models.batch_job import BatchJob
-from app.models.cluster import Cluster
 from app.models.executable_script import ExecutableScript, ExecutableScriptVersion, SCRIPT_KINDS
 from app.models.user import User
 from app.schemas.executable_script import (
@@ -30,7 +28,6 @@ from app.schemas.executable_script import (
     ExecutableScriptVersionResponse,
     ScriptTestRunRequest,
     ScriptTestRunResponse,
-    ScriptUsageRef,
 )
 from app.services import audit_logger
 from app.services.script_test_run import ScriptTestRunError, run_ansible_test, run_shell_test
@@ -67,42 +64,15 @@ def _get_script(db: Session, script_id: UUID) -> ExecutableScript:
     return script
 
 
-def _used_by_count(db: Session, script_id: UUID) -> int:
-    return db.query(BatchJob).filter(BatchJob.script_id == script_id).count()
-
-
-def _used_by(db: Session, script_id: UUID) -> list[ScriptUsageRef]:
-    """참조 배치잡 목록 — 이름·클러스터·고정 버전(D-146). 한 번의 조인 쿼리로 가져온다."""
-    rows = (
-        db.query(BatchJob, Cluster.name, ExecutableScriptVersion.version)
-        .outerjoin(Cluster, Cluster.id == BatchJob.cluster_id)
-        .outerjoin(ExecutableScriptVersion, ExecutableScriptVersion.id == BatchJob.script_version_id)
-        .filter(BatchJob.script_id == script_id)
-        .order_by(BatchJob.name)
-        .all()
-    )
-    return [
-        ScriptUsageRef(
-            job_id=job.id, name=job.name, cluster_id=job.cluster_id, cluster_name=cluster_name,
-            pinned=job.script_version_id is not None, pinned_version=pinned_version,
-            enabled=bool(job.enabled), cron=job.cron,
-        )
-        for job, cluster_name, pinned_version in rows
-    ]
-
-
 def _script_response(db: Session, script: ExecutableScript) -> ExecutableScriptResponse:
     current_version = None
     if script.current_version is not None:
         current_version = ExecutableScriptVersionResponse.model_validate(script.current_version)
-    used_by = _used_by(db, script.id)
     return ExecutableScriptResponse(
         id=script.id, name=script.name, description=script.description, kind=script.kind,
         tags=script.tags, is_system=script.is_system, current_version_id=script.current_version_id,
         created_by=script.created_by, created_at=script.created_at, updated_at=script.updated_at,
         current_version=current_version,
-        used_by_count=len(used_by),
-        used_by=used_by,
     )
 
 
@@ -237,12 +207,6 @@ def delete_script(
     script = _get_script(db, script_id)
     if script.is_system:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="시스템 제공 스크립트는 삭제할 수 없습니다.")
-    used_by = _used_by_count(db, script.id)
-    if used_by > 0:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"이 스크립트를 참조하는 Batch Job {used_by}건이 있어 삭제할 수 없습니다 — 먼저 연결을 해제하거나 해당 Job 을 삭제해주세요.",
-        )
     audit_logger.record(
         db, action="script.delete", actor=actor, target_type="executable_script", target_id=script.id,
         details={"name": script.name}, request=request,

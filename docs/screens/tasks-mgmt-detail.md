@@ -1,6 +1,6 @@
 # 업무 상세 (`/tasks-mgmt/:id`)
 
-> 화면 명세 — 그룹 「업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+> 화면 명세 — 그룹 「업무 관리 그룹 — 업무 관리 게시판 / 워크플로우」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 - **파일**: `frontend/src/pages/WorkItemDetailPage.tsx` (+ `components/work-items/WorkItemForm.tsx`, `WorkItemReadView.tsx`, `CommentThread.tsx`, `ActivityTimeline.tsx`)
 - **목적 / UX**: 업무 1건의 상세 조회/인라인 편집, Jira 반영, 하위 업무 등록, 삭제를 한 화면에서 처리. `?edit=1` 쿼리로 진입하면 바로 편집 모드(칸반 카드/테이블 행의 연필 아이콘이 여기로 딥링크).

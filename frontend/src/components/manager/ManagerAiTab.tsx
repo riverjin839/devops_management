@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useInvalidateLlmOps, useLlmOpsOverview, useLlmOpsReport, useLlmOpsReports } from '@/hooks/useLlmOps';
 import { llmOpsApi } from '@/services/api';
-import { EmptyState, ErrorState, InfoHint, LoadingState, useToast } from '@/components/common';
+import { EmptyState, ErrorState, InfoHint, LoadingState, RunProgress, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ReportView, StatusText } from '@/components/llm-ops';
 import type { LlmOpsRun } from '@/types';
@@ -112,6 +112,7 @@ export function ManagerAiTab() {
           ) : undefined}
           actions={(
             <span className="flex items-center gap-1.5">
+              {running && <RunProgress />}
               {running ? (
                 <button type="button" className={BTN} onClick={() => abortRef.current?.abort()} title="로그 따라가기 중지 — 서버 쪽 생성은 계속된다">
                   <Square className="h-3.5 w-3.5 fill-current" aria-hidden /> 중지

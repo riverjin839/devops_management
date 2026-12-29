@@ -315,6 +315,18 @@ DEFAULT_SKILLS: tuple[dict[str, Any], ...] = (
          body="# vLLM 튜닝 점검\n\n- 컨테이너 인자(max_num_seqs·gpu_memory_utilization·max_model_len)를 describe 로 읽는다.\n"
               "- KV 캐시 사용률·대기 요청·GPU 메모리를 promql 로 본다.\n- OOM·preemption 로그를 찾는다.\n\n" + _GUARD,
          output_template="## 현재 설정\n## 부하 대비\n## 제안 (실행 안 함)", examples="qwen 서빙 설정 괜찮아?"),
+    dict(slug="aistor-buckets", label="AIStor 버킷 조회", category="점검", effort="medium", pinned=True,
+         description="정해진 클러스터의 AIStor(MinIO) 버킷 목록·용량·버전 관리·쿼터·수명 주기 규칙을 mc 조회로 볼 때.",
+         tools=["aistor_mc", "promql"],
+         body="# AIStor 버킷 조회\n\n대상: {{cluster}}\n\n"
+              "1. aistor_mc action=buckets 로 버킷 목록을 본다.\n"
+              "2. 용량을 물으면 action=du(버킷을 주면 그 버킷의 1단계 경로별)로 본다.\n"
+              "3. 특정 버킷을 물으면 stat·versioning·quota·ilm 중 질문에 맞는 것만 부른다.\n"
+              "4. 서버·드라이브 상태를 물으면 action=info 를 쓴다.\n"
+              "5. 객체 목록(ls)은 버킷과 prefix 를 좁혀서만 부른다.\n\n"
+              "- AIStor 인스턴스가 여럿이면 instance 인자로 고른다. 등록이 없으면 공통 서비스 화면 등록을 안내한다.\n"
+              "- 크기는 사람이 읽는 단위로, 버킷은 표(버킷 · 크기 · 객체 수 · 수정 시각)로 낸다.\n\n" + _GUARD,
+         output_template="## 버킷\n## 확인한 명령\n## 참고", examples="prod-a AIStor 버킷 목록 보여줘\nml-data 버킷 용량과 버전 관리 상태"),
 )
 
 

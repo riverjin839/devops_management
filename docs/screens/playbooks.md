@@ -1,6 +1,6 @@
 # Ansible Playbooks (`/playbooks`)
 
-> 화면 명세 — 그룹 「DevOps — Playbook / Batch Job / 명령어」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+> 화면 명세 — 그룹 「DevOps — Playbook / 스크립트」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 > **2026-10-15 (D-135) → 2026-12-14 D-261 로 대체**: 단건·전체 실행의 실패(호스트 통계·실패 태스크)는 토스트로 알린다.
 

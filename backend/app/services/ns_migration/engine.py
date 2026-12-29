@@ -81,7 +81,7 @@ def collect(dyn, source_ns: str, kinds: list[str], *, keep_node_ports: bool, log
                 continue
             objs.append(tf.sanitize(item, kind, keep_node_ports=keep_node_ports))
             n_ok += 1
-        log(f"[수집] {kind}: {n_ok}개 (전체 {len(items)})")
+        log(f"[수집] {kind}: {n_ok:,}개 (전체 {len(items):,})")
     return objs, skipped
 
 
@@ -189,7 +189,7 @@ def _execute_run(db, run, source_cluster: Any, target_cluster: Any) -> None:
     try:
         rl.step("collect", "running")
         desired, skipped = build_desired(source_cluster, spec, run.source_namespace, run.target_namespace, rl.log)
-        rl.step("collect", "success", detail=f"{len(desired)}개 수집 · {len(skipped)}개 제외")
+        rl.step("collect", "success", detail=f"{len(desired):,}개 수집 · {len(skipped):,}개 제외")
     except Exception as e:  # noqa: BLE001
         rl.step("collect", "failed", detail=_err(e))
         rl.log(f"[수집] 실패 — {_err(e)}")
@@ -210,7 +210,7 @@ def _execute_run(db, run, source_cluster: Any, target_cluster: Any) -> None:
     run.items = {"resources": items, "skipped": skipped}
     state = "succeeded" if summary["failed"] == 0 else ("failed" if summary["failed"] == len(items) else "partial")
     rl.step("apply", "success" if state == "succeeded" else "failed",
-            detail=f"생성 {summary['create']} · 갱신 {summary['update']} · 동일 {summary['unchanged']} · 실패 {summary['failed']}")
-    rl.log(f"완료 — 생성 {summary['create']} · 갱신 {summary['update']} · 동일 {summary['unchanged']} · "
-           f"실패 {summary['failed']} · 제외 {summary['skipped']}")
-    rl.finish(state, summary=summary, error=None if state == "succeeded" else f"{summary['failed']}개 리소스 실패")
+            detail=f"생성 {summary['create']:,} · 갱신 {summary['update']:,} · 동일 {summary['unchanged']:,} · 실패 {summary['failed']:,}")
+    rl.log(f"완료 — 생성 {summary['create']:,} · 갱신 {summary['update']:,} · 동일 {summary['unchanged']:,} · "
+           f"실패 {summary['failed']:,} · 제외 {summary['skipped']:,}")
+    rl.finish(state, summary=summary, error=None if state == "succeeded" else f"{summary['failed']:,}개 리소스 실패")

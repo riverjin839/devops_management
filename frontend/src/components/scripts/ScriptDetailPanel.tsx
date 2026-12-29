@@ -1,7 +1,6 @@
-import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useState } from 'react';
 import { Save, Play, Loader2, RotateCcw, Trash2, Pencil, FileQuestion } from 'lucide-react';
-import type { ExecutableScriptVersion, ScriptTestRunResponse, ScriptUsageRef } from '@/types';
+import type { ScriptTestRunResponse } from '@/types';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, useToast } from '@/components/common';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { CommandTraceList } from '@/components/common/CommandTraceList';
@@ -13,16 +12,15 @@ import {
 } from '@/hooks/useScripts';
 import { ScriptKindBadge } from './ScriptListPanel';
 import { fieldClass } from '@/components/ui/input';
-import { buttonVariants } from '@/components/ui/button';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
-type Tab = 'edit' | 'versions' | 'test-run' | 'usage';
+type Tab = 'edit' | 'versions' | 'test-run';
 const TABS: { value: Tab; label: string }[] = [
   { value: 'edit', label: '편집' },
   { value: 'versions', label: '버전 이력' },
   { value: 'test-run', label: '테스트 실행' },
-  { value: 'usage', label: '어디서 쓰이나' },
 ];
 
 interface Props {
@@ -57,9 +55,6 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
   const [nameDraft, setNameDraft] = useState('');
   const [descDraft, setDescDraft] = useState('');
   const [tagsDraft, setTagsDraft] = useState('');
-  // 저장·롤백 즉시 반영 경고(D-146) — "항상 최신" 참조 잡이 다음 실행부터 새 버전을 쓴다.
-  const [saveConfirm, setSaveConfirm] = useState(false);
-  const [rollbackTarget, setRollbackTarget] = useState<ExecutableScriptVersion | null>(null);
 
   // 스크립트를 바꾸거나(선택 변경) 버전이 바뀌면(롤백) 편집 초안을 현재 버전 내용으로 리셋.
   useEffect(() => {
@@ -113,21 +108,9 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
     );
   }
 
-  // 참조 잡 — "항상 최신"(고정 안 함)만 저장·롤백의 영향을 받는다.
-  const usedBy = script.usedBy ?? [];
-  const latestRefs = usedBy.filter((u) => !u.pinned);
-  const pinnedRefs = usedBy.filter((u) => u.pinned);
-  const nextVersion = Math.max(0, ...(versions ?? []).map((v) => v.version), script.currentVersion?.version ?? 0) + 1;
   const isPython = script.kind === 'python';
 
-  // 참조 잡이 있으면 먼저 확인(D-146) — "저장"은 초안 저장이 아니라 새 버전 배포다.
-  const requestSaveVersion = () => {
-    if (script.usedByCount > 0) setSaveConfirm(true);
-    else void handleSaveVersion();
-  };
-
   const handleSaveVersion = async () => {
-    setSaveConfirm(false);
     try {
       await createVersion.mutateAsync({ content: draft, changelog: changelog.trim() || undefined });
       toast.success('새 버전 저장됨');
@@ -136,13 +119,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
     }
   };
 
-  const requestRollback = (v: ExecutableScriptVersion) => {
-    if (script.usedByCount > 0) setRollbackTarget(v);
-    else void handleRollback(v.id);
-  };
-
   const handleRollback = async (versionId: string) => {
-    setRollbackTarget(null);
     try {
       await setCurrentVersion.mutateAsync(versionId);
       toast.success('해당 버전으로 되돌렸습니다.');
@@ -248,8 +225,9 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                   title={withHint(nameDraft.trim() ? '이름/설명/태그 저장' : '이름은 비울 수 없습니다')}
                   aria-label={ariaWithHint('저장')}
                   className={cn(buttonVariants({ size: 'sm' }), 'h-7')}
+                  aria-busy={updateScript.isPending}
                 >
-                  저장
+                  <BusyLabel busy={updateScript.isPending}>저장</BusyLabel>
                 </button>
                 <button onClick={() => setEditingMeta(false)} className="inline-flex items-center h-7 px-2 text-xs border border-border rounded-lg hover:bg-secondary">취소</button>
               </>
@@ -268,7 +246,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
               <button
                 onClick={() => setDeleteConfirm(true)}
                 disabled={!canEdit}
-                title={withHint(script.usedByCount > 0 ? `참조 배치잡 ${script.usedByCount}건이 있어 삭제가 거부됩니다` : '삭제')}
+                title={withHint('삭제')}
                 aria-label={ariaWithHint('삭제')}
                 className="p-1.5 rounded-lg hover:bg-secondary text-status-critical disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -338,13 +316,9 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 className={cn(fieldClass, 'h-8 flex-1 px-2.5 text-xs')}
               />
               <button
-                onClick={requestSaveVersion}
+                onClick={() => void handleSaveVersion()}
                 disabled={!canEdit || !dirty || createVersion.isPending}
-                title={withHint(dirty
-                  ? (latestRefs.length > 0
-                    ? `새 버전으로 저장 — 항상 최신 참조 배치잡 ${latestRefs.length}건이 다음 실행부터 이 버전을 씁니다`
-                    : '새 버전으로 저장')
-                  : '변경사항이 없습니다')}
+                title={withHint(dirty ? '새 버전으로 저장' : '변경사항이 없습니다')}
                 aria-label={ariaWithHint('저장 (새 버전)')}
                 className="inline-flex h-7 items-center gap-1.5 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -383,7 +357,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                   <span className="text-xs px-1.5 py-0.5 rounded bg-primary/15 text-primary flex-shrink-0">현재</span>
                 ) : (
                   <button
-                    onClick={() => requestRollback(v)}
+                    onClick={() => void handleRollback(v.id)}
                     disabled={!canEdit || setCurrentVersion.isPending}
                     title={withHint('이 버전으로 롤백')}
                     aria-label={ariaWithHint(`v${v.version} 으로 롤백`)}
@@ -476,82 +450,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
             )}
           </div>
         )}
-
-        {tab === 'usage' && (
-          script.usedByCount === 0 ? (
-            <EmptyState
-              compact
-              title="참조하는 배치잡이 없습니다"
-              description="배치잡의 실행 방식을 '스크립트'로 고르면 이 스크립트를 연결할 수 있습니다."
-            />
-          ) : (
-            <div className="space-y-2">
-              <p className="text-xs text-muted-foreground">
-                배치잡 {script.usedByCount}건이 참조합니다. "항상 최신" 참조는 저장·롤백하면 다음 실행부터 바뀐 버전을 씁니다.
-              </p>
-              {usedBy.length > 0 && (
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr>
-                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>배치잡</th>
-                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>클러스터</th>
-                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>참조 버전</th>
-                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>스케줄</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {usedBy.map((u) => (
-                      <tr key={u.jobId} className="border-b border-border/50">
-                        <td className="py-1.5 pr-2 font-medium">
-                          {u.name}
-                          {!u.enabled && <span className="ml-1 text-muted-foreground">(사용 안 함)</span>}
-                        </td>
-                        <td className="py-1.5 pr-2 text-muted-foreground">{u.clusterName ?? u.clusterId}</td>
-                        <td className="py-1.5 pr-2">
-                          {u.pinned
-                            ? <span className="text-muted-foreground">v{u.pinnedVersion ?? '?'} 고정</span>
-                            : <span className="font-medium text-status-warning">항상 최신</span>}
-                        </td>
-                        <td className="py-1.5 pr-2 font-mono text-muted-foreground">{u.cron || '수동 실행'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )
-        )}
       </div>
-
-      <ConfirmDialog
-        open={saveConfirm}
-        title="새 버전 저장 — 배치잡에 바로 반영됩니다"
-        description={latestRefs.length > 0
-          ? `이 스크립트를 항상 최신으로 참조하는 배치잡 ${latestRefs.length}건이 다음 실행부터 v${nextVersion} 을 씁니다. 예약(cron) 잡은 다음 주기에 이 코드를 실서버에서 실행합니다.`
-          : `참조 배치잡 ${script.usedByCount}건은 모두 특정 버전에 고정돼 있어 v${nextVersion} 저장의 영향을 받지 않습니다.`}
-        confirmLabel={`v${nextVersion} 저장`}
-        danger={latestRefs.length > 0}
-        busy={createVersion.isPending}
-        onConfirm={() => void handleSaveVersion()}
-        onCancel={() => setSaveConfirm(false)}
-      >
-        <UsageRefList latest={latestRefs} pinned={pinnedRefs} />
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        open={!!rollbackTarget}
-        title={`v${rollbackTarget?.version ?? ''} 으로 롤백 — 배치잡에 바로 반영됩니다`}
-        description={latestRefs.length > 0
-          ? `이 스크립트를 항상 최신으로 참조하는 배치잡 ${latestRefs.length}건이 다음 실행부터 v${rollbackTarget?.version ?? ''} 을 씁니다.`
-          : `참조 배치잡 ${script.usedByCount}건은 모두 특정 버전에 고정돼 있어 롤백의 영향을 받지 않습니다.`}
-        confirmLabel="롤백"
-        danger={latestRefs.length > 0}
-        busy={setCurrentVersion.isPending}
-        onConfirm={() => { if (rollbackTarget) void handleRollback(rollbackTarget.id); }}
-        onCancel={() => setRollbackTarget(null)}
-      >
-        <UsageRefList latest={latestRefs} pinned={pinnedRefs} />
-      </ConfirmDialog>
 
       {deleteConfirm && (
         <ConfirmDialog
@@ -564,37 +463,6 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
           onConfirm={handleDelete}
           onCancel={() => setDeleteConfirm(false)}
         />
-      )}
-    </div>
-  );
-}
-
-/** 저장·롤백 확인 다이얼로그의 참조 잡 목록 — 영향받는(항상 최신) 잡을 먼저, 고정 잡은 뒤에. */
-function UsageRefList({ latest, pinned }: { latest: ScriptUsageRef[]; pinned: ScriptUsageRef[] }) {
-  if (latest.length === 0 && pinned.length === 0) return null;
-  return (
-    <div className="space-y-1.5 text-sm max-h-48 overflow-y-auto">
-      {latest.length > 0 && (
-        <div>
-          <p className="font-semibold">영향받는 잡 (항상 최신)</p>
-          <ul className="list-disc pl-5">
-            {latest.map((u) => (
-              <li key={u.jobId}>
-                {u.name} <span className="text-muted-foreground">· {u.clusterName ?? u.clusterId}{u.cron ? ` · ${u.cron}` : ' · 수동'}{u.enabled ? '' : ' · 사용 안 함'}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {pinned.length > 0 && (
-        <div>
-          <p className="text-muted-foreground">영향 없음 (버전 고정)</p>
-          <ul className="list-disc pl-5 text-muted-foreground">
-            {pinned.map((u) => (
-              <li key={u.jobId}>{u.name} · v{u.pinnedVersion ?? '?'}</li>
-            ))}
-          </ul>
-        </div>
       )}
     </div>
   );

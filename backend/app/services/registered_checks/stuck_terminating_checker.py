@@ -10,6 +10,7 @@ from app.services.registered_checks.base import (
     DeepCheckerBase,
 )
 from app.services.k8s_paging import iter_all
+from app.services.number_format import fmt_num
 
 
 class StuckTerminatingChecker(DeepCheckerBase):
@@ -48,7 +49,7 @@ class StuckTerminatingChecker(DeepCheckerBase):
         return DeepCheckOutcome(
             status=status,
             message=(
-                f"Terminating {len(stuck)}건, 최장 {max_minutes}분"
+                f"Terminating {len(stuck):,}건, 최장 {fmt_num(max_minutes)}분"
                 if stuck else "Stuck terminating 없음"
             ),
             details={

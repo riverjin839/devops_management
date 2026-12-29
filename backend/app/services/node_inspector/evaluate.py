@@ -36,7 +36,7 @@ def _agent_block(fact: dict[str, Any], ctx: dict[str, Any]) -> dict[str, Any]:
         raise FactError((fact.get("errors") or {}).get("agent") or "에이전트 보고 없음")
     if agent.get("state") not in (ctx.get("agent_ok_states") or ["reporting", "late"]):
         age = agent.get("age_sec")
-        mins = f" · 마지막 보고 {int(age) // 60}분 전" if isinstance(age, (int, float)) else ""
+        mins = f" · 마지막 보고 {int(age) // 60:,}분 전" if isinstance(age, (int, float)) else ""
         raise FactError(f"에이전트 {agent.get('state') or '상태 모름'}{mins}")
     return agent
 
@@ -245,8 +245,8 @@ def _eval_majority(check: dict[str, Any], facts: dict[str, dict], nodes: list[st
         if len(gvals) < min_size:
             if len(set(gvals.values())) > 1:
                 small_mixed = True
-                f["evidence"].append({"node": f"{group} {len(gvals)}대", "value": " · ".join(sorted(set(gvals.values()))),
-                                      "verdict": f"비교 노드 부족({min_size}대 미만)", "tone": "ok"})
+                f["evidence"].append({"node": f"{group} {len(gvals):,}대", "value": " · ".join(sorted(set(gvals.values()))),
+                                      "verdict": f"비교 노드 부족({min_size:,}대 미만)", "tone": "ok"})
             elif gvals:
                 majorities.append(next(iter(gvals.values())))
             continue
@@ -262,7 +262,7 @@ def _eval_majority(check: dict[str, Any], facts: dict[str, dict], nodes: list[st
                                   "tone": "bad" if _violation_status(check) == "fail" else "warn"})
         rest = [n for n in members if n not in deviating]
         if rest and maj is not None:
-            f["evidence"].append({"node": f"그 외 {group} {len(rest)}대", "value": maj, "verdict": "정상", "tone": "ok"})
+            f["evidence"].append({"node": f"그 외 {group} {len(rest):,}대", "value": maj, "verdict": "정상", "tone": "ok"})
 
     # kubelet 버전 skew — 컨트롤 플레인보다 허용 minor 이상 뒤처지면 심각도와 관계없이 실패.
     skew_max = params.get("skew_minor")
@@ -295,7 +295,7 @@ def _eval_majority(check: dict[str, Any], facts: dict[str, dict], nodes: list[st
     if f["nodes"]:
         return _finish(f, check, _violation_status(check), vals)
     if small_mixed and not judged:
-        return _finish(f, check, "skip", {**vals, "_skip_msg": f"비교할 노드가 부족해 다수결을 하지 않음 (묶음당 {min_size}대 미만)"})
+        return _finish(f, check, "skip", {**vals, "_skip_msg": f"비교할 노드가 부족해 다수결을 하지 않음 (묶음당 {min_size:,}대 미만)"})
     return _finish(f, check, "pass", vals)
 
 
@@ -324,10 +324,10 @@ def _ran_finding(facts: dict[str, dict], ctx: dict[str, Any]) -> dict[str, Any]:
         tail.append(f"{MSG.nodes_text(sorted(skipped))} 제외")
     if failed:
         f["status"] = "error"
-        f["message"] = f"인스펙터가 노드 {total}대 중 {len(read_ok)}대에서 실행됨 — " + ", ".join(tail)
+        f["message"] = f"인스펙터가 노드 {total:,}대 중 {len(read_ok):,}대에서 실행됨 — " + ", ".join(tail)
     else:
         f["status"] = "pass"
-        f["message"] = f"인스펙터가 노드 {len(read_ok)}대 모두에서 실행됨" + (f" ({', '.join(tail)})" if tail else "")
+        f["message"] = f"인스펙터가 노드 {len(read_ok):,}대 모두에서 실행됨" + (f" ({', '.join(tail)})" if tail else "")
     return f
 
 

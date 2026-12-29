@@ -480,7 +480,7 @@ async def prejoin_resolve(cluster_id: UUID, body: ResolveRequest, request: Reque
             emit({"type": "log", "level": level, "ts": datetime.utcnow().isoformat(), "message": message})
 
         with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
-            log("info", f"호스트 {len(hosts)}대 확인 — 이름 해석 · {port} 포트 응답 (노드에 로그인하지 않음)")
+            log("info", f"호스트 {len(hosts):,}대 확인 — 이름 해석 · {port} 포트 응답 (노드에 로그인하지 않음)")
             cluster = sdb.get(Cluster, cluster_id)  # 요청 세션은 스트림 동안 쓰지 않는다
             api, api_err = await asyncio.to_thread(COL.fetch_api_nodes, cluster, cfg["compare_by"])
             if api_err:
@@ -490,7 +490,7 @@ async def prejoin_resolve(cluster_id: UUID, body: ResolveRequest, request: Reque
                                            timeout=float(min(cfg["ssh_connect_timeout"], 5)),
                                            parallel=int(cfg["ssh_parallel"]) * 2, existing=existing, log=log)
             ok = sum(1 for r in rows if r["ok"])
-            log("info" if ok == len(rows) else "warn", f"확인 끝 — 사용 가능 {ok}/{len(rows)}대")
+            log("info" if ok == len(rows) else "warn", f"확인 끝 — 사용 가능 {ok:,}/{len(rows):,}대")
         return {"rows": rows, "existing_count": len(existing), "port": port}
 
     return stream_async_job(job, name="node-inspector-prejoin-resolve")

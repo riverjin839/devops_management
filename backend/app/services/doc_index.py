@@ -26,6 +26,7 @@ from app.models.sheet import SheetDoc
 from app.models.work_guide import WorkGuide
 from app.services.cluster_access import ClusterScope
 from app.services.guide_access import filter_visible, shown_author
+from app.services.number_format import fmt_num
 from app.services.tenant_scope import TenantScope
 
 # 종류별 상한 — 색인은 목록용이라 종류마다 최근 것부터 이만큼만 읽는다.
@@ -113,7 +114,7 @@ def _wiki_pages(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[s
     out = []
     for p in query.order_by(LlmWikiPage.updated_at.desc()).limit(PER_KIND_LIMIT):
         pending = open_counts.get(p.id, 0)
-        problem = f"승인 대기 {pending}건" if pending else ("승인본 없음" if p.version == 0 else None)
+        problem = f"승인 대기 {fmt_num(pending)}건" if pending else ("승인본 없음" if p.version == 0 else None)
         out.append(_row("wiki_page", p.id, p.title, p.updated_at, f"/llm-wiki?tab=pages&page={p.id}",
                         status=f"v{p.version}" if p.version else None, author=p.approved_by, problem=problem))
     return out

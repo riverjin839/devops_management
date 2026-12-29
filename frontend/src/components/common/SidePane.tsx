@@ -133,7 +133,7 @@ export function SidePane({
           <header className="flex items-center gap-2 px-5 py-3 border-b border-border flex-shrink-0">
             <div className="flex-1 min-w-0">
               {typeof title === 'string'
-                ? <h2 className="text-sm font-semibold text-foreground truncate">{title}</h2>
+                ? <h2 className="text-base font-semibold text-foreground truncate">{title}</h2>
                 : title}
             </div>
             <div className="flex items-center gap-1 flex-shrink-0">

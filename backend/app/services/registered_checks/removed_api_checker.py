@@ -35,7 +35,7 @@ class RemovedApiChecker(DeepCheckerBase):
                                    "removed_apis": [_target(f) for f in findings]}
         tail = f" · 확인 못 함: {'; '.join(errors)}" if errors else ""
         if findings:
-            return DeepCheckOutcome(StatusEnum.warning, f"{path} 제거 API 사용 {len(findings)}건{tail}", details)
+            return DeepCheckOutcome(StatusEnum.warning, f"{path} 제거 API 사용 {len(findings):,}건{tail}", details)
         if errors:
             return DeepCheckOutcome(StatusEnum.pending, f"{path}{tail}", details)
         return DeepCheckOutcome(StatusEnum.healthy, f"{path} 제거 API 사용 없음", details)

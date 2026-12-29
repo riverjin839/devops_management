@@ -2,6 +2,7 @@
 // 사용 클러스터 · 담당자. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스로, Isilon 은 Isilon 서버로 저장된다.
 // 접속 정보는 쓰기 전용 — 편집에서 비우면 기존 값을 그대로 둔다(서버가 암호화 저장, 화면·로그에 내지 않음).
 import { useState } from 'react';
+import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/common';
 import { cn, formatApiError } from '@/lib/utils';
@@ -246,8 +247,8 @@ export function ManagerDevopsDialog({ onClose, clusters, kind: initialKind, edit
         <DialogFooter>
           {missing && <span className="mr-auto self-center text-xs text-muted-foreground">{missing} 필요</span>}
           <button type="button" className={BTN} onClick={onClose}>취소</button>
-          <button type="button" className={BTN_PRIMARY} disabled={!!missing || save.isPending} onClick={() => void submit()}>
-            {edit ? '저장' : '등록'}
+          <button type="button" className={BTN_PRIMARY} disabled={!!missing || save.isPending} onClick={() => void submit()} aria-busy={save.isPending}>
+            <BusyLabel busy={save.isPending}>{edit ? '저장' : '등록'}</BusyLabel>
           </button>
         </DialogFooter>
       </DialogContent>

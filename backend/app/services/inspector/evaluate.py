@@ -59,7 +59,7 @@ def _tokens(path: str) -> list[tuple[str, Any]]:
     while pos < len(p):
         m = _TOKEN.match(p, pos)
         if not m or m.end() == pos:
-            raise EvalError(f"JSON 경로 해석 불가: {path[:80]} (위치 {pos})")
+            raise EvalError(f"JSON 경로 해석 불가: {path[:80]} (위치 {pos:,})")
         if m.group(1) is not None:
             out.append(("key", m.group(1)))
         elif m.group(2) == "*":
@@ -326,14 +326,14 @@ def judge(observations: list[dict[str, Any]], *, parse_kind: str, parse_arg: Opt
             counts[v] = counts.get(v, 0) + 1
         major = max(counts.items(), key=lambda kv: kv[1])[0]
         bad = [{"name": n, "value": v or "(빈 값)", "status": bad_status} for n, v in values if v != major]
-        summary = f"{len(counts)}종 — 다수 {major[:80]}" if bad else f"모두 {major[:120]}"
+        summary = f"{len(counts):,}종 — 다수 {major[:80]}" if bad else f"모두 {major[:120]}"
     else:
         uniq = sorted({v for _n, v in values})
         shown = ", ".join(u[:60] or "(빈 값)" for u in uniq[:3]) + (" …" if len(uniq) > 3 else "")
-        summary = (f"{len(bad)}/{len(values)} 기준 밖 — {shown}" if bad
-                   else (shown if len(values) == 1 else f"{len(values)}개 모두 기준 충족 — {shown}"))
+        summary = (f"{len(bad):,}/{len(values):,} 기준 밖 — {shown}" if bad
+                   else (shown if len(values) == 1 else f"{len(values):,}개 모두 기준 충족 — {shown}"))
     if errors:
-        summary += f" · 수집 실패 {len(errors)}"
+        summary += f" · 수집 실패 {len(errors):,}"
     # 일부 노드만 수집 실패하면 나머지가 통과해도 경고 — 「통과」로 덮으면 못 본 노드가 숨는다.
     status = bad_status if bad else ("warn" if errors else "pass")
     return {"status": status, "value": summary[:1000], "nodes": (bad + errors)[:200]}

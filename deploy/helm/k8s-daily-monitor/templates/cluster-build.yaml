@@ -1,0 +1,45 @@
+{{- if .Values.clusterBuild.enabled }}
+# K8S 구축(`/build`) — 설치 Job 만 도는 네임스페이스와, PEP 가 여기에 Job 을 띄우고 지울 권한 (deploy/k8s/cluster-build/rbac.yaml 과 동일).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.clusterBuild.namespace }}
+  labels:
+    {{- include "k8s-daily-monitor.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pep-build
+  namespace: {{ .Values.clusterBuild.namespace }}
+  labels:
+    {{- include "k8s-daily-monitor.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pep-build
+  namespace: {{ .Values.clusterBuild.namespace }}
+  labels:
+    {{- include "k8s-daily-monitor.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pep-build
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -194,9 +194,9 @@ def judge(drift_nodes: int, last_run: Optional[dict[str, Any]], offline_nodes: l
         reasons.append(why)
 
     if drift_nodes:
-        bump("warning", f"기준 버전과 다른 노드 {drift_nodes}개")
+        bump("warning", f"기준 버전과 다른 노드 {drift_nodes:,}개")
     if offline_nodes:
-        bump("warning", f"에이전트 무응답 노드 {len(offline_nodes)}개")
+        bump("warning", f"에이전트 무응답 노드 {len(offline_nodes):,}개")
     if last_run and last_run["status"] in ("failed", "partial"):
         bump("warning", f"마지막 적용 {'실패' if last_run['status'] == 'failed' else '일부 성공'} ({VL.display(last_run.get('version_label'), last_run['version_no'])})")
     return level, reasons
@@ -208,10 +208,10 @@ def _bump_expiry(level: str, reasons: list[str], expiry: list[dict[str, Any]]) -
     soon = [r for r in expiry if r["level"] == "warning"]
     if expired:
         level = "critical"
-        reasons = [*reasons, f"만료된 인증서 {len(expired)}개(certs.d)"]
+        reasons = [*reasons, f"만료된 인증서 {len(expired):,}개(certs.d)"]
     if soon:
         level = level if _LEVEL_RANK[level] >= _LEVEL_RANK["warning"] else "warning"
-        reasons = [*reasons, f"만료 임박 인증서 {len(soon)}개(certs.d, {soon[0]['days_left']}일 남음)"]
+        reasons = [*reasons, f"만료 임박 인증서 {len(soon):,}개(certs.d, {soon[0]['days_left']}일 남음)"]
     return level, reasons
 
 

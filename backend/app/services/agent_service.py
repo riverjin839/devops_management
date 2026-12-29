@@ -38,6 +38,7 @@ from typing import Any, Optional, TYPE_CHECKING
 from app.config import settings
 from app.services.llm import llm_service
 from app.services.llm.prompts import wrap_untrusted
+from app.services.number_format import fmt_num
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -304,7 +305,7 @@ class ContextCollectorNode(AgentNode):
             ctx["extra"] = "정기 점검 기록 없음 (K8S 인스펙터를 먼저 실행하세요)"
         else:
             counts = checks["counts"]
-            ctx["extra"] = f"정기 점검: 정상 {counts['healthy']}, 경고 {counts['warning']}, 실패 {counts['critical']}"
+            ctx["extra"] = f"정기 점검: 정상 {fmt_num(counts['healthy'])}, 경고 {fmt_num(counts['warning'])}, 실패 {fmt_num(counts['critical'])}"
             if checks["problems"]:
                 ctx["error_messages"] = [f"{p['name']}: {p['message']}" for p in checks["problems"][:10]]
 

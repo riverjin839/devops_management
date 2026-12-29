@@ -391,7 +391,7 @@ async def restart_app(app_id: UUID, body: RestartBody, request: Request, db: Ses
         if not targets:
             step_evt(emit, "resolve", "대상 워크로드 확인", "failed")
             raise HTTPException(status_code=422, detail="재시작할 수 있는 워크로드(Deployment·StatefulSet·DaemonSet)가 없습니다.")
-        log_evt(emit, "info", f"{cl.name} / {ns} — 재시작 대상 {len(targets)}개: " + ", ".join(n for _, n in targets))
+        log_evt(emit, "info", f"{cl.name} / {ns} — 재시작 대상 {len(targets):,}개: " + ", ".join(n for _, n in targets))
         step_evt(emit, "resolve", "대상 워크로드 확인", "done")
         step_evt(emit, "restart", "rollout restart", "running")
         done, failed = [], []
@@ -436,7 +436,7 @@ async def scale_app(app_id: UUID, body: ScaleBody, request: Request, db: Session
         if w is None:
             step_evt(emit, "resolve", "대상 워크로드 확인", "failed")
             raise HTTPException(status_code=422, detail=f"{body.name} 은 이 앱 서비스의 워크로드가 아닙니다.")
-        log_evt(emit, "info", f"{A.KIND_LABEL[body.kind]} {body.name} 레플리카 {w.get('desired')} → {body.replicas}")
+        log_evt(emit, "info", f"{A.KIND_LABEL[body.kind]} {body.name} 레플리카 {w.get('desired')} → {body.replicas:,}")
         step_evt(emit, "resolve", "대상 워크로드 확인", "done")
         step_evt(emit, "scale", "스케일", "running")
         try:

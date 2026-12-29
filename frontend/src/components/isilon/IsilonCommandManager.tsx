@@ -13,6 +13,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
@@ -109,9 +110,9 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <div>
-            <h3 id={titleId} className="text-sm font-semibold">isi 명령 관리</h3>
+            <h3 id={titleId} className="text-base font-semibold">isi 명령 관리</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {serverId ? '글로벌 기본 + 이 서버 전용 명령' : '글로벌 기본 명령'} · 읽기 전용 조회 명령만 등록됩니다
+              {serverId ? '글로벌 기본 + 이 서버 전용 명령' : '글로벌 기본 명령'}
             </p>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="닫기">
@@ -161,7 +162,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
           <div className="space-y-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck className="w-3.5 h-3.5 text-muted-foreground" />
-              변경·위험 동사, 셸 메타문자(;|`), --repeat 등은 저장이 거부됩니다.
+              읽기 전용 조회 명령만 저장 <InfoHint text="변경·위험 동사, 셸 메타문자(;|`), --repeat 등은 저장이 거부됩니다." />
             </div>
             <Field label="key (식별자) *">
               <input className={INP} value={form.key} disabled={!!editing}

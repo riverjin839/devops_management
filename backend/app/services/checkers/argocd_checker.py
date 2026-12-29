@@ -89,7 +89,7 @@ class ArgoCDChecker(BaseChecker):
         if degraded > 0:
             return CheckResult(
                 StatusEnum.critical,
-                f"ArgoCD: {degraded} degraded, {out_of_sync} out-of-sync (total {total})",
+                f"ArgoCD: {degraded:,} degraded, {out_of_sync:,} out-of-sync (total {total:,})",
                 elapsed,
                 details,
             )
@@ -97,14 +97,14 @@ class ArgoCDChecker(BaseChecker):
         if out_of_sync > 0 or missing > 0:
             return CheckResult(
                 StatusEnum.warning,
-                f"ArgoCD: {out_of_sync} out-of-sync, {missing} missing (total {total})",
+                f"ArgoCD: {out_of_sync:,} out-of-sync, {missing:,} missing (total {total:,})",
                 elapsed,
                 details,
             )
 
         return CheckResult(
             StatusEnum.healthy,
-            f"ArgoCD: {total} apps all synced & healthy",
+            f"ArgoCD: {total:,} apps all synced & healthy",
             elapsed,
             details,
         )

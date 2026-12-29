@@ -30,9 +30,6 @@ interface WorkItemFilterBarProps {
   onJiraTypeChange: (v: string) => void;
   moduleFilter: string;
   onModuleChange: (v: string) => void;
-  sprints: { id: string; name: string; status?: string }[];
-  sprintId: string;
-  onSprintChange: (v: string) => void;
   /** 기간 순환 버튼 — 이번주 → 2주 → 이번달 → 해제. */
   dateModeActive: boolean;
   dateModeLabel: string;
@@ -72,10 +69,6 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
   }));
   const moduleOptions: FilterOption[] = (Object.entries(MODULE_CONFIG) as [WorkItemModule, { label: string }][])
     .map(([key, cfg]) => ({ value: key, label: cfg.label }));
-  const sprintOptions: FilterOption[] = p.sprints.map((s) => ({
-    value: s.id,
-    label: `${s.name}${s.status === 'active' ? ' (진행중)' : ''}`,
-  }));
 
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -116,9 +109,6 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
         <FilterSelect label="등록 타입" value={p.jiraType} onChange={p.onJiraTypeChange} options={p.jiraTypes.map((t) => ({ value: t, label: t }))} />
       )}
       <FilterSelect label="모듈" value={p.moduleFilter} onChange={p.onModuleChange} options={moduleOptions} />
-      {sprintOptions.length > 0 && (
-        <FilterSelect label="스프린트" value={p.sprintId} onChange={p.onSprintChange} options={sprintOptions} />
-      )}
       {/* 기간 — 순환 버튼과 from ~ to 는 한 덩어리로 줄바꿈한다(시작·끝이 다른 줄로 갈라지지 않게). */}
       <div className="flex flex-shrink-0 items-center gap-1.5" role="group" aria-label="시작일 기간">
         <button

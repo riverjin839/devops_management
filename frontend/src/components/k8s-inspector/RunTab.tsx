@@ -10,7 +10,7 @@ import { useUrlParams } from '@/hooks/useUrlParams';
 import { useInspectorCluster, useInspectorDefs, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
-import { LoadingState, MorphText, SegTabs, useToast } from '@/components/common';
+import { LoadingState, MorphText, RunProgress, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
@@ -113,7 +113,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   const [params, setParams] = useUrlParams({ view: 'results', groups: '' });
   const view = params.view === 'history' ? 'history' : 'results';
   const mine = groups.filter((g) => !g.builtin);
-  // `-` = 모두 해제. 빈 값은 현재 DAY 그룹 — `/inspect` 가 그 실패 수로 클러스터를 골라 열므로 같은 결과가 먼저 보여야 한다(D-340).
+  // `-` = 모두 해제. 빈 값은 현재 DAY 그룹 — `/inspect` 가 그 실패 수로 클러스터를 골라 열므로 같은 결과가 먼저 보여야 한다(D-353).
   const stage = detail?.state.stage;
   const defaultGroup = groups.find((g) => g.key === stage) ?? mine[0];
   const selGroups = params.groups ? params.groups.split(',').filter((k) => k in groupNames) : defaultGroup ? [defaultGroup.key] : [];
@@ -299,6 +299,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
               <button type="button" className="h-6 text-primary hover:underline" onClick={() => onGroups(selGroups[0])}>그룹 탭에서 입력</button>
             </p>
           )}
+          {running && <RunProgress since={following ? null : lastRun?.startedAt} />}
           <button type="button" className={cn(BTN_PRIMARY, 'h-9 w-full justify-center')} onClick={() => void (running ? stop() : execute())}
             disabled={!canOperate || (running ? stopping || (following && !live.runId) : !pool.length)}
             title={!canOperate ? withHint('실행') : running ? '서버 실행 중지 — 끝난 EXECUTOR 결과만 남습니다' : !pool.length ? '실행할 항목이 없습니다' : '조회 전용 명령만 보냅니다'}>

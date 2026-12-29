@@ -306,7 +306,7 @@ def merge_config(cfg: dict[str, Any], patch: dict[str, Any], *, require_ready: b
         except (TypeError, ValueError):
             raise ValueError("타임아웃은 초 단위 정수여야 합니다.")
         if not MIN_TIMEOUT <= t <= MAX_TIMEOUT:
-            raise ValueError(f"타임아웃은 {MIN_TIMEOUT}~{MAX_TIMEOUT}초 사이로 넣습니다.")
+            raise ValueError(f"타임아웃은 {MIN_TIMEOUT:,}~{MAX_TIMEOUT:,}초 사이로 넣습니다.")
         _set("timeout_seconds", t)
     if _given("bind_mode"):
         mode = str(patch["bind_mode"]).strip()
@@ -547,11 +547,11 @@ def _connect_any(lib: SimpleNamespace, cfg: dict[str, Any], *, user: str | None,
         if log is not None:
             tls = "ldaps" if url.lower().startswith("ldaps://") else ("StartTLS" if cfg.get("start_tls") else "평문")
             log.append({"name": "connect", "ok": True,
-                        "detail": f"{url} · {tls} · {int((time.perf_counter() - t0) * 1000)}ms"})
+                        "detail": f"{url} · {tls} · {int((time.perf_counter() - t0) * 1000):,}ms"})
         return conn, server, url
     assert last is not None
     if len(urls) > 1:
-        raise LdapError(last.code, f"서버 {len(urls)}곳 모두 실패 — 마지막: {last.detail}")
+        raise LdapError(last.code, f"서버 {len(urls):,}곳 모두 실패 — 마지막: {last.detail}")
     raise last
 
 
@@ -790,7 +790,7 @@ def _check_connection(cfg: dict[str, Any], test_username: str | None, steps: lis
                 steps.append({"name": "service_bind", "ok": False, "detail": f"{svc_dn or '익명'} — {why}"})
                 return out
             steps.append({"name": "service_bind", "ok": True,
-                          "detail": f"{svc_dn or '익명 바인드'} · {int((time.perf_counter() - t0) * 1000)}ms"})
+                          "detail": f"{svc_dn or '익명 바인드'} · {int((time.perf_counter() - t0) * 1000):,}ms"})
         else:
             steps.append({"name": "service_bind", "ok": True,
                           "detail": "직접 바인드 방식 — 서비스 계정 바인드 없음(로그인 때 사용자 이름으로 바로 바인드)"})
@@ -820,7 +820,7 @@ def _check_connection(cfg: dict[str, Any], test_username: str | None, steps: lis
             "groups": ident.groups[:50], "group_allowed": allowed,
         }
         steps.append({"name": "user_search", "ok": True,
-                      "detail": f"{ident.dn} · {int((time.perf_counter() - t1) * 1000)}ms"})
+                      "detail": f"{ident.dn} · {int((time.perf_counter() - t1) * 1000):,}ms"})
         if cfg.get("allowed_groups"):
             steps.append({"name": "group", "ok": allowed,
                           "detail": "허용 그룹 소속" if allowed else "허용 그룹에 속하지 않음 — 이 사용자는 로그인할 수 없음"})

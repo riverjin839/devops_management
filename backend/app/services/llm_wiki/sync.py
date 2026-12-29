@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.models.llm_ops import LlmWikiChunk, LlmWikiDocument, LlmWikiSource
 from app.services.llm_ops.runlog import RunLog
 from app.services.llm_wiki import chunker, sources
+from app.services.number_format import fmt_num
 
 EMBED_CONCURRENCY = 4
 
@@ -104,7 +105,7 @@ async def _embed_chunks(db: Session, chunks: list[LlmWikiChunk], rl: RunLog) -> 
             db.commit()
         except Exception:  # noqa: BLE001
             db.rollback()
-        rl.info(f"임베딩 {min(i + batch, len(chunks))}/{len(chunks)} (실패 {failed})")
+        rl.info(f"임베딩 {min(i + batch, len(chunks)):,}/{len(chunks):,} (실패 {failed:,})")
         if ok == 0 and failed >= min(len(chunks), 8):
             rl.warn("임베딩 모델에 연결되지 않아 나머지 임베딩을 건너뜁니다. 청크는 저장됐고 다음 동기화에서 다시 시도합니다.")
             failed = len(chunks) - ok
@@ -119,7 +120,7 @@ async def sync_source(db: Session, src: LlmWikiSource, rl: RunLog, *,
         with rl.stage("fetch", "문서 읽기"):
             fetched = await _fetch(db, src, rl, upload, username)
             docs, revision, replace_all = fetched.docs, fetched.revision, fetched.replace_all
-            rl.info(f"문서 {len(docs)}개 읽음" + (f" · 버전 같아 건너뜀 {len(fetched.kept)}" if fetched.kept else "")
+            rl.info(f"문서 {len(docs):,}개 읽음" + (f" · 버전 같아 건너뜀 {len(fetched.kept):,}" if fetched.kept else "")
                     + f" · 기준 {revision or '-'}")
 
     with rl.stage("diff", "변경 판정"):
@@ -128,8 +129,8 @@ async def sync_source(db: Session, src: LlmWikiSource, rl: RunLog, *,
         added = [p for p in incoming if p not in existing]
         changed = [p for p in incoming if p in existing and existing[p].sha != chunker.sha256(incoming[p])]
         removed = [p for p in existing if p not in incoming and p not in fetched.kept] if replace_all else []
-        rl.info(f"추가 {len(added)} · 변경 {len(changed)} · 삭제 {len(removed)} · 그대로 "
-                f"{len(incoming) - len(added) - len(changed) + len(fetched.kept)}")
+        rl.info(f"추가 {len(added):,} · 변경 {len(changed):,} · 삭제 {len(removed):,} · 그대로 "
+                f"{len(incoming) - len(added) - len(changed) + len(fetched.kept):,}")
         for p in added[:50]:
             rl.info(f"+ {p}")
         for p in changed[:50]:
@@ -166,7 +167,7 @@ async def sync_source(db: Session, src: LlmWikiSource, rl: RunLog, *,
                 db.add(row)
                 new_chunks.append(row)
         db.commit()
-        rl.info(f"새 청크 {len(new_chunks)}개 저장")
+        rl.info(f"새 청크 {len(new_chunks):,}개 저장")
 
     # 이전 동기화에서 임베딩이 빠진 청크도 다시 시도한다.
     with rl.stage("embed", "임베딩"):
@@ -235,7 +236,7 @@ async def execute_sync(db: Session, source_id, run_id, emit=None, *,
             doc_ids = {str(d.id) for d in db.query(LlmWikiDocument.id).filter(
                 LlmWikiDocument.source_id == src.id, LlmWikiDocument.path.in_(changed)).all()}
             pages = await compiler.pages_touched_by(db, doc_ids)
-            rl.info(f"바뀐 문서와 관련된 위키 페이지 {len(pages)}개")
+            rl.info(f"바뀐 문서와 관련된 위키 페이지 {len(pages):,}개")
             for page in pages[:5]:
                 rl.info(f"페이지 '{page.title}' 초안 작성")
                 if await compiler.draft_page(db, page, rl, reason=f"문서 동기화({src.name})로 원문이 바뀜"):
@@ -243,5 +244,5 @@ async def execute_sync(db: Session, source_id, run_id, emit=None, *,
     summary["proposals"] = proposals
     status = "partial" if summary.get("embed_failed") else "succeeded"
     rl.info(f"완료 — 문서 {summary['documents']} · 새 청크 {summary['chunks']} · 임베딩 {summary['embedded']}"
-            f" (실패 {summary['embed_failed']}) · 제안 {proposals}")
+            f" (실패 {fmt_num(summary['embed_failed'])}) · 제안 {proposals:,}")
     return rl.finish(status, summary=summary)

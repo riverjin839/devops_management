@@ -674,7 +674,7 @@ _LOG_TS_RE = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+
 
 def _stream_limit_detail() -> str:
     return (
-        f"동시 로그 스트림 한도(사용자당 {_stream_limiter.per_user}·전체 {_stream_limiter.total})를 "
+        f"동시 로그 스트림 한도(사용자당 {_stream_limiter.per_user:,}·전체 {_stream_limiter.total:,})를 "
         "넘었습니다. 다른 스트림을 닫고 다시 시도하세요."
     )
 

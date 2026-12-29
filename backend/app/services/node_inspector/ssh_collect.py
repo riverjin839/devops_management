@@ -202,7 +202,7 @@ def collect(nodes: dict[str, str], defs: list[dict[str, Any]], creds: SshCreds, 
         note = ""
         if per_node and "{peers}" in (defs_by_id[sec["check_id"]].get("command") or ""):
             note = "  # 이웃 노드 목록은 노드마다 다름(쌍 검사 표본) — 첫 노드 기준"
-        command_trace.record("ssh", f"노드 {len(nodes)}대 · {sec['check_id']}", sec["command"] + note)
+        command_trace.record("ssh", f"노드 {len(nodes):,}대 · {sec['check_id']}", sec["command"] + note)
     out: dict[str, dict[str, Any]] = {}
     workers = max(1, min(int(cfg.get("ssh_parallel") or 10), len(nodes) or 1))
     samples: dict[str, dict[str, float]] = {}

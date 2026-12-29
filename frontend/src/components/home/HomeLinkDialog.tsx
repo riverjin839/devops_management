@@ -69,7 +69,7 @@ export function HomeLinkDialog({ link, onClose, onDelete }: Props) {
               <Button type="button" variant="outline" className="text-status-critical" onClick={() => { onDelete(link); onClose(); }}>삭제</Button>
             )}
             <Button type="button" variant="outline" className="ml-auto" onClick={onClose}>취소</Button>
-            <Button type="submit" disabled={!name.trim() || !url.trim() || update.isPending}>저장</Button>
+            <Button type="submit" disabled={!name.trim() || !url.trim() || update.isPending} loading={update.isPending}>저장</Button>
           </DialogFooter>
         </form>
       </DialogContent>

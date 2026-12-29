@@ -84,7 +84,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 id={titleId} className="font-semibold text-lg">
+          <h3 id={titleId} className="font-semibold text-base">
             노드 라벨 편집: <span className="font-mono">{node.name}</span>
           </h3>
           <button

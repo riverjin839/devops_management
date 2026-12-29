@@ -72,7 +72,7 @@ class SystemPodChecker(BaseChecker):
 
             return CheckResult(
                 status=status,
-                message=f"{self.addon.name} {ready_pods}/{total_nodes} nodes ({ratio:.0f}%)",
+                message=f"{self.addon.name} {ready_pods:,}/{total_nodes:,} nodes ({ratio:.0f}%)",
                 response_time=elapsed,
                 details=details,
             )
@@ -96,7 +96,7 @@ class SystemPodChecker(BaseChecker):
 
         return CheckResult(
             status=status,
-            message=f"{self.addon.name} {ready_pods}/{total_pods} Ready",
+            message=f"{self.addon.name} {ready_pods:,}/{total_pods:,} Ready",
             response_time=elapsed,
             details=details,
         )

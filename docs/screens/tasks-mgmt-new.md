@@ -1,6 +1,6 @@
 # 업무 등록 (`/tasks-mgmt/new`)
 
-> 화면 명세 — 그룹 「업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+> 화면 명세 — 그룹 「업무 관리 그룹 — 업무 관리 게시판 / 워크플로우」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 - **파일**: `frontend/src/pages/WorkItemFormPage.tsx` (+ `components/work-items/WorkItemForm.tsx`)
 - **목적 / UX**: 신규 업무 또는 특정 업무의 하위 업무를 등록하는 전용 페이지. 업무 수정은 이 페이지를 쓰지 않고 상세 페이지(`/tasks-mgmt/:id?edit=1`) 내 인라인 편집으로만 처리한다 — 별도 edit 라우트 없음.

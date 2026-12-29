@@ -2,6 +2,7 @@
 // 값은 AppSetting `inspector.executors`. 자격증명은 이 설정에 저장하지 않는다.
 import { useState } from 'react';
 import { Save } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/authStore';
 import { useInspectorExecutors, useSaveInspectorExecutors } from '@/hooks/useInspector';
 import { cn, formatApiError } from '@/lib/utils';
@@ -49,8 +50,8 @@ function SettingsForm({ info, isAdmin }: { info: InspectorExecutorInfo; isAdmin:
   });
   return (
     <MacCard title={`${info.label} 설정`} rootClassName="flex min-h-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
-      actions={<button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || saveM.isPending} title={isAdmin ? undefined : '관리자 전용'}>
-        <Save className="h-4 w-4" aria-hidden />저장</button>}>
+      actions={<button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || saveM.isPending} title={isAdmin ? undefined : '관리자 전용'} aria-busy={saveM.isPending}>
+        <BusyLabel busy={saveM.isPending}><Save className="h-4 w-4" aria-hidden />저장</BusyLabel></button>}>
       <table className={TABLE}>
         <tbody>
           <tr>

@@ -5,7 +5,7 @@ import { MANUAL_BY_KEY } from '@/manual/manuals';
 /**
  * 화면 헤더의 「사용법」 링크 — 설명 문장 대신 `/manual/:topic` 으로 연결한다.
  * 새 탭으로 열어 작업 중인 화면(터미널 세션·입력 중인 폼)을 잃지 않게 한다.
- * `PageHeader` 의 `manual` prop 이 이것을 그린다 — 페이지에서 직접 쓰지 않는다.
+ * `PageHeader` 의 `manual` prop 이 이것을 그린다 — `PageHeader` 가 없는 허브 화면(K8S 구축)만 탭 줄에 직접 둔다.
  */
 export function ManualLink({ topic, section }: { topic: string; section?: string }) {
   if (!MANUAL_BY_KEY[topic]) return null;

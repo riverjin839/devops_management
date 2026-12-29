@@ -1,0 +1,57 @@
+# Kubespray 설치 Job 시험용. 절차는 README.md. PEP 배포(deploy/)에는 넣지 않는다.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: kubespray-
+  namespace: pep-build
+spec:
+  backoffLimit: 0                    # 실패해도 자동으로 다시 돌리지 않는다
+  activeDeadlineSeconds: 14400
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      annotations:
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: kubespray
+          image: quay.io/kubespray/kubespray:v2.32.0   # 폐쇄망이면 사내 저장소 주소
+          workingDir: /kubespray
+          env:
+            - {name: STEP, value: check}               # check | ping | install
+            - {name: INVENTORY, value: inventory.ini}  # 압축 파일 안의 경로
+            - {name: EXTRA_VARS, value: ""}            # 예: extravars.yml. 없으면 비운다
+            - {name: SSH_USER, value: root}
+          command: [bash, -euo, pipefail, -c]
+          args:
+            - |
+              mkdir -p /work/config
+              tar xzf /in/config/config.tgz -C /work/config
+              cd /kubespray
+              opts=(-i "/work/config/$INVENTORY" -u "$SSH_USER" --private-key /in/ssh/id -b)
+              if [ -n "$EXTRA_VARS" ]; then opts+=(-e "@/work/config/$EXTRA_VARS"); fi
+              case "$STEP" in
+                check)
+                  ansible-playbook "${opts[@]}" cluster.yml --syntax-check
+                  ansible "${opts[@]}" all --list-hosts
+                  ansible "${opts[@]}" 'kube_control_plane[0]' -m assert -a '{"that": ["kube_version is defined"], "success_msg": "K8S {{ kube_version | default() }}", "fail_msg": "kube_version 을 group_vars 나 extravars 에 적으세요"}' ;;
+                ping) ansible "${opts[@]}" all -m ping ;;
+                install) ansible-playbook "${opts[@]}" cluster.yml ;;
+                *) echo "STEP 은 check, ping, install 중 하나" >&2; exit 2 ;;
+              esac
+          resources:
+            requests: {cpu: "1", memory: 2Gi}
+            limits: {memory: 4Gi}
+          volumeMounts:
+            - {name: config, mountPath: /in/config, readOnly: true}
+            - {name: ssh, mountPath: /in/ssh, readOnly: true}
+            - {name: work, mountPath: /work}
+      volumes:
+        - name: config
+          secret: {secretName: build-config}
+        - name: ssh
+          secret: {secretName: build-ssh, defaultMode: 0400}
+        - name: work
+          emptyDir: {}
