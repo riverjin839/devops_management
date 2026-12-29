@@ -25,6 +25,7 @@ _DEFAULTS: list[tuple[str, str, str, list[str], str, str]] = [
     ("stuck_terminating", "종료 지연 Pod", "k8s", ["regular"], "fail", "Terminating 에서 오래 멈춘 Pod."),
     ("oom_events", "OOM·Evicted", "k8s", ["regular"], "fail", "최근 OOMKilled·Evicted 건수."),
     ("audit_rbac", "cluster-admin 수", "k8s", ["regular"], "warn", "cluster-admin 권한을 가진 대상 수와 Audit 정책."),
+    ("removed_api", "제거되는 API", "k8s", ["regular"], "warn", "목표 버전까지 올리면 제거되는 API 를 쓰는 리소스와 Helm 릴리스."),
     ("coredns_health", "CoreDNS 에러율", "core", ["regular"], "fail", "CoreDNS 파드 준비 상태와 최근 로그 에러율."),
     ("cni_flow", "Cilium drop 비율", "core", ["regular"], "fail", "Hubble flow 의 drop 비율."),
     ("external_to_pod", "외부 → Pod 호출", "core", ["regular"], "fail", "PEP 에서 API·지정 주소로 보낸 호출 실패율."),
@@ -36,7 +37,8 @@ _DEFAULTS: list[tuple[str, str, str, list[str], str, str]] = [
 
 # 문제 대상 이름이 담긴 details 키 — 결과의 대상 목록으로 보여 준다. ``nodes``·``results`` 는 실패 표시가 있는 것만.
 _BAD_KEYS = ("not_ready_nodes", "pressured", "pending_pvcs", "lost_pvcs", "orphan_pvs", "pull_failures", "crash_loops",
-             "stuck_pods", "events", "not_ready_pods", "alarms", "missing_exports")
+             "stuck_pods", "events", "not_ready_pods", "alarms", "missing_exports",
+             "removed_apis")
 _NAME_KEYS = ("node", "pod", "object", "name", "endpoint", "target", "path")
 _WHY_KEYS = ("reason", "conditions", "phase", "error", "message")
 

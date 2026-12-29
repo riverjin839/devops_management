@@ -1,13 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useToast } from '@/components/common/Toast';
 import { k8sAuditApi, mcpApi } from '@/services/api';
 
 const keys = {
-  best: (clusterId: string) => ['k8s-audit', 'best', clusterId] as const,
-  upgrade: (clusterId: string, target: string) => ['k8s-audit', 'upgrade', clusterId, target] as const,
   path: (clusterId: string, kind: string, ns: string, name: string) => ['k8s-audit', 'path', clusterId, kind, ns, name] as const,
-  settings: ['k8s-audit', 'settings'] as const,
   mcpSettings: ['mcp', 'settings'] as const,
   mcpTokens: ['mcp', 'tokens'] as const,
 };
@@ -20,25 +17,6 @@ export function usePartialErrorsToast(errors: string[] | undefined) {
   useEffect(() => {
     if (errors?.length) toastRef.current.error('일부 리소스를 읽지 못했습니다', errors.join(' · '));
   }, [errors]);
-}
-
-export function useK8sBestPractices(clusterId: string) {
-  return useQuery({
-    queryKey: keys.best(clusterId),
-    queryFn: async () => (await k8sAuditApi.bestPractices(clusterId)).data,
-    enabled: !!clusterId,
-    staleTime: 60_000,
-  });
-}
-
-export function useK8sUpgradeImpact(clusterId: string, target: string) {
-  return useQuery({
-    queryKey: keys.upgrade(clusterId, target),
-    queryFn: async () => (await k8sAuditApi.upgrade(clusterId, target)).data,
-    enabled: !!clusterId,
-    placeholderData: keepPreviousData,
-    staleTime: 60_000,
-  });
 }
 
 export function useK8sServicePath(clusterId: string, kind: string, ns: string, name: string, enabled: boolean) {
@@ -54,21 +32,6 @@ export function useK8sServicePath(clusterId: string, kind: string, ns: string, n
 export function useK8sInvestigate(clusterId: string, kind: string, ns: string, name: string) {
   return useMutation({
     mutationFn: async () => (await k8sAuditApi.investigate(clusterId, kind, ns, name)).data,
-  });
-}
-
-export function useK8sAuditSettings() {
-  return useQuery({ queryKey: keys.settings, queryFn: async () => (await k8sAuditApi.settings()).data });
-}
-
-export function useSaveK8sAuditSettings() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: { excludedNamespaces?: string[]; disabledRules?: string[] }) => (await k8sAuditApi.saveSettings(body)).data,
-    onSuccess: (data) => {
-      qc.setQueryData(keys.settings, data);
-      void qc.invalidateQueries({ queryKey: ['k8s-audit', 'best'] });
-    },
   });
 }
 
