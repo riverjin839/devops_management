@@ -242,14 +242,14 @@
     --editor-ui: hsl(var(--foreground) / 0.85);
   }
 
-  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 고스트 그레이 #f1f1f6 바탕(D-329) 위 흰 행·카드(D-309) · 회색 #ddd 선 ·
+  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연한 고스트 그레이 #f7f7fa 바탕(D-350) 위 흰 행·카드(D-309) · 회색 #ddd 선 ·
      링크 파랑 hsl(240 100% 47%) · 액션 보라 #5c51d6(D-322) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
      - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-312 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
      - 기본 라이트 테마(D-262). 다른 테마는 다크 하나다. */
   html.manager {
-    --background: 240 22% 95.5%;         /* #F1F1F6 고스트 그레이(D-329) */
+    --background: 240 20% 97.5%;         /* #F7F7FA 연한 고스트 그레이(D-350) */
     --foreground: 0 0% 0%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 0%;
@@ -272,11 +272,11 @@
     --radius: 0.5rem;
 
     /* 회색 바탕 위 흰 행(D-309) — 회색은 전부 바탕과 같은 색조(D-329) */
-    --topbar: 240 15% 92.5%;
+    --topbar: 240 16% 95.5%;
     --sheet-head: 240 13% 91.5%;
     --sheet-row: 0 0% 100%;
     --sheet-row-hover: 262 75% 96%;
-    --sheet-gap: 240 22% 95.5%;
+    --sheet-gap: 240 20% 97.5%;
 
     --sidebar: 0 0% 17%;
     --sidebar-foreground: 0 0% 92%;
@@ -326,7 +326,7 @@
 
     --surface-container-lowest: 0 0% 100%;
     --surface-container-low: 240 22% 98%;
-    --surface-container: 240 22% 95.5%;
+    --surface-container: 240 20% 97.5%;
     --surface-container-high: 240 14% 93%;
     --surface-container-highest: 240 13% 90.5%;
 
@@ -622,6 +622,11 @@ button[aria-disabled="true"] {
 @keyframes fetch-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 /* 처리 중인 버튼은 못 누르는 버튼과 다르게 보인다. */
 button[aria-busy="true"]:disabled { opacity: 0.85; cursor: progress; }
+/* K8S 구축 진행 막대 — 진행 중임을 알리는 빛 */
+@keyframes build-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.build-sheen { background: linear-gradient(90deg, transparent, hsl(var(--primary-foreground) / 0.45), transparent); animation: build-sheen 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .build-sheen { animation: none; } }
+
 @keyframes skeleton-shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }

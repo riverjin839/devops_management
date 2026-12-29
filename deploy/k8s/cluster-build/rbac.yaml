@@ -1,0 +1,39 @@
+# K8S 구축(`/build`) — 설치 Job 만 도는 네임스페이스와, PEP 가 여기에 Job 을 띄우고 지울 권한. 이 네임스페이스 밖의 권한은 없다.
+# SSH 키가 Job 이 도는 동안 Secret 으로 있으므로 다른 워크로드를 두지 않고, 다른 계정에 이 네임스페이스의 Secret 읽기를 주지 않는다.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pep-build
+  labels:
+    app.kubernetes.io/name: k8s-daily-monitor
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pep-build
+  namespace: pep-build
+  labels:
+    app.kubernetes.io/name: k8s-daily-monitor
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pep-build
+  namespace: pep-build
+  labels:
+    app.kubernetes.io/name: k8s-daily-monitor
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pep-build
+subjects:
+  - kind: ServiceAccount
+    name: k8s-monitor-sa
+    namespace: k8s-monitor

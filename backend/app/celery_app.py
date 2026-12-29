@@ -175,6 +175,12 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.dispatch_common_services_watch",
         "schedule": crontab(minute="*"),
     },
+    # K8S 구축 — 보고가 끊긴 설치 Job 확인과 끝난 점검 반영. 도는 작업이 없으면 조회 1번으로 끝난다.
+    "cluster-build-watch": {
+        "task": "app.celery_app.watch_cluster_builds",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
 }
 
 
@@ -197,13 +203,14 @@ def collect_resource_counts(self):
     실패가 다음 클러스터를 막지 않도록 개별 try/except.
     """
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster, SnapshotSource
     from app.services import resource_count_service as rcs
 
     db = SessionLocal()
     results: list[dict] = []
     try:
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             try:
                 snap = rcs.collect_for_cluster(db, cluster, source=SnapshotSource.auto.value)
                 results.append({"cluster": cluster.name, "snapshot_id": str(snap.id)})
@@ -466,6 +473,7 @@ def dispatch_external_services_collect(self):
 
     from app.config import settings
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.models.external_service import ExternalServiceSnapshot
     from app.services import external_services as es
@@ -488,7 +496,7 @@ def dispatch_external_services_collect(self):
             return {"dispatched": [], "reason": "disabled"}
         now_naive = datetime.now(_tz.utc).astimezone(tz).replace(tzinfo=None)
         last_by = {s.cluster_id: s.collected_at for s in db.query(ExternalServiceSnapshot).all()}
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             last = last_by.get(cluster.id)
             anchor = (last.replace(tzinfo=_tz.utc).astimezone(tz).replace(tzinfo=None) if last
                       else now_naive - timedelta(days=1))
@@ -979,6 +987,7 @@ def dispatch_k8s_efficiency_collect(self):
 
     from app.config import settings
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.services.k8s_efficiency import settings as effcfg
 
@@ -1000,7 +1009,7 @@ def dispatch_k8s_efficiency_collect(self):
             return {"dispatched": [], "reason": "disabled"}
         now_aware = datetime.now(_tz.utc).astimezone(tz)
         now_naive = now_aware.replace(tzinfo=None)
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             enabled, cron_expr, last = effcfg.effective_cron(sch, str(cluster.id))
             if not enabled or not croniter.is_valid((cron_expr or "").strip()):
                 continue
@@ -1295,6 +1304,7 @@ def dispatch_k8s_alloc_rolling(self):
     """매분 — 롤링 대상 클러스터(viewed: 최근 화면을 연 클러스터 / always: 전부)를
     `refresh_k8s_alloc_rolling_one` 으로 팬아웃. 소형(cluster 모드) 판정은 태스크가 노드 수로 한다."""
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.routers import k8s_allocation as ka
 
@@ -1303,7 +1313,7 @@ def dispatch_k8s_alloc_rolling(self):
     db = SessionLocal()
     fired: list[str] = []
     try:
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             cid = str(cluster.id)
             if ka._ROLLING_MODE == "viewed" and not ka.recently_viewed(cid):
                 continue
@@ -1536,3 +1546,25 @@ def dispatch_llm_wiki_sync():
         return {"dispatched": dispatched}
     finally:
         db.close()
+
+
+@celery_app.task(name="app.celery_app.watch_cluster_builds", ignore_result=True)
+def watch_cluster_builds():
+    from app.database import SessionLocal
+    from app.services.cluster_build import runs
+
+    with SessionLocal() as db:
+        return runs.watch(db)
+
+
+@celery_app.task(name="app.celery_app.run_cluster_build_after", ignore_result=True)
+def run_cluster_build_after(run_id: str):
+    """성공한 구축 작업의 마무리 — MR 병합(노드 삭제), 브랜치 저장 확인, 사후 점검."""
+    from app.database import SessionLocal
+    from app.models.cluster_build import ClusterBuildRun
+    from app.services.cluster_build import runs
+
+    with SessionLocal() as db:
+        run = db.get(ClusterBuildRun, run_id, with_for_update={"skip_locked": True})
+        if run is not None:
+            runs.execute_after(db, run)

@@ -19,6 +19,7 @@ from app.config import settings
 from app.models.cluster import Cluster
 from app.models.inspector import InspectorGroup, InspectorRun, InspectorSchedule
 from app.services import run_control
+from app.services.cluster_build import live_clusters
 from app.services.inspector import catalog as CAT
 from app.services.inspector import service as svc
 from app.services.node_inspector.ssh_collect import SshCreds
@@ -186,7 +187,8 @@ def dispatch(db: Session) -> list[str]:
     reap_stale(db)
     now = datetime.utcnow()
     queued: list[str] = []
-    for sch in db.query(InspectorSchedule).filter(InspectorSchedule.enabled.is_(True)).all():
+    live = {c.id for c in live_clusters(db)}
+    for sch in db.query(InspectorSchedule).filter(InspectorSchedule.enabled.is_(True), InspectorSchedule.cluster_id.in_(live)).all():
         sch_id, anchor = sch.id, sch.last_run_at or sch.created_at
         try:
             due = next_fire(sch.cron, anchor) <= now

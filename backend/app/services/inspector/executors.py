@@ -44,13 +44,14 @@ class RunCtx:
     """실행 1회 문맥 — DB·클러스터·로그·실행기 설정·SSH 접속 정보(요청에만) + K8S 노드 목록 캐시."""
 
     def __init__(self, db: Session, cluster: Cluster, cfg: dict[str, dict[str, Any]], log: Log,
-                 creds: Any = None, watch: Optional[RunWatch] = None) -> None:
+                 creds: Any = None, watch: Optional[RunWatch] = None, options: Optional[dict[str, Any]] = None) -> None:
         self.db = db
         self.cluster = cluster
         self.cfg = cfg
         self.log = log
         self.creds = creds
         self.watch = watch
+        self.options = options or {}   # 구축 화면이 시작한 실행의 작업·대상 노드
         self._nodes: Optional[tuple[dict[str, dict], Optional[str]]] = None
 
     def check_cancel(self) -> None:
@@ -59,6 +60,10 @@ class RunCtx:
 
     def nodes(self) -> tuple[dict[str, dict], Optional[str]]:
         """{노드: K8S 사실} — 첫 호출 때만 조회한다."""
+        if self._nodes is None and self.options.get("build_run"):
+            from app.services.inspector.cluster_build import inventory_nodes
+
+            self._nodes = inventory_nodes(self)
         if self._nodes is None:
             from app.services.node_inspector.collect import fetch_api_nodes
 
@@ -373,7 +378,7 @@ def run_python(ctx: RunCtx, items: list[Any]) -> dict[str, Any]:
         spec = it.spec or {}
         if spec.get("builtin"):
             if pctx is None:
-                pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log)
+                pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log, ctx.options)
             # 이 클러스터만 다른 기준 값은 공통 값 위에 덮는다.
             own = next((c.get("params") or {} for c in spec.get("cluster_params") or []
                         if str(c.get("cluster_id")) == str(ctx.cluster.id)), {})

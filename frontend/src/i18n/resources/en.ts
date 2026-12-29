@@ -13,6 +13,7 @@ export const en: TranslationResource = {
       devopsManager: 'DevOps Manager',
       k8sManager: 'K8S Operations',
       k8sInspect: 'K8S Checks',
+      k8sBuild: 'K8S Build',
       notices: 'Notices',
       k8sManage: 'K8S Management',
       k8sAllocation: 'K8S Resources',

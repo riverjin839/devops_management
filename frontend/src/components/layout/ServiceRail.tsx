@@ -1,13 +1,14 @@
 // 메인 레일의 DevOps 서비스(홈 바로 아래). 정의는 DevOps 홈과 함께 쓴다(`devopsServices.ts`).
-// 펼친 레일: 아이콘 + 이름 + 하위 항목(운영·점검은 지역, CICD 는 Jenkins·ArgoCD).
+// 펼친 레일: 아이콘 + 이름 + 하위 항목(운영·점검은 지역, 구축은 등록한 클러스터, CICD 는 Jenkins·ArgoCD).
 // 접힌 레일: hover 는 이름 상자, 하위가 있는 아이콘은 누르면 옆에 목록이 열린다(지역 → 클러스터).
 import { useState, type ReactNode } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ChevronRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { MODE_DEFAULT_VIEW, MODE_HOME, MODE_LIST, clusterHref, parseClusterPath, type ClusterMode } from '@/lib/clusterHref';
+import { BUILD_HOME, MODE_DEFAULT_VIEW, MODE_HOME, MODE_LIST, buildHref, clusterHref, parseClusterPath, type ClusterMode } from '@/lib/clusterHref';
 import { zoneHref, zoneOf } from '@/lib/zones';
+import { useBuildClusters } from '@/hooks/useClusterBuild';
 import { useManagerOverview } from '@/hooks/useManager';
 import { useZones } from '@/hooks/useZones';
 import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
@@ -106,9 +107,27 @@ function CicdMenu({ go }: MenuProps) {
   return CICD_SUB.map(([service, label]) => <Menu.Item key={service} className={ITEM} onSelect={() => go(cicdHref(service))}>{label}</Menu.Item>);
 }
 
+function BuildLinks() {
+  const { pathname } = useLocation();
+  return useBuildClusters().data?.items.map((c) => <SubLink key={c.clusterId} to={buildHref(c.clusterId)} label={c.name} active={pathname === buildHref(c.clusterId)} />);
+}
+
+function BuildMenu({ go }: MenuProps) {
+  const { pathname } = useLocation();
+  const items = useBuildClusters().data?.items ?? [];
+  return (
+    <>
+      <Menu.Item className={ITEM} onSelect={() => go(BUILD_HOME)}>전체 클러스터<span className={COUNT}>{items.length}</span></Menu.Item>
+      {items.length > 0 && <Menu.Separator className="my-1 h-px bg-border" />}
+      {items.map((c) => <Menu.Item key={c.clusterId} className={cn(ITEM, pathname === buildHref(c.clusterId) && HERE)} onSelect={() => go(buildHref(c.clusterId))}><span className="truncate">{c.name}</span></Menu.Item>)}
+    </>
+  );
+}
+
 const CHILDREN: Partial<Record<string, { Links: () => ReactNode; Items: (p: MenuProps) => ReactNode }>> = {
   k8s: { Links: () => <ZoneLinks mode="ops" />, Items: (p) => <ZoneMenu mode="ops" {...p} /> },
   inspect: { Links: () => <ZoneLinks mode="check" />, Items: (p) => <ZoneMenu mode="check" {...p} /> },
+  build: { Links: BuildLinks, Items: BuildMenu },
   cicd: { Links: CicdLinks, Items: CicdMenu },
 };
 

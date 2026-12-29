@@ -25,6 +25,8 @@ LLM_MODULES = [
 
 # 실행 계열 — 클러스터/노드에 변경을 가할 수 있는 경로.
 EXECUTION_MODULE_NAMES = {
+    "app.services.cluster_build",
+    "app.routers.cluster_build",
     "app.services.ssh_runner",
     "app.services.ssh_pty",
     "app.services.playbook_executor",

@@ -1,0 +1,8 @@
+# K8S 구축 설치 Job 용 — `kubectl apply -k deploy/k8s/cluster-build`
+# base 와 나눈 이유: base 의 `namespace:` 변환이 pep-build 네임스페이스까지 바꾼다.
+# PEP 를 k8s-monitor 가 아닌 네임스페이스에 띄웠으면(dev·kind 오버레이) RoleBinding 의 subject 네임스페이스를 맞춘다.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - rbac.yaml

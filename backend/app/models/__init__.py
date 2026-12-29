@@ -59,6 +59,7 @@ from app.models.service_category import ServiceCategory
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.models.cluster_definition import ClusterDefinitionOverride
+from app.models.cluster_build import ClusterBuild, ClusterBuildLog, ClusterBuildRun
 from app.models.gitlab_sync import GitlabSyncRequest, GitlabSyncState
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_health import NodeHealthCluster, NodeHealthEvent, NodeHealthSpan, NodeHealthState

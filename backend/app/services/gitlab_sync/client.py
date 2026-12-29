@@ -56,10 +56,10 @@ class Gitlab:
             raise GitlabError(_reason(r))
         return r
 
-    def get(self, path: str, **params: Any) -> Any:
+    def get(self, path: str, /, **params: Any) -> Any:
         return self.call("GET", self.project + path, params=params).json()
 
-    def pages(self, path: str, limit: int = MAX_PAGES, **params: Any) -> list[Any]:
+    def pages(self, path: str, /, limit: int = MAX_PAGES, **params: Any) -> list[Any]:
         out: list[Any] = []
         for page in range(1, limit + 1):
             rows = self.get(path, per_page=100, page=page, **params)
@@ -85,9 +85,9 @@ class Gitlab:
         self.call("POST", f"{self.project}/protected_branches", json={"name": branch, "push_access_level": 0, "merge_access_level": 40, "allow_force_push": False})
 
     # ── 내용 ──
-    def tree(self, ref: str) -> dict[str, str]:
-        """{경로: blob 해시}."""
-        rows = self.pages("/repository/tree", ref=ref, recursive=True)
+    def tree(self, ref: str, path: Optional[str] = None) -> dict[str, str]:
+        """{경로: blob 해시}. ``path`` 를 주면 그 폴더만 — 없는 폴더는 404."""
+        rows = self.pages("/repository/tree", ref=ref, recursive=True, **({"path": path} if path else {}))
         if len(rows) >= MAX_PAGES * 100:
             raise GitlabError(f"파일이 {MAX_PAGES * 100:,}개를 넘습니다 — PEP 전용 프로젝트를 쓰세요")
         return {r["path"]: r["id"] for r in rows if r["type"] == "blob"}
@@ -116,6 +116,19 @@ class Gitlab:
     # ── MR ──
     def mrs(self, target: str, state: str = "all", pages: int = 3) -> list[dict[str, Any]]:
         return self.pages("/merge_requests", limit=pages, target_branch=target, state=state, order_by="updated_at")
+
+    def create_branch(self, name: str, sha: str) -> None:
+        self.call("POST", f"{self.project}/repository/branches", json={"branch": name, "ref": sha})
+
+    def in_branch(self, sha: str, branch: str) -> bool:
+        return any(r["name"] == branch for r in self.pages(f"/repository/commits/{sha}/refs", type="branch"))
+
+    def mr(self, iid: int) -> dict[str, Any]:
+        return self.get(f"/merge_requests/{iid}")
+
+    def merge(self, iid: int, sha: str) -> dict[str, Any]:
+        """``sha`` 는 확인한 MR 의 끝 커밋 — 그새 바뀌었으면 GitLab 이 거절한다."""
+        return self.call("PUT", f"{self.project}/merge_requests/{iid}/merge", json={"sha": sha, "should_remove_source_branch": True}).json()
 
     def mr_of(self, sha: str) -> list[dict[str, Any]]:
         return self.get(f"/repository/commits/{sha}/merge_requests")

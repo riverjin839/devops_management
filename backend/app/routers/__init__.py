@@ -73,6 +73,8 @@ from app.routers.node_inspector import router as node_inspector_router
 from app.routers.lifecycle import router as lifecycle_router
 from app.routers.inspector import router as inspector_router
 from app.routers.injector import router as injector_router
+from app.routers.cluster_build import report_router as cluster_build_report_router
+from app.routers.cluster_build import router as cluster_build_router
 from app.routers.gitlab_sync import router as gitlab_sync_router
 from app.routers.llm_ops import router as llm_ops_router
 from app.routers.llm_wiki import router as llm_wiki_router
@@ -126,6 +128,8 @@ __all__ = [
     "lifecycle_router",
     "inspector_router",
     "injector_router",
+    "cluster_build_report_router",
+    "cluster_build_router",
     "gitlab_sync_router",
     "llm_ops_router",
     "llm_wiki_router",

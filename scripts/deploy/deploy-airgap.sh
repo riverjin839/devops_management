@@ -30,6 +30,21 @@ SKIP_OLLAMA="${SKIP_OLLAMA:-}"
 NODE_AGENT_SOURCE_IMAGE="${NODE_AGENT_SOURCE_IMAGE:-}"
 SKIP_NODE_AGENT="${SKIP_NODE_AGENT:-}"
 
+# K8S 구축(`/build`)의 설치 Job 이미지 — 쓸 때만 지정한다(Kubespray 이미지는 1GB 가 넘는다). 원본을 pull+retag 해 옮긴다.
+#   KUBESPRAY_VERSIONS="v2.31.0 v2.32.0"
+#   BUILD_REPORTER_SOURCE_IMAGE=ghcr.io/riverjin839/devops_management/build-reporter:<릴리스 버전>
+# 반입 후 K8S 구축 ▸ 설정의 「Kubespray 이미지」를 ${REGISTRY}/k8s-monitor/kubespray:{version},
+# 「보고기 이미지」를 ${REGISTRY}/k8s-monitor/build-reporter:${IMAGE_TAG} 로 바꾼다.
+KUBESPRAY_VERSIONS="${KUBESPRAY_VERSIONS:-}"
+BUILD_REPORTER_SOURCE_IMAGE="${BUILD_REPORTER_SOURCE_IMAGE:-}"
+CLUSTER_BUILD_IMAGES=()
+for v in ${KUBESPRAY_VERSIONS}; do
+    CLUSTER_BUILD_IMAGES+=("quay.io/kubespray/kubespray:${v} kubespray:${v}")
+done
+if [ -n "${BUILD_REPORTER_SOURCE_IMAGE}" ]; then
+    CLUSTER_BUILD_IMAGES+=("${BUILD_REPORTER_SOURCE_IMAGE} build-reporter:${IMAGE_TAG}")
+fi
+
 # 앱 이미지 외에 배포에 필요한 공개 이미지 — "원본 사내레지스트리에서의경로". deploy/k8s/overlays/airgap 의 images 와 짝이다
 # (backend/tests/test_airgap_images.py 가 어긋남을 검사). podman 은 짧은 이름을 거부할 수 있어 원본은 전체 이름으로 적는다.
 BASE_IMAGES=(
@@ -258,6 +273,18 @@ prepare_node_agent_image() {
     fi
 }
 
+prepare_cluster_build_images() {
+    local entry src target
+    for entry in "${CLUSTER_BUILD_IMAGES[@]}"; do
+        src="${entry%% *}"
+        target="${REGISTRY}/k8s-monitor/${entry#* }"
+        echo -e "  → K8S 구축 이미지 미러링 중 (${src})..."
+        if ! { ${CTR_CLI} pull "${src}" && ${CTR_CLI} tag "${src}" "${target}"; }; then
+            echo -e "  ${YELLOW}⚠ ${src} pull 실패 — 건너뜁니다. 주소와 태그를 확인하세요.${NC}"
+        fi
+    done
+}
+
 # ============================================
 # Ollama(자체 LLM) 이미지 미러링 — build 가 아니라 pull+retag.
 # 모델이 이미 이미지에 구워져 있으므로 backend/frontend 처럼 빌드하지 않는다.
@@ -320,6 +347,7 @@ build_images() {
 
     echo ""
     prepare_node_agent_image
+    prepare_cluster_build_images
 
     echo ""
     echo -e "  → Ollama(자체 LLM) 이미지 미러링 중..."
@@ -371,6 +399,14 @@ push_images() {
         echo -e "  ${GREEN}✓ 노드 에이전트 이미지 푸시 완료${NC}"
     fi
 
+    local entry target
+    for entry in "${CLUSTER_BUILD_IMAGES[@]}"; do
+        target="${REGISTRY}/k8s-monitor/${entry#* }"
+        if ${CTR_CLI} image inspect "${target}" &>/dev/null; then
+            ${CTR_CLI} push "${target}"
+        fi
+    done
+
     push_base_images
 
     # Ollama(자체 LLM) — build 단계에서 미러링된 태그가 있을 때만 푸시.
@@ -409,7 +445,17 @@ save_images() {
         fi
     fi
 
-    local entry src file
+    local entry src file target
+    for entry in "${CLUSTER_BUILD_IMAGES[@]}"; do
+        target="${REGISTRY}/k8s-monitor/${entry#* }"
+        file="${entry#* }"
+        if ${CTR_CLI} image inspect "${target}" &>/dev/null; then
+            ${CTR_CLI} save "${target}" | gzip > "${img_dir}/${file//:/-}.tar.gz"
+        else
+            echo -e "  ${YELLOW}⚠ ${target} 가 로컬에 없어 저장을 건너뜁니다.${NC}"
+        fi
+    done
+
     for entry in "${BASE_IMAGES[@]}"; do
         src="${entry%% *}"
         file="${src##*/}"

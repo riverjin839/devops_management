@@ -1,4 +1,4 @@
-// DevOps 홈(`/`) — 로그인 첫 화면. 히어로(제목 + 화면 검색 칸) 아래 서비스 바로가기 6개(K8S 운영·K8S 점검·CICD·NEXUS·KEYCLOAK·DOCUMENT —
+// DevOps 홈(`/`) — 로그인 첫 화면. 히어로(제목 + 화면 검색 칸) 아래 서비스 바로가기 7개(위 K8S 운영·점검·구축, 아래 CICD·NEXUS·KEYCLOAK·DOCUMENT —
 // 정의는 메인 레일과 함께 쓰는 `devopsServices.ts`) + 내 링크 카드(`home/HomeLinks`) + 그 아래 롤링 공지 한 줄, 화면 높이 가운데. 클러스터 상태 화면은 `/manager`(K8S MANAGER)로 내려갔다(2026-12-17 사용자 결정 — 목업
 // 「DEVOPS MANAGER 랜딩」). NEXUS 카드는 공통 서비스에 등록된 Nexus 웹 주소가 있으면 새 탭으로 연다(없으면 공통 서비스 화면). 바로가기 격자는 카드 그리드 금지(§12.12.4)의 예외로 DESIGN.md D-259 에 적었다.
 import { useEffect, useState } from 'react';
@@ -103,7 +103,7 @@ export function DevopsHomePage() {
     <PageShell density="hub" className="app-min-h-screen mx-auto flex flex-col items-center justify-center">
       <section aria-labelledby="home-title" className="mb-6 flex w-full max-w-[46rem] flex-col items-center gap-2.5 px-6 text-center sm:px-0">
         <h1 id="home-title" className="text-2xl font-semibold tracking-tight text-foreground sm:text-6xl"><span className="home-flow-text">DEVOPS MANAGER</span></h1>
-        <p className="text-sm text-muted-foreground sm:text-xl">운영 · 점검 · 배포 · 저장소 · 인증 · 문서</p>
+        <p className="text-sm text-muted-foreground sm:text-xl">운영 · 점검 · 구축 · 배포 · 저장소 · 인증 · 문서</p>
         <button type="button" onClick={() => openPalette(true)}
           aria-keyshortcuts="Control+K Meta+K" title="클러스터·서비스·문서를 이름으로 찾아 바로 이동"
           className="mt-2.5 flex h-11 w-full items-center gap-2.5 rounded-xl border border-border bg-card/85 pl-3.5 pr-2 text-left text-sm text-muted-foreground shadow-[0_6px_16px_-10px_hsl(var(--foreground)/0.14)] transition-colors hover:border-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-14 sm:gap-3 sm:pl-5 sm:pr-3.5 sm:text-lg">
@@ -114,8 +114,9 @@ export function DevopsHomePage() {
       </section>
       <nav aria-label="DevOps 서비스" className="relative isolate flex w-full justify-center px-6 pb-3 sm:pb-4">
         <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[10%] bottom-5 top-0 -z-10 blur-[10px]', LANDING_GLOW_BG)} />
-        <ul className="grid w-full max-w-[46rem] auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-          {DEVOPS_SERVICES.map((svc) => <li key={svc.key}><ServiceCard svc={svc} /></li>)}
+        <ul className="grid w-full max-w-[46rem] auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-12 sm:gap-4">
+          {/* 위 줄 K8S 3장, 아래 줄 나머지 4장 */}
+          {DEVOPS_SERVICES.map((svc, i) => <li key={svc.key} className={i < 3 ? 'sm:col-span-4' : 'sm:col-span-3'}><ServiceCard svc={svc} /></li>)}
         </ul>
       </nav>
       <div className="flex w-full justify-center px-6 pb-5"><HomeLinks /></div>

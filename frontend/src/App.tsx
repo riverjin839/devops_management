@@ -45,6 +45,8 @@ import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
+import { BuildClusterPage } from '@/pages/BuildClusterPage';
+import { BuildPage } from '@/pages/BuildPage';
 import { InspectPage } from '@/pages/InspectPage';
 import { K8sInjectorPage } from '@/pages/K8sInjectorPage';
 import { ManagerPage } from '@/pages/ManagerPage';
@@ -68,7 +70,7 @@ import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { useRecentPathsStore } from '@/stores/recentPathsStore';
 import { useClusters } from '@/hooks/useCluster';
 import { NAV_MAP } from '@/components/layout/navConfig';
-import { CLUSTER_BASE, INSPECT_BASE, MODE_HOME, clusterHref, viewMode } from '@/lib/clusterHref';
+import { CLUSTER_BASE, BUILD_BASE, BUILD_HOME, INSPECT_BASE, MODE_HOME, clusterHref, viewMode } from '@/lib/clusterHref';
 
 function RedirectWithId({ to, suffix = '' }: { to: string; suffix?: string }) {
   const { id } = useParams<{ id: string }>();
@@ -204,6 +206,10 @@ function AppShell() {
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
+              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
+              <Route path="/build" element={<BuildPage />} />
+              <Route path={BUILD_BASE} element={<Navigate to={BUILD_HOME} replace />} />
+              <Route path={`${BUILD_BASE}/:clusterId`} element={<BuildClusterPage />} />
               <Route path="/k8s" element={<RedirectLegacyK8s />} />
               <Route path="/k8s/:clusterId/:view?" element={<RedirectLegacyK8s />} />
               <Route path="/playbooks" element={<PlaybooksPage />} />
