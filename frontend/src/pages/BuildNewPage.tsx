@@ -1,7 +1,7 @@
 // K8S 신규 구축(`/build/new`) — 클러스터 정보 → 설치할 노드 → 인벤토리 확인 → 등록. `?cluster=` 면 등록만 해 둔 클러스터를 이어서 한다.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { EmptyState, ErrorState, LoadingState, ManualLink, PageHeader, PageShell, StepSlide, useToast } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageHeader, PageShell, StepSlide, useToast } from '@/components/common';
 import { BusyLabel } from '@/components/ui/button';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { StepDot } from '@/components/cluster-build/BuildStepper';
@@ -157,7 +157,7 @@ export function BuildNewPage() {
   const error = settings.error ?? runners.error;
   return (
     <PageShell density="hub" className="flex flex-col gap-3">
-      <PageHeader title="신규 구축" actions={<ManualLink topic="cluster-build" />} />
+      <PageHeader title="신규 구축" />
       {error ? <ErrorState error={error} onRetry={() => { void settings.refetch(); void runners.refetch(); }} />
         : !settings.data || !runners.data ? <LoadingState />
           : !settings.data.configured ? <EmptyState title="GitLab 연결 전" action={{ label: '설정', onClick: () => navigate('/build?tab=settings') }} />

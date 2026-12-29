@@ -2994,3 +2994,10 @@ export const clusterBuildApi = {
   log: (id: string, runId: string, params: { step: number; attempt: number; after: number }) =>
     api.get<{ lines: string[]; total: number; start: number }>(`${buildPath(id)}/runs/${runId}/log`, { params }),
 };
+
+export const manualsApi = {
+  list: () => api.get<Record<string, import('@/types').ManualDoc>>('/manuals'),
+  save: (key: string, data: import('@/types').ManualDoc & { baseUpdatedAt: string | null }) =>
+    api.put<import('@/types').ManualDoc>(`/manuals/${key}`, data),
+  reset: (key: string) => api.delete(`/manuals/${key}`),
+};

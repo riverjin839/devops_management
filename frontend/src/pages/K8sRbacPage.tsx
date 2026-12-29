@@ -10,7 +10,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyRound, Link2, Shield, ShieldCheck, Wand2 } from 'lucide-react';
 import { ClusterSidebar, SelectClusterEmptyState, PageShell, SegTabs } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ManualLink } from '@/components/common/ManualLink';
 import {
   AccessReviewPanel,
   BindingPanel,
@@ -149,15 +148,13 @@ export function K8sRbacPage() {
         <div className="flex-1 min-w-0 space-y-3">
           {hub ? (
             // 허브 안: 클러스터명(h1)·"접근 권한" 탭이 이미 위에 있어 제목을 다시 그리지 않는다.
-            <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-              <span>{namespaces.length > 0 ? `네임스페이스 ${namespaces.length}개` : ''}</span>
-              <ManualLink topic="k8s-rbac" />
+            <div className="text-sm text-muted-foreground">
+              {namespaces.length > 0 ? `네임스페이스 ${namespaces.length}개` : ''}
             </div>
           ) : (
             <PageHeader
               icon={Shield}
               title="K8S 접근 권한"
-              manual="k8s-rbac"
               titleExtra={
                 <span className="text-sm text-muted-foreground">
                   — <span className="font-medium text-foreground">{cluster?.name ?? '—'}</span>
