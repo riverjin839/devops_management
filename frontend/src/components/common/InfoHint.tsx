@@ -76,8 +76,8 @@ export function InfoHint({ text, label, side = 'top', align = 'center' }: { text
       <span ref={setAnchor} id={id} data-info-hint="" hidden>{label ? `${label}: ${text}` : text}</span>
       <BaseTooltip.Root open={open && !!target}>
         <BaseTooltip.Portal>
-          <BaseTooltip.Positioner anchor={target} side={side} align={align} sideOffset={6}>
-            <BaseTooltip.Popup className="pointer-events-none z-50 max-w-[320px] whitespace-pre-line rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-normal text-popover-foreground shadow-md">
+          <BaseTooltip.Positioner anchor={target} side={side} align={align} sideOffset={6} className="z-[70]">
+            <BaseTooltip.Popup className="pointer-events-none max-w-[320px] whitespace-pre-line rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs font-normal text-popover-foreground shadow-md">
               {text}
             </BaseTooltip.Popup>
           </BaseTooltip.Positioner>

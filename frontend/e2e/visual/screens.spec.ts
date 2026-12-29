@@ -57,3 +57,19 @@ test('잘못된 입력은 테두리 색이 바뀐다', async ({ page }) => {
   await input.blur(); // 포커스 테두리와 구분한다
   expect(await borderColor()).not.toBe(normal);
 });
+
+// 설명은 hover 에만 있으므로(D-266) 툴팁이 모달 뒤에 깔리면 읽을 방법이 없다.
+test('모달 안 설명 툴팁은 모달 앞에 뜬다', async ({ page }) => {
+  await setupPage(page, 'manager');
+  await page.goto('/settings');
+  await page.getByRole('button', { name: '수정', exact: true }).first().click();
+  await page.getByRole('dialog').getByRole('heading', { name: '클러스터 수정' }).hover();
+  const tip = page.locator('[data-side]').filter({ hasText: '이름·API Endpoint·지역' }).first();
+  await expect(tip).toBeVisible();
+  // 툴팁은 pointer-events: none 이라 켜야 elementFromPoint 에 잡힌다.
+  await page.addStyleTag({ content: '[data-side], [data-side] * { pointer-events: auto !important; }' });
+  await expect.poll(() => tip.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  })).toBe(true);
+});

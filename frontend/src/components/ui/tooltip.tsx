@@ -15,11 +15,12 @@ const TooltipContent = React.forwardRef<
   }
 >(({ className, sideOffset = 6, side = 'top', ...props }, ref) => (
   <BaseTooltip.Portal>
-    <BaseTooltip.Positioner side={side} sideOffset={sideOffset}>
+    {/* z 는 위치가 잡힌 Positioner 에만 먹는다 — 모달(z-50·z-[60]) 위에 떠야 한다 */}
+    <BaseTooltip.Positioner side={side} sideOffset={sideOffset} className="z-[70]">
       <BaseTooltip.Popup
         ref={ref}
         className={cn(
-          'mi-pop z-50 overflow-hidden rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md',
+          'mi-pop overflow-hidden rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-md',
           'data-[open]:animate-none',
           className
         )}
