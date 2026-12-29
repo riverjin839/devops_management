@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.services import command_trace
+from app.services.cluster_access import stored_nodes
 from app.services.cluster_build import inventory as INV
 from app.services.cluster_build import versions as V
 
@@ -102,17 +103,12 @@ def used_ips(db: Session) -> set[str]:
     for row in db.query(NodeServerSpec.internal_ip, NodeServerSpec.external_ip, NodeServerSpec.bmc_ip, NodeServerSpec.bond0_ip, NodeServerSpec.bond1_ip):
         out |= {x for x in row if x}
     for ips, endpoint in db.query(Cluster.node_ips, Cluster.api_endpoint):
-        out |= set(_ips(ips)) | {re.sub(r"^https?://|:\d+/?$", "", endpoint or "")}
+        out |= set(node_addresses(ips)) | {re.sub(r"^https?://|:\d+/?$", "", endpoint or "")}
     return out
 
 
-def _ips(text: Any) -> list[str]:
-    """``clusters.node_ips`` — IP 목록이거나 ``{name, ip, ips}`` 목록이다."""
-    try:
-        rows = json.loads(text or "[]")
-    except ValueError:
-        return []
-    return [ip for x in rows for ip in ({x.get("ip"), *(x.get("ips") or [])} if isinstance(x, dict) else {x}) if ip]
+def node_addresses(raw: Optional[str]) -> list[str]:
+    return [ip for _, addrs in stored_nodes(raw) for ip in addrs]
 
 
 def claim(cluster: Cluster, conf: INV.Config) -> None:
@@ -234,7 +230,7 @@ def host_problems(db: Session, conf: INV.Config, cluster_id: Any = None) -> list
             if seen.setdefault(ip, h) != h:
                 bad.append((h, f"{seen[ip]} 과 같은 주소 {ip}"))
     for other in db.query(Cluster).filter(Cluster.id != cluster_id) if cluster_id else db.query(Cluster):
-        bad += [(seen[ip], f"{ip} 은 {other.name} 의 노드") for ip in sorted(set(seen) & set(_ips(other.node_ips)))]
+        bad += [(seen[ip], f"{ip} 은 {other.name} 의 노드") for ip in sorted(set(seen) & set(node_addresses(other.node_ips)))]
     return bad
 
 
