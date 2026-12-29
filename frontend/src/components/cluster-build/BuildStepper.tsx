@@ -34,7 +34,7 @@ function subText(run: BuildRun, i: number): string {
   if (i === 4) return run.savedSha ? run.savedSha.slice(0, 8) : '';
   if (i !== run.stage) return i === 2 && run.stage > 2 ? duration(run.seconds) : '';
   if (run.status === 'blocked') return `조치 필요 ${formatNumber(blockers(run.precheck?.items).length)}`;
-  if (run.status === 'running') return `${formatNumber(run.steps.length)}단계 · ${formatNumber(run.steps.reduce((n, s) => n + s.tasks, 0))}개 작업`;
+  if (run.status === 'running' && run.steps.length) return `${formatNumber(run.steps.length)}단계 · ${formatNumber(run.steps.reduce((n, s) => n + s.tasks, 0))}개 작업`;
   return STATUS_LABEL[run.status];
 }
 

@@ -67,7 +67,7 @@ export function StepsPanel({ run }: { run: BuildRun }) {
             {[...attempts, run.attempt].map((a) => <option key={a} value={a}>{a}회차</option>)}
           </select>
         )}>
-        {steps.length === 0 ? <EmptyState compact title={run.status === 'queued' ? '실행 환경 준비 중' : '기록 없음'} description={run.status === 'queued' ? run.error ?? undefined : undefined} /> : (
+        {steps.length === 0 ? <EmptyState compact title={run.status === 'queued' ? '실행 환경 준비 중' : run.status === 'running' ? 'Ansible 시작 중' : '기록 없음'} description={run.status === 'queued' ? run.error ?? undefined : undefined} /> : (
           <div className="grid lg:grid-cols-[20rem_minmax(0,1fr)]">
             <ol aria-label="세부 단계" className="max-h-[34rem] overflow-y-auto border-b border-border p-2 lg:border-b-0 lg:border-r">
               {steps.map((s) => (
