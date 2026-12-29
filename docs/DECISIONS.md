@@ -186,7 +186,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-120 | 장식 고정 팔레트 329건(7계열)이 lint 사각지대 | 대체됨→D-277 | 2026-10-15 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-121 | 카드 라운딩이 규칙과 역전 | 유효 (일부 →D-277: 그림자·blur·hover-lift·그라디언트·transition-all 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-122 | 카드가 단일 요소와 카드를 감싼다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
-| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 (일부 →D-338: 허브 좌우 여백) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 (일부 →D-338: 허브 좌우 여백 · →D-367: 문서 관리 화면 폭 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-124 | 공용 `EmptyState` 를 10/72 페이지만 쓴다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-125 | uppercase 아이브로우 177회/74파일 + 전부 대문자 제목 + StatusBadge 2종 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-126 | 이모지 162줄이 상태·아이콘을 대체(DESIGN_SYSTEM §9 금지) | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
@@ -428,3 +428,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-364 | 「한 번에 시험」은 고른 시험을 하나씩 차례로 돌린다(동시에 돌리면 서로 결과를 흐린다). 하나가 실패해도 다음으로 가고, 중지하면 남은 시험도 하지 않는다. 대상은 PEP 가 고르고 할 수 없는 시험은 사유를 보인다. 설치가 끝나도 저절로 시작하지 않는다 | 유효 | 2026-12-29 | `docs/02-design/load-test/README.md` §3 · `backend/app/services/load_test/runner.py` |
 | D-365 | 부하 시험 AI 분석은 버튼을 눌렀을 때만 하고 판정을 바꾸지 않는다. LLM 은 근거 행의 번호만 고르고 수치는 PEP 가 결과에서 채운다. 근거 없는 말은 「추정」으로 보인다. 분석 코드는 클러스터를 다루는 코드를 import 하지 않는다(무실행 가드 대상) | 유효 | 2026-12-29 | `docs/02-design/load-test/README.md` §5 · `backend/app/services/load_test/ai.py` |
 | D-366 | 권장 설정 점검(옛 모범 사례)은 K8S 운영 ▸ 구성, 업그레이드 영향은 K8S 구축의 클러스터 탭에 둔다 — 인스펙터에는 점검 항목을 실행하는 보기만 남긴다. 업그레이드 영향은 구축에 등록하지 않은 클러스터에서도 본다 | 유효 | 2026-12-29 (사용자 결정) | `docs/screens/manager-clusters-audit.md` · `docs/screens/build.md` |
+| D-367 | 문서 관리(`/documents`)·문서 열람(`/documents/:kind/:id`)은 폭 제한 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`, 열람 본문 카드 안 여백 `px-4 py-3`. 문서 작성·수정 화면은 D-303 그대로 | 유효 | 2026-12-29 (사용자 결정) | `docs/design/audits/R4-17.md` §19 |

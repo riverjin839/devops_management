@@ -272,7 +272,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                         >
                           <span className="font-medium truncate block">{item.title || item.pageId}</span>
                           <span className="text-xs text-muted-foreground">
-                            {item.spaceKey}{item.version ? ` · v${item.version}` : ''}
+                            {item.spaceKey}{item.owner ? ` · ${item.owner}` : ''}{item.version ? ` · v${item.version}` : ''}
                             {item.warnings.length > 0 && ` · 경고 ${item.warnings.length}`}
                           </span>
                         </button>
@@ -503,7 +503,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                         <span className="flex-1 min-w-0">
                           <span className="font-medium truncate block">{item.title}</span>
                           <span className="text-xs text-muted-foreground">
-                            {item.spaceKey}{item.updated ? ` · ${item.updated.slice(0, 10)}` : ''}
+                            {item.spaceKey}{item.owner ? ` · ${item.owner}` : ''}{item.updated ? ` · ${item.updated.slice(0, 10)}` : ''}
                             {item.linked && ' · 이미 연결됨'}
                           </span>
                         </span>

@@ -1118,6 +1118,8 @@ def _run_migrations():
         _safe_add_column("work_guides", "confluence_synced_at", "TIMESTAMP")
         _safe_add_column("work_guides", "confluence_sync_status", "VARCHAR(20)")
         _safe_add_column("work_guides", "confluence_sync_error", "TEXT")
+        _safe_add_column("work_guides", "confluence_owner", "VARCHAR(100)")
+        _safe_add_column("work_guides", "confluence_last_editor", "VARCHAR(100)")
         _safe_create_index("ix_work_guides_confluence_page_id", "work_guides", "(confluence_page_id)")
         # 문서 허브 축(D-287)·공개 범위(D-288)
         _safe_add_column("work_guides", "doc_type", "VARCHAR(20)")

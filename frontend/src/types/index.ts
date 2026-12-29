@@ -1668,6 +1668,8 @@ export interface ConfluenceDocSearchItem {
   spaceKey: string;
   url: string;
   updated: string;
+  /** Confluence 원본 작성자 */
+  owner?: string;
   /** 이미 work_guides 에 연결된 페이지인지 */
   linked: boolean;
   linkedGuideId?: string | null;
@@ -1701,6 +1703,8 @@ export interface ConfluenceDocImportPreview {
   title: string;
   spaceKey: string;
   version?: number | null;
+  /** Confluence 원본 작성자 */
+  owner?: string;
   action: 'create' | 'update' | 'unchanged' | 'error';
   detail: string;
   warnings: string[];
@@ -7813,6 +7817,9 @@ export interface DocIndexRow {
   status: string | null;
   author: string | null;
   source: string | null;
+  /** Confluence 에서 가져온 문서의 원본 작성자 · 마지막 수정자 — author 는 가져온 PEP 사용자 */
+  sourceOwner?: string | null;
+  sourceLastEditor?: string | null;
   /** 정상이면 null — 값이 있으면 문제 행(사유) */
   problem: string | null;
   updatedAt: string | null;

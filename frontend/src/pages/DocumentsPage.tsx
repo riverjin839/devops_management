@@ -22,6 +22,7 @@ import {
   buildServiceTree, DOC_TYPE_LABEL, DocsNav, DocTree, groupId, KIND_LABEL, KINDS, NEW_DOC_TARGETS, NO_SERVICE, serviceLabel,
 } from '@/components/documents';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useGuideTree, useMoveGuide, useWorkGuides } from '@/hooks/useWorkGuide';
 import { useDocIndex, useDocIndexSummary } from '@/hooks/useDocIndex';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -34,6 +35,19 @@ import { useAuthStore } from '@/stores/authStore';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import type { DocType, DocIndexRow, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+
+/** Confluence 문서는 원본 작성자를 보이고, 마지막 수정자·가져온 사람은 hover 로. */
+function AuthorCell({ row }: { row: DocIndexRow }) {
+  if (!row.sourceOwner) return <>{row.author || '—'}</>;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="cursor-default" />}>{row.sourceOwner}</TooltipTrigger>
+      <TooltipContent>
+        원본 {row.sourceOwner}{row.sourceLastEditor ? ` · 마지막 수정 ${row.sourceLastEditor}` : ''}{row.author ? ` · 가져옴 ${row.author}` : ''}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 const SOURCE_LABEL: Record<string, string> = { pep: 'PEP', confluence: 'Confluence', external: '외부' };
 // 정상은 중립 글자로만 — 문제는 problem 이 따로 경고색으로 보인다.
@@ -211,7 +225,7 @@ export function DocumentsPage() {
   );
 
   return (
-    <PageShell density="hub" className="space-y-4">
+    <PageShell density="console" sidebar={false} className="space-y-4">
       <PageHeader
         title="문서 관리"
         titleExtra={<InfoHint label="문서 관리" text={'흩어진 문서(문서·시트·운영 노트·명령어·위키·운영 리포트)를 한 표로 봅니다.\n문서는 Confluence 와 동기화하고, 가져온 문서는 AI 검색·LLM 학습 소스로 편입됩니다.\n트렌드는 종류에서 골랐을 때만 보입니다.'} />}
@@ -418,8 +432,8 @@ export function DocumentsPage() {
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{serviceLabel(row.serviceKey) || '—'}</td>
                     <td className="px-3 py-2.5 max-w-[280px] truncate" title={row.problem ?? undefined}>{rowStatus(row)}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground" title={row.kind === 'guide' && !row.author ? '작성자 비공개' : undefined}>
-                      {row.author || '—'}
+                    <td className="px-3 py-2.5 text-muted-foreground" title={row.kind === 'guide' && !row.author && !row.sourceOwner ? '작성자 비공개' : undefined}>
+                      <AuthorCell row={row} />
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">
                       {SOURCE_LABEL[row.source ?? ''] ?? row.source ?? '—'}
