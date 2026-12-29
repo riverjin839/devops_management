@@ -591,7 +591,7 @@ def test_api_address_choices(world):
 def test_server_catalog_merges_sources(world):
     from app.models.node_server_spec import NodeServerSpec
 
-    c = Cluster(name=f"used-{uuid.uuid4().hex[:6]}", api_endpoint="https://x", node_ips='["10.79.0.2"]')
+    c = Cluster(name=f"used-{uuid.uuid4().hex[:6]}", api_endpoint="https://x", node_ips='[{"name": "n", "ip": "10.79.0.2", "ips": ["10.79.0.2"]}]')
     rows = [NodeServerSpec(hostname="qa-free-01", internal_ip="10.79.0.1", cpu_cores=16, memory_gb=64, rack="R1"), NodeServerSpec(hostname="qa-used-01", internal_ip="10.79.0.2")]
     world.db.add_all([c, *rows])
     world.db.commit()

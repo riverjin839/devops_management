@@ -107,10 +107,12 @@ def used_ips(db: Session) -> set[str]:
 
 
 def _ips(text: Any) -> list[str]:
+    """``clusters.node_ips`` — IP 목록이거나 ``{name, ip, ips}`` 목록이다."""
     try:
-        return [str(x) for x in json.loads(text or "[]")]
+        rows = json.loads(text or "[]")
     except ValueError:
         return []
+    return [ip for x in rows for ip in ({x.get("ip"), *(x.get("ips") or [])} if isinstance(x, dict) else {x}) if ip]
 
 
 def claim(cluster: Cluster, conf: INV.Config) -> None:

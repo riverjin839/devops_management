@@ -255,9 +255,11 @@ def update_build(cluster_id: UUID, body: BuildPatch, request: Request, db: Sessi
 @router.delete("/clusters/{cluster_id}", status_code=204, response_model=None)
 def unregister(cluster_id: UUID, request: Request, db: Session = Depends(get_db), user: User = Depends(require_admin)) -> None:
     """구축 등록만 지운다 — Git 파일, 클러스터, 작업 이력은 그대로다."""
-    b, _ = _build(db, cluster_id)
+    b, cluster = _build(db, cluster_id)
     if (cur := R.open_run(db, cluster_id)) and cur.status in R.ACTIVE:
         raise HTTPException(status_code=409, detail=f"작업 #{cur.seq} 이 실행 중입니다")
+    if b.preparing:
+        cluster.node_ips = None                                   # 설치하지 않은 서버를 다시 고를 수 있게
     db.delete(b)
     db.commit()
     _audit(db, request, user, "unregister", cluster_id, {"branch": b.branch})
