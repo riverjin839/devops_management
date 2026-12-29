@@ -1,10 +1,11 @@
-// K8S 구축(`/build`) — 구축에 등록한 클러스터와 마지막 작업, 그리고 설정(`?tab=settings`). 클러스터 화면은 `/build/clusters/:id`.
+// K8S 구축(`/build`) — 구축에 등록한 클러스터와 마지막 작업, 그리고 부하 시험 합격 기준(`?tab=criteria`), 설정(`?tab=settings`). 클러스터 화면은 `/build/clusters/:id`.
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingState, ManualLink, PageShell, PageTabs } from '@/components/common';
 import { RegisterDialog, SettingsTab } from '@/components/cluster-build';
 import { STATUS_LABEL, isBad, target } from '@/components/cluster-build/buildMeta';
+import { CriteriaTab, LoadTestSettings } from '@/components/load-test';
 import { BTN_PRIMARY } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
@@ -15,8 +16,8 @@ import { buildHref } from '@/lib/clusterHref';
 import { cn, formatNumber, formatRelativeTime } from '@/lib/utils';
 import type { BuildClusterRow } from '@/types';
 
-const TABS = [{ id: 'clusters', label: '클러스터' }, { id: 'settings', label: '설정' }] as const;
-const IDS = ['clusters', 'settings'] as const;
+const TABS = [{ id: 'clusters', label: '클러스터' }, { id: 'criteria', label: '합격 기준' }, { id: 'settings', label: '설정' }] as const;
+const IDS = ['clusters', 'criteria', 'settings'] as const;
 const rank = (c: BuildClusterRow) => (isBad(c.lastRun?.status) ? 0 : isLive(c.lastRun?.status) ? 1 : 2);
 
 function Clusters({ onRegister, onSettings }: { onRegister: () => void; onSettings: () => void }) {
@@ -70,8 +71,8 @@ export function BuildPage() {
         </div>
       )} />
       {tab === 'clusters' ? <Clusters onRegister={() => setOpen(true)} onSettings={() => setParams({ tab: 'settings' })} />
-        : settings.isError ? <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
-          : settings.data ? <SettingsTab key={JSON.stringify(settings.data)} settings={settings.data} /> : <LoadingState />}
+        : tab === 'criteria' ? <CriteriaTab /> : settings.isError ? <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+          : settings.data ? <><SettingsTab key={JSON.stringify(settings.data)} settings={settings.data} /><LoadTestSettings /></> : <LoadingState />}
       {open && <RegisterDialog existing={list?.unregistered ?? []} onClose={() => setOpen(false)} />}
     </PageShell>
   );

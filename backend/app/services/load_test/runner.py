@@ -1,0 +1,287 @@
+"""시험 1번의 처음부터 끝까지 — 만들기(라우터), 실행(Celery), 중지, 끊긴 실행 정리(beat)."""
+from __future__ import annotations
+
+import copy
+import gzip
+import logging
+import re
+import time
+from datetime import datetime, timedelta
+from typing import Any, Optional
+
+from sqlalchemy.orm import Session
+
+from app.models.cluster import Cluster
+from app.models.cluster_build import ClusterBuild
+from app.models.load_test import BenchCriterion, BenchLog, BenchRun
+from app.services import run_control
+from app.services.k8s_client_pool import get_api_client
+from app.services.load_test import LoadTestError
+from app.services.load_test import catalog as CAT
+from app.services.load_test import criteria as CR
+from app.services.load_test import kube as K
+from app.services.load_test import parsers as P
+from app.services.load_test import plan as PLAN
+from app.services.load_test.settings import coerce_params, get_settings
+
+_log = logging.getLogger(__name__)
+LIVE = ("queued", "running", "cancelling")
+QUEUE_TIMEOUT = timedelta(minutes=10)
+STALE = timedelta(minutes=3)
+MAX_LOG = 2_000_000
+
+
+class Cancelled(Exception):
+    pass
+
+
+def live_run(db: Session, cluster_id: Any) -> Optional[BenchRun]:
+    return db.query(BenchRun).filter(BenchRun.cluster_id == cluster_id, BenchRun.status.in_(LIVE)).first()
+
+
+def prepare(db: Session, cluster: Cluster, kind: str, level: str, target: dict[str, Any], patch: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """화면에서 고른 것 → (강도값, 단계). 미리보기와 실행이 함께 쓴다."""
+    if not CAT.KINDS.get(kind, {}).get("runnable") or level not in CAT.LEVELS:
+        raise LoadTestError(422, "실행할 수 없는 시험입니다")
+    cfg = get_settings(db)
+    try:
+        params = coerce_params(kind, cfg["levels"][kind][level], patch)
+    except ValueError as e:
+        raise LoadTestError(422, str(e)) from e
+    layout = cfg["etcd_layout"]
+    if kind == "etcd_perf" and layout == "auto":
+        try:
+            layout = K.etcd_layout(get_api_client(cluster))
+        except Exception as e:  # noqa: BLE001
+            raise LoadTestError(502, f"etcd 구성을 읽을 수 없음 — {K.reason(e)}") from e
+    return params, PLAN.build(cfg, kind, params, target, layout=layout)
+
+
+def create(db: Session, cluster: Cluster, kind: str, level: str, target: dict[str, Any], patch: dict[str, Any], actor: str) -> BenchRun:
+    from app.services.cluster_build import runs as BUILD
+
+    CR.seed(db)                                              # 커밋하므로 잠그기 전에
+    build = db.query(ClusterBuild).filter(ClusterBuild.cluster_id == cluster.id).with_for_update().first()
+    if build is None or build.preparing:
+        raise LoadTestError(409, "설치를 마친 구축 클러스터만 시험할 수 있습니다")
+    if cur := live_run(db, cluster.id):
+        raise LoadTestError(409, f"시험 #{cur.seq} 이 실행 중입니다")
+    if (work := BUILD.open_run(db, cluster.id)) and work.status in BUILD.ACTIVE:
+        raise LoadTestError(409, f"구축 작업 #{work.seq} 이 실행 중입니다")
+    params, steps = prepare(db, cluster, kind, level, target, patch)
+    rows = db.query(BenchCriterion).filter(BenchCriterion.kind == kind, BenchCriterion.enabled.is_(True)).all()
+    run = BenchRun(cluster_id=cluster.id, cluster_name=cluster.name, seq=run_control.next_seq(db, BenchRun, cluster.id), kind=kind, level=level, target=target, params=params,
+                   steps=[{**s, "no": i, "status": "wait", "seconds": 0, "error": None} for i, s in enumerate(steps, 1)], criteria=[CR.out(c) for c in rows], requested_by=actor)
+    db.add(run)
+    db.commit()
+    return run
+
+
+def stop(db: Session, run: BenchRun) -> None:
+    db.refresh(run, with_for_update=True)
+    if run.status not in LIVE:
+        raise LoadTestError(409, "이미 끝난 시험입니다")
+    run.status = "cancelling"
+    db.commit()
+
+
+class _Runner:
+    def __init__(self, db: Session, run: BenchRun, client: Any, cfg: dict[str, Any]) -> None:
+        self.db, self.run, self.client, self.cfg, self.ns = db, run, client, cfg, cfg["namespace"]
+        self.id = str(run.id)
+        self.results: list[dict[str, Any]] = []
+        self.steps: list[dict[str, Any]] = copy.deepcopy(run.steps)
+        self._beat = 0.0
+
+    def beat(self) -> None:
+        now = time.monotonic()
+        if now - self._beat >= 10:
+            self._beat, self.run.heartbeat_at = now, datetime.utcnow()
+            self.db.commit()
+
+    def tick(self) -> None:
+        self.beat()
+        self.db.refresh(self.run, attribute_names=["status"])
+        if self.run.status == "cancelling":
+            raise Cancelled
+
+    def mark(self, step: dict[str, Any], **values: Any) -> None:
+        step.update(values)
+        self.run.steps = copy.deepcopy(self.steps)
+        self.db.commit()
+
+    def save_log(self, no: int, text: str) -> None:
+        if len(text) > MAX_LOG:
+            text = f"… 앞부분 생략\n{text[-MAX_LOG:]}"
+        self.db.merge(BenchLog(run_id=self.run.id, step_no=no, content=gzip.compress(text.encode())))
+
+    def wait(self, name: str, *until: str, tick: Any = None) -> Any:
+        end = time.monotonic() + self.cfg["step_timeout_min"] * 60
+        return K.wait(self.client, self.ns, name, until, end, tick or self.tick, self.cfg["start_timeout_min"] * 60)
+
+    def create_pod(self, name: str, image: str, command: list[str], **kw: Any) -> None:
+        K.k8s.CoreV1Api(self.client).create_namespaced_pod(self.ns, K.pod(self.cfg, name, self.id, image, command, **kw))
+
+    def run_pod(self, name: str, image: str, command: list[str], **kw: Any) -> tuple[str, bool]:
+        self.create_pod(name, image, command, **kw)
+        p = self.wait(name, "Succeeded", "Failed")
+        text = K.log(self.client, self.ns, name)
+        K.delete_pod(self.client, self.ns, name)
+        return text, p.status.phase == "Succeeded"
+
+    def execute(self, step: dict[str, Any]) -> tuple[list[str], str, bool]:
+        """단계 1개 → (실제 명령, 출력, 성공)."""
+        kind, name, cmd = self.run.kind, f"bench-{self.id[:8]}-{step['no']}", step["command"]
+        if kind == "storage":
+            return cmd, *self.run_pod(name, self.cfg["fio_image"], cmd, pvc=f"bench-{self.id[:8]}")
+        if kind == "etcd_disk":
+            return cmd, *self.run_pod(name, self.cfg["fio_image"], cmd, node=step["node"], host_dir=self.cfg["etcd_disk_dir"])
+        if kind == "etcd_perf":
+            return cmd, *self.run_pod(name, self.cfg["etcd_image"], cmd, node=step["node"], certs=step["cert_dir"], host_network=True)
+        return self.network(step, name)
+
+    def network(self, step: dict[str, Any], name: str) -> tuple[list[str], str, bool]:
+        server, core = f"{name}-s", K.k8s.CoreV1Api(self.client)
+        self.create_pod(server, self.cfg["iperf_image"], ["iperf3", "-s", "-p", str(PLAN.PORT)], node=step["server"], extra_labels={"pep.io/bench-server": server})
+        ip = self.wait(server, "Running").status.pod_ip
+        if step["via"] == "service":
+            port = {"port": PLAN.PORT, "targetPort": PLAN.PORT}
+            ip = core.create_namespaced_service(self.ns, {"metadata": {"name": server, "labels": {K.LABEL: self.id}},
+                                                          "spec": {"selector": {"pep.io/bench-server": server}, "ports": [port]}}).spec.cluster_ip
+        cmd = [ip if c == "{server}" else c for c in step["command"]]
+        for attempt in range(1, 5):
+            text, ok = self.run_pod(f"{name}-c{attempt}", self.cfg["iperf_image"], cmd, node=step["node"])
+            # 서버 파드가 Running 이어도 iperf3 가 아직 듣지 않거나 Service 규칙이 퍼지지 않았을 수 있다
+            if ok or not any(w in text for w in ("refused", "unable to connect")):
+                break
+            time.sleep(3)
+        K.delete_pod(self.client, self.ns, server)
+        return cmd, text, ok
+
+    def collect(self, step: dict[str, Any], text: str) -> str:
+        """출력에서 지표를 읽고, 화면에 보일 로그(JSON 덩이를 뺀 글)를 돌려준다."""
+        kind = self.run.kind
+        text = re.sub(r"[^\n]*\r(?!\n)", "", text)           # etcdctl 진행 막대 — 줄마다 마지막 모습만
+        doc, rest = (None, text) if kind == "etcd_perf" else P.split_json(text)
+        if kind == "etcd_perf":
+            values = P.etcd_perf(text)
+        elif doc is None:
+            raise ValueError("도구 출력에 결과(JSON)가 없습니다")
+        else:
+            values = P.fio_storage(doc, step["key"]) if kind == "storage" else P.fio_fdatasync(doc) if kind == "etcd_disk" else P.iperf(doc)
+        names = CAT.METRICS[kind]
+        rows = [{"metric": k, "label": names[k][0], "unit": names[k][1], "target": step["target"], "value": v} for k, v in values.items()]
+        for c in self.run.criteria:
+            if c["extract"] and (not c["step"] or c["step"] == step["key"]):
+                rows.append({"metric": c["metric"], "label": c["label"], "unit": c["unit"], "target": step["target"], "value": P.custom(c["extract"], doc, text)})
+        self.results += rows
+        self.run.results, _ = CR.judge([{**r, "previous": None} for r in self.results], self.run.criteria)
+        return P.iperf_text(doc) if kind == "network" else rest
+
+    def go(self) -> None:
+        K.ensure_namespace(self.client, self.ns)
+        if self.run.kind == "storage":
+            K.k8s.CoreV1Api(self.client).create_namespaced_persistent_volume_claim(self.ns, {
+                "metadata": {"name": f"bench-{self.id[:8]}", "labels": {K.LABEL: self.id}},
+                "spec": {"accessModes": ["ReadWriteOnce"], "storageClassName": self.run.target["storage_class"], "resources": {"requests": {"storage": f"{self.run.params['pvc_gb']}Gi"}}}})
+        for step in self.steps:
+            self.tick()
+            self.mark(step, status="running")
+            at = time.monotonic()
+            took = lambda: round(time.monotonic() - at)  # noqa: E731, B023
+            try:
+                cmd, text, ok = self.execute(step)
+                shown = f"$ {PLAN.shown(cmd)}\n"
+                try:
+                    body = self.collect(step, text)
+                except (ValueError, KeyError, IndexError, TypeError) as e:
+                    self.save_log(step["no"], shown + text)
+                    last = " / ".join([ln for ln in text.splitlines() if ln.strip()][-2:])[:300]
+                    raise LoadTestError(502, f"결과를 읽을 수 없음 — {last if not ok and last else e}") from e
+                self.save_log(step["no"], shown + body)
+                self.mark(step, status="done", seconds=took())
+            except Cancelled:
+                self.mark(step, status="stopped", seconds=took())
+                raise
+            except Exception as e:  # noqa: BLE001 — 한 단계의 사유를 남기고 시험을 멈춘다
+                self.mark(step, status="failed", seconds=took(), error=(e.message if isinstance(e, LoadTestError) else K.reason(e)))
+                raise
+
+    def purge_etcd_keys(self) -> None:
+        """중지·실패하면 check perf 가 키를 남길 수 있다 — 남으면 다음 시험이 시작되지 않는다."""
+        step = self.steps[0]
+        K.delete_pod(self.client, self.ns, f"bench-{self.id[:8]}-{step['no']}")
+        opts = [o for o in step["command"][1:] if o.startswith("--") and not o.startswith(("--load", "--prefix"))]
+        self.create_pod(name := f"bench-{self.id[:8]}-purge", self.cfg["etcd_image"], ["etcdctl", *opts, "del", PLAN.ETCD_PREFIX, "--prefix"],
+                        node=step["node"], certs=step["cert_dir"], host_network=True)
+        self.wait(name, "Succeeded", tick=self.beat)
+
+
+def _previous(db: Session, run: BenchRun) -> dict[tuple[str, str], Any]:
+    last = db.query(BenchRun).filter(BenchRun.cluster_id == run.cluster_id, BenchRun.kind == run.kind, BenchRun.status == "done", BenchRun.level == run.level, BenchRun.seq < run.seq) \
+        .order_by(BenchRun.seq.desc()).first()
+    return {(r["metric"], r["target"]): r["value"] for r in last.results} if last else {}
+
+
+def finish(db: Session, run: BenchRun, status: str, error: Optional[str], results: list[dict[str, Any]], leftovers: list[str]) -> None:
+    before = _previous(db, run)
+    run.results, verdict = CR.judge([{**r, "previous": before.get((r["metric"], r["target"]))} for r in results], run.criteria)
+    run.verdict = verdict if status == "done" else None
+    run.status, run.error, run.leftovers, run.finished_at = status, error, leftovers, datetime.utcnow()
+    db.commit()
+
+
+def execute(db: Session, run_id: Any) -> None:
+    run = db.get(BenchRun, run_id, with_for_update=True)
+    if run is None or run.status not in ("queued", "cancelling"):
+        return
+    if run.status == "cancelling":
+        finish(db, run, "cancelled", None, [], [])
+        return
+    run.status, run.started_at, run.heartbeat_at = "running", datetime.utcnow(), datetime.utcnow()
+    db.commit()
+    status, error, runner, client = "done", None, None, None
+    cfg = get_settings(db)
+    try:
+        client = get_api_client(db.get(Cluster, run.cluster_id))
+        runner = _Runner(db, run, client, cfg)
+        runner.go()
+    except Cancelled:
+        status = "cancelled"
+    except Exception as e:  # noqa: BLE001 — 사유를 결과에 남긴다
+        _log.warning("부하 시험 실패 run=%s", run_id, exc_info=True)
+        db.rollback()
+        status, error = "failed", e.message if isinstance(e, LoadTestError) else K.reason(e)
+    left: list[str] = []
+    if client is not None:
+        if status != "done" and run.kind == "etcd_perf" and runner is not None:
+            try:
+                runner.purge_etcd_keys()
+            except Exception as e:  # noqa: BLE001
+                left.append(f"etcd 키 {PLAN.ETCD_PREFIX} — {e.message if isinstance(e, LoadTestError) else K.reason(e)}")
+        left += K.clean(client, cfg["namespace"], str(run.id))
+    finish(db, run, status, error, runner.results if runner else [], left)
+
+
+def watch(db: Session) -> int:
+    """워커가 죽어 끊긴 시험을 실패로 닫고 만든 자원을 지운다."""
+    now = datetime.utcnow()
+    n = 0
+    for run in db.query(BenchRun).filter(BenchRun.status.in_(LIVE)).with_for_update(skip_locked=True).all():
+        seen = run.heartbeat_at
+        if (seen and now - seen < STALE) or (not seen and now - run.created_at < QUEUE_TIMEOUT):
+            continue
+        left = []
+        if seen:
+            try:
+                left = K.clean(get_api_client(db.get(Cluster, run.cluster_id)), get_settings(db)["namespace"], str(run.id))
+            except Exception as e:  # noqa: BLE001
+                left = [f"시험 자원 — {K.reason(e)}"]
+        finish(db, run, "cancelled" if run.status == "cancelling" else "failed", "시험을 돌리던 워커가 멈췄습니다" if seen else "Celery 워커가 시험을 가져가지 않았습니다", [], left)
+        n += 1
+    return n
+
+
+def read_log(db: Session, run: BenchRun, no: int) -> str:
+    row = db.get(BenchLog, (run.id, no))
+    return gzip.decompress(row.content).decode() if row else ""

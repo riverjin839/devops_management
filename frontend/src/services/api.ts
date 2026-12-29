@@ -2931,6 +2931,27 @@ export const mcpApi = {
   revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
 };
 
+const benchPath = (clusterId: string) => `/load-test/clusters/${clusterId}`;
+
+/** K8S 부하 시험 — 시험·합격 기준·설정. */
+export const loadTestApi = {
+  overview: (id: string) => api.get<import('@/types').BenchOverview>(benchPath(id)),
+  options: (id: string) => api.get<import('@/types').BenchOptions>(`${benchPath(id)}/options`),
+  preview: (id: string, body: import('@/types').BenchPlanInput) => api.post<import('@/types').BenchPlan>(`${benchPath(id)}/preview`, body),
+  start: (id: string, body: import('@/types').BenchPlanInput & { confirm: string }) => api.post<import('@/types').BenchRun>(`${benchPath(id)}/runs`, body),
+  runs: (id: string) => api.get<{ total: number; items: import('@/types').BenchRunRow[] }>(`${benchPath(id)}/runs`),
+  run: (id: string, runId: string) => api.get<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}`),
+  log: (id: string, runId: string, step: number) => api.get<{ text: string }>(`${benchPath(id)}/runs/${runId}/log`, { params: { step } }),
+  stop: (id: string, runId: string) => api.post<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}/stop`),
+  criteria: () => api.get<{ items: import('@/types').BenchCriterion[]; kinds: import('@/types').BenchKindMeta[] }>('/load-test/criteria'),
+  saveCriterion: (id: string | null, body: import('@/types').BenchCriterionInput) =>
+    (id ? api.put<import('@/types').BenchCriterion>(`/load-test/criteria/${id}`, body) : api.post<import('@/types').BenchCriterion>('/load-test/criteria', body)),
+  deleteCriterion: (id: string) => api.delete(`/load-test/criteria/${id}`),
+  restoreCriteria: () => api.post<{ added: number }>('/load-test/criteria/restore'),
+  settings: () => api.get<import('@/types').BenchSettings>('/load-test/settings'),
+  saveSettings: (body: import('@/types').BenchSettings) => api.put<import('@/types').BenchSettings>('/load-test/settings', body),
+};
+
 const buildPath = (clusterId: string) => `/cluster-build/clusters/${clusterId}`;
 type BuildRunDetail = import('@/types').BuildRun;
 

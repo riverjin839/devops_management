@@ -1,20 +1,21 @@
-// K8S 구축 ▸ 클러스터(`/build/clusters/:clusterId`) — 진행·구성·이력. `?run=` 이면 지난 작업을 연다.
+// K8S 구축 ▸ 클러스터(`/build/clusters/:clusterId`) — 진행·구성·시험·이력. `?run=` 이면 지난 작업을, `?bench=` 이면 지난 부하 시험을 연다.
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isAxiosError } from 'axios';
 import { useParams } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingState, PageShell, PageTabs } from '@/components/common';
 import { ConfigTab, HistoryTab, ModeTabs, RegisterDialog, RunTab } from '@/components/cluster-build';
+import { LoadTestTab } from '@/components/load-test';
 import { TOPBAR_CLUSTER_SLOT_ID } from '@/components/layout/AppTopBar';
 import { useBuildCluster, useBuildClusters, useBuildRuns } from '@/hooks/useClusterBuild';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { MODE_DEFAULT_VIEW, clusterHref } from '@/lib/clusterHref';
 
-const TABS = [{ id: 'run', label: '진행' }, { id: 'config', label: '구성' }, { id: 'history', label: '이력' }] as const;
-const IDS = ['run', 'config', 'history'] as const;
+const TABS = [{ id: 'run', label: '진행' }, { id: 'config', label: '구성' }, { id: 'bench', label: '시험' }, { id: 'history', label: '이력' }] as const;
+const IDS = ['run', 'config', 'bench', 'history'] as const;
 
 function Registered({ clusterId }: { clusterId: string }) {
-  const [params, setParams] = useUrlParams({ tab: 'run', run: '' });
+  const [params, setParams] = useUrlParams({ tab: 'run', run: '', bench: '' });
   const tab = pickParam(params.tab, IDS, 'run');
   const build = useBuildCluster(clusterId);
   const runs = useBuildRuns(clusterId);
@@ -23,9 +24,10 @@ function Registered({ clusterId }: { clusterId: string }) {
   return (
     <>
       <h1 className="sr-only">K8S 구축 — {build.data.name}</h1>
-      <PageTabs label={build.data.name} tabs={TABS} value={tab} onChange={(t) => setParams({ tab: t, run: null })} />
+      <PageTabs label={build.data.name} tabs={build.data.preparing ? TABS.filter((t) => t.id !== 'bench') : TABS} value={tab} onChange={(t) => setParams({ tab: t, run: null, bench: null })} />
       {tab === 'run' ? <RunTab build={build.data} runId={params.run || null} latest={runs.data[0]?.id ?? null} />
-        : tab === 'config' ? <ConfigTab build={build.data} /> : <HistoryTab clusterId={clusterId} />}
+        : tab === 'config' ? <ConfigTab build={build.data} />
+          : tab === 'bench' ? <LoadTestTab clusterId={clusterId} benchId={params.bench} onOpen={(id) => setParams({ tab: 'bench', bench: id })} /> : <HistoryTab clusterId={clusterId} />}
     </>
   );
 }

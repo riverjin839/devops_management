@@ -1526,9 +1526,22 @@ def dispatch_llm_wiki_sync():
 def watch_cluster_builds():
     from app.database import SessionLocal
     from app.services.cluster_build import runs
+    from app.services.load_test import runner
 
     with SessionLocal() as db:
-        return runs.watch(db)
+        out = runs.watch(db)
+        runner.watch(db)
+        return out
+
+
+@celery_app.task(name="app.celery_app.run_load_test", ignore_result=True, time_limit=10_800, soft_time_limit=10_500)
+def run_load_test(run_id: str):
+    """K8S 부하 시험 1번 — 대상 클러스터에 시험 파드를 차례로 띄우고 결과를 남긴 뒤 지운다."""
+    from app.database import SessionLocal
+    from app.services.load_test import runner
+
+    with SessionLocal() as db:
+        runner.execute(db, run_id)
 
 
 @celery_app.task(name="app.celery_app.run_cluster_build_after", ignore_result=True)

@@ -1,0 +1,80 @@
+// K8S 구축 ▸ 클러스터 ▸ 시험 — 시험 종류마다 마지막 결과와 「실행」, 아래는 이력. `?bench=` 이면 그 시험의 결과를 연다.
+import { useState } from 'react';
+import { Play, SlidersHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { EmptyState, ErrorState, LoadingState } from '@/components/common';
+import { duration } from '@/components/cluster-build/buildMeta';
+import { BTN } from '@/components/manager/shared';
+import { MacCard } from '@/components/ui/MacCard';
+import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
+import { useCanOperate } from '@/hooks/useCanOperate';
+import { useBenchOverview, useBenchRuns } from '@/hooks/useLoadTest';
+import { afterModalClose } from '@/components/service-config/afterModalClose';
+import { buildHref } from '@/lib/clusterHref';
+import { cn, formatDateTime, formatNumber, formatRelativeTime } from '@/lib/utils';
+import type { BenchKind, BenchRunRow } from '@/types';
+import { BenchResult } from './BenchResult';
+import { RunDialog } from './RunDialog';
+import { LEVEL_NAME, isBadBench, valueText, verdictText } from './benchMeta';
+
+const ADMIN_HINT = '운영 클러스터의 부하 시험은 관리자만 할 수 있습니다(운영레벨이 비어 있어도 운영으로 봅니다)';
+const headline = (r: BenchRunRow | null) => (r?.headline ? `${r.headline.label} ${valueText(r.headline.value, r.headline.unit)}` : '—');
+
+export function LoadTestTab({ clusterId, benchId, onOpen }: { clusterId: string; benchId: string; onOpen: (id: string | null) => void }) {
+  const q = useBenchOverview(clusterId);
+  const runs = useBenchRuns(clusterId, !!q.data?.liveRunId);
+  const { canOperate, withHint } = useCanOperate(clusterId);
+  const [asking, setAsking] = useState<BenchKind | null>(null);
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+  if (!q.data) return <LoadingState />;
+  const o = q.data;
+  const canRun = canOperate && o.canRun;
+  const why = o.liveRunId ? '다른 시험이 실행 중입니다' : canOperate && !o.canRun ? ADMIN_HINT : withHint('대상과 강도를 고릅니다');
+  const kind = o.kinds.find((k) => k.kind === asking);
+  const href = (id: string) => buildHref(clusterId, `?tab=bench&bench=${id}`);
+  return (
+    <>
+      {benchId ? <BenchResult key={benchId} clusterId={clusterId} runId={benchId} canRun={canRun} onBack={() => onOpen(null)} onAgain={setAsking} /> : (
+        <>
+          <MacCard title="시험" bodyPadding="p-0" actions={<Link className={BTN} to="/build?tab=criteria"><SlidersHorizontal className="h-4 w-4" aria-hidden />합격 기준</Link>}>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-sm">
+                <thead><tr>{['시험', '도구', '대상', '마지막 결과', '판정'].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
+                  <th scope="col" className={cn(SHEET_TH, 'text-right')}>시각</th><th scope="col" className={SHEET_TH}><span className="sr-only">동작</span></th></tr></thead>
+                <tbody>{o.kinds.map((k) => (
+                  <tr key={k.kind}>
+                    <td className={SHEET_TD}>{k.last ? <Link className="font-semibold text-primary hover:underline" to={href(k.last.id)}>{k.title}</Link> : <span className="font-semibold">{k.title}</span>}</td>
+                    <td className={SHEET_TD}>{k.tool}</td><td className={SHEET_TD}>{k.last?.target ?? '—'}</td><td className={SHEET_TD}>{headline(k.last)}</td>
+                    <td className={cn(SHEET_TD, k.last && isBadBench(k.last) && 'font-semibold text-status-critical')} title={k.last?.error ?? undefined}>{k.last ? verdictText(k.last) : '—'}</td>
+                    <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{k.last ? formatRelativeTime(k.last.finishedAt ?? k.last.createdAt) : '—'}</td>
+                    <td className={cn(SHEET_TD, 'text-right')}><button type="button" className={BTN} aria-label={`${k.title} 실행`} disabled={!canRun || !!o.liveRunId} title={why} onClick={() => setAsking(k.kind)}><Play className="h-4 w-4" aria-hidden />실행</button></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </MacCard>
+          <MacCard title="이력" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(runs.data?.length ?? 0)}</span>} bodyPadding="p-0">
+            {runs.isError ? <ErrorState error={runs.error} onRetry={() => void runs.refetch()} /> : !runs.data ? <LoadingState /> : runs.data.length === 0 ? <EmptyState compact title="시험 없음" /> : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] text-sm">
+                  <thead><tr>{['시험', '대상', '강도', '결과', '판정', '실행'].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
+                    <th scope="col" className={cn(SHEET_TH, 'text-right')}>걸린 시간</th><th scope="col" className={cn(SHEET_TH, 'text-right')}>시각</th></tr></thead>
+                  <tbody>{runs.data.map((r) => (
+                    <tr key={r.id} className="relative">
+                      <td className={SHEET_TD}><Link className="font-semibold text-primary after:absolute after:inset-0 hover:underline" to={href(r.id)}>{r.title} #{r.seq}</Link></td>
+                      <td className={SHEET_TD}>{r.target}</td><td className={SHEET_TD}>{LEVEL_NAME[r.level]}</td><td className={SHEET_TD}>{headline(r)}</td>
+                      <td className={cn(SHEET_TD, isBadBench(r) && 'font-semibold text-status-critical')} title={r.error ?? undefined}>{verdictText(r)}</td><td className={SHEET_TD}>{r.requestedBy}</td>
+                      <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{r.seconds === null ? '—' : duration(r.seconds)}</td>
+                      <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{formatDateTime(r.finishedAt ?? r.createdAt)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            )}
+          </MacCard>
+        </>
+      )}
+      {kind && <RunDialog clusterId={clusterId} name={o.name} kind={kind} onClose={() => setAsking(null)} onStarted={(r) => { setAsking(null); afterModalClose(() => onOpen(r.id)); }} />}
+    </>
+  );
+}

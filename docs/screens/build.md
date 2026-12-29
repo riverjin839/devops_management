@@ -4,25 +4,30 @@
 
 > **[2026-12-28] 신설(D-345~D-349).** Kubespray 로 신규 구축·노드 추가·업그레이드·노드 삭제를 PEP 에서 한다. 설계와 시험 결과는 [`02-design/cluster-build/README.md`](../02-design/cluster-build/README.md).
 
-- **파일**: `frontend/src/pages/{BuildPage,BuildClusterPage}.tsx` + `components/cluster-build/`(`RunTab` 진행 · `ConfigTab` 구성 · `HistoryTab` 이력 · `SettingsTab` 설정 · `BuildStepper` · `CheckPanel` · `StepsPanel` · `dialogs` · `ModeTabs` · `BuildClusterSelect`), `hooks/useClusterBuild.ts`, api.ts `clusterBuildApi`.
+- **파일**: `frontend/src/pages/{BuildPage,BuildClusterPage}.tsx` + `components/cluster-build/`(`RunTab` 진행 · `ConfigTab` 구성 · `HistoryTab` 이력 · `SettingsTab` 설정 · `BuildStepper` · `CheckPanel` · `StepsPanel` · `dialogs` · `ModeTabs` · `BuildClusterSelect`), `hooks/useClusterBuild.ts`, api.ts `clusterBuildApi`. 부하 시험은 `components/load-test/` · `hooks/useLoadTest.ts` · `loadTestApi`.
 - **목적 / UX**: 클러스터 구성은 GitLab 브랜치에 두고, 점검은 K8S 인스펙터로 하고, 실행은 K8S Job 이 한다. 이 화면은 셋을 작업 1건으로 묶어 보인다.
 - **UI 구성**
-  - `/build` — 탭 **클러스터**(문제·실행 중 먼저, 행 전체가 링크) · **설정**(`?tab=settings`, 고치기는 관리자). 「구축 등록」은 신규와 기존 클러스터 모두.
-  - `/build/clusters/:clusterId` — 탭 **진행**(기본) · **구성** · **이력**(`?tab=`). 지난 작업은 `?run=<id>` 로 열고 그대로 공유한다. 등록하지 않은 클러스터면 「구축 등록」.
+  - `/build` — 탭 **클러스터**(문제·실행 중 먼저, 행 전체가 링크) · **합격 기준**(`?tab=criteria`) · **설정**(`?tab=settings`, 고치기는 관리자, 아래에 「부하 시험」). 「구축 등록」은 신규와 기존 클러스터 모두.
+  - `/build/clusters/:clusterId` — 탭 **진행**(기본) · **구성** · **시험**(설치 전이면 숨김) · **이력**(`?tab=`). 지난 작업은 `?run=<id>` 로 열고 그대로 공유한다. 등록하지 않은 클러스터면 「구축 등록」.
   - **진행**: 큰 단계 5개(구성 확인 → 작업 전 점검 → 설치·추가·업그레이드·삭제 → 사후 점검 → 브랜치 저장), 진행률, 지금 할 수 있는 동작 버튼. 단계를 누르면 아래가 바뀐다.
     - 구성 확인: 조치 필요 문구와 「MR 만들기」, 열린 MR 과 승인 수.
     - 점검: 「조치 필요」(대상·사유와 기준·조치)와 항목별 결과. 「예외」는 관리자만, 사유 필수.
     - 실행: 세부 단계(Ansible 플레이) → 호스트별 결과와 로그(D-346 — 단계를 눌렀을 때만).
   - **구성**: 서버·변수 시트(연필 = 값 고쳐 MR), 「비교」(지난 커밋·다른 클러스터), 「대조」(Git 과 실제 클러스터). 오른쪽 「등록 정보」(브랜치·경로·버전)·「등록 해제」(관리자).
+  - **시험**(D-351~D-353): 시험 4종(etcd 디스크·스토리지·네트워크·etcd 부하)의 마지막 결과와 「실행」, 아래 이력. 실행 창은 대상·강도(가벼움·표준·강함)·고급 값·명령 미리보기·클러스터 이름 입력.
+    `?bench=<id>` 는 결과 — 지표(값·기준·이전·변화·판정), 단계(누르면 로그), 「중지」·「다시 실행」, 지우지 못한 자원.
+  - **합격 기준**: 항목 추가·수정·사용·삭제·「기본 항목」 되살리기. 값이 비면 판정하지 않는다. 「직접 지정」은 도구 출력의 JSON 경로(etcdctl 은 정규식)로 새 지표를 만든다.
   - 상단바: 등록한 클러스터 셀렉트, 「운영 | 점검 | 구축」 전환(설치 전이면 숨김).
 - **Backend**: `routers/cluster_build.py`(`/cluster-build`, Job 보고용 `/cluster-build-report` 는 작업마다 다른 토큰) → `services/cluster_build/`(`inventory` 인벤토리·변수 읽기 · `source` Git·MR · `versions` 버전 규칙 · `job` K8S Job · `runs` 상태 전이 · `settings`), 점검 항목 `services/inspector/cluster_build.py`.
-  모델 `cluster_builds`·`cluster_build_runs`·`cluster_build_logs`. beat `cluster-build-watch`. 설정 AppSetting `cluster_build.settings`. Job 안 보고기는 `build-reporter-rs/`(Rust).
+  모델 `cluster_builds`·`cluster_build_runs`·`cluster_build_logs`. 부하 시험은 `routers/load_test.py`(`/load-test`) → `services/load_test/`, 모델 `bench_runs`·`bench_logs`·`bench_criteria`, Celery `run_load_test`. beat `cluster-build-watch`. 설정 AppSetting `cluster_build.settings`. Job 안 보고기는 `build-reporter-rs/`(Rust).
 - **핵심 규칙**
   - 점검한 커밋과 지금 브랜치가 다르거나 점검이 오래되면 시작할 수 없다. 시작할 때 클러스터 이름(노드 삭제는 노드 이름)을 입력한다.
   - SSH 접속 정보와 Vault 비밀번호는 요청에만 쓰고 저장하지 않는다.
   - 사후 점검은 작업이 끝난 뒤 기본 10분 동안 1분마다 다시 한다. 다시 시도할 때 이 작업의 앞 시도가 남긴 흔적은 막지 않는다.
   - 업그레이드는 한 단계씩, 노드 삭제는 워커 1대씩. 노드 삭제만 MR 승인 → 삭제 → PEP 가 병합 순서다.
   - PEP Job 이 도는 클러스터는 작업할 수 없다. 설치 전 클러스터는 정기 수집·점검에서 빠진다.
+  - 부하 시험은 클러스터마다 하나씩이고, 구축 작업과 동시에 하지 않는다. 운영레벨이 보호(운영·DR)이거나 비어 있으면 관리자만 실행한다.
+  - 시험은 등록된 kubeconfig 로 `pep-bench` 네임스페이스에 파드·PVC·Service 를 만들고, 끝·실패·중지 모두 지운다. etcdctl 이 남긴 키는 파드가 끝난 뒤 지운다.
 - **배포**: 설치 Job 네임스페이스와 권한은 `kubectl apply -k deploy/k8s/cluster-build`(Helm 은 `clusterBuild.enabled`).
 - **요청사항 (수정 요청)**:
   - _(여기에 적어주세요)_
