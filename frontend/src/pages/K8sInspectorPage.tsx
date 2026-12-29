@@ -3,10 +3,13 @@
 // - 실행: 내가 만든 그룹 단위 실행 · 실행기 단계 바(`components/k8s-inspector/RunTab.tsx`)
 // - 항목: 점검 항목 시트 + 편집기(실행기별 명령·파일 가져오기·통과 조건·시험) · 그룹: 항목 보기·넣고 빼기·최근 결과·이력·설정, DAY 전환 관문 · 정기 실행: 그룹별 주기·JOB 성공 이력 · 실행기: 실행기별 설정
 // - 노드: 노드 추가 전 검사·노드 검사 관리(옛 노드 인스펙터 — `NodeInspectorView`). 옛 `?scope=node` 링크도 여기로 온다.
+// - 옛 `?scope=audit`·`upgrade` 링크는 옮긴 화면(구성 ▸ 권장 설정 점검, K8S 구축 ▸ 업그레이드 영향)으로 넘긴다(D-366).
 import { useState } from 'react';
 import { ArrowLeft, ScanSearch } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
+import { buildHref, clusterHref } from '@/lib/clusterHref';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { ClusterSidebar, InfoHint, LoadingState, PageShell, SegTabs, SelectClusterEmptyState } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -74,6 +77,8 @@ export function K8sInspectorPage() {
   ) : null;
 
   const needsCluster = scope === 'run' || scope === 'schedule' || scope === 'node';
+  if (clusterId && params.scope === 'audit') return <Navigate to={clusterHref(clusterId, 'audit')} replace />;
+  if (clusterId && params.scope === 'upgrade') return <Navigate to={buildHref(clusterId, '?tab=upgrade')} replace />;
   return (
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" className="flex gap-3">
