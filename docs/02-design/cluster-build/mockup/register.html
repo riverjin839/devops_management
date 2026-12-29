@@ -2,8 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>K8S 구축 등록 목업</title>
-<meta name="claude:search" content="K8S 구축 등록을 4단계 화면으로 바꾸는 목업. 서버 목록에서 100대 이상을 랙 단위로 고르고 컨트롤 플레인과 워커를 나눈 뒤, 추천으로 채워진 Kubespray 인벤토리를 표와 원문으로 고쳐 등록한다. 운영 중인 클러스터의 인벤토리 고치기도 볼 수 있다. 데이터는 모두 예시다.">
+<title>K8S 신규 구축 목업</title>
+<meta name="claude:search" content="K8S 신규 구축을 4단계 화면으로 바꾸는 목업. Kubespray 를 실행할 클러스터와 K8S 를 설치할 노드를 따로 고른다. 서버 목록에서 100대 이상을 랙 단위로 고르고 컨트롤 플레인과 워커를 나눈 뒤, 추천으로 채워진 인벤토리를 표와 원문으로 고친다. 실행 클러스터 설정과 운영 중인 클러스터의 인벤토리 고치기도 볼 수 있다. 데이터는 모두 예시다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
@@ -28,7 +28,7 @@ main{padding:14px 24px 90px;max-width:1500px;margin:auto}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--s2);overflow:hidden;margin-bottom:12px}
 .card>header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--head);border-bottom:1px solid var(--bd);padding:8px 16px;min-height:48px}
 h2{font-size:15px;font-weight:600;margin-right:auto}h2 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:8px}
-input:not([type=checkbox]),select,textarea{border:1px solid var(--inp);border-radius:6px;background:var(--card);height:32px;padding:0 10px;width:100%;box-shadow:var(--s1)}
+input:not([type=checkbox],[type=radio]),select,textarea{border:1px solid var(--inp);border-radius:6px;background:var(--card);height:32px;padding:0 10px;width:100%;box-shadow:var(--s1)}
 header input:not([type=checkbox]),header select{width:auto}input[type=checkbox]{width:16px;height:16px;accent-color:var(--pri);margin:0}
 .x{overflow:auto}.tall{max-height:min(60vh,620px)}
 table{width:100%;border-collapse:separate;border-spacing:0 3px;background:var(--bg)}th{background:var(--sec);text-align:left;font-weight:600;padding:6px 12px;white-space:nowrap;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:1}
@@ -47,33 +47,37 @@ td label{display:flex;align-items:center;gap:10px;cursor:pointer}.r{text-align:r
 .is{border:0;background:none;color:var(--crit);text-align:left;padding:4px 0;display:block;width:100%}.is:hover{text-decoration:underline}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:16px;padding:6px 20px;border:1px solid var(--dbd);border-radius:8px;background:var(--dbg)}dt,dd{padding:7px 0;border-top:1px solid var(--dln)}dt:first-of-type,dd:first-of-type{border-top:0}dt{color:var(--mut);padding-right:24px}dd{font-weight:600;overflow-wrap:anywhere}
 .vs{list-style:none;margin:0;padding:12px 16px}.vs li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}.vs .dot{width:26px;height:26px;font-size:12px}.vs li:not(.done,.run,.bad){color:var(--mut)}.vs small{color:var(--mut)}.vs .bad small{color:var(--crit)}
-.foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--bd);padding:10px 24px;display:flex;gap:8px;align-items:center;z-index:3}.foot span{margin-right:auto;color:var(--mut)}.foot span.e{color:var(--crit)}
+.foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--bd);padding:10px 24px;display:flex;gap:8px;align-items:center;z-index:3}.foot span{margin-right:auto;color:var(--mut)}.foot span.e{color:var(--crit)}.foot[hidden]{display:none}input[type=radio]{accent-color:var(--pri)}
 #toasts{position:fixed;right:20px;bottom:66px;display:grid;gap:8px;width:min(420px,calc(100vw - 32px));z-index:5}.toast{background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 24px rgb(0 0 0/.22);padding:12px 14px;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;animation:up .2s ease-out}@keyframes up{from{opacity:0;transform:translateY(10px)}}
 .toast svg{width:18px;height:18px;margin-top:2px}.toast p{grid-column:2/4;color:var(--mut)}.toast .a{grid-column:2/4;display:flex;gap:8px;margin-top:8px}.toast .a .btn{height:28px;padding:0 10px}.toast .c{border:0;background:none;color:var(--mut);height:24px;width:24px}
 .toast ul{grid-column:2/4;margin:8px 0 0;padding:8px 10px;max-height:150px;overflow:auto;background:var(--sec);border-radius:6px;list-style:none;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace}
 svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr);gap:4px}.form>label{margin-top:8px}main,.mock,.top,.foot{padding-inline:12px}.stp small{display:none}input:not([type=checkbox]),select,.ed textarea{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.spin,.run .dot,.toast{animation:none}.bar i{transition:none}}
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;padding:16px}.path div{position:relative;border:1px solid var(--dbd);border-radius:8px;background:var(--dbg);padding:10px 14px;display:grid;gap:2px}.path div+div::before{content:"→";position:absolute;left:-26px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:18px}.path small{color:var(--mut)}.path b{font-weight:600;overflow-wrap:anywhere}
+@media(max-width:600px){.path{grid-template-columns:minmax(0,1fr);gap:24px}.path div+div::before{content:"↓";left:50%;top:-13px}}
 </style>
 </head>
 <body>
 <div class="mock"><b>목업</b>
-<label>화면 <select id="view"><option value="new">구축 등록</option><option value="live">인벤토리 고치기 (운영 중)</option></select></label>
+<label>화면 <select id="view"><option value="new">신규 구축</option><option value="runner">설정 — 실행 클러스터</option><option value="live">인벤토리 고치기 (운영 중)</option></select></label>
 <label>서버 <select id="size"><option>24</option><option selected>140</option><option>300</option></select>대</label>
 <label><input type="checkbox" id="badssh" checked> 접속 실패 섞기</label><label><input type="checkbox" id="badmr"> MR 실패</label><span class="note">예시 데이터</span></div>
-<div class="top"><b style="font-weight:400">K8S 구축</b><span id="crumb">구축 등록</span></div>
+<div class="top"><b style="font-weight:400">K8S 구축</b><span id="crumb">신규 구축</span></div>
 <main id="app"></main><div class="foot" id="foot"></div><div id="toasts" aria-live="polite"></div>
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const n0=n=>n.toLocaleString('ko-KR'),pad=(n,w)=>String(n).padStart(w,'0'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const RUN=[{id:'pep-mgmt',ns:'pep-build',img:'registry.example/kubespray:{version}',use:'0 / 1',st:'ok',def:1,pep:1},{id:'infra-ops-01',ns:'pep-build',img:'registry.example/kubespray:{version}',use:'1 / 2',st:'ok'},{id:'dev-k8s-01',ns:'pep-build',img:'registry.example/kubespray:{version}',use:'—',st:'bad',why:'이미지를 받을 수 없음'}],CAN=['prod-k8s-01','prod-k8s-02','stg-k8s-01'];
+const PRE=['네임스페이스','Job 만들 권한','이미지 받기','PEP 로 보고'];
 const STEPS=['기본','노드','인벤토리','등록'];
 let S,timer=0;
 function servers(n){const out=[];for(let i=0;i<n;i++){const rack=`A${pad(Math.floor(i/20)+1,2)}`,u=i%20,big=u<17;
   out.push({name:`dcn-${rack.toLowerCase()}-${pad(u+1,2)}`,ip:`10.20.${Math.floor(i/200)+4}.${i%200+11}`,rack,cpu:big?64:32,mem:big?512:256,used:i%23===22?'prod-k8s-01':''})}return out}
-function reset(){clearInterval(timer);$('#toasts').replaceChildren();const live=$('#view').value==='live';S={live,step:live?2:0,max:live?2:0,all:servers(+$('#size').value),sel:{},src:'dc',q:'',rack:'',open:{},only:false,last:null,chk:{},busy:false,rec:null,
-  f:{name:live?'prod-k8s-02':'prod-k8s-03',api:'10.20.4.10:6443',ver:'v2.32.0',k8s:'1.36.4',cni:'cilium',pods:'10.233.64.0/18',prefix:24,forks:5,stagger:5},file:'inv',ini:'',base:'',run:null};
+function reset(){clearInterval(timer);$('#toasts').replaceChildren();const live=$('#view').value==='live';S={live,set:$('#view').value==='runner',step:live?2:0,max:live?2:0,all:servers(+$('#size').value),sel:{},src:'dc',q:'',rack:'',open:{},only:false,last:null,chk:{},busy:false,rec:null,
+  f:{runner:'pep-mgmt',name:live?'prod-k8s-02':'prod-k8s-03',api:'10.20.4.10:6443',ver:'v2.32.0',k8s:'1.36.4',cni:'cilium',pods:'10.233.64.0/18',prefix:24,forks:5,stagger:5},file:'inv',ini:'',base:'',run:null};
   if(live){S.all.filter(h=>!h.used).slice(0,60).forEach(h=>S.sel[h.name]='wk');recommend(true);S.ini=S.base=makeIni()}
   draw()}
 const picked=()=>S.all.filter(h=>S.sel[h.name]),cps=()=>picked().filter(h=>S.sel[h.name]==='cp'),wks=()=>picked().filter(h=>S.sel[h.name]==='wk');
@@ -109,11 +113,15 @@ function toast(kind,title,desc='',o={}){const d=document.createElement('div');d.
   $('.more',d)?.addEventListener('click',e=>{const u=$('ul',d);u.hidden=!u.hidden;e.target.textContent=u.hidden?'상세':'접기'});$('.go',d)?.addEventListener('click',()=>{close();o.act[1]()});$('#toasts').append(d);while($$('.toast').length>4)$('.toast').remove()}
 /* ── 화면 ── */
 function stepper(){return `<ol class="stp">${STEPS.map((s,i)=>`<li class="${i<S.step?'done':i===S.step?'now':''}"><button data-go="${i}" ${i>S.max||S.run?'disabled':''}><span class="dot">${i<S.step?'✓':i+1}</span><b>${s}</b><small>${i===0&&S.step>0?esc(S.f.name):i===1&&S.step>1?`${n0(picked().length)}대`:i===2&&S.step>2?'검사 통과':''}</small></button></li>`).join('')}</ol>`}
+function pRunner(){const opt=CAN.filter(c=>!RUN.some(r=>r.id===c));return `<section class="card"><header><h2>실행 클러스터<small>${RUN.length}</small></h2>${opt.length?`<select id="addr" aria-label="등록된 클러스터">${opt.map(c=>`<option>${c}</option>`).join('')}</select><button class="btn p" id="addrun">추가</button>`:''}</header><div class="x"><table><thead><tr><th>클러스터</th><th>네임스페이스</th><th>Kubespray 이미지</th><th title="지금 실행 중 / 한꺼번에 돌릴 수 있는 수">작업</th><th title="네임스페이스·권한·이미지·보고 주소를 확인합니다">준비</th><th>기본</th><th></th></tr></thead><tbody>${RUN.map((r,i)=>`<tr><td><b style="font-weight:600">${r.id}</b>${r.pep?' <span class="m">PEP 가 있는 곳</span>':''}</td><td>${r.ns}</td><td>${r.img}</td><td>${r.use}</td><td>${r.st==='run'?`<span class="spin"></span> ${PRE[r.at]}`:r.st==='bad'?`<span class="e">${r.why}</span>`:'완료'}</td><td><input type="radio" name="def" data-def="${i}" aria-label="${r.id} 기본" ${r.def?'checked':''} ${r.st==='ok'?'':'disabled'}></td><td class="r"><button class="btn" data-prep="${i}" style="height:28px" ${r.st==='run'?'disabled':''}>확인</button></td></tr>`).join('')}</tbody></table></div></section>`}
+async function prep(i){const r=RUN[i];r.st='run';for(r.at=0;r.at<4;r.at++){draw();await wait(500)}r.st='ok';r.use=r.use==='—'?'0 / 1':r.use;draw();toast('ok',`${r.id} 준비 완료`,'구축할 때 고를 수 있습니다')}
 function pBasic(){const f=S.f,i=(k,l,h='')=>`<label for="f-${k}" title="${h}">${l}</label><input id="f-${k}" data-f="${k}" value="${esc(f[k])}">`;
   return `<section class="card"><header><h2>기본</h2></header><div class="form">${i('name','이름')}${i('api','API 주소','컨트롤 플레인이나 로드밸런서 주소')}
   <label for="f-ver">Kubespray</label><select id="f-ver" data-f="ver"><option>v2.32.0</option><option>v2.31.0</option></select>${i('k8s','K8S 버전')}
   <label for="f-cni">CNI</label><select id="f-cni" data-f="cni">${['calico','cilium','flannel','kube-ovn'].map(x=>`<option ${x===f.cni?'selected':''}>${x}</option>`).join('')}</select>
-  <label title="설정의 규칙으로 채웁니다. 다음 단계에서 고칠 수 있습니다">브랜치</label><span class="m">${esc(f.name)}</span></div></section>`}
+  <label title="설정의 규칙으로 채웁니다. 다음 단계에서 고칠 수 있습니다">브랜치</label><span class="m">${esc(f.name)}</span></div></section>
+  <section class="card"><header><h2 title="Kubespray 이미지를 띄워 설치를 실행하는 클러스터입니다. 여기에는 K8S 를 새로 설치하지 않습니다">실행 클러스터</h2></header><div class="form"><label for="f-runner">등록된 클러스터</label><select id="f-runner" data-f="runner">${RUN.map(r=>`<option value="${r.id}" ${r.id===f.runner?'selected':''} ${r.st==='ok'?'':'disabled'}>${r.id}${r.pep?' · PEP 가 있는 곳':''}${r.st==='ok'?` · 작업 ${r.use}`:` · ${r.why||'확인 중'}`}</option>`).join('')}</select></div>
+  <div class="path"><div><small>요청</small><b>PEP</b></div><div><small>실행 클러스터 — Kubespray</small><b id="prun">${esc(f.runner)}</b></div><div><small>설치할 노드 — 새 K8S</small><b id="pname">${esc(f.name)}</b></div></div></section>`}
 function rows(){const q=S.q.trim().toLowerCase();return S.all.filter(h=>(!q||h.name.includes(q)||h.ip.includes(q))&&(!S.rack||h.rack===S.rack)&&(!S.only||S.sel[h.name])&&(S.only!=='bad'||S.chk[h.name]?.st==='bad'))}
 function chkTxt(h){const c=S.chk[h.name];return !c?'<span class="m">—</span>':c.st==='run'?'<span class="spin" role="img" aria-label="확인 중"></span>':c.st==='wait'?'<span class="m">대기</span>':c.st==='bad'?`<span class="e">${esc(c.why)}</span>`:'성공'}
 function pNodes(){const list=rows(),racks=[...new Set(S.all.map(h=>h.rack))],by={};list.forEach(h=>(by[h.rack]??=[]).push(h));const bad=picked().filter(h=>S.chk[h.name]?.st==='bad').length,done=picked().filter(h=>['ok','bad'].includes(S.chk[h.name]?.st)).length;
@@ -134,14 +142,14 @@ const ilist=l=>l.map(([x,r,k])=>`<tr class="h" data-ln="${x.no}"><td>${esc(x.h)}
 const lns=(t,b)=>t.split('\n').map((_,i)=>b.has(i+1)?`<span class="e">${i+1}</span>`:i+1).join('\n');
 const iss=b=>b.slice(0,5).map(x=>`<button class="is" data-ln="${x[0]}">${x[0]}행 — ${esc(x[1])}</button>`).join('')+(b.length>5?`<p class="m">외 ${b.length-5}건</p>`:'');
 function pReg(){const f=S.f,V=['클러스터 등록','브랜치 만들기','구성 검사','MR 만들기','첫 작업 만들기'],r=S.run;
-  return `<div class="two"><section class="card"><header><h2>내용</h2></header><dl><dt>클러스터</dt><dd>${esc(f.name)}</dd><dt>버전</dt><dd>Kubespray ${f.ver} · K8S ${esc(f.k8s)}</dd><dt>노드</dt><dd>컨트롤 플레인 ${cps().length} · 워커 ${n0(wks().length)}</dd><dt>컨트롤 플레인</dt><dd>${cps().map(h=>`${h.name}${h.rack!=='—'?` (${h.rack})`:''}`).join(', ')}</dd><dt>CNI · 파드 대역</dt><dd>${f.cni} · ${f.pods}</dd><dt>동시 작업</dt><dd>${f.forks}대씩</dd></dl></section>
+  return `<div class="two"><section class="card"><header><h2>내용</h2></header><dl><dt>클러스터</dt><dd>${esc(f.name)}</dd><dt>실행 클러스터</dt><dd>${esc(f.runner)}</dd><dt>버전</dt><dd>Kubespray ${f.ver} · K8S ${esc(f.k8s)}</dd><dt>노드</dt><dd>컨트롤 플레인 ${cps().length} · 워커 ${n0(wks().length)}</dd><dt>컨트롤 플레인</dt><dd>${cps().map(h=>`${h.name}${h.rack!=='—'?` (${h.rack})`:''}`).join(', ')}</dd><dt>CNI · 파드 대역</dt><dd>${f.cni} · ${f.pods}</dd><dt>동시 작업</dt><dd>${f.forks}대씩</dd></dl></section>
   <section class="card"><header><h2>등록</h2>${r?.fail!=null?'<button class="btn p" id="again">이어서 하기</button>':''}</header><ol class="vs">${V.map((v,i)=>`<li class="${!r?'':i<r.at?'done':i===r.at?(r.fail!=null?'bad':'run'):''}"><span class="dot">${r&&i<r.at?'✓':r&&r.fail===i?'!':r&&i===r.at?'':i+1}</span><span>${v}</span><small>${r?.fail===i?'만들 권한 없음':r&&i<r.at?['','prod-k8s-03','통과','!27','신규 구축 #1'][i].replace('prod-k8s-03',esc(f.name)):''}</small></li>`).join('')}</ol></section></div>`}
 function why(){const f=S.f;if(S.step===0)return !f.name?'이름을 넣으세요':!f.api?'API 주소를 넣으세요':'';if(S.step===1){const c=cps().length;return !picked().length?'노드를 고르세요':!c?'컨트롤 플레인을 정하세요 — 「역할 추천」':c%2===0?'컨트롤 플레인은 홀수여야 합니다':S.busy?'접속 확인 중':picked().some(h=>S.chk[h.name]?.st==='bad')?'접속에 실패한 서버가 있습니다':''}
   if(S.step===2){const p=parse(S.ini);if(p.bad.length)return `고칠 줄 ${p.bad.length}곳`;const n=picked().length;if(!S.live&&f.cni!=='calico'&&cap(f.pods,f.prefix)<n)return `파드 대역이 노드 ${n0(cap(f.pods,f.prefix))}대까지입니다`}return ''}
-function foot(){const w=why(),end=S.run&&S.run.at>4;$('#foot').innerHTML=S.live?`<span class="${w?'e':''}">${w||(S.ini===S.base?'바뀐 것 없음':`바뀐 줄 ${diff()}`)}</span><button class="btn" id="undo" ${S.ini===S.base?'disabled':''}>되돌리기</button><button class="btn p" id="mr" ${w||S.ini===S.base?'disabled':''}>MR 만들기</button>`
+function foot(){if(S.set)return $('#foot').innerHTML='';const w=why(),end=S.run&&S.run.at>4;$('#foot').innerHTML=S.live?`<span class="${w?'e':''}">${w||(S.ini===S.base?'바뀐 것 없음':`바뀐 줄 ${diff()}`)}</span><button class="btn" id="undo" ${S.ini===S.base?'disabled':''}>되돌리기</button><button class="btn p" id="mr" ${w||S.ini===S.base?'disabled':''}>MR 만들기</button>`
   :`<span class="${w&&S.step===2?'e':''}">${w}</span>${S.step&&!S.run?'<button class="btn" id="prev">이전</button>':''}${S.step<3?`<button class="btn p" id="next" ${w?'disabled':''}>다음</button>`:end?'<button class="btn p" id="open">구축 화면 열기</button>':`<button class="btn p" id="reg" ${S.run?'disabled':''}>${S.run&&S.run.fail==null?'<span class="spin"></span>등록 중':'등록'}</button>`}`}
 const diff=()=>{const a=new Set(S.base.split('\n')),b=new Set(S.ini.split('\n'));return [...b].filter(x=>!a.has(x)).length+[...a].filter(x=>!b.has(x)).length};
-function draw(){const y=$('#list')?.scrollTop,yy=scrollY;$('#crumb').textContent=S.live?`${S.f.name} · 인벤토리`:'구축 등록';$('#app').innerHTML=(S.live?'':stepper())+[pBasic,pNodes,pInv,pReg][S.step]();if(y)$('#list')&&($('#list').scrollTop=y);scrollTo(0,yy);$$('[data-mid="1"]').forEach(e=>e.indeterminate=true);foot()}
+function draw(){const y=$('#list')?.scrollTop,yy=scrollY;$('#foot').hidden=S.set;$('#crumb').textContent=S.set?'설정':S.live?`${S.f.name} · 인벤토리`:'신규 구축';$('#app').innerHTML=S.set?pRunner():(S.live?'':stepper())+[pBasic,pNodes,pInv,pReg][S.step]();if(y)$('#list')&&($('#list').scrollTop=y);scrollTo(0,yy);$$('[data-mid="1"]').forEach(e=>e.indeterminate=true);foot()}
 function go(i){$('#toasts').replaceChildren();if(i===2&&!S.live){const now=makeIni();if(!S.ini||S.made!==now){S.ini=now;S.made=now}}S.step=i;S.max=Math.max(S.max,i);draw();scrollTo(0,0)}
 function toLine(no){if(S.file!=='inv'){S.file='inv';draw()}const t=$('#raw'),a=S.ini.split('\n').slice(0,no-1).join('\n').length+(no>1?1:0);t.focus();t.setSelectionRange(a,a+S.ini.split('\n')[no-1].length);t.scrollTop=(no-6)*20}
 function typed(){S.ini=$('#raw').value;S.made=null;const p=parse(S.ini);if(!p.bad.length||!S.live)pull(p.g);const g=p.g;$('#ln').innerHTML=lns(S.ini,new Set(p.bad.map(b=>b[0])));$('#iss').innerHTML=iss(p.bad);const c=g.kube_control_plane||[],l=[...c.map(x=>[x,'컨트롤 플레인 · etcd','cp']),...(g.kube_node||[]).filter(x=>!c.some(y=>y.h===x.h)).map(x=>[x,'워커','wk'])];$('#ilist').innerHTML=ilist(l);$('#cnt').textContent=n0(l.length);S.made=makeIni();foot()}
@@ -149,17 +157,19 @@ function check(){const L=picked();S.busy=true;L.forEach(h=>S.chk[h.name]={st:'wa
   timer=setInterval(()=>{L.slice(Math.max(0,i-step),i).forEach((h,j)=>{const k=i-step+j;S.chk[h.name]=fail&&(k===4||k===37||k===71)?{st:'bad',why:k===37?'sudo 권한 없음':'시간 초과'}:{st:'ok'}});if(i>=L.length+step){clearInterval(timer);S.busy=false;draw();const bad=L.filter(h=>S.chk[h.name].st==='bad');
      if(bad.length)toast('err',`접속 실패 ${bad.length}대`,`${bad[0].name} — ${S.chk[bad[0].name].why}${bad.length>1?` 외 ${bad.length-1}대`:''}`,{lines:bad.map(h=>`${h.name}  ${h.ip}  ${S.chk[h.name].why}`),act:['실패만 보기',()=>{S.only='bad';S.src='dc';draw()}]});else toast('ok',`${n0(L.length)}대 접속 성공`);return}
    L.slice(i,i+step).forEach(h=>S.chk[h.name]={st:'run'});i+=step;if(S.step===1)draw()},260)}
-async function register(from=0){$('#toasts').replaceChildren();S.run={at:from,fail:null};for(let i=from;i<5;i++){S.run.at=i;draw();await wait(900);if(S.step!==3)return;if(i===3&&$('#badmr').checked){S.run.fail=3;draw();toast('err','MR 만들기 실패','토큰에 이 브랜치로 MR 을 만들 권한이 없습니다',{lines:['클러스터 등록 — 완료','브랜치 만들기 — 완료','구성 검사 — 통과','MR 만들기 — GitLab 403 Forbidden','요청 ID 7f3c-example']});return}}S.run.at=5;draw();toast('ok','구축 등록 완료','MR !27 — 승인을 받으면 설치 전 점검을 시작합니다')}
+async function register(from=0){$('#toasts').replaceChildren();S.run={at:from,fail:null};for(let i=from;i<5;i++){S.run.at=i;draw();await wait(900);if(S.step!==3)return;if(i===3&&$('#badmr').checked){S.run.fail=3;draw();toast('err','MR 만들기 실패','토큰에 이 브랜치로 MR 을 만들 권한이 없습니다',{lines:['클러스터 등록 — 완료','브랜치 만들기 — 완료','구성 검사 — 통과','MR 만들기 — GitLab 403 Forbidden','요청 ID 7f3c-example']});return}}S.run.at=5;draw();toast('ok','신규 구축 등록 완료','MR !27 — 승인을 받으면 설치 전 점검을 시작합니다')}
 /* ── 이벤트 ── */
 document.addEventListener('click',e=>{const t=e.target,b=t.closest('button'),d=b?.dataset||{};
   if(d.go)return go(+d.go);if(d.src){S.src=d.src;return draw()}if(d.file){S.file=d.file;return draw()}
   if(d.role){e.preventDefault();S.sel[t.closest('tr').dataset.h]=d.role;return draw()}
   if(d.irole){S.sel[d.n]=d.irole;S.ini=S.made=makeIni();return draw()}
+  if(d.prep)return prep(+d.prep);if(d.def)return RUN.forEach((r,i)=>r.def=i===+d.def);
   if(d.vr){Object.assign(S.f,varRec().find(r=>r.k===d.vr).set);return draw()}
   const ln=t.closest('[data-ln]');if(ln)return toLine(+ln.dataset.ln);
   if(b)switch(b.id){case'next':return go(S.step+1);case'prev':return go(S.step-1);case'only':S.only=S.only?false:true;return draw();case'allq':rows().forEach(h=>{if(!h.used)S.sel[h.name]??='wk'});return draw();
    case'rec':recommend();return draw();case'ssh':return check();case'drop':picked().filter(h=>S.chk[h.name]?.st==='bad').forEach(h=>delete S.sel[h.name]);S.only=false;return draw();
    case'recall':varRec().forEach(r=>Object.assign(S.f,r.set));toast('ok','추천을 모두 넣었습니다');return draw();case'remake':S.ini=S.made=makeIni();return draw();case'reg':return register();case'again':$('#badmr').checked=false;return register(3);
+   case'addrun':RUN.push({id:$('#addr').value,ns:'pep-build',img:RUN[0].img,use:'—',st:'run',at:0});return prep(RUN.length-1);
    case'open':return toast('ok','구축 화면으로 갑니다','여기까지가 목업입니다');case'undo':S.ini=S.base;return draw();case'mr':toast('ok','MR !28 만듦',`바뀐 줄 ${diff()}`);S.base=S.ini;return draw();
    case'addw':{const h=S.all.find(x=>!x.used&&!S.ini.includes(x.name+' '));if(h){S.ini=S.ini.replace(/\n\n\[k8s_cluster/,`\n${h.name} ansible_host=${h.ip}\n\n[k8s_cluster`);draw();toLine(S.ini.split('\n').findIndex(x=>x.startsWith(h.name+' '))+1)}return}
    case'addp':{const v=$('#paste').value,a=[];if(S.src==='paste')v.split('\n').forEach(l=>{const c=l.trim().split(/[\t, ]+/);if(c[1])a.push({name:c[0],ip:c[1],role:/^(master|control|cp)/i.test(c[2]||'')?'cp':'wk',rack:c[3]||'—'})});
@@ -168,7 +178,7 @@ document.addEventListener('click',e=>{const t=e.target,b=t.closest('button'),d=b
   const rk=t.dataset?.rack;if(rk){rows().filter(h=>h.rack===rk&&!h.used).forEach(h=>{if(t.checked)S.sel[h.name]??='wk';else delete S.sel[h.name]});return draw()}
   const tr=t.closest('tr[data-h]');if(tr){e.preventDefault();const vis=rows(),i=vis.findIndex(h=>h.name===tr.dataset.h),h=vis[i];if(!h||h.used)return;const on=!S.sel[h.name],set=x=>{if(x.used)return;if(on)S.sel[x.name]??='wk';else delete S.sel[x.name]};
     if(e.shiftKey&&S.last!=null)vis.slice(Math.min(i,S.last),Math.max(i,S.last)+1).forEach(set);else set(h);S.last=i;getSelection()?.removeAllRanges();setTimeout(draw)}});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){S.f[t.dataset.f]=t.value;foot()}else if(t.id==='raw')typed();else if(t.id==='q'){S.q=t.value;draw();const q=$('#q');q.focus();q.setSelectionRange(9e3,9e3)}else if(t.id==='rack'){S.rack=t.value;draw()}else if(t.id==='view'||t.id==='size')reset()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.f){S.f[t.dataset.f]=t.value;if(t.dataset.f==='runner')$('#prun').textContent=t.value;if(t.dataset.f==='name')$('#pname').textContent=t.value;foot()}else if(t.id==='raw')typed();else if(t.id==='q'){S.q=t.value;draw();const q=$('#q');q.focus();q.setSelectionRange(9e3,9e3)}else if(t.id==='rack'){S.rack=t.value;draw()}else if(t.id==='view'||t.id==='size')reset()});
 document.addEventListener('scroll',e=>{if(e.target.id==='raw')$('#ln').scrollTop=e.target.scrollTop},true);
 reset();
 }
