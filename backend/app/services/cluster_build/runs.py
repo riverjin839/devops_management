@@ -22,9 +22,10 @@ from app.models.cluster_build import ClusterBuild, ClusterBuildLog, ClusterBuild
 from app.models.inspector import InspectorRun
 from app.services import run_control
 from app.services.cluster_build import BuildError, job, source
+from app.services.cluster_build import plan as PLAN
 from app.services.cluster_build import inventory as INV
 from app.services.cluster_build import versions as V
-from app.services.cluster_build.settings import get_settings
+from app.services.cluster_build.settings import get_settings, runner, runner_name
 from app.services.gitlab_sync.client import Gitlab, GitlabError
 from app.services.inspector import catalog as CAT
 from app.services.inspector import service as INS
@@ -251,23 +252,29 @@ def expired(cfg: dict[str, Any], run: ClusterBuildRun) -> bool:
     return not at or datetime.fromisoformat(at) + timedelta(minutes=cfg["check_ttl_min"]) < _now()
 
 
+def _place(cfg: dict[str, Any], run: ClusterBuildRun) -> dict[str, Any]:
+    """이 작업의 Job 이 있는 곳. 적어 두지 않은 옛 작업은 구축 설정의 우선 선택."""
+    return run.runner or runner(cfg)
+
+
 def start(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, cluster: Cluster, run: ClusterBuildRun, actor: str, creds: Any,
-          vault_password: Optional[str], report_url: str) -> None:
+          vault_password: Optional[str], base_url: str) -> None:
     """설치 Job 을 띄운다. 점검한 커밋과 지금 브랜치가 같을 때만."""
     db.execute(func.pg_advisory_xact_lock(func.hashtextextended("cluster_build:start", 0)).select())
     locked(db, run, "ready")
-    if not cfg["reporter_image"]:
-        raise BuildError(422, "구축 설정에 보고기 이미지를 넣으세요")
+    to = runner(cfg, b.runner)
+    if not to["reporter_image"]:
+        raise BuildError(422, "구축 설정의 실행 클러스터에 보고기 이미지를 넣으세요")
     if expired(cfg, run):
         raise BuildError(409, f"점검한 지 {cfg['check_ttl_min']}분이 지났습니다 — 다시 점검하세요")
     if gl.head(b.branch) != run.commit_sha:
         raise BuildError(409, "점검한 뒤 브랜치가 바뀌었습니다 — 다시 점검하세요")
     if run.kind == "remove_node" and gl.mr(run.mr["iid"])["sha"] != run.mr["sha"]:
         raise BuildError(409, f"점검한 뒤 MR !{run.mr['iid']} 이 바뀌었습니다 — 다시 점검하세요")
-    busy = db.query(ClusterBuildRun).filter(ClusterBuildRun.status.in_(ACTIVE)).all()
-    if len(busy) >= cfg["max_parallel"]:
-        raise BuildError(409, f"다른 작업이 실행 중입니다 — {busy[0].cluster_name} #{busy[0].seq}")
-    client = job.api_client(db, cfg)
+    busy = [r for r in db.query(ClusterBuildRun).filter(ClusterBuildRun.status.in_(ACTIVE)) if _place(cfg, r)["cluster_id"] == to["cluster_id"]]
+    if len(busy) >= to["max_parallel"]:
+        raise BuildError(409, f"이 실행 클러스터에서 다른 작업이 실행 중입니다 — {busy[0].cluster_name} #{busy[0].seq}")
+    client = job.api_client(db, to)
     if not b.preparing and (uid := job.cluster_uid(client)):
         from app.services.k8s_client_pool import K8sClientError, get_api_client
         try:
@@ -276,37 +283,41 @@ def start(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, cluster
         except K8sClientError:
             pass
     conf, texts = source.load(gl, b, run.commit_sha)
+    nodes, theirs = conf.nodes(), job.node_ips(client)
+    if own := [h for h, n in nodes.items() if {n["internal_ip"], n["node_ip"]} & theirs]:
+        raise BuildError(422, f"실행 클러스터의 노드에는 설치할 수 없습니다 — {', '.join(own[:5])}")
+    forks = b.forks or cfg["forks"] or PLAN.forks(len(nodes), to["memory_limit"])
     version = run.params["kubespray_version"]
     token = secrets.token_urlsafe(32)
     run.attempt += 1
     name = f"build-{str(run.id)[:8]}-{run.attempt}"
-    run.image = cfg["image"].replace("{version}", version)
+    run.image = to["image"].replace("{version}", version)
     plan = {
-        "report_url": f"{report_url.rstrip('/')}/api/v1/cluster-build-report/{run.id}/{run.attempt}", "token_file": "/in/plan/token",
+        "report_url": f"{(to['report_url'] or base_url).rstrip('/')}/api/v1/cluster-build-report/{run.id}/{run.attempt}", "token_file": "/in/plan/token",
         "archive": "/in/plan/config.tgz", "config_dir": "/work/config", "log_dir": "/work/log", "cwd": "/kubespray",
         "kubeconfig": "/work/artifacts/admin.conf" if run.kind == "install" else None, "ca_cert": cfg["ca_cert"] or None,
         "secret_files": ["/in/ssh/password", "/in/ssh/vault"],
         "commands": job.commands(run.kind, run.params, b.inventory_path, b.extra_vars_path, user=creds.username, port=creds.port,
                                  password=bool(creds.password), key=bool(creds.private_key), vault=bool(vault_password))}
-    secret, spec = job.manifests(cfg, name=name, run_id=str(run.id), image=run.image, plan=plan, archive=source.archive(texts), token=token,
+    secret, spec = job.manifests({**cfg, **to}, forks=forks, name=name, run_id=str(run.id), image=run.image, plan=plan, archive=source.archive(texts), token=token,
                                  ssh_key=creds.private_key, ssh_password=creds.password, vault_password=vault_password)
     job.start(client, secret, spec)
-    nodes = conf.nodes()
-    run.params = {**run.params, "tried": {**(run.params.get("tried") or {}), **{h: nodes[h]["internal_ip"] for h in run.params.get("nodes") or nodes}}}
+    run.params = {**run.params, "forks": forks, "tried": {**(run.params.get("tried") or {}), **{h: nodes[h]["internal_ip"] for h in run.params.get("nodes") or nodes}}}
+    run.runner = {"cluster_id": to["cluster_id"], "name": runner_name(db, to["cluster_id"]), "namespace": to["namespace"]}
     run.job_name, run.token_hash = name, hashlib.sha256(token.encode()).hexdigest()
     run.status, run.started_by, run.started_at, run.finished_at, run.last_report_at = "queued", actor, _now(), None, None
     run.steps, run.hosts, run.issue, run.error, run.report_seq, run.watch_until, run.postcheck, run.saved_sha, run.saved_at = [], [], None, None, 0, None, None, None, None
     try:
         db.commit()
     except Exception:
-        job.delete(client, cfg["namespace"], name)
+        job.delete(client, to["namespace"], name)
         raise
 
 
 def stop(db: Session, run: ClusterBuildRun, actor: str) -> None:
     locked(db, run, *ACTIVE)
-    cfg = get_settings(db)
-    job.delete(job.api_client(db, cfg), cfg["namespace"], run.job_name)
+    at = _place(get_settings(db), run)
+    job.delete(job.api_client(db, at), at["namespace"], run.job_name)
     run.status, run.finished_at, run.token_hash = "cancelled", _now(), None
     run.error = f"{actor} 이(가) 중지 — 서버가 중간 상태일 수 있어 다시 실행해야 합니다"
     run.steps = [{**s, "status": "failed"} if s["status"] == "running" else s for s in run.steps]
@@ -367,8 +378,8 @@ def _failed(db: Session, run: ClusterBuildRun, why: str) -> None:
 def clean_up(db: Session, run: ClusterBuildRun) -> None:
     """접속 정보가 든 Secret 을 바로 지운다 — 실패해도 Job 보관 시간이 지나면 함께 지워진다."""
     try:
-        cfg = get_settings(db)
-        job.delete_secret(job.api_client(db, cfg), cfg["namespace"], run.job_name)
+        at = _place(get_settings(db), run)
+        job.delete_secret(job.api_client(db, at), at["namespace"], run.job_name)
     except Exception as e:  # noqa: BLE001
         _log.warning("cluster build secret %s not deleted: %s", run.job_name, str(e)[:200])
 
@@ -506,7 +517,8 @@ def watch(db: Session) -> dict[str, int]:
             if last > _now() - timedelta(seconds=STALE_SECONDS):
                 continue
             out["checked"] += 1
-            state, why = job.state(job.api_client(db, cfg), cfg["namespace"], run.job_name)
+            at = _place(cfg, run)
+            state, why = job.state(job.api_client(db, at), at["namespace"], run.job_name)
             db.refresh(run, with_for_update=True)
             if run.status not in ACTIVE:
                 db.rollback()
@@ -568,6 +580,7 @@ def run_out(db: Session, run: ClusterBuildRun, detail: bool = True) -> dict[str,
            "kind": run.kind, "kind_label": KINDS[run.kind], "status": run.status, "stage": STAGE.get(run.status, 4), "params": run.params,
            "branch": run.branch, "commit_sha": run.commit_sha, "mr": run.mr, "saved_sha": run.saved_sha, "saved_at": iso(run.saved_at), "attempt": run.attempt,
            "requested_by": run.requested_by, "started_by": run.started_by, "error": run.error, "issue": run.issue, "note": run.note, "image": run.image,
+           "runner": run.runner,
            "started_at": iso(run.started_at), "finished_at": iso(run.finished_at), "last_report_at": iso(run.last_report_at), "created_at": iso(run.created_at),
            "seconds": round(sum(s.get("seconds") or 0 for s in run.steps))}
     if detail:
