@@ -45,7 +45,7 @@ export function BuildClusterPage() {
       {/* 설치 전 클러스터는 운영·점검 화면에 볼 것이 없다 */}
       {slot && !build.data?.preparing && createPortal(
         <ModeTabs clusterId={clusterId} value="build" hrefs={{ ops: clusterHref(clusterId, MODE_DEFAULT_VIEW.ops), check: clusterHref(clusterId, MODE_DEFAULT_VIEW.check) }} />, slot)}
-      {missing ? <EmptyState title="구축에 등록하지 않은 클러스터" action={unregistered.some((c) => c.id === clusterId) ? { label: '구축 등록', onClick: () => setOpen(true) } : undefined} /> : <Registered key={clusterId} clusterId={clusterId} />}
+      {missing ? <EmptyState title="구축에 등록하지 않은 클러스터" action={unregistered.some((c) => c.id === clusterId) ? { label: '기존 클러스터 등록', onClick: () => setOpen(true) } : undefined} /> : <Registered key={clusterId} clusterId={clusterId} />}
       {open && <RegisterDialog existing={unregistered} clusterId={clusterId} onClose={() => setOpen(false)} />}
     </PageShell>
   );

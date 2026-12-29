@@ -2,12 +2,14 @@
 //!
 //! `install <경로>` : 초기 컨테이너가 자기 자신을 그 경로로 복사한다.
 //! `run <plan.json>` : 구성을 풀고 명령을 차례로 실행한다. 종료 코드는 마지막 명령의 것이다.
+//! `probe <plan.json>` : 서버 포트에 접속해 보고 결과만 보낸다(준비 확인, 노드 접속 확인).
 //!
 //! PEP 가 내려가 있어도 실행은 계속한다. 로그는 디스크에 두었다가 다시 붙으면 이어 보낸다.
 
 mod client;
 mod logs;
 mod mask;
+mod probe;
 mod state;
 
 use std::io::{BufRead, BufReader, Write};
@@ -363,7 +365,11 @@ fn main() -> ExitCode {
             .map(|_| 0)
             .map_err(|e| format!("{to}: {e}")),
         ["run", plan] => run(plan),
-        _ => Err("쓰는 법: pep-build-reporter install <경로> | run <plan.json>".into()),
+        ["probe", plan] => probe::run(plan),
+        _ => Err(
+            "쓰는 법: pep-build-reporter install <경로> | run <plan.json> | probe <plan.json>"
+                .into(),
+        ),
     };
     let _ = std::io::stdout().flush();
     match got {

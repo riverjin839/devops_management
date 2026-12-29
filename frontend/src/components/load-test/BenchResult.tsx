@@ -1,4 +1,4 @@
-// 시험 1번의 결과 — 지표와 판정, 단계. 단계를 눌렀을 때만 그 단계의 로그를 연다(D-352).
+// 시험 1번의 결과 — 지표와 판정, 단계. 단계를 눌렀을 때만 그 단계의 로그를 연다(D-354).
 import { useState } from 'react';
 import { ArrowLeft, Play, Square } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, LogViewer, useToast } from '@/components/common';

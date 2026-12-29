@@ -75,6 +75,7 @@ from app.routers.inspector import router as inspector_router
 from app.routers.cluster_build import report_router as cluster_build_report_router
 from app.routers.cluster_build import router as cluster_build_router
 from app.routers.load_test import router as load_test_router
+from app.routers.cluster_build_plan import router as cluster_build_plan_router
 from app.routers.gitlab_sync import router as gitlab_sync_router
 from app.routers.llm_ops import router as llm_ops_router
 from app.routers.llm_wiki import router as llm_wiki_router
@@ -130,6 +131,7 @@ __all__ = [
     "cluster_build_report_router",
     "cluster_build_router",
     "load_test_router",
+    "cluster_build_plan_router",
     "gitlab_sync_router",
     "llm_ops_router",
     "llm_wiki_router",

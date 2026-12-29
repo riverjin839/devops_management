@@ -22,8 +22,9 @@ from app.models.user import User
 from app.routers.node_inspector import SshAuth, _creds
 from app.services import audit_logger
 from app.services.cluster_access import ClusterScope
-from app.services.cluster_build import BuildError, job, source
+from app.services.cluster_build import BuildError, probe, source
 from app.services.cluster_build import inventory as INV
+from app.services.cluster_build import plan as PLAN
 from app.services.cluster_build import runs as R
 from app.services.cluster_build import settings as ST
 from app.services.cluster_build import versions as V
@@ -80,6 +81,21 @@ class VersionRow(BaseModel):
     k8s_max: str = Field(max_length=32)
 
 
+class RunnerInput(BaseModel):
+    """실행 클러스터 — Kubespray 이미지를 Job 으로 띄우는, 이미 있는 K8S."""
+    cluster_id: str = Field(max_length=36, pattern=r"^([0-9a-f-]{36})?$")    # 비우면 PEP 가 있는 클러스터
+    namespace: str = Field(max_length=63)
+    image: str = Field(max_length=300)
+    reporter_image: str = Field(default="", max_length=300)
+    image_pull_secret: str = Field(default="", max_length=253)
+    report_url: str = Field(default="", max_length=300)
+    cpu_request: str = Field(max_length=20)
+    memory_request: str = Field(max_length=20)
+    memory_limit: str = Field(max_length=20)
+    node_selector: str = Field(default="", max_length=1000)
+    max_parallel: int = Field(ge=1, le=10)
+
+
 class SettingsInput(BaseModel):
     url: str = Field(default="", max_length=300)
     project: str = Field(default="", max_length=300)
@@ -94,19 +110,15 @@ class SettingsInput(BaseModel):
     check_ttl_min: int = Field(ge=5, le=10080)
     after_wait_min: int = Field(ge=0, le=120)
     versions: list[VersionRow] = Field(max_length=50)
-    image: str = Field(max_length=300)
-    reporter_image: str = Field(default="", max_length=300)
-    image_pull_secret: str = Field(default="", max_length=253)
-    runner_cluster_id: str = Field(default="", max_length=36)
-    namespace: str = Field(max_length=63)
-    report_url: str = Field(default="", max_length=300)
-    cpu_request: str = Field(max_length=20)
-    memory_request: str = Field(max_length=20)
-    memory_limit: str = Field(max_length=20)
-    node_selector: str = Field(default="", max_length=1000)
     timeout_min: int = Field(ge=30, le=1440)
-    max_parallel: int = Field(ge=1, le=10)
     log_keep_days: int = Field(ge=30, le=3650)
+    forks: int = Field(ge=0, le=200)
+    pod_spare_pct: int = Field(ge=0, le=300)
+    pods_pool: str = Field(max_length=300)
+    cp_min_cpu: int = Field(ge=2, le=512)
+    cp_min_memory_gb: int = Field(ge=2, le=4096)
+    runners: list[RunnerInput] = Field(min_length=1, max_length=20)
+    default_runner: str = Field(max_length=36)
 
 
 @router.get("/settings")
@@ -127,25 +139,8 @@ def put_settings(body: SettingsInput, request: Request, db: Session = Depends(ge
 
 @router.post("/settings/test")
 def test_settings(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict[str, Any]:
-    """저장된 값으로 GitLab 과 설치 Job 을 띄울 클러스터에 접속해 본다."""
-    out: dict[str, Any] = {}
-    cfg = ST.get_settings(db)
-    try:
-        out["gitlab"] = {"ok": True, "message": _git(db, lambda gl, _c: gl.info())["path_with_namespace"]}
-    except HTTPException as e:
-        out["gitlab"] = {"ok": False, "message": e.detail}
-    try:
-        from kubernetes import client as k8s
-
-        ask = k8s.V1SelfSubjectAccessReview(spec=k8s.V1SelfSubjectAccessReviewSpec(
-            resource_attributes=k8s.V1ResourceAttributes(namespace=cfg["namespace"], verb="create", group="batch", resource="jobs")))
-        ok = k8s.AuthorizationV1Api(job.api_client(db, cfg)).create_self_subject_access_review(ask).status.allowed
-        out["runner"] = {"ok": bool(ok), "message": f"{cfg['namespace']} 에 Job 을 만들 {'수 있음' if ok else '권한 없음'}"}
-    except BuildError as e:
-        out["runner"] = {"ok": False, "message": e.message}
-    except Exception as e:  # noqa: BLE001
-        out["runner"] = {"ok": False, "message": f"접속할 수 없음 — {str(e)[:200]}"}
-    return out
+    """저장된 값으로 GitLab 에 접속해 본다. 실행 클러스터는 준비 확인(``/probes``)이 본다."""
+    return {"project": _git(db, lambda gl, _c: gl.info())["path_with_namespace"]}
 
 
 # ── 전체 클러스터·등록 ───────────────────────────────────────────────────────
@@ -153,6 +148,7 @@ def test_settings(db: Session = Depends(get_db), _: User = Depends(require_admin
 def _summary(db: Session, b: ClusterBuild, cluster: Cluster, last: Optional[ClusterBuildRun]) -> dict[str, Any]:
     return {"cluster_id": str(b.cluster_id), "name": cluster.name, "branch": b.branch, "inventory_path": b.inventory_path, "extra_vars_path": b.extra_vars_path,
             "kubespray_version": b.kubespray_version, "preparing": b.preparing, "created_by": b.created_by,
+            "runner": b.runner, "forks": b.forks,
             "last_run": R.run_out(db, last, detail=False) if last else None}
 
 
@@ -167,6 +163,17 @@ def list_builds(db: Session = Depends(get_db), scope: ClusterScope = Depends(get
             "unregistered": [{"id": str(c.id), "name": c.name} for c in db.query(Cluster).order_by(Cluster.seq, Cluster.name) if scope.visible(c.id) and c.id not in have]}
 
 
+def _check_runner(cfg: dict[str, Any], runner: Optional[str], cluster_id: Any) -> None:
+    try:
+        got = ST.runner(cfg, runner)
+    except BuildError as e:
+        raise _http(e) from e
+    if runner is not None and not (got["ready"] or {}).get("ok"):
+        raise HTTPException(status_code=422, detail="준비 확인을 통과한 실행 클러스터만 고를 수 있습니다")
+    if cluster_id and got["cluster_id"] == str(cluster_id):
+        raise HTTPException(status_code=422, detail="실행 클러스터 자신은 작업할 수 없습니다 — 다른 실행 클러스터를 고르세요")
+
+
 class RegisterInput(BaseModel):
     cluster_id: Optional[UUID] = None                               # 기존 클러스터. 비우면 새로 구축할 클러스터
     name: Optional[str] = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -175,6 +182,7 @@ class RegisterInput(BaseModel):
     inventory_path: Optional[str] = Field(default=None, max_length=300)
     extra_vars_path: Optional[str] = Field(default=None, max_length=300)
     kubespray_version: str = Field(max_length=32, pattern=r"^v\d+\.\d+\.\d+$")
+    runner: Optional[str] = Field(default=None, max_length=36)      # 비우면 구축 설정의 우선 선택
 
 
 @router.post("/clusters", status_code=201)
@@ -192,13 +200,14 @@ def register(body: RegisterInput, request: Request, db: Session = Depends(get_db
     name = cluster.name if body.cluster_id else body.name
     b = ClusterBuild(branch=body.branch or source.fill(cfg["branch"], name), inventory_path=body.inventory_path or source.fill(cfg["inventory_path"], name),
                      extra_vars_path=(source.fill(cfg["extra_vars_path"], name) if body.extra_vars_path is None else body.extra_vars_path) or None,
-                     kubespray_version=body.kubespray_version, preparing=not body.cluster_id, created_by=user.username)
+                     kubespray_version=body.kubespray_version, preparing=not body.cluster_id, runner=body.runner, created_by=user.username)
     try:
         for p, label in ((b.inventory_path, "인벤토리"), (b.extra_vars_path, "extra vars")):
             if p:
                 ST.check_path(p, label)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    _check_runner(cfg, body.runner, cluster_id=body.cluster_id)
     if not body.cluster_id:
         from app.routers.clusters import create_cluster
         from app.schemas.cluster import ClusterCreate
@@ -219,6 +228,8 @@ class BuildPatch(BaseModel):
     inventory_path: str = Field(max_length=300)
     extra_vars_path: str = Field(default="", max_length=300)
     kubespray_version: str = Field(max_length=32, pattern=r"^v\d+\.\d+\.\d+$")
+    runner: Optional[str] = Field(default=None, max_length=36)
+    forks: Optional[int] = Field(default=None, ge=1, le=200)
 
 
 @router.put("/clusters/{cluster_id}")
@@ -232,6 +243,9 @@ def update_build(cluster_id: UUID, body: BuildPatch, request: Request, db: Sessi
             ST.check_path(body.extra_vars_path, "extra vars")
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    if body.runner != b.runner:
+        _check_runner(ST.get_settings(db), body.runner, cluster_id=cluster_id)
+    b.runner, b.forks = body.runner, body.forks
     b.branch, b.inventory_path, b.extra_vars_path, b.kubespray_version = body.branch, body.inventory_path, body.extra_vars_path or None, body.kubespray_version
     db.commit()
     _audit(db, request, user, "update", cluster_id, body.model_dump())
@@ -241,9 +255,11 @@ def update_build(cluster_id: UUID, body: BuildPatch, request: Request, db: Sessi
 @router.delete("/clusters/{cluster_id}", status_code=204, response_model=None)
 def unregister(cluster_id: UUID, request: Request, db: Session = Depends(get_db), user: User = Depends(require_admin)) -> None:
     """구축 등록만 지운다 — Git 파일, 클러스터, 작업 이력은 그대로다."""
-    b, _ = _build(db, cluster_id)
+    b, cluster = _build(db, cluster_id)
     if (cur := R.open_run(db, cluster_id)) and cur.status in R.ACTIVE:
         raise HTTPException(status_code=409, detail=f"작업 #{cur.seq} 이 실행 중입니다")
+    if b.preparing:
+        cluster.node_ips = None                                   # 설치하지 않은 서버를 다시 고를 수 있게
     db.delete(b)
     db.commit()
     _audit(db, request, user, "unregister", cluster_id, {"branch": b.branch})
@@ -353,33 +369,81 @@ class HostInput(BaseModel):
 
 
 class FilesInput(BaseModel):
-    control_plane: list[HostInput] = Field(min_length=1, max_length=9)
-    workers: list[HostInput] = Field(default_factory=list, max_length=500)
-    k8s_version: str = Field(max_length=32)
-    network_plugin: str = Field(default="calico", max_length=32, pattern=r"^[a-z0-9-]+$")
-    pods_subnet: str = Field(default="10.233.64.0/18", max_length=100, pattern=r"^[0-9a-fA-F.:/,]+$")
-    service_subnet: str = Field(default="10.233.0.0/18", max_length=100, pattern=r"^[0-9a-fA-F.:/,]+$")
+    inventory: str = Field(max_length=1_000_000)
+    extra_vars: str = Field(max_length=200_000)
+    api_endpoint: Optional[str] = Field(default=None, max_length=255)   # 노드를 정하면서 고른 API 주소
+
+
+def _vars_path(b: ClusterBuild) -> str:
+    return b.extra_vars_path or posixpath.join(posixpath.dirname(b.inventory_path), "group_vars/k8s_cluster/k8s-cluster.yml")
+
+
+def _reject(found: dict[str, Any]) -> None:
+    if found["issues"]:
+        i = found["issues"][0]
+        raise BuildError(422, i["text"] + (f" ({i['line']}행)" if i["line"] else ""))
 
 
 @router.post("/clusters/{cluster_id}/files", status_code=201)
 def create_files(cluster_id: UUID, body: FilesInput, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
-    """구성이 없는 클러스터 — 인벤토리와 extra vars 견본을 MR 로 올린다. 브랜치가 없으면 기본 브랜치에서 만든다."""
+    """구성이 없는 클러스터 — 인벤토리와 변수 파일을 MR 로 올린다. 브랜치가 없으면 기본 브랜치에서 만든다."""
     b, cluster = _build(db, cluster_id)
-    names = [h.name for h in (*body.control_plane, *body.workers)]
-    if len(set(names)) != len(names):
-        raise HTTPException(status_code=422, detail="호스트 이름이 겹칩니다")
-    if len(body.control_plane) % 2 == 0:
-        raise HTTPException(status_code=422, detail="컨트롤 플레인은 홀수여야 합니다 — etcd 가 함께 올라갑니다")
-    line = lambda h: f"{h.name} ansible_host={h.address}"  # noqa: E731
-    inv = source.SAMPLE_INVENTORY.format(cp="\n".join(map(line, body.control_plane)), workers="\n".join(map(line, body.workers or body.control_plane)))
-    # Kubespray v2.27 까지는 앞에 v 를 붙인다
-    ver = V.clean(body.k8s_version)
-    if (V.parse(b.kubespray_version) or (9, 9, 9)) < (2, 28, 0):
-        ver = "v" + ver
-    extra = f"kube_version: \"{ver}\"\nkube_network_plugin: {body.network_plugin}\nkube_pods_subnet: {body.pods_subnet}\nkube_service_addresses: {body.service_subnet}\n"
-    target = b.extra_vars_path or posixpath.join(posixpath.dirname(b.inventory_path), "group_vars/k8s_cluster/k8s-cluster.yml")
-    out = _git(db, lambda gl, cfg: source.first_mr(gl, cfg, b, cluster.name, {b.inventory_path: inv, target: extra}, user.username))
+    texts = {b.inventory_path: body.inventory, _vars_path(b): body.extra_vars}
+
+    def go(gl: Gitlab, cfg: dict[str, Any]) -> dict[str, Any]:
+        _reject(PLAN.check(db, cfg, texts, b.inventory_path, b.extra_vars_path, kubespray=b.kubespray_version, cluster_id=cluster_id))
+        return source.first_mr(gl, cfg, b, cluster.name, texts, user.username)
+    out = _git(db, go)
+    if b.preparing:
+        cluster.api_endpoint = body.api_endpoint or cluster.api_endpoint
+        PLAN.claim(cluster, INV.build_config("draft", texts, list(texts), b.inventory_path, b.extra_vars_path))
+        db.commit()
     _audit(db, request, user, "create_files", cluster_id, {"branch": b.branch, "iid": out["iid"]})
+    return out
+
+
+@router.get("/clusters/{cluster_id}/source")
+def get_source(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> dict[str, Any]:
+    """고칠 원문 — 인벤토리와 extra vars. 평문 비밀값이 있으면 보이지 않는다."""
+    b, _c = _build(db, cluster_id)
+
+    def read(gl: Gitlab, _cfg: dict[str, Any]) -> dict[str, Any]:
+        conf, texts = source.load(gl, b)
+        if bad := [n for f, n in conf.secrets if f in (b.inventory_path, b.extra_vars_path)]:
+            raise BuildError(422, f"평문 비밀값이 있어 화면에서 고칠 수 없습니다 — {', '.join(bad[:3])}. GitLab 에서 ansible-vault 로 바꾸세요")
+        return {"head": conf.sha, "inventory": texts[b.inventory_path], "extra_vars": texts[b.extra_vars_path] if b.extra_vars_path else None}
+    return _git(db, read)
+
+
+class SourceInput(BaseModel):
+    head: str = Field(pattern=r"^[0-9a-f]{40}$")
+    inventory: str = Field(max_length=1_000_000)
+    extra_vars: Optional[str] = Field(default=None, max_length=200_000)
+
+
+def _check_source(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, body: SourceInput) -> dict[str, Any]:
+    conf, texts = source.load(gl, b, body.head)
+    texts |= {b.inventory_path: body.inventory} | ({b.extra_vars_path: body.extra_vars} if b.extra_vars_path and body.extra_vars is not None else {})
+    return PLAN.check(db, cfg, texts, b.inventory_path, b.extra_vars_path, kubespray=b.kubespray_version, cluster_id=b.cluster_id, before=None if b.preparing else conf)
+
+
+@router.post("/clusters/{cluster_id}/source/check")
+def check_source(cluster_id: UUID, body: SourceInput, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> dict[str, Any]:
+    b, _c = _build(db, cluster_id)
+    return _git(db, lambda gl, cfg: _check_source(db, gl, cfg, b, body))
+
+
+@router.put("/clusters/{cluster_id}/source", status_code=201)
+def put_source(cluster_id: UUID, body: SourceInput, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
+    """고친 원문을 MR 로 올린다. 설치한 클러스터는 컨트롤 플레인 변경과 노드 삭제를 막는다."""
+    b, cluster = _build(db, cluster_id)
+
+    def go(gl: Gitlab, cfg: dict[str, Any]) -> dict[str, Any]:
+        _reject(_check_source(db, gl, cfg, b, body))
+        new = {b.inventory_path: body.inventory} | ({b.extra_vars_path: body.extra_vars} if b.extra_vars_path and body.extra_vars is not None else {})
+        return source.propose(gl, cfg, b, cluster.name, f"{cluster.name}: 구성 고침", user.username, lambda _t: new, body.head)
+    out = _git(db, go)
+    _audit(db, request, user, "edit_source", cluster_id, {"iid": out["iid"], "paths": out["paths"]})
     return out
 
 
@@ -549,7 +613,7 @@ def start(cluster_id: UUID, run_id: UUID, body: StartInput, request: Request, db
     vault = body.vault_password.get_secret_value() if body.vault_password else None
 
     def go(gl: Gitlab, cfg: dict[str, Any]) -> None:
-        R.start(db, gl, cfg, b, cluster, run, user.username, creds, vault, cfg["report_url"] or str(request.base_url))
+        R.start(db, gl, cfg, b, cluster, run, user.username, creds, vault, str(request.base_url))
     _git(db, go)
     _audit(db, request, user, "run.start", cluster_id, {"seq": run.seq, "kind": run.kind, "commit": run.commit_sha, "attempt": run.attempt, "ssh_user": body.ssh.username})
     return R.run_out(db, run)
@@ -644,6 +708,25 @@ class ReportInput(BaseModel):
 def _reporter(run_id: UUID, attempt: int, authorization: str = Header(default=""), db: Session = Depends(get_db)) -> ClusterBuildRun:
     try:
         return R.reporter_run(db, run_id, attempt, authorization.removeprefix("Bearer "))
+    except BuildError as e:
+        db.rollback()
+        raise _http(e) from e
+
+
+class ProbeResult(BaseModel):
+    address: str = Field(max_length=100)
+    ok: bool
+    error: Optional[str] = Field(default=None, max_length=300)
+
+
+class ProbeReport(BaseModel):
+    results: list[ProbeResult] = Field(max_length=INV.MAX_HOSTS)
+
+
+@report_router.post("/probe/{probe_id}", status_code=204, response_model=None)
+def post_probe(probe_id: UUID, body: ProbeReport, authorization: str = Header(default=""), db: Session = Depends(get_db)) -> None:
+    try:
+        probe.report(db, probe_id, authorization.removeprefix("Bearer "), [r.model_dump() for r in body.results])
     except BuildError as e:
         db.rollback()
         raise _http(e) from e

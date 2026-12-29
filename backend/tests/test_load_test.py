@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.auth.deps import get_current_user
-from app.database import SessionLocal
+from app.database import Base, SessionLocal, engine
 from app.main import app
 from app.models.app_setting import AppSetting
 from app.models.cluster import Cluster
@@ -112,6 +112,7 @@ class FakeK8s:
 
 @pytest.fixture
 def site(monkeypatch):
+    Base.metadata.create_all(engine)
     fake = FakeK8s()
     fake.install(monkeypatch)
     import app.celery_app as celery

@@ -29,7 +29,8 @@ class CallbackModule(CallbackBase):
         if msg in ("", "non-zero return code"):         # 명령 실패는 이유가 stderr 에 있다
             text = str(data.get("stderr") or data.get("stdout") or msg)
             msg = "\n".join(x for x in text.splitlines() if re.search(r"\b(error|fatal|failed)\b", x, re.I)) or text
-        return msg.strip()[:2000]
+        # 저장소가 준 내려받기 주소에는 서명이 붙어 온다
+        return re.sub(r"(https?://[^\s\"'?]+)\?[^\s\"'\\]+", r"\1", msg).strip()[:2000]
 
     def _host(self, result, status):
         # 새 ansible-core 는 result.result, 옛 버전은 result._result

@@ -15,21 +15,6 @@ from app.services.gitlab_sync.client import Gitlab, GitlabError
 
 MAX_ARCHIVE = 900_000        # K8S Secret 하나의 한도는 1MiB
 
-SAMPLE_INVENTORY = """# 컨트롤 플레인과 etcd 는 홀수로 둔다. ip 는 노드 IP 가 접속 주소와 다를 때만 적는다.
-[kube_control_plane]
-{cp}
-
-[etcd:children]
-kube_control_plane
-
-[kube_node]
-{workers}
-
-[k8s_cluster:children]
-kube_control_plane
-kube_node
-"""
-
 
 class NoConfig(BuildError):
     """브랜치나 인벤토리가 아직 없다 — 읽기 실패가 아니라 구성을 만들기 전."""
@@ -150,6 +135,8 @@ def first_mr(gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, cluster: str, tex
         gl.create_branch(b.branch, base)
         head = base
     have = files_at(gl, head, b)
+    if mrs := [m for m in gl.mrs(b.branch, state="opened", pages=1) if m["title"] == f"{cluster}: 구성 추가"]:
+        raise BuildError(409, f"구성을 추가하는 MR !{mrs[0]['iid']} 이 이미 열려 있습니다")
     if b.inventory_path in have:
         raise BuildError(409, f"이미 구성 파일이 있습니다 — {b.inventory_path}")
     return _open_mr(gl, cfg, b, cluster, f"{cluster}: 구성 추가", actor, head, texts, have)
