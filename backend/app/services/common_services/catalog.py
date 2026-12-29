@@ -94,6 +94,21 @@ SERVICES: list[dict[str, Any]] = [
         ],
         "discover": ["sonatype/nexus", "nexus3", "nexus"],
     },
+    {
+        "key": "aistor", "label": "AIStor", "icon": "hard-drive",
+        "description": "오브젝트 스토리지(MinIO AIStor). mc 조회 명령(ls·admin info)으로 버킷 목록·서버 버전을 읽고, 대화창 도구 aistor_mc 가 이 접속 정보를 쓴다.",
+        "host_kinds": ["k8s", "external"], "default_host_kind": "k8s",
+        "endpoint_placeholder": "https://minio.aistor.svc.cluster.local",
+        "credentials": [{"purpose": "app_api", "label": "S3 접근 키",
+                         "help": "사용자 칸 = access key, 비밀 칸 = secret key. 읽기 전용 정책(readonly + admin:ServerInfo)이면 충분합니다."}],
+        "param_fields": [
+            {"key": "mc_path", "label": "mc 경로", "type": "string", "default": "mc",
+             "help": "백엔드·워커에서 실행할 mc 바이너리. 이미지에 들어 있으면 mc, 다른 위치면 절대 경로."},
+            {"key": "timeout_sec", "label": "제한 시간(초)", "type": "int", "default": 30,
+             "help": "mc 명령 1회 제한 시간(최대 120초)."},
+        ],
+        "discover": ["minio/aistor", "aistor", "minio"],
+    },
 ]
 
 SERVICE_KEYS = tuple(s["key"] for s in SERVICES)

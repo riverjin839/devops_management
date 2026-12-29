@@ -230,7 +230,7 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-schedule-title" className="bg-card w-full max-w-md rounded-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div id="trend-schedule-title" className="px-5 py-3 border-b border-border font-semibold text-sm">자동 스냅샷 동작 주기</div>
+        <div id="trend-schedule-title" className="px-5 py-3 border-b border-border font-semibold text-base">자동 스냅샷 동작 주기</div>
         <div className="p-4 space-y-4 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="w-4 h-4 accent-primary" />
@@ -305,7 +305,7 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-items-title" className="bg-card w-full max-w-2xl max-h-[80vh] rounded-xl border border-border flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div id="trend-items-title" className="px-5 py-3 border-b border-border font-semibold text-sm">추적 항목 관리</div>
+        <div id="trend-items-title" className="px-5 py-3 border-b border-border font-semibold text-base">추적 항목 관리</div>
         <div className="p-4 space-y-3 overflow-auto">
           {err && <div className="text-sm text-status-critical">{err}</div>}
           <div className="flex items-end gap-2 flex-wrap">

@@ -98,7 +98,7 @@ export function KubeconfigEditModal({
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h2 id={headingId} className="text-lg font-semibold">Kubeconfig 관리</h2>
+            <h2 id={headingId} className="text-base font-semibold">Kubeconfig 관리</h2>
             <p className="text-sm text-muted-foreground mt-0.5">{clusterName}</p>
           </div>
           <button

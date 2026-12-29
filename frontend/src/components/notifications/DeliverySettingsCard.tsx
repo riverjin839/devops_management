@@ -10,6 +10,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { NotificationDeliverySettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const ADMIN_HINT = 'admin 권한이 필요합니다';
 
@@ -46,7 +47,7 @@ export function DeliverySettingsCard() {
     <MacCard
       title="발송 채널"
       icon={Send}
-      description="사용자가 메일·메신저로 받기를 고른 알림을 이 채널로 보냅니다(매분, 사용자별 방해 금지·요약 설정 적용)."
+      titleExtra={<InfoHint text="사용자가 메일·메신저로 받기를 고른 알림을 이 채널로 보냅니다(매분, 사용자별 방해 금지·요약 설정 적용)." />}
       actions={
         <button
           type="button"
@@ -64,31 +65,26 @@ export function DeliverySettingsCard() {
         <SwitchToggle checked={draft.enabled} onChange={(v) => set({ enabled: v })} label="외부 발송 사용"
           disabled={!isAdmin} hint={ADMIN_HINT} />
         <label className="flex flex-wrap items-center gap-3">
-          <span className="w-32 text-foreground">메일 채널</span>
+          <span className="w-32 text-foreground">메일 채널 <InfoHint text="SMTP 설정을 쓰고 받는 사람만 각 사용자 메일로 바꿉니다." /></span>
           <select value={draft.emailChannelId ?? ''} disabled={!isAdmin}
             onChange={(e) => set({ emailChannelId: e.target.value || null })} className={selectCls}>
             <option value="">사용 안 함</option>
             {emailChannels.map((c) => <option key={c.id} value={c.id}>{c.name}{c.enabled ? '' : ' (꺼짐)'}</option>)}
           </select>
-          <span className="text-xs text-muted-foreground">SMTP 설정을 쓰고 받는 사람만 각 사용자 메일로 바꿉니다.</span>
         </label>
         <label className="flex flex-wrap items-center gap-3">
-          <span className="w-32 text-foreground">메신저 채널</span>
+          <span className="w-32 text-foreground">메신저 채널 <InfoHint text="본문에 recipient·employee_id·email·link 를 함께 보냅니다." /></span>
           <select value={draft.webhookChannelId ?? ''} disabled={!isAdmin}
             onChange={(e) => set({ webhookChannelId: e.target.value || null })} className={selectCls}>
             <option value="">사용 안 함</option>
             {webhookChannels.map((c) => <option key={c.id} value={c.id}>{c.name}{c.enabled ? '' : ' (꺼짐)'}</option>)}
           </select>
-          <span className="text-xs text-muted-foreground">
-            본문에 <code className="font-mono">recipient</code>·<code className="font-mono">employee_id</code>·<code className="font-mono">email</code>·<code className="font-mono">link</code> 를 함께 보냅니다.
-          </span>
         </label>
         <label className="flex flex-wrap items-center gap-3">
-          <span className="w-32 text-foreground">PEP 주소</span>
+          <span className="w-32 text-foreground">PEP 주소 <InfoHint text="메일·메신저의 링크 앞에 붙습니다. 비우면 경로만 보냅니다." /></span>
           <input value={draft.appBaseUrl} disabled={!isAdmin} placeholder="https://pep.example.com"
             onChange={(e) => set({ appBaseUrl: e.target.value })}
             className={cn(fieldClass, 'h-8 w-72 px-2 text-sm disabled:opacity-60')} />
-          <span className="text-xs text-muted-foreground">메일·메신저의 링크 앞에 붙습니다. 비우면 경로만 보냅니다.</span>
         </label>
         {emailChannels.length + webhookChannels.length === 0 && (
           <p className="text-xs text-muted-foreground">

@@ -44,7 +44,6 @@ from app.routers.cluster_custom_fields import router as cluster_custom_fields_ro
 from app.routers.work_item_custom_fields import router as work_item_custom_fields_router
 from app.routers.backup import router as backup_router
 from app.routers.schema_health import router as schema_health_router
-from app.routers.batch_jobs import router as batch_jobs_router
 from app.routers.ansible_assets import (
     files_router as ansible_files_router,
     inv_router as ansible_inventories_router,
@@ -62,7 +61,6 @@ from app.routers.lake_services import router as lake_services_router
 from app.routers.lake_service_types import router as lake_service_types_router
 from app.routers.service_categories import router as service_categories_router
 from app.routers.projects import router as projects_router
-from app.routers.sprint import router as sprints_router
 from app.routers.k8s_resources import router as k8s_resources_router
 from app.routers.k8s_allocation import router as k8s_allocation_router
 from app.routers.k8s_efficiency import router as k8s_efficiency_router
@@ -146,7 +144,6 @@ __all__ = [
     "public_share_router",
     "common_services_router",
     "projects_router",
-    "sprints_router",
     "clusters_router",
     "health_router",
     "history_router",
@@ -193,7 +190,6 @@ __all__ = [
     "work_item_custom_fields_router",
     "backup_router",
     "schema_health_router",
-    "batch_jobs_router",
     "ansible_files_router",
     "ansible_inventories_router",
     "auth_router",

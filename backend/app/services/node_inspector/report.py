@@ -49,7 +49,7 @@ def as_json(run: NodeInspectRun, cluster_name: str) -> dict[str, Any]:
 def as_text(run: NodeInspectRun, cluster_name: str) -> str:
     s = run.summary or {}
     out = [
-        f"노드 인스펙터 보고서 — {cluster_name} #{run.seq}",
+        f"K8S 인스펙터 노드 검사 보고서 — {cluster_name} #{run.seq}",
         f"모드      {MODE_LABEL.get(run.mode, run.mode)}",
         f"실행      {_ts(run.started_at)} ~ {_ts(run.finished_at)} · 요청 {run.requested_by or 'system'}",
         f"대상      {fmt_num(run.inspected_count or 0)}/{fmt_num(run.node_count or 0)}대 검사",

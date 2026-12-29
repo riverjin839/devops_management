@@ -9,8 +9,6 @@ import { WorkItemDetailPage } from '@/pages/WorkItemDetailPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { JiraExcelImportPage } from '@/pages/JiraExcelImportPage';
 import { WeeklyReportPage } from '@/pages/WeeklyReportPage';
-import { TodoTodayPage } from '@/pages/TodoTodayPage';
-import { SprintsPage } from '@/pages/SprintsPage';
 import { MemberBoardPage } from '@/pages/MemberBoardPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { ClusterLinksPage } from '@/pages/ClusterLinksPage';
@@ -55,7 +53,6 @@ import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
 import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
-import { BatchJobsPage } from '@/pages/BatchJobsPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { ProfileSetupDialog } from '@/components/layout/ProfileSetupDialog';
 import { ManualPage } from '@/pages/ManualPage';
@@ -208,7 +205,7 @@ function AppShell() {
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
-              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·구성·이력은 `/build/clusters/:clusterId`(D-341). */}
+              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
               <Route path="/build" element={<BuildPage />} />
               <Route path={BUILD_BASE} element={<Navigate to={BUILD_HOME} replace />} />
               <Route path={`${BUILD_BASE}/:clusterId`} element={<BuildClusterPage />} />
@@ -237,8 +234,6 @@ function AppShell() {
               <Route path="/work-items/:id/edit" element={<RedirectWithId to="/tasks-mgmt" suffix="?edit=1" />} />
               <Route path="/issues" element={<Navigate to="/tasks-mgmt" replace />} />
               <Route path="/tasks" element={<Navigate to="/tasks-mgmt" replace />} />
-              <Route path="/todo-today" element={<TodoTodayPage />} />
-              <Route path="/sprints" element={<SprintsPage />} />
               <Route path="/members" element={<MemberBoardPage />} />
               <Route path="/jira-import" element={<JiraExcelImportPage />} />
               <Route path="/weekly-report" element={<WeeklyReportPage />} />
@@ -254,10 +249,6 @@ function AppShell() {
               <Route path="/versions/:clusterId/graph" element={<RedirectToHub view="services" />} />
               <Route path="/bulk-exec" element={<BulkExecPage />} />
               <Route path="/etcdctl" element={<RedirectToHub view="etcdctl" />} />
-              {/* 홈 화면 "플랫폼 현황" 탭의 배치잡 서브탭으로 병합됨 — 기존 링크/북마크가 홈 첫 탭이 아니라
-                  배치잡 서브탭에 바로 떨어지도록 쿼리로 탭/서브뷰를 넘긴다(HomePage 가 읽고 지움, D-129). */}
-              {/* 홈(Main UI)을 비우면서 "플랫폼 현황 ▸ 배치잡" 서브탭이 사라져 배치잡 화면을 직접 연다. */}
-              <Route path="/batch-jobs" element={<BatchJobsPage />} />
               <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
               <Route path="/nodes" element={<RedirectToHub view="nodes" />} />

@@ -40,13 +40,6 @@ const ACTIONS: string[] = [
   'tenant.delete',
   'tenant.members.update',
   'tenant.bindings.update',
-  'batch_job.*',
-  'batch_job.create',
-  'batch_job.update',
-  'batch_job.delete',
-  'batch_job.run',
-  'batch_job.bulk_run',
-  'batch_job.stop',
   'k8s.scale',
   'k8s.restart',
   'k8s.delete',
@@ -155,7 +148,7 @@ export function AuditLogManager() {
   const [tenantId, setTenantId] = useState('');
   const { data: tenants = [] } = useTenants();
 
-  // 'batch_job.*' 류 패밀리 선택은 prefix 필터로 변환해 하위 액션 전부를 조회.
+  // 'tenant.*' 류 패밀리 선택은 prefix 필터로 변환해 하위 액션 전부를 조회.
   const isPrefix = action.endsWith('.*');
   const { data, isFetching, refetch, error } = useQuery({
     queryKey: ['audit-logs', page, pageSize, action, actorUsername, status, tenantId],

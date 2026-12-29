@@ -350,7 +350,7 @@
    이제 Card 기본 컴포넌트·다이얼로그가 shadow-card / hover:shadow-card-hover 를 명시한다. */
 
 /* Manager 클래식 — 글꼴·자간·제목 굵기와 이 테마만의 표시(색 토큰은 @layer base 의 html.manager).
-   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, h2·홈 제목만 보통 굵기(페이지 제목 h1 은 600 — D-332).
+   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 홈 제목만 보통 굵기(그 밖의 제목은 600 — D-332·D-341).
    - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 3px 밑줄, 행 동작 버튼은 테두리 상자. */
 /* 흰 면(카드·팝업·레일·입력·코드·`.paper`) 안에서는 바탕 토큰을 흰색 기준으로 되돌린다 — 안 그러면 카드 안 입력·칩이 페이지 회색을 따라간다. */
 html.manager :is(.bg-card, .bg-popover, .shadow-rail, .paper, input, select, textarea, pre) {
@@ -363,7 +363,7 @@ html.manager body {
   letter-spacing: 0;
 }
 html.manager :is(h1, h2) { letter-spacing: 0; }
-html.manager :is(h2, #home-title) { font-weight: 400; }
+html.manager #home-title { font-weight: 400; }
 html.manager .status-ok { color: hsl(var(--status-healthy-text)); }
 html.manager .status-ok:where(.border) { border-color: hsl(var(--status-healthy) / 0.4); background-color: hsl(var(--status-healthy-bg)); }
 html.manager .hub-tab::after { height: 3px; border-radius: 0; }

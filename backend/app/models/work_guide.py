@@ -24,7 +24,7 @@ class WorkGuide(Base):
     author = Column(String(100), nullable=True)
     sort_order = Column(Integer, default=0)          # 동일 레벨 내 정렬 순서
     confluence_url = Column(Text, nullable=True)     # Confluence 문서 링크
-    # ── 문서 허브 축(D-287) — 유형·서비스로 서비스 × 유형 매트릭스를 만든다 ──
+    # ── 문서 허브 축(D-287) — 문서 트리의 서비스 탭이 유형·서비스로 묶는다 ──
     doc_type = Column(String(20), nullable=True, index=True)     # services/guide_access.DOC_TYPES
     service_key = Column(String(64), nullable=True, index=True)  # 서비스 카탈로그 key (k8s·keycloak…)
     # ── 공개 범위(D-288) — private 은 소유자(created_by)·admin 만, show_author=False 면 남에게 작성자를 가린다 ──

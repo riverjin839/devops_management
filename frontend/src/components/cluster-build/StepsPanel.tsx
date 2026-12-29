@@ -1,4 +1,4 @@
-// 실행 중인 작업의 세부 단계(Ansible 플레이) — 왼쪽 단계, 오른쪽은 호스트별 결과이고 단계를 누르면 그 단계의 로그가 열린다(D-342).
+// 실행 중인 작업의 세부 단계(Ansible 플레이) — 왼쪽 단계, 오른쪽은 호스트별 결과이고 단계를 누르면 그 단계의 로그가 열린다(D-346).
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { EmptyState, ErrorState, LogViewer } from '@/components/common';

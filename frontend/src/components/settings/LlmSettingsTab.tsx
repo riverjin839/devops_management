@@ -660,7 +660,7 @@ export function LlmSettingsTab() {
       {credModalOpen && (
         <div ref={credModalRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label="API 키 등록">
           <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-md p-5 space-y-4">
-            <h3 className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4" /> API 키 등록</h3>
+            <h3 className="text-base font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4" /> API 키 등록</h3>
             <div className="space-y-3">
               <label className="block text-xs text-foreground font-semibold">
                 이름 (프로필에서 credential:이름 으로 참조)

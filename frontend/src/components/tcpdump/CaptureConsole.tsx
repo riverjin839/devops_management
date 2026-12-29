@@ -79,10 +79,11 @@ export function CaptureConsole({ session, points, senderName, canOperate, onTrac
         <SegTabs label="보기" mode="tabs" value={view} onChange={setView}
           options={[['panes', `창 ${points.length}`], ['verdict', '판정'], ['commands', '명령']]} />
         {running || !result ? <StepRail steps={steps} orientation="horizontal" /> : (
-          <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+          <button type="button" title="판정 보기" onClick={() => setView('verdict')} aria-live="polite"
+            className="min-h-7 rounded-xl px-1.5 text-left text-xs tabular-nums text-muted-foreground hover:bg-secondary">
             호출 {formatNumber(result.calls.length)} · {problems.length
               ? <span className="text-status-critical">문제 {problems.length} — {problems[0].verdict.text}</span> : '전부 정상'}
-          </span>
+          </button>
         )}
         <div className="ml-auto flex items-center gap-2">
           {onTrace && lost.length > 0 && (

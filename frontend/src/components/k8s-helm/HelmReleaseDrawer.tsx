@@ -64,7 +64,7 @@ export function HelmReleaseDrawer({ clusterId, namespace, name, onClose }: {
     <div className="fixed inset-0 z-50 bg-black/50 flex justify-end" onClick={onClose}>
       <div ref={drawerRef} role="dialog" aria-modal="true" aria-label="Helm 릴리스" className="bg-card w-full max-w-3xl h-full overflow-auto border-l border-border" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 bg-card flex items-center gap-2 px-5 py-3 border-b border-border z-10">
-          <span className="font-semibold text-sm truncate">helm/{namespace}/{name}</span>
+          <span className="font-semibold text-base truncate">helm/{namespace}/{name}</span>
           <button onClick={onClose} className="ml-auto text-muted-foreground hover:text-foreground" aria-label="닫기" title="닫기">
             <X className="w-4 h-4" />
           </button>

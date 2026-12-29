@@ -18,6 +18,7 @@ import { systemDiagnosticsApi } from '@/services/api';
 import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import { serverErrorsPath } from '@/lib/requestId';
 import type { DiagStatus, SystemDiagnostics } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const STATUS_META: Record<DiagStatus, { label: string; cls: string }> = {
   // 정상은 중립색 — 상태색은 비정상에만(DESIGN_SYSTEM §12.12).
@@ -98,11 +99,8 @@ export function SystemDiagnosticsPanel() {
 
   return (
     <div className="space-y-4">
-      <MacCard title="시스템 진단" actions={header}>
-        <p className="text-sm text-muted-foreground">
-          backend 파드·부팅 마이그레이션·Celery·DB·점검 수행·서버 오류를 한 번에 본다. 문제가 있는 섹션만 색이 붙고,
-          수집하지 못한 섹션은 &quot;수집 실패&quot; 로 사유를 보여 준다. 오류 한 건을 끝까지 추적하려면 서버 오류 탭에서 요청 ID 로 찾는다.
-        </p>
+      <MacCard title="시스템 진단" actions={header}
+        titleExtra={<InfoHint text="문제가 있는 섹션만 색이 붙고, 수집하지 못한 섹션은 「수집 실패」로 사유를 보여 준다. 오류 한 건을 끝까지 추적하려면 서버 오류 탭에서 요청 ID 로 찾는다." />}>
         <Problems data={data} />
       </MacCard>
       <PodsCard data={data} />

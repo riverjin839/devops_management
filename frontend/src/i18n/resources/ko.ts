@@ -31,14 +31,11 @@ export const ko = {
       docs: '지식 허브 홈',
       playbooks: '플레이북',
       tasksMgmt: '업무 관리',
-      todoToday: '오늘 할 일',
-      sprints: '스프린트',
       members: '멤버별 업무',
       clusterManage: '클러스터 관리',
       bulkExec: '노드 일괄 실행',
       nodeSsh: 'SSH',
       etcdctl: 'etcdctl 콘솔',
-      batchJobs: '배치잡',
       mc: 'mc 클라이언트',
       isilonNfs: 'NFS 모니터링',
       nodeInspector: 'K8S 인스펙터',
@@ -156,7 +153,6 @@ export const ko = {
     },
     view: {
       matrix: '점검 매트릭스',
-      batch: '배치잡',
     },
     card: {
       schedule: '당일 스케줄',

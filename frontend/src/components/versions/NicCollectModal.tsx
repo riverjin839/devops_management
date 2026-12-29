@@ -20,6 +20,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -122,11 +123,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Cable className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">NIC 현재 값 수집</h2>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              노드마다 SSH 로 조회 명령만 실행한다 — <span className="font-mono">/sys/class/net</span>·<span className="font-mono">/proc/net/bonding</span>·
-              <span className="font-mono">ethtool -g -l -k -i -S</span>. 노드 설정은 바꾸지 않는다.
-            </p>
+            <h2 id={titleId} className="text-base font-semibold">NIC 현재 값 수집 <InfoHint text="노드마다 SSH 로 조회 명령만 실행한다 — /sys/class/net · /proc/net/bonding · ethtool -g -l -k -i -S. 노드 설정은 바꾸지 않는다." /></h2>
           </div>
           <button onClick={onClose} disabled={collectMut.isPending} title="닫기" aria-label="닫기"
             className="p-1 rounded hover:bg-secondary text-muted-foreground disabled:opacity-40">

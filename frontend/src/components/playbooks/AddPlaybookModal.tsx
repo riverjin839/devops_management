@@ -435,7 +435,7 @@ export function AddPlaybookModal({
         className="relative bg-card border border-border rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6"
       >
         <div className="flex items-center justify-between mb-4">
-          <h2 id={titleId} className="text-lg font-semibold">{initialData ? '플레이북 수정' : '플레이북 등록'}</h2>
+          <h2 id={titleId} className="text-base font-semibold">{initialData ? '플레이북 수정' : '플레이북 등록'}</h2>
           <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 hover:bg-secondary rounded-xl">
             <X className="w-5 h-5" />
           </button>

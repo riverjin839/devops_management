@@ -80,11 +80,9 @@ export function DcLinkPanel() {
       error = e instanceof Error ? e.message : String(e);
     }
     const final = result as DcLinkResult | null;
-    if (error) {
-      run.log('error', error);
-      toast.error('연결 실패', error);
-    } else if (final) {
-      if (final.failed > 0) toast.error('일부만 연결했습니다', `연결 ${fmt(final.linked)}건 · 실패 ${fmt(final.failed)}건 — 로그에서 사유를 확인하세요.`);
+    if (error) run.fail(error);
+    else if (final) {
+      if (final.failed > 0) run.fail(`연결 ${fmt(final.linked)}건 · 실패 ${fmt(final.failed)}건`);
       else toast.success('연결 완료', `${fmt(final.linked)}건`);
     }
     setPicked(new Set());

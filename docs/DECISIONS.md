@@ -34,6 +34,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
 | D-269 테마 2종 (2026-12-19) | D-072 테마 갤러리 · P2 강조색 6종 · 그림 테마 | `frontend/src/stores/themeStore.ts` `THEMES` · `DESIGN_SYSTEM.md` §12.1 |
+| D-342 배치잡·스프린트·오늘 할 일 삭제 (2026-12-28) | D-083 · D-146 (배치잡·스크립트 참조 잡), D-163 ① (오늘 할일) | `backend/app/main.py` `_run_migrations` 의 `batch_jobs`·`batch_job_runs`·`sprints` DROP · `work_items.sprint_id` DROP |
 | D-286 파드 병목 진단 삭제 (2026-12-21) | D-093 (병목 진단 권한 UX) | `backend/app/main.py` `_run_migrations` 의 `bottleneck_runs` DROP |
 | D-280 주요 명령어 삭제 (2026-12-20) | D-148 (명령어 모음 필터·검색) | `backend/app/main.py` `_run_migrations` 의 `command_entries` DROP |
 | D-275 마인드맵 삭제 (2026-12-19) | D-197 · D-202 · D-207 · D-213 (마인드맵·캔버스 화면 보강) | `backend/app/main.py` `_run_migrations` 의 `mindmaps`·`mindmap_nodes` DROP |
@@ -142,7 +143,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-080 | flyout 이 키보드로 진입 불가 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-081 | 레거시 `Header.tsx` 잔존 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-082 | viewer 에게도 실행·추가·설정 버튼이 동일하게 보인다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
-| D-083 | 배치잡 "즉시 실행"이 `enabled=false` 여도 그대로 실행됐다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
+| D-083 | 배치잡 "즉시 실행"이 `enabled=false` 여도 그대로 실행됐다 | 대체됨→D-342 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-084 | 점검 매트릭스가 항목 수만큼 그대로 세로로 늘어나 admin 이 "지금 어느 영역이 문제인가"를 스크롤 없이 파악할 수 없었다 | 대체됨→D-319 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-085 | 셀 상세 "실행 방식" 탭의 실행 단계 타임라인이 실행 중엔 항상 회색(대기)으로만 보였다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-086 | 노드 동시 수정 시 인프라 토폴로지 화면이 백지가 된다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
@@ -205,7 +206,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-143 | 쓰기 실패가 무음 — 저장했다고 믿게 된다 — 플레이북 생성·수정·삭제·대시보드 토글 hook 에 `onError` 가 없고(… | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-144 | 지운 값이 저장되지 않는다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-145 | 서버는 operator 를 요구하는데 화면은 누구에게나 쓰기·실행 버튼을 활성으로 준다(§12.9 미적용) | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
-| D-146 | 스크립트 저장·롤백이 운영 배치잡에 즉시 반영되는데 화면이 알리지 않는다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
+| D-146 | 스크립트 저장·롤백이 운영 배치잡에 즉시 반영되는데 화면이 알리지 않는다 | 대체됨→D-342 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-147 | Isilon 서버를 화면에서 지울 수도, 저장 자격증명을 해제할 수도 없다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-148 | 명령어 모음의 카테고리 필터가 스스로 좁아지고, 검색이 키 입력마다 표를 비운다 | 대체됨→D-280 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-149 | §12.12 조합 규칙·토큰 잔여(작고 확실) | 유효 (일부 →D-277: 토큰·팔레트 부분) | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
@@ -222,7 +223,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-160 | 서버는 operator 를 요구하는데 화면은 viewer 에게 쓰기·실행 버튼을 활성으로 준다(§12.9 미적용) | 유효 | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
 | D-161 | native `confirm()` 5곳 + 확인 없는 권한 변경·덮어쓰기 | 유효 | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
 | D-162 | 지운 값이 저장되지 않는다 | 유효 | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
-| D-163 | 날짜·집계 결함 — ① 오늘 할일의 카드·리스트 뷰는 시작일 없는 미완료 업무를 어느 구역에도 넣지 않는다: TodoToda… | 유효 | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
+| D-163 | 날짜·집계 결함 — ① 오늘 할일의 카드·리스트 뷰는 시작일 없는 미완료 업무를 어느 구역에도 넣지 않는다: TodoToda… | 유효 (① 오늘 할일 부분 →D-342) | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
 | D-164 | 실행 로그·콘솔 패턴 잔여 | 유효 (일부 →D-261: 노드 라벨 적용 실행 로그. `/versions` 빈 상태 CTA 수정은 유효) | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
 | D-165 | 키보드로 열 수 없는 목록·트리·행 | 유효 | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
 | D-166 | 소형 접근성 누락 — 선택 토글에 `aria-pressed` 없음: 노드 라벨 뷰(`NodeLabelsPage:121-142`… | 유효 | 2026-10-20 | `docs/design/audits/R4-12.md` (R-4 12차) |
@@ -346,7 +347,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-284 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
 | D-285 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 일부 전환(D-300·D-301) | 2026-12-20 | `docs/design/audits/R4-17.md` |
 | D-286 | 파드 병목 진단(`/pod-bottleneck`, 클러스터 허브 진단 ▸ 파드 병목)을 지운다 — 화면·실행 상세·API·프로브, `bottleneck_runs` 테이블 DROP | 유효 | 2026-12-21 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
-| D-287 | 문서(WorkGuide)에 유형(`doc_type` — SOP·작업 이력·장애 대응·운영 작업·설계·회의·기타)과 서비스(`service_key` — 서비스 카탈로그)를 두고, 문서 관리 첫 화면을 문서 트리(끌어 놓아 상위 변경) + 서비스 × 유형 매트릭스(칸 = 표 필터)로 그린다 | 유효 | 2026-12-20 | `backend/app/services/guide_access.py` · `frontend/src/components/documents/DocTree.tsx`·`DocMatrix.tsx` |
+| D-287 | 문서(WorkGuide)에 유형(`doc_type` — SOP·작업 이력·장애 대응·운영 작업·설계·회의·기타)과 서비스(`service_key` — 서비스 카탈로그)를 두고, 문서 관리 첫 화면을 문서 트리(끌어 놓아 상위 변경) + 서비스 × 유형 매트릭스(칸 = 표 필터)로 그린다 | 대체(D-344 — 매트릭스 부분) | 2026-12-20 | `backend/app/services/guide_access.py` · `frontend/src/components/documents/DocTree.tsx`·`DocMatrix.tsx` |
 | D-288 | 문서 공개 범위 — `visibility`(파트 공유·나만 보기)와 `show_author`(작성자 표시). 나만 보기는 소유자(`created_by`)·admin 만 목록·트리·색인·RAG·Confluence 에서 보고, 둘 다 소유자·admin 만 바꾼다 | 유효 | 2026-12-20 | `backend/app/services/guide_access.py` `filter_visible`·`shown_author` |
 | D-289 | 편집기 삽입 블록 — draw.io(XML + SVG 그림, 편집은 자체 호스팅 draw.io embed), Mermaid(UML), HTML 임베드(sandbox iframe, `allow-same-origin` 없음), 이미지·블록 크기는 수치 입력과 끌기 둘 다. 열람 화면은 블록 원본을 정화 전에 빼 두고 strict 렌더·srcdoc 으로만 그린다. Confluence 게시는 그림 첨부·코드 매크로로 바꾼다 | 유효 | 2026-12-20 | `frontend/src/components/editor/embedBlocks.tsx`·`RichContent.tsx` · `services/confluence_storage.py` `_embeds_to_plain` |
 | D-290 | 파트 템플릿을 DB(`doc_templates`)에 두고 operator 이상이 고친다 — 코드의 기본 템플릿은 읽기 전용, 「복사」로 가져와 고친다. 편집기 메뉴는 파트 템플릿을 먼저, 넣을 때마다 사용 횟수 +1 | 유효 | 2026-12-20 | `backend/app/routers/doc_hub.py` · `frontend/src/pages/DocTemplatesPage.tsx` |
@@ -400,8 +401,12 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-338 | 허브 화면 본문도 콘솔과 같은 왼쪽 끝선(84px)에서 시작한다 — `PageShell` 허브 여백 `px-3` | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §12.12 |
 | D-339 | 화면 글자 굵기는 400·600 두 단계 — `font-medium` 은 400 으로 그린다. 사용자 문서 본문만 700 을 쓴다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §15 · `DESIGN_SYSTEM.md` §3.1 |
 | D-340 | 기다림 표시 — 조회는 상단 진행 줄(0.3초 뒤)·스피너와 골격(0.2초 뒤), 버튼은 폭을 지키는 스피너, 긴 실행은 경과 시간(3초부터)과 대상별 `n/m`. 화면을 덮는 스피너·가짜 퍼센트·클러스터 전환 때 이전 데이터 유지는 쓰지 않는다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §16 · `DESIGN_SYSTEM.md` §12.19 |
-| D-341 | K8S 구축은 운영·점검과 나란한 **별도 메뉴**(`/build`)이고 AWX 없이 PEP 가 한다 — 구성 원본은 GitLab 브랜치, 점검은 K8S 인스펙터, 실행은 Kubespray 공식 이미지를 쓰는 K8S Job, 이력은 PEP DB. Kubespray 원본은 고치지 않고, 새 클러스터는 최신 버전으로 시작해 그 버전에 고정한다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` · `docs/screens/build.md` |
-| D-342 | 구축 진행 화면은 **단계를 눌렀을 때만** 그 단계의 상세 로그를 연다 — 실행 로그 화면을 두지 않는 D-261 의 예외. 수십 분 걸리는 설치는 어디서 왜 멈췄는지 그 자리에서 봐야 한다 | 유효 | 2026-12-28 | `docs/screens/build.md` · `frontend/src/components/cluster-build/StepsPanel.tsx` |
-| D-343 | 구축 점검이 실패하면 작업을 막고, **관리자만** 사유를 적고 통과시킨다. 점검은 그 커밋에만, 정한 시간 동안만 유효하다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §9 |
-| D-344 | PEP 의 Job 이 도는 클러스터는 PEP 로 작업하지 않고, 컨트롤 플레인·etcd 노드의 추가·삭제는 열지 않는다. 노드 삭제만 MR 승인 → 삭제 → 병합 순서다(노드가 인벤토리에 있어야 지울 수 있다) | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §5.5·§5.6 |
-| D-345 | DevOps 홈 카드는 7장 — 첫 줄에 K8S 운영·점검·구축 3장, 둘째 줄에 나머지 4장. D-305 의 6장(3열 2줄)을 바꾼다 | 유효 | 2026-12-28 | `docs/screens/home.md` · `frontend/src/pages/DevopsHomePage.tsx` |
+| D-341 | 모달·서랍 제목은 카드 제목과 같은 16px·600 — 라이트에서 `h2` 를 400 으로 덮던 규칙을 걷고, 홈 제목만 400 으로 남긴다 | 유효 | 2026-12-28 | `docs/design/audits/R4-17.md` §17 · `DESIGN_SYSTEM.md` §3.1 |
+| D-342 | 배치잡(`/batch-jobs` — 예약 실행·cron 디스패처 포함)·스프린트(`/sprints` — 업무의 스프린트 칸·필터·Jira 스프린트 연결 포함)·오늘 할 일(`/todo-today`)을 지운다 — `batch_jobs`·`batch_job_runs`·`sprints` 테이블과 `work_items.sprint_id` DROP, 스크립트 라이브러리의 「어디서 쓰이나」 탭 제거. 정기 실행은 K8S 인스펙터 정기 실행(D-319)이 맡는다 | 유효 | 2026-12-28 | `docs/02-design/v2-remove-batch-sprint-todo/intent.md` · CHANGELOG |
+| D-343 | 화면 머리(제목·하위 탭·동작 버튼)는 **전역 상단바 한 줄**에 둔다 — `PageHeader` 가 1280px 이상에서 올리고, 더 좁으면 본문에 그대로 둔다. 값 줄(`description`)은 본문에 남는다. 홈·K8S 화면(D-333)·위치 경로가 있는 문서 작성 화면은 대상이 아니다 | 유효 | 2026-12-28 | `frontend/src/components/common/PageHeader.tsx` · `layout/AppTopBar.tsx` · `lib/topbar.ts` |
+| D-344 | 문서 관리의 문서 트리를 「운영/구축」(상위 문서 위계)과 「서비스」(서비스 → 유형 자동 묶음) 두 탭으로 나누고, 서비스 × 유형 매트릭스는 없앤다 — 서비스 탭의 묶음을 눌러 표를 거른다. 문서를 쓰는 사람에게 분석 표는 필요 없다(D-287 의 매트릭스 부분 대체) | 유효 | 2026-12-28 | `docs/screens/documents.md` · `frontend/src/components/documents/serviceTree.ts`·`DocTree.tsx` |
+| D-345 | K8S 구축은 운영·점검과 나란한 **별도 메뉴**(`/build`)이고 AWX 없이 PEP 가 한다 — 구성 원본은 GitLab 브랜치, 점검은 K8S 인스펙터, 실행은 Kubespray 공식 이미지를 쓰는 K8S Job, 이력은 PEP DB. Kubespray 원본은 고치지 않고, 새 클러스터는 최신 버전으로 시작해 그 버전에 고정한다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` · `docs/screens/build.md` |
+| D-346 | 구축 진행 화면은 **단계를 눌렀을 때만** 그 단계의 상세 로그를 연다 — 실행 로그 화면을 두지 않는 D-261 의 예외. 수십 분 걸리는 설치는 어디서 왜 멈췄는지 그 자리에서 봐야 한다 | 유효 | 2026-12-28 | `docs/screens/build.md` · `frontend/src/components/cluster-build/StepsPanel.tsx` |
+| D-347 | 구축 점검이 실패하면 작업을 막고, **관리자만** 사유를 적고 통과시킨다. 점검은 그 커밋에만, 정한 시간 동안만 유효하다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §9 |
+| D-348 | PEP 의 Job 이 도는 클러스터는 PEP 로 작업하지 않고, 컨트롤 플레인·etcd 노드의 추가·삭제는 열지 않는다. 노드 삭제만 MR 승인 → 삭제 → 병합 순서다(노드가 인벤토리에 있어야 지울 수 있다) | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §5.5·§5.6 |
+| D-349 | DevOps 홈 카드는 7장 — 첫 줄에 K8S 운영·점검·구축 3장, 둘째 줄에 나머지 4장. D-305 의 6장(3열 2줄)을 바꾼다 | 유효 | 2026-12-28 | `docs/screens/home.md` · `frontend/src/pages/DevopsHomePage.tsx` |

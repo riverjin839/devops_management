@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X, Loader2, Search, CheckCircle2, AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react';
 import { useModalA11y, useToast } from '@/components/common';
-import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useConfluenceSearch, useConfluenceLink } from '@/hooks/useJira';
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import type { ConfluenceSearchItem } from '@/types';
@@ -96,19 +96,17 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     // 페이지마다 단계·결과 줄, 한 건 실패가 나머지를 막지 않는다(D-136).
     await runLogged(runLog, {
       title: 'Confluence 가져오기',
-      fn: async (run) => {
+      fn: async () => {
         for (const t of targets) {
           try {
             const { data } = await linkMut.mutateAsync({ pageId: t.id, title: t.title, url: t.url });
             if (data?.id) {
               imported += 1;
             } else {
-              failed.push(t.title);
-              run.log('error', `${t.title} · 업무 생성 실패 — 응답에 업무 ID 없음`);
+              failed.push(`${t.title}: 응답에 업무 ID 없음`);
             }
           } catch (err) {
             failed.push(`${t.title}: ${formatApiError(err)}`);
-            run.log('error', `${t.title} · 업무 생성 실패 — ${formatApiError(err)}`);
           }
         }
       }
@@ -116,7 +114,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     setImporting(false);
     setDone({ imported, failed });
     if (imported) toast.success('업무 추가됨', `${formatNumber(imported)}건을 업무 관리 게시판에 추가했습니다.`);
-    if (failed.length) toast.error('일부 실패', `${failed.length}건 실패`);
+    if (failed.length) toast.error(`Confluence 가져오기 ${formatNumber(failed.length)}건 실패`, summarizeLines(failed));
   };
 
   return (

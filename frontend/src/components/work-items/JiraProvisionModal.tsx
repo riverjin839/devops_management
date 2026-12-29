@@ -434,7 +434,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             ? 'Jira 인증(토큰/세션) 문제로 보입니다 — 아래에서 바로 고칠 수 있습니다.'
                             : 'Confluence 인증(세션) 문제로 보입니다 — 같은 세션 쿠키를 다시 등록하면 Confluence 도 함께 갱신됩니다.'}
                       </p>
-                      <JiraConnectCard compact />
+                      <JiraConnectCard />
                     </div>
                   )}
                   <div className="flex items-center gap-2">
@@ -548,14 +548,10 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                         Epic 은 상위가 없고, Task 는 Epic 링크, Sub-task 는 상위 이슈가 필요하다. */}
                     {issueType === 'Epic' && (
                       <div className="col-span-2">
-                        <span className="text-xs font-medium text-muted-foreground mb-1 block">Epic 이름</span>
+                        <span className="text-xs font-medium text-muted-foreground mb-1 block">Epic 이름 <InfoHint text="Epic 은 상위 연결(Epic 키·상위 이슈)이 필요 없습니다. 관리자가 Epic Name 필드를 설정하지 않았으면 이 값은 전송되지 않습니다." /></span>
                         <input className={inputCls} placeholder={summary || '에픽 이름'} value={epicName}
                           title="Jira 의 'Epic Name' 필드 — Epic 보드에 표시되는 짧은 이름(제목과 별개). 비우면 제목(summary)으로 채웁니다."
                           onChange={(e) => setEpicName(e.target.value)} />
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          Epic 은 상위 연결이 필요 없습니다 (Epic 키 / 상위 이슈 입력 불필요). 관리자가
-                          Epic Name 필드를 설정하지 않았으면 이 값은 전송되지 않습니다.
-                        </p>
                       </div>
                     )}
                     {issueType === 'Task' && (

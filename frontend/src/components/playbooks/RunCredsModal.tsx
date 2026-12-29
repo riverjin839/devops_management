@@ -60,7 +60,7 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-primary" />
-            <h2 id={titleId} className="font-semibold text-sm">SSH 자격증명</h2>
+            <h2 id={titleId} className="font-semibold text-base">SSH 자격증명</h2>
           </div>
           <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground">
             <X className="w-4 h-4" />

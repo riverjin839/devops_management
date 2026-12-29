@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **[2026-12-28] 신설(D-341~D-345).** Kubespray 로 신규 구축·노드 추가·업그레이드·노드 삭제를 PEP 에서 한다. 설계와 시험 결과는 [`02-design/cluster-build/README.md`](../02-design/cluster-build/README.md).
+> **[2026-12-28] 신설(D-345~D-349).** Kubespray 로 신규 구축·노드 추가·업그레이드·노드 삭제를 PEP 에서 한다. 설계와 시험 결과는 [`02-design/cluster-build/README.md`](../02-design/cluster-build/README.md).
 
 - **파일**: `frontend/src/pages/{BuildPage,BuildClusterPage}.tsx` + `components/cluster-build/`(`RunTab` 진행 · `ConfigTab` 구성 · `HistoryTab` 이력 · `SettingsTab` 설정 · `BuildStepper` · `CheckPanel` · `StepsPanel` · `dialogs` · `ModeTabs` · `BuildClusterSelect`), `hooks/useClusterBuild.ts`, api.ts `clusterBuildApi`.
 - **목적 / UX**: 클러스터 구성은 GitLab 브랜치에 두고, 점검은 K8S 인스펙터로 하고, 실행은 K8S Job 이 한다. 이 화면은 셋을 작업 1건으로 묶어 보인다.
@@ -12,7 +12,7 @@
   - **진행**: 큰 단계 5개(구성 확인 → 작업 전 점검 → 설치·추가·업그레이드·삭제 → 사후 점검 → 브랜치 저장), 진행률, 지금 할 수 있는 동작 버튼. 단계를 누르면 아래가 바뀐다.
     - 구성 확인: 조치 필요 문구와 「MR 만들기」, 열린 MR 과 승인 수.
     - 점검: 「조치 필요」(대상·사유와 기준·조치)와 항목별 결과. 「예외」는 관리자만, 사유 필수.
-    - 실행: 세부 단계(Ansible 플레이) → 호스트별 결과와 로그(D-342 — 단계를 눌렀을 때만).
+    - 실행: 세부 단계(Ansible 플레이) → 호스트별 결과와 로그(D-346 — 단계를 눌렀을 때만).
   - **구성**: 서버·변수 시트(연필 = 값 고쳐 MR), 「비교」(지난 커밋·다른 클러스터), 「대조」(Git 과 실제 클러스터). 오른쪽 「등록 정보」(브랜치·경로·버전)·「등록 해제」(관리자).
   - 상단바: 등록한 클러스터 셀렉트, 「운영 | 점검 | 구축」 전환(설치 전이면 숨김).
 - **Backend**: `routers/cluster_build.py`(`/cluster-build`, Job 보고용 `/cluster-build-report` 는 작업마다 다른 토큰) → `services/cluster_build/`(`inventory` 인벤토리·변수 읽기 · `source` Git·MR · `versions` 버전 규칙 · `job` K8S Job · `runs` 상태 전이 · `settings`), 점검 항목 `services/inspector/cluster_build.py`.

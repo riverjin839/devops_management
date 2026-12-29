@@ -15,13 +15,60 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
-from app.services.batch_jobs import CancelToken
 
 logger = logging.getLogger(__name__)
 
 POLL_SEC = 1.0
 BEAT_SEC = 10.0
 STALE_AFTER = timedelta(seconds=90)
+
+
+class CancelToken:
+    """Cooperative, cross-thread cancellation handle for a single run.
+
+    Executors attach whatever OS-level handle they hold while running (a
+    connected ``paramiko.SSHClient``, a ``subprocess.Popen``) via
+    :meth:`attach`. Calling :meth:`cancel` — from a *different* thread/coroutine
+    than the one executing the job, e.g. the ``POST /{id}/stop`` request
+    handler — closes/terminates every attached handle, which unblocks the
+    executor's blocking call (closing an SSH transport mid-read makes the
+    blocked ``channel.recv()`` raise; ``Popen.terminate()`` ends
+    ``communicate()``). The remote SSH command itself also dies: sshd sends
+    SIGHUP to the session's foreground process group when its channel closes
+    (true unless the remote command detached itself via nohup/setsid, which
+    none of our executors do).
+    """
+
+    def __init__(self) -> None:
+        self._handles: list[Any] = []
+        self._lock = threading.Lock()
+        self.cancelled = False
+
+    def attach(self, handle: Any) -> None:
+        with self._lock:
+            if self.cancelled:
+                # cancel() already fired before this handle existed (race) —
+                # close/kill it immediately instead of leaking it.
+                self._close_one(handle)
+                return
+            self._handles.append(handle)
+
+    def cancel(self) -> None:
+        with self._lock:
+            self.cancelled = True
+            handles, self._handles = self._handles, []
+        for h in handles:
+            self._close_one(h)
+
+    @staticmethod
+    def _close_one(handle: Any) -> None:
+        try:
+            if hasattr(handle, "terminate"):
+                handle.terminate()
+            elif hasattr(handle, "close"):
+                handle.close()
+        except Exception:  # noqa: BLE001 — best-effort interruption only
+            pass
 
 
 class RunCancelled(Exception):
