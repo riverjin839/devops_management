@@ -136,6 +136,8 @@ def begin_check(db: Session, gl: Gitlab, b: ClusterBuild, cluster: Cluster, run:
         raise BuildError(409, f"인벤토리에 없음 — {', '.join(miss)}")
     locked(db, run, "config", "blocked", "ready", "failed", "cancelled")
     run.commit_sha, run.mr, run.status, run.issue, run.error = conf.sha, mr, "check", None, None
+    tried = run.params.get("tried") or {}
+    run.params = {**run.params, "again": [h for h, n in conf.nodes().items() if tried.get(h) == n["internal_ip"]]}
     if run.kind == "install":
         run.params = {**run.params, "k8s_version": V.clean(conf.vars.get("kube_version"))}
     return _inspect(db, cluster, run, GROUPS[run.kind], actor, "precheck", conf.sha)
@@ -156,11 +158,18 @@ def _inspect(db: Session, cluster: Cluster, run: ClusterBuildRun, groups: list[s
     return ins
 
 
-def _copy_items(db: Session, cluster_id: Any, ins: InspectorRun) -> list[dict[str, Any]]:
-    defs = {it.key: it for it in CAT.cluster_view(db, cluster_id).items}
+# 중간에 멈춘 작업을 다시 실행할 때, 이 작업이 그 서버에 남긴 것은 막지 않는다
+OWN_TRACES = ("build.leftover", "build.ports")
+
+
+def _copy_items(db: Session, run: ClusterBuildRun, ins: InspectorRun) -> list[dict[str, Any]]:
+    defs = {it.key: it for it in CAT.cluster_view(db, run.cluster_id).items}
+    again = set(run.params.get("again") or [])
     out = []
     for r in ins.results or []:
         it = defs.get(r["key"])
+        if r["key"] in OWN_TRACES and r["status"] == "fail" and {n["name"] for n in r["nodes"]} <= again:
+            r = {**r, "status": "pass", "value": "이 작업의 앞 시도가 남김", "nodes": []}
         out.append({"key": r["key"], "title": it.title if it else r["key"], "severity": it.severity if it else "fail",
                     "want": f"{OPS[it.op]} {it.expected}" if it and it.executor != "python" and it.expected else None, "fix": it.remediation if it else None,
                     "status": r["status"], "value": r["value"], "nodes": r["nodes"][:50]})
@@ -190,7 +199,7 @@ def settle(db: Session, run: ClusterBuildRun) -> None:
         run.status = "blocked" if field == "precheck" else "review"
         db.commit()
         return
-    done = {**check, "at": _now().isoformat(), "items": _copy_items(db, run.cluster_id, ins)}
+    done = {**check, "at": _now().isoformat(), "items": _copy_items(db, run, ins)}
     setattr(run, field, done)
     bad = blockers(done)
     if field == "precheck":
@@ -278,6 +287,8 @@ def start(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, cluster
     secret, spec = job.manifests(cfg, name=name, run_id=str(run.id), image=run.image, plan=plan, archive=source.archive(texts), token=token,
                                  ssh_key=creds.private_key, ssh_password=creds.password, vault_password=vault_password)
     job.start(client, secret, spec)
+    nodes = conf.nodes()
+    run.params = {**run.params, "tried": {**(run.params.get("tried") or {}), **{h: nodes[h]["internal_ip"] for h in run.params.get("nodes") or nodes}}}
     run.job_name, run.token_hash = name, hashlib.sha256(token.encode()).hexdigest()
     run.status, run.started_by, run.started_at, run.finished_at, run.last_report_at = "queued", actor, _now(), None, None
     run.steps, run.hosts, run.issue, run.error, run.report_seq, run.watch_until, run.postcheck, run.saved_sha, run.saved_at = [], [], None, None, 0, None, None, None, None

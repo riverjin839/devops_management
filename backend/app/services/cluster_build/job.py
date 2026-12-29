@@ -66,19 +66,20 @@ def commands(kind: str, params: dict[str, Any], inventory: str, extra_vars: Opti
     if extra_vars:
         base += ["-e", f"@{_WORK}/{extra_vars}"]
 
-    def play(book: str, *more: str) -> list[str]:
-        return ["ansible-playbook", *base, *more, book]
+    def play(book: str, *more: str, **extra: Any) -> list[str]:
+        # key=value 로 주면 모두 문자열이 되고, 새 Ansible 은 문자열 "true" 를 조건으로 받지 않는다
+        return ["ansible-playbook", *base, *more, *(["-e", json.dumps(extra)] if extra else []), book]
 
     if kind == "install":
-        return [play("cluster.yml", "-e", "kubeconfig_localhost=true", "-e", "artifacts_dir=/work/artifacts")]
+        return [play("cluster.yml", kubeconfig_localhost=True, artifacts_dir="/work/artifacts")]
     if kind == "add_node":
         # --limit 로 줄이면 다른 노드의 정보가 없어 먼저 모은다
         return [play("playbooks/facts.yml"), play("scale.yml", "--limit", ",".join(params["nodes"]))]
     if kind == "upgrade":
-        return [play("upgrade-cluster.yml", "-e", f"serial={params['serial']}")]
+        return [play("upgrade-cluster.yml", serial=params["serial"])]
     if kind == "remove_node":
-        off = ["-e", "reset_nodes=false", "-e", "allow_ungraceful_removal=true"] if params.get("ungraceful") else []
-        return [play("remove-node.yml", "-e", f"node={params['nodes'][0]}", "-e", "skip_confirmation=true", *off)]
+        off = {"reset_nodes": False, "allow_ungraceful_removal": True} if params.get("ungraceful") else {}
+        return [play("remove-node.yml", node=params["nodes"][0], skip_confirmation=True, **off)]
     raise BuildError(422, f"모르는 작업: {kind}")
 
 

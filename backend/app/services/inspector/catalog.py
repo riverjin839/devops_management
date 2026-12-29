@@ -288,6 +288,9 @@ BUILD_ITEMS: list[dict[str, Any]] = [
           "first_number", "eq", "0", [_PRE], "6443·2379·2380·10250·10257·10259 를 이미 쓰는 프로그램 수."),
     _bash("build.disk_free", "/var/lib 여유(GiB)", "linux", "df -Pk /var/lib | awk 'NR==2{printf \"%d\", $4/1048576}'", "first_number", "ge", "20",
           [_PRE, _UP], "이미지와 etcd 데이터가 들어가는 곳의 빈 공간."),
+    _bash("build.cgroup", "cgroup v2", "linux", "stat -fc %T /sys/fs/cgroup", "first_line", "eq", "cgroup2fs", [_PRE, _UP],
+          "K8S 1.35 부터 cgroup v1 서버에는 설치되지 않는다. 1.34 이하면 경고로 두고 진행해도 된다.", severity="warn",
+          remediation="커널 옵션 systemd.unified_cgroup_hierarchy=1 을 넣고 재부팅(RHEL 9 이상은 기본값)"),
 ]
 # 이미 있던 기본 항목 중 구축 그룹에 함께 넣는 것
 BUILD_SHARED: dict[str, list[str]] = {

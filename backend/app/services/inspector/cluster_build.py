@@ -49,6 +49,7 @@ class Build:
         self.run = ctx.db.get(ClusterBuildRun, opts["build_run"]) if opts.get("build_run") else None
         self.kind = self.run.kind if self.run else ""
         self.nodes: list[str] = list((self.run.params.get("nodes") if self.run else None) or [])
+        self.again: list[str] = list((self.run.params.get("again") if self.run else None) or [])   # 이 작업의 앞 시도가 손댄 서버
         self.cfg = get_settings(ctx.db)
         self._conf: dict[Optional[str], INV.Config] = {}
         self._api: Any = None
@@ -225,9 +226,9 @@ def p_target(b: Build, params: dict[str, Any]) -> Result:
             bad.append(_row(h, "인벤토리에 없음"))
         elif h not in workers or set(nodes[h]["roles"]) != {INV.NODE}:
             bad.append(_row(h, "워커가 아님 — 컨트롤 플레인·etcd 는 PEP 에서 하지 않음"))
-        elif b.kind == "add_node" and h in real:
+        elif b.kind == "add_node" and h in real and h not in b.again:
             bad.append(_row(h, "이미 클러스터에 있음"))
-        elif b.kind == "remove_node" and h not in real:
+        elif b.kind == "remove_node" and h not in real and h not in b.again:
             bad.append(_row(h, "클러스터에 없음"))
     if b.kind == "remove_node" and not bad:
         after = b.conf(b.run.mr["sha"]).nodes()
@@ -483,13 +484,15 @@ def p_api_empty(b: Build, params: dict[str, Any]) -> Result:
     port = int(c.vars.get("kube_apiserver_port") or 6443)
     bad = []
     for h in c.role(INV.CP):
+        if h in b.again:
+            continue
         ip = c.nodes()[h]["internal_ip"]
         try:
             with socket.create_connection((ip, port), timeout=3):
                 bad.append(_row(h, f"{ip}:{port} 응답"))
         except OSError:
             continue
-    return _r("fail", "이미 K8S API 가 응답함", bad) if bad else _r("pass", f"{port} 응답 없음")
+    return _r("fail", "이미 K8S API 가 응답함", bad) if bad else _r("pass", "이 작업의 앞 시도가 설치함" if b.again else f"{port} 응답 없음")
 
 
 def _guard(fn: Callable[[Build, dict[str, Any]], Result]) -> Callable[..., Result]:

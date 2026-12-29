@@ -32,7 +32,7 @@ function StepLog({ run, attempt, step, onBack }: { run: BuildRun; attempt: numbe
         )}
       </div>
       {q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} />
-        : text ? <LogViewer text={(q.data?.skipped ? `… 앞 ${formatNumber(q.data.skipped)}줄 생략\n` : '') + text} follow={live} maxHeight="max-h-[30rem]" popoutTitle={`${run.clusterName} #${run.seq} ${step}단계`} />
+        : text ? <LogViewer text={(q.data?.skipped ? `… 앞 ${formatNumber(q.data.skipped)}줄 생략\n` : '') + text} follow={live || s?.status === 'failed'} maxHeight="max-h-[30rem]" popoutTitle={`${run.clusterName} #${run.seq} ${step}단계`} />
           : <EmptyState compact title={q.isLoading ? '읽는 중' : live ? '첫 줄을 기다리는 중' : '로그 없음'} />}
     </div>
   );

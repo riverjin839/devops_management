@@ -177,10 +177,14 @@ def world(monkeypatch):
     monkeypatch.setattr("app.routers.k8s_resources._api_client", lambda _c: None)
     ok = lambda _ctx, items: {it.key: {"verdict": {"status": "pass", "value": "ok", "nodes": []}} for it in items}  # noqa: E731
     w.bash_nodes = []
+    w.traces = []                                   # 이전 설치 흔적이 있는 서버
 
     def bash(ctx, items):
         w.bash_nodes.append((ctx.creds.username, sorted(ctx.nodes()[0])))
-        return ok(ctx, items)
+        out = ok(ctx, items)
+        if w.traces and "build.leftover" in out:
+            out["build.leftover"] = {"verdict": {"status": "fail", "value": "기준 밖", "nodes": [{"name": n, "value": "1", "status": "fail"} for n in w.traces]}}
+        return out
     python = EX.RUNNERS["python"]
     monkeypatch.setitem(EX.RUNNERS, "bash", bash)
     monkeypatch.setitem(EX.RUNNERS, "k8s_api", ok)
@@ -353,7 +357,7 @@ def test_upgrade_needs_git_version_and_maintenance(world):
     world.db.commit()
     s.check()
     cmd = s.start()[0]
-    assert cmd[-1] == "upgrade-cluster.yml" and "serial=1" in cmd and world.jobs[-1][1]["spec"]["template"]["spec"]["containers"][0]["image"].endswith(":v2.31.0")
+    assert cmd[-1] == "upgrade-cluster.yml" and json.loads(cmd[-2]) == {"serial": 1} and world.jobs[-1][1]["spec"]["template"]["spec"]["containers"][0]["image"].endswith(":v2.31.0")
     world.version = "v1.35.4"
     s.finish()
     assert s.call("GET", "")["kubespray_version"] == "v2.31.0" and s.run["saved_sha"] == world.git.branches[s.name]
@@ -370,7 +374,7 @@ def test_remove_node_merges_after_success(world):
     s.call("POST", s.path + "/start", {**SSH, "confirm": s.name}, status=422)  # 노드 이름을 넣어야 한다
     before = world.git.branches[s.name]
     cmd = s.start("w2")[0]
-    assert "node=w2" in cmd and "skip_confirmation=true" in cmd and world.git.branches[s.name] == before
+    assert json.loads(cmd[-2]) == {"node": "w2", "skip_confirmation": True} and world.git.branches[s.name] == before
     world.nodes.pop("w2")
     s.finish()
     head = world.git.branches[s.name]
@@ -428,6 +432,26 @@ def test_reports_tokens_logs_and_failure(world):
     s.check()                                                                    # 고친 뒤 같은 작업으로 다시
     s.start()
     assert s.call("GET", s.path)["attempt"] == 2
+
+
+def test_retry_accepts_only_its_own_traces(world):
+    """설치가 중간에 멈추면 서버에 흔적이 남는다 — 그 작업이 손댄 서버만 예외 없이 이어 간다."""
+    s = _new_site(world)
+    host = lambda n, i: {"name": n, "address": f"10.77.0.{i}"}  # noqa: E731
+    s.merge(s.call("POST", "/files", {"control_plane": [host("cp1", 1)], "workers": [host("w1", 11)], "k8s_version": "1.34.3"})["iid"])
+    s.new("install")
+    world.traces = ["w1"]
+    s.check("blocked")
+    world.traces = []
+    s.check()
+    s.start()
+    s.report("failed", 2)
+    world.traces = ["cp1", "w1"]
+    run = s.check()
+    assert next(i for i in run["precheck"]["items"] if i["key"] == "build.leftover")["value"] == "이 작업의 앞 시도가 남김"
+    s.merge(s.call("POST", "/edits", {"add_nodes": [host("w2", 12)]})["iid"])
+    world.traces = ["cp1", "w2"]                    # 새로 더한 서버의 흔적은 막는다
+    s.check("blocked")
 
 
 def test_stop_and_watchdog(world, monkeypatch):
