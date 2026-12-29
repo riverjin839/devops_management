@@ -3,6 +3,7 @@ import { Bot } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { TOPBAR_PAGE_SLOT_ID } from '@/lib/topbar';
 import { FetchLine } from './FetchLine';
 import { WorkAlarmBell } from './WorkAlarmBell';
 import { ManagerClusterSelect } from '@/components/manager/ManagerClusterSelect';
@@ -19,7 +20,8 @@ import { ManagerClusterSelect } from '@/components/manager/ManagerClusterSelect'
  *
  * 왼쪽 — K8S 운영·점검 화면(`/manager`·`/inspect` 아래)에서만 클러스터 셀렉트(`ManagerClusterSelect`, 2026-12-17). 클러스터 화면이면
  * 그 옆에 상태 아이콘·문제 배지·「운영 | 점검」 전환이 붙는다(`ManagerClusterPage` 가 포털로 넣는다, D-333).
- * 다른 화면에서는 비워 둔다. 홈(`/`)에서는 밑줄을 뺀다(2026-12-20).
+ * 그 밖의 화면은 화면 머리(제목·하위 탭·동작 버튼)가 `PageHeader` 에서 이 줄로 들어온다(`lib/topbar.ts`).
+ * 홈(`/`)은 비워 두고 밑줄을 뺀다(2026-12-20).
  */
 /** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */
 export const TOPBAR_ACCOUNT_SLOT_ID = 'topbar-account-slot';
@@ -46,6 +48,7 @@ export function AppTopBar() {
           <div id={TOPBAR_CLUSTER_SLOT_ID} className="flex shrink-0 items-center gap-2" />
         </div>
       )}
+      {!onK8s && !onHome && <div id={TOPBAR_PAGE_SLOT_ID} className="flex min-w-0 flex-1 items-center" />}
       <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
         {/* DEVOPS AI ASSISTANT — 메인 UI 첫 진입점(Ctrl/⌘+J). 화면 검색은 Ctrl/⌘+K 단축키로 남는다. */}
         <Tooltip>

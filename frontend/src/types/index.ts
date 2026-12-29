@@ -1599,7 +1599,7 @@ export interface WorkGuide {
 export type DocType = 'sop' | 'history' | 'incident' | 'ops' | 'design' | 'meeting' | 'etc';
 export type DocVisibility = 'shared' | 'private';
 
-/** 문서 트리·매트릭스용 가벼운 행(`GET /work-guides/tree`) */
+/** 문서 트리용 가벼운 행(`GET /work-guides/tree`) */
 export interface WorkGuideTreeNode {
   id: string;
   parentId: string | null;

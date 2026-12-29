@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { SegTabs } from '@/components/common';
 
 const DOCS_TABS = [
-  ['/documents', '문서', '문서 트리·서비스 × 유형·전체 문서 표'],
+  ['/documents', '문서', '문서 트리(운영/구축·서비스)와 전체 문서 표'],
   ['/documents/templates', '템플릿', '파트가 함께 고쳐 쓰는 문서 틀'],
   ['/documents/work', '작업·장애', '업무·장애 기록을 문서로 정리'],
   ['/documents/proposals', 'AI 정리', 'LLM 이 여러 문서를 묶어 만든 새 페이지 초안 — 승인해야 문서가 된다'],
@@ -16,5 +16,5 @@ export function DocsNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const value = (DOCS_TABS.find(([p]) => p !== '/documents' && pathname.startsWith(p))?.[0] ?? '/documents') as DocsPath;
-  return <SegTabs<DocsPath> mode="tabs" size="md" label="문서 화면" value={value} options={DOCS_TABS} onChange={(p) => navigate(p)} />;
+  return <SegTabs<DocsPath> mode="tabs" label="문서 화면" value={value} options={DOCS_TABS} onChange={(p) => navigate(p)} />;
 }

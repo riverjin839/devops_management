@@ -83,8 +83,8 @@ export function DocHubSettingsPage() {
             <Settings2 className="h-4 w-4" aria-hidden /> Confluence 동기화
           </button>
         ) : undefined}
+        tabs={<DocsNav />}
       />
-      <DocsNav />
 
       <MacCard title="내보내기 · 가져오기" bodyPadding="p-0"
         titleExtra={<InfoHint label="내보내기 · 가져오기" text={'zip 안 폴더가 문서 위계입니다 — 하위가 있는 문서는 「제목.html」 + 「제목/」 폴더.\n가져오기는 .md·.html·.txt 를 읽고, manifest.json 이 있으면 유형·서비스도 되살립니다.'} />}>
