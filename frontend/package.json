@@ -1,7 +1,7 @@
 {
   "name": "devops-management-frontend",
   "private": true,
-  "version": "2.52.2",
+  "version": "2.59.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

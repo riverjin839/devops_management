@@ -58,7 +58,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 앱 서비스 상세 | `/manager/apps/:appId` | [`manager-apps-detail.md`](screens/manager-apps-detail.md) |
 | 노드 OS 서비스 | `/manager/os/:clusterId` | [`manager-os-legacy.md`](screens/manager-os-legacy.md) |
 | K8S 클러스터 화면(운영·점검) | `/manager/clusters/:clusterId/:view?` · `/inspect/clusters/:clusterId/:view?` · `/k8s` | [`manager-clusters.md`](screens/manager-clusters.md) |
-| K8S 구축 — 신규 구축·노드 추가·업그레이드·노드 삭제 | `/build` · `/build/clusters/:clusterId` | [`build.md`](screens/build.md) |
+| K8S 구축 — 신규 구축·노드 추가·업그레이드·노드 삭제 | `/build` · `/build/new` · `/build/clusters/:clusterId` | [`build.md`](screens/build.md) |
 | K8s 상세 관리 | `/k8s-manage` · `/k8s-manage/:clusterId` | [`k8s-manage.md`](screens/k8s-manage.md) |
 | K8s 자원 관리 | `/k8s-allocation` · `/k8s-allocation/:clusterId` | [`k8s-allocation.md`](screens/k8s-allocation.md) |
 | 일일 자원 리포트 | `/daily-report` | [`daily-report.md`](screens/daily-report.md) |
@@ -89,6 +89,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 노드 | `/manager/clusters/:clusterId/nodes` · `/nodes` | [`manager-clusters-nodes.md`](screens/manager-clusters-nodes.md) |
 | 노드 메트릭 | `/manager/clusters/:clusterId/node-metrics` | [`manager-clusters-node-metrics.md`](screens/manager-clusters-node-metrics.md) |
 | GitLab | `/manager/clusters/:clusterId/gitlab` | [`manager-clusters-gitlab.md`](screens/manager-clusters-gitlab.md) |
+| 권장 설정 점검 | `/manager/clusters/:clusterId/audit` | [`manager-clusters-audit.md`](screens/manager-clusters-audit.md) |
 | K8S 노드 라벨 | `/node-labels` | [`node-labels.md`](screens/node-labels.md) |
 | K8S 접근 권한 | `/k8s-rbac` | [`k8s-rbac.md`](screens/k8s-rbac.md) |
 | NS 마이그레이션 | `/ns-migration` | [`ns-migration.md`](screens/ns-migration.md) |
@@ -124,6 +125,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 |---|---|---|
 | Ansible Playbooks | `/playbooks` | [`playbooks.md`](screens/playbooks.md) |
 | 스크립트 라이브러리 | `/scripts` | [`scripts.md`](screens/scripts.md) |
+| K8S 인젝터 | `/injector` | [`injector.md`](screens/injector.md) |
 
 ## 업무 관리 그룹 — 업무 관리 게시판 / 워크플로우
 

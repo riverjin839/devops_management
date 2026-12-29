@@ -350,3 +350,20 @@ def set_var(text: str, key: str, value: str) -> str:
             raise ConfigError(f"{key} 는 여러 줄 값이라 GitLab 에서 고쳐야 합니다")
         return out
     return (text.rstrip("\n") + "\n" if text.strip() else "") + line + "\n"
+
+
+def set_worker_or_cp(text: str, host: str, control_plane: bool) -> str:
+    """INI 인벤토리에서 호스트의 줄을 컨트롤 플레인이나 워커 그룹으로 옮긴다. 다른 줄은 그대로 둔다."""
+    lines = text.splitlines()
+    row = next((ln for ln in lines if ln.split()[:1] == [host] and "ansible_host" in ln), None)
+    if row is None:
+        raise ConfigError(f"{host} 의 줄을 찾을 수 없습니다")
+    lines = [ln for ln in lines if ln.split()[:1] != [host]]
+    want = (CP, "kube-master") if control_plane else (NODE, "kube-node")
+    at = next((i for i, ln in enumerate(lines) if ln.strip() in [f"[{g}]" for g in want]), None)
+    if at is None:
+        raise ConfigError(f"인벤토리에 [{want[0]}] 그룹이 없습니다")
+    end = at + 1
+    while end < len(lines) and lines[end].strip() and not lines[end].lstrip().startswith("["):
+        end += 1
+    return "\n".join([*lines[:end], row, *lines[end:]]) + "\n"

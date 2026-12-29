@@ -7839,7 +7839,7 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
-// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
+// ── 「권장 설정 점검」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
 export type K8sAuditLevel = 'crit' | 'warn';
 export interface K8sAuditRule { key: string; label: string; category: string; help: string }
 export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }
@@ -7996,6 +7996,44 @@ export interface GitlabVersionDetail extends GitlabView<{ path: string; kind: st
 }
 export interface GitlabRollbackResult { version: number; applied: number; iid: number | null; url: string | null; mrError: string | null }
 
+// ── K8S 인젝터 ──
+export type InjectorExecutor = 'bash' | 'ansible' | 'pod_exec' | 'k8s_api';
+export type InjectorRisk = 'low' | 'caution' | 'danger';
+export type InjectorTargetMode = 'all' | 'role' | 'pick';
+export type InjectorRole = 'control-plane' | 'worker';
+export type InjectorRunStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+export interface InjectorParam { name: string; value: string }
+export interface InjectorSpec {
+  command?: string; tasks?: string; namespace?: string; selector?: string; container?: string; kind?: string; name?: string;
+}
+export interface InjectorJobInput {
+  name: string; executor: InjectorExecutor; spec: InjectorSpec; params: InjectorParam[];
+  targetMode: InjectorTargetMode; targetRole: InjectorRole | null; targetNodes: string[];
+  parallel: number; stopOnFail: boolean; timeout: number; risk: InjectorRisk;
+  preChecks: string[]; postChecks: string[]; enabled: boolean;
+}
+export interface InjectorRunRow {
+  target: string; phase: 'pre' | 'run' | 'post'; label: string; status: 'pass' | 'warn' | 'fail' | 'skip'; value: string; ms: number;
+}
+export interface InjectorRun {
+  id: string; seq: number; jobId: string | null; jobName: string; trigger: 'manual' | 'schedule'; status: InjectorRunStatus;
+  targetCount: number; error: string | null; requestedBy: string | null; startedAt: string | null; finishedAt: string | null;
+  results?: InjectorRunRow[];
+}
+export interface InjectorJob extends InjectorJobInput {
+  id: string; cron: string | null; cronEnabled: boolean; lastNote: string | null; nextRunAt: string | null;
+  hasSsh: boolean; sshUsername: string | null; sshPort: number; useSudo: boolean; lastRun: InjectorRun | null;
+}
+export type InjectorExecutorSettings = Record<string, string | number | boolean>;
+export interface InjectorMeta {
+  executors: { value: InjectorExecutor; label: string; settings: InjectorExecutorSettings }[];
+  templates: (Omit<InjectorJobInput, 'targetNodes' | 'enabled'> & { key: string })[];
+  checks: { key: string; title: string }[];
+}
+export interface InjectorNode { name: string; role: InjectorRole; ip: string | null; ready: boolean; labels: string[] }
+export interface InjectorPlan { targets: string[]; missing: string[]; blocked: string[]; command: string }
+export interface InjectorCheckRow { target: string; label: string; ok: boolean; value: string; ms: number }
+
 // ── K8S 구축 ────────────────────────────────────────────────────────────────
 export type BuildKind = 'install' | 'add_node' | 'upgrade' | 'remove_node';
 export type BuildStatus = 'config' | 'check' | 'blocked' | 'ready' | 'queued' | 'running' | 'failed' | 'cancelled' | 'post' | 'review' | 'done' | 'closed';
@@ -8005,6 +8043,7 @@ export interface BuildVersionRow { kubespray: string; k8sMin: string; k8sMax: st
 export interface BuildSettingsInput {
   url: string;
   project: string;
+  group: string;
   verifyTls: boolean;
   caCert: string;
   branch: string;
@@ -8015,19 +8054,41 @@ export interface BuildSettingsInput {
   checkTtlMin: number;
   afterWaitMin: number;
   versions: BuildVersionRow[];
+  timeoutMin: number;
+  logKeepDays: number;
+  forks: number;
+  podSparePct: number;
+  podsPool: string;
+  cpMinCpu: number;
+  cpMinMemoryGb: number;
+  runners: BuildRunner[];
+  defaultRunner: string;
+}
+/** 실행 클러스터 — Kubespray 이미지를 Job 으로 띄우는 이미 있는 K8S. `clusterId` 가 비면 PEP 가 있는 클러스터. */
+export interface BuildRunner {
+  clusterId: string;
+  namespace: string;
   image: string;
   reporterImage: string;
   imagePullSecret: string;
-  runnerClusterId: string;
-  namespace: string;
   reportUrl: string;
   cpuRequest: string;
   memoryRequest: string;
   memoryLimit: string;
   nodeSelector: string;
-  timeoutMin: number;
   maxParallel: number;
-  logKeepDays: number;
+  ready: BuildReady | null;
+}
+export interface BuildReady { ok: boolean; at: string; error: string | null }
+export interface BuildRunnerRow { clusterId: string; name: string; namespace: string; ready: BuildReady | null; preferred: boolean; busy: number; maxParallel: number }
+export interface BuildProbe {
+  id: string;
+  kind: 'prepare' | 'ssh';
+  status: 'running' | 'done' | 'failed';
+  step: string | null;
+  steps: string[];
+  error: string | null;
+  results: { address: string; ok: boolean; error: string | null }[] | null;
 }
 export interface BuildSettings extends BuildSettingsInput { tokenSaved: boolean; tokenExpiresAt: string | null; configured: boolean }
 
@@ -8096,6 +8157,8 @@ export interface BuildRunRow {
   seconds: number;
 }
 export interface BuildRun extends BuildRunRow {
+  /** 이 작업을 실행한 클러스터 — 시작할 때 정해진다. */
+  runner: { clusterId: string; name: string; namespace: string } | null;
   steps: BuildStep[];
   hosts: { host: string; ok: number; changed: number; failed: number; unreachable: number }[];
   precheck: BuildCheck | null;
@@ -8109,44 +8172,76 @@ export interface BuildRun extends BuildRunRow {
 export interface BuildClusterRow {
   clusterId: string;
   name: string;
+  /** 비어 있으면 설정의 프로젝트. */
+  project: string;
   branch: string;
   inventoryPath: string;
   extraVarsPath: string | null;
   kubesprayVersion: string;
   preparing: boolean;
+  /** 고른 실행 클러스터. null 이면 구축 설정의 우선 선택. */
+  runner: string | null;
+  /** 한꺼번에 작업할 서버 수. null 이면 노드 수로 정한다. */
+  forks: number | null;
   lastRun: BuildRunRow | null;
 }
 export interface BuildCluster extends BuildClusterRow {
   currentRunId: string | null;
   approvals: number;
   versions: BuildVersionRow[];
-  projectUrl: string | null;
 }
 
 export interface BuildConfig {
   /** 구성을 만들기 전이면 없는 것(브랜치·인벤토리). */
   missing: string | null;
+  projectUrl: string | null;
   sha: string | null;
   vars: { name: string; value: string; source: string; main: boolean }[];
   hosts: { name: string; address: string; nodeIp: string; roles: string[] }[];
   issues: { text: string; file: string }[];
   mrs: BuildMr[];
 }
-export interface BuildConfigState { head: string; mrs: BuildMr[]; merged: BuildMr | null; todo: string | null; nodes: number; k8sVersion: string }
+export interface BuildConfigState { head: string | null; mrs: BuildMr[]; merged: BuildMr | null; todo: string | null; nodes: number; k8sVersion: string }
 export interface BuildCommit { sha: string; title: string; author: string | null; at: string | null; runSeq: number | null }
 export interface BuildDiffRow { name: string; before: string | null; after: string | null }
 export interface BuildConformRow { name: string; kind: 'host' | 'var'; git: string; real: string; same: boolean }
 export interface BuildHost { name: string; address: string }
-export interface BuildFilesInput { controlPlane: BuildHost[]; workers: BuildHost[]; k8sVersion: string; networkPlugin: string; podsSubnet: string; serviceSubnet: string }
+export interface BuildSource { inventory: string; extraVars: string }
+export interface BuildServer { name: string; address: string | null; rack: string | null; cpu: number | null; memoryGb: number | null; os: string | null; usedBy: string | null }
+export interface BuildLogin { name: string; ok: boolean; error: string | null; cpu: number | null; memoryGb: number | null; os: string | null }
+export type BuildApiMode = 'vip' | 'lb' | 'cp';
+export interface BuildApiOptions {
+  recommended: BuildApiMode;
+  options: { mode: BuildApiMode; address: string | null; off: string | null; need: string }[];
+  problem: string | null;
+}
+export interface BuildPlanCheck {
+  issues: { file: 'inventory' | 'extra_vars'; line: number | null; text: string }[];
+  nodes: { name: string; address: string; roles: string[]; line: number | null }[];
+  recommend: { key: string; title: string; now: string; to: string; why: string }[];
+  /** 파드 대역으로 둘 수 있는 노드 수. */
+  room: number | null;
+}
 export interface BuildEditInput { addNodes?: BuildHost[]; removeNode?: string; variable?: string; value?: string }
 export interface BuildSsh { username: string; port: number; password?: string; privateKey?: string; useSudo: boolean }
 export interface BuildRunInput { kind: BuildKind; nodes?: string[]; kubesprayVersion?: string; k8sVersion?: string; serial?: number; ungraceful?: boolean; note?: string }
 export interface BuildRegisterInput {
   clusterId?: string;
+  project?: string;
   name?: string;
   apiEndpoint?: string;
   branch?: string;
   inventoryPath?: string;
   extraVarsPath?: string;
   kubesprayVersion: string;
+  runner?: string | null;
+}
+
+/** 사용 매뉴얼 한 화면 — `updated*` 는 화면에서 고친 저장본에만 있다. */
+export interface ManualDoc {
+  title: string;
+  summary: string;
+  sections: { id: string; title: string; html: string }[];
+  updatedAt?: string;
+  updatedBy?: string;
 }

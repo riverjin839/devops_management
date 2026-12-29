@@ -122,6 +122,20 @@ def test_cluster_ids_for_host(db, world):
     assert cluster_ids_for_host(db, "") == set()
 
 
+def test_collected_node_objects_are_matched(db, world):
+    """자동 수집은 IP 목록이 아니라 노드 객체 목록을 저장한다 — 이름과 모든 주소로 소속을 찾아야 한다."""
+    world["bound"].node_ips = json.dumps([
+        {"name": "Bound-Node-1", "ip": "10.9.1.1", "ips": ["10.9.1.1", "10.9.2.1"], "external_ip": "198.51.100.7", "master": True},
+        {"name": "10.9.1.2", "ip": None, "ips": ["127.0.0.1", "fe80::1", "10.9.1.2"], "interfaces": []},
+    ])
+    db.commit()
+    for host in ("10.9.1.1", "10.9.2.1", "198.51.100.7", "10.9.1.2", "::ffff:10.9.1.1"):
+        assert cluster_ids_for_host(db, host) == {world["bound"].id}, host
+    assert cluster_ids_for_host(db, "bound-node-1.") == {world["bound"].id}
+    # 모든 서버에 있는 주소는 어느 클러스터의 것도 아니다
+    assert cluster_ids_for_host(db, "127.0.0.1") == set() and cluster_ids_for_host(db, "fe80::1") == set()
+
+
 # ── 라우터 강제 ──────────────────────────────────────────────────────────────
 
 @pytest.fixture

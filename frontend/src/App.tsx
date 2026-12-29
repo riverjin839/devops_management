@@ -46,8 +46,10 @@ import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { BuildClusterPage } from '@/pages/BuildClusterPage';
+import { BuildNewPage } from '@/pages/BuildNewPage';
 import { BuildPage } from '@/pages/BuildPage';
 import { InspectPage } from '@/pages/InspectPage';
+import { K8sInjectorPage } from '@/pages/K8sInjectorPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
@@ -205,8 +207,9 @@ function AppShell() {
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
-              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
+              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·업그레이드 영향·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
               <Route path="/build" element={<BuildPage />} />
+              <Route path="/build/new" element={<BuildNewPage />} />
               <Route path={BUILD_BASE} element={<Navigate to={BUILD_HOME} replace />} />
               <Route path={`${BUILD_BASE}/:clusterId`} element={<BuildClusterPage />} />
               <Route path="/k8s" element={<RedirectLegacyK8s />} />
@@ -248,6 +251,7 @@ function AppShell() {
               <Route path="/versions" element={<RedirectToHub view="services" />} />
               <Route path="/versions/:clusterId/graph" element={<RedirectToHub view="services" />} />
               <Route path="/bulk-exec" element={<BulkExecPage />} />
+              <Route path="/injector" element={<K8sInjectorPage />} />
               <Route path="/etcdctl" element={<RedirectToHub view="etcdctl" />} />
               <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
@@ -327,7 +331,7 @@ function AppShell() {
               {/* 사용자 관리(로그인 계정)는 Settings ▸ 시스템 담당자 ▸ 로그인 계정 서브탭으로 통합됨 */}
               <Route path="/settings/users" element={<Navigate to="/settings?tab=assignee" replace />} />
               <Route path="/me/change-password" element={<ChangePasswordPage />} />
-              {/* 사용 매뉴얼 — 각 화면 헤더의 「사용법」 링크가 여는 화면별 설명서(내용: manual/manuals.ts) */}
+              {/* 사용 매뉴얼 — 상단바 「사용법」이 여는 화면별 설명서(내용: manual/manuals.ts) */}
               <Route path="/manual/:topic" element={<ManualPage />} />
               <Route path="/manual" element={<ManualPage />} />
               {/* SSO 콜백 — 미로그인 땐 LoginPage 가 그린다. 이미 로그인된 탭으로 돌아온 경우만 여기. */}

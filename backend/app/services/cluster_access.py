@@ -229,6 +229,32 @@ def _norm_ip(value: object) -> str | None:
     return str(addr)
 
 
+def stored_nodes(raw: str | None) -> list[tuple[str | None, list[str]]]:
+    """``clusters.node_ips`` → ``(노드 이름, 주소들)`` 목록. 저장 형태는 여기서만 해석한다.
+
+    자동 수집은 ``{name, ip, ips, external_ip}`` 객체 목록을, 구축 등록은 IP 문자열 목록을 저장한다.
+    NIC 수집은 서버의 모든 주소를 담으므로 어느 서버에나 있는 루프백·링크 로컬은 뺀다 — 남기면
+    ``127.0.0.1`` 이 그 클러스터의 노드로 판정된다.
+    """
+    try:
+        rows = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    out: list[tuple[str | None, list[str]]] = []
+    for row in rows if isinstance(rows, list) else []:
+        if isinstance(row, dict):
+            name, addrs = row.get("name"), [row.get("ip"), row.get("external_ip"), *(row.get("ips") or [])]
+        else:
+            name, addrs = None, [row]
+        out.append((name, [a for a in dict.fromkeys(addrs) if a and not _is_host_local(a)]))
+    return out
+
+
+def _is_host_local(value: object) -> bool:
+    ip = _norm_ip(value)
+    return ip is not None and (ipaddress.ip_address(ip).is_loopback or ipaddress.ip_address(ip).is_link_local)
+
+
 def _getaddrinfo_ips(host: str) -> list[str]:
     """getaddrinfo 결과 IP(정규화) — resolver 가 준 순서(선호 순서)를 지키고 중복만 뺀다."""
     out: list[str] = []
@@ -439,13 +465,7 @@ def _scope_from_keys(db: Session, keys_by_host: dict[str, set[str]],
         return {lit, ip} if ip else {lit}
 
     for cid, raw in db.query(Cluster.id, Cluster.node_ips).filter(Cluster.node_ips.isnot(None)).all():
-        try:
-            ips = json.loads(raw) if raw else []
-        except (TypeError, ValueError):
-            continue
-        if not isinstance(ips, list):
-            continue
-        row_keys: set[str] = set().union(*(_keys(ip) for ip in ips)) if ips else set()
+        row_keys = {k for name, addrs in stored_nodes(raw) for v in (name, *addrs) for k in _keys(v)}
         known |= probe & row_keys
         if wanted & row_keys:
             out.add(cid)
@@ -537,7 +557,7 @@ async def arequire_hosts_scope(db: Session, user: User, hosts: Iterable[str | No
 def cluster_ids_for_hosts(db: Session, hosts: Iterable[str]) -> set[UUID]:
     """호스트(IP/호스트명)들이 속한 클러스터 — 노드 SSH·일괄 실행처럼 host 로 접속하는 경로의 범위 판정용.
 
-    ``clusters.node_ips``(수집된 InternalIP JSON 배열)와 ``infra_nodes``(ip_address/hostname)를 본다.
+    ``clusters.node_ips``(:func:`stored_nodes`)와 ``infra_nodes``(ip_address/hostname)를 본다.
     입력·저장값은 정규화해 비교하고(대소문자·끝 점·IPv4-mapped·레거시 IPv4 표기), 이름은 DNS 로 풀어
     나온 IP 까지 본다 — 상세는 :func:`resolve_hosts_scope`.
     어느 클러스터에도 매칭되지 않는 호스트(관리 서버 등)는 클러스터 범위 밖이라 결과에 없다.

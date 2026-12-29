@@ -185,17 +185,14 @@ def _registered_hosts() -> set[str]:
     from app.models.cluster import Cluster
     from app.models.infra_node import InfraNode
     from app.models.management_server import ManagementServer
+    from app.services.cluster_access import stored_nodes
 
     out: set[str] = set()
     db = SessionLocal()
     try:
         for (raw,) in db.query(Cluster.node_ips).filter(Cluster.node_ips.isnot(None)):
-            try:
-                ips = json.loads(raw)
-            except (TypeError, ValueError):
-                continue
-            for ip in ips if isinstance(ips, list) else []:
-                out |= _host_keys(ip)
+            for name, addrs in stored_nodes(raw):
+                out |= _host_keys(name).union(*map(_host_keys, addrs))
         for ip, hostname in db.query(InfraNode.ip_address, InfraNode.hostname):
             out |= _host_keys(ip) | _host_keys(hostname)
         for (host,) in db.query(ManagementServer.host):

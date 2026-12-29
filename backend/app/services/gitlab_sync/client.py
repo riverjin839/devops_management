@@ -26,7 +26,7 @@ class Gitlab:
             token = secret_box.decrypt(cfg["token_encrypted"])
         except ValueError as exc:
             raise GitlabError("저장된 토큰을 풀 수 없습니다 — 설정에서 다시 입력하세요", 409) from exc
-        if not (cfg["url"] and cfg["project"] and token):
+        if not (cfg["url"] and (cfg["project"] or cfg.get("group")) and token):
             raise GitlabError("GitLab 연결 설정이 없습니다 — 설정에서 주소·프로젝트·토큰을 입력하세요", 409)
         verify: Any = cfg["verify_tls"]
         if verify and cfg["ca_cert"]:
@@ -71,6 +71,19 @@ class Gitlab:
     # ── 프로젝트·브랜치 ──
     def info(self) -> dict[str, Any]:
         return self.get("")
+
+    def group_projects(self, group: str) -> list[str]:
+        """그룹과 하위 그룹의 프로젝트 경로. ``group`` 은 경로나 ID."""
+        out: list[str] = []
+        for page in range(1, MAX_PAGES + 1):
+            r = self.call("GET", f"/groups/{quote(group, safe='')}/projects", missing_ok=True,
+                          params={"include_subgroups": True, "archived": False, "simple": True, "per_page": 100, "page": page})
+            if r is None:
+                raise GitlabError("GitLab 그룹을 찾을 수 없습니다(404) — 그룹 경로와 토큰을 확인하세요")
+            out += [p["path_with_namespace"] for p in r.json()]
+            if len(r.json()) < 100:
+                break
+        return sorted(out)
 
     def token_expiry(self) -> Optional[str]:
         r = self.call("GET", "/personal_access_tokens/self", missing_ok=True)

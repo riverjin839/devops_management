@@ -1,4 +1,4 @@
-"""모범 사례 감사 설정 — AppSetting ``k8s_audit.settings`` (UI-First, 인스펙터 「모범 사례」 ▸ 규칙에서 고친다).
+"""권장 설정 점검 설정 — AppSetting ``k8s_audit.settings`` (UI-First, 「권장 설정 점검」 ▸ 규칙에서 고친다).
 
 제외 네임스페이스·끈 규칙은 설치마다 다르므로 코드가 아니라 여기 둔다. 손상된 저장값은 기본값으로 되돌린다(fail-safe).
 """

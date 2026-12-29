@@ -88,6 +88,12 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(minute="*"),
         "options": {"expires": 55},
     },
+    # K8S 인젝터 정기 실행 — 작업별 cron 을 매분 평가해 run_injector_job 으로 큐잉.
+    "injector-schedule-dispatcher": {
+        "task": "app.celery_app.dispatch_injector_schedules",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
     # 클러스터 아이템(현황 카드) 자동 수집 디스패처 — 매시 정각, 스케줄 시(KST) 일치 아이템 수집.
     # 기본 'K8s 노드 수' 아이템은 schedule_hour=1 (새벽 1시) 로 매일 1회 수집된다.
     "cluster-item-dispatcher": {
@@ -336,6 +342,26 @@ def run_inspector_job(self, run_id: str, schedule_id: str):
             schedule.execute(db, run_id, schedule_id)
         except schedule.ClusterBusy:
             raise self.retry(countdown=15) from None
+
+
+@celery_app.task(name="app.celery_app.dispatch_injector_schedules", ignore_result=True)
+def dispatch_injector_schedules():
+    """때가 된 인젝터 정기 실행을 큐에 넣는다."""
+    from app.database import SessionLocal
+    from app.services.injector import schedule
+
+    with SessionLocal() as db:
+        return {"queued": schedule.dispatch(db)}
+
+
+@celery_app.task(name="app.celery_app.run_injector_job", ignore_result=True)
+def run_injector_job(run_id: str):
+    """인젝터 정기 실행 1회."""
+    from app.database import SessionLocal
+    from app.services.injector import schedule
+
+    with SessionLocal() as db:
+        schedule.execute(db, run_id)
 
 
 @celery_app.task(bind=True, name="app.celery_app.run_cluster_item_dispatcher", ignore_result=True)
@@ -1525,9 +1551,10 @@ def dispatch_llm_wiki_sync():
 @celery_app.task(name="app.celery_app.watch_cluster_builds", ignore_result=True)
 def watch_cluster_builds():
     from app.database import SessionLocal
-    from app.services.cluster_build import runs
+    from app.services.cluster_build import probe, runs
 
     with SessionLocal() as db:
+        probe.sweep(db)
         return runs.watch(db)
 
 

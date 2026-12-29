@@ -250,11 +250,11 @@ def run_ansible(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
         if not hosts:
             out[it.key] = []
             continue
-        out[it.key] = _ansible_once(ctx, cfg, binary, it, tasks, {h: nodes[h] for h in hosts}, new_token())
+        out[it.key] = ansible_once(ctx, cfg, binary, it, tasks, {h: nodes[h] for h in hosts}, new_token())
     return out
 
 
-def _ansible_once(ctx: RunCtx, cfg: dict[str, Any], binary: str, it: Any, tasks: list[dict[str, Any]],
+def ansible_once(ctx: RunCtx, cfg: dict[str, Any], binary: str, it: Any, tasks: list[dict[str, Any]],
                   hosts: dict[str, dict], token: str) -> list[Obs]:
     creds = ctx.creds
     with tempfile.TemporaryDirectory(prefix="pep-insp-") as tmp:

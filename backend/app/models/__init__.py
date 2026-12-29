@@ -59,7 +59,7 @@ from app.models.service_category import ServiceCategory
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.models.cluster_definition import ClusterDefinitionOverride
-from app.models.cluster_build import ClusterBuild, ClusterBuildLog, ClusterBuildRun
+from app.models.cluster_build import ClusterBuild, ClusterBuildLog, ClusterBuildProbe, ClusterBuildRun
 from app.models.gitlab_sync import GitlabSyncRequest, GitlabSyncState
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_health import NodeHealthCluster, NodeHealthEvent, NodeHealthSpan, NodeHealthState
@@ -71,6 +71,7 @@ from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
 from app.models.drop_trace import DropTraceRun
 from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun, InspectorSchedule
+from app.models.injector import InjectorJob, InjectorRun
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -201,6 +202,8 @@ __all__ = [
     "InspectorResult",
     "InspectorRun",
     "InspectorSchedule",
+    "InjectorJob",
+    "InjectorRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

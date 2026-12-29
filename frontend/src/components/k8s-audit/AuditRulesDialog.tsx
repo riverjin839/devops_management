@@ -1,4 +1,4 @@
-// 모범 사례 규칙 — 규칙 켜고 끄기·제외 네임스페이스(AppSetting `k8s_audit.settings`, 저장은 관리자).
+// 권장 설정 점검 규칙 — 규칙 켜고 끄기·제외 네임스페이스(AppSetting `k8s_audit.settings`, 저장은 관리자).
 import { useState } from 'react';
 import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -8,7 +8,7 @@ import { useK8sAuditSettings, useSaveK8sAuditSettings } from '@/hooks/useK8sAudi
 import { cn, formatApiError } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { K8sAuditSettings } from '@/types';
-import { INPUT, ROW, TABLE } from './inspectorMeta';
+import { INPUT, ROW, TABLE } from '@/components/k8s-inspector/inspectorMeta';
 
 export function AuditRulesDialog({ onClose }: { onClose: () => void }) {
   const q = useK8sAuditSettings();
@@ -16,7 +16,7 @@ export function AuditRulesDialog({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>모범 사례 규칙</DialogTitle>
+          <DialogTitle>권장 설정 규칙</DialogTitle>
           <DialogDescription className="sr-only">규칙 켜고 끄기와 제외 네임스페이스</DialogDescription>
         </DialogHeader>
         {q.isLoading ? <LoadingState compact />

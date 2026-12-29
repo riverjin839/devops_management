@@ -51,6 +51,7 @@ from app.routers import (
     work_guide_router,
     voc_router,
     notices_router,
+    manuals_router,
     reactions_router,
     sheets_router,
     doc_index_router,
@@ -104,8 +105,10 @@ from app.routers import (
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    injector_router,
     cluster_build_report_router,
     cluster_build_router,
+    cluster_build_plan_router,
     gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
@@ -548,6 +551,11 @@ def _run_migrations():
     # 바뀌므로 막는다(routers/tenants.py 가 409 로 사유를 먼저 알려준다).
     from app.services.tenant_scope import TENANT_SCOPED_TABLES
     _existing_tables = set(inspector.get_table_names())
+    if "cluster_builds" in _existing_tables:
+        # K8S 구축 — 실행 클러스터 여러 개(D-351)
+        _safe_add_column("cluster_builds", "runner", "VARCHAR(36)")
+        _safe_add_column("cluster_builds", "forks", "INTEGER")
+        _safe_add_column("cluster_build_runs", "runner", "JSONB")
     if "tenants" in _existing_tables:
         # 멀티테넌시 4단계 — 테넌트별 LLM 라우팅 오버라이드
         _safe_add_column("tenants", "llm_routing", "JSONB")
@@ -584,6 +592,8 @@ def _run_migrations():
             "WHERE (rack_id IS NOT NULL AND position_u IS NOT NULL AND is_full_depth AND u_height > 0) "
             "DEFERRABLE INITIALLY DEFERRED",
         )
+    if "cluster_builds" in inspector.get_table_names():
+        _safe_add_column("cluster_builds", "project", "VARCHAR(300)")
     if "addons" in inspector.get_table_names():
         _safe_add_column("addons", "details", "JSONB")
         _safe_add_column("addons", "config", "JSONB")
@@ -2653,7 +2663,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.52.2",
+    version="2.59.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2775,6 +2785,7 @@ app.include_router(workflows_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(work_guide_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(manuals_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
@@ -2835,9 +2846,11 @@ app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(injector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # 설치 Job 의 보고 — 로그인 대신 설치 1건에만 쓰는 토큰을 엔드포인트가 확인한다.
 app.include_router(cluster_build_report_router, prefix="/api/v1")
 app.include_router(cluster_build_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(cluster_build_plan_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -2896,7 +2909,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.52.2",
+        "version": "2.59.0",
         "status": "running"
     }
 

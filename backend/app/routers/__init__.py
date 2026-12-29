@@ -17,6 +17,7 @@ from app.routers.workflows import router as workflows_router
 from app.routers.work_guide import router as work_guide_router
 from app.routers.voc import router as voc_router
 from app.routers.notices import router as notices_router
+from app.routers.manuals import router as manuals_router
 from app.routers.reactions import router as reactions_router
 from app.routers.sheets import router as sheets_router
 from app.routers.doc_index import router as doc_index_router
@@ -72,8 +73,10 @@ from app.routers.manager import router as manager_router
 from app.routers.node_inspector import router as node_inspector_router
 from app.routers.lifecycle import router as lifecycle_router
 from app.routers.inspector import router as inspector_router
+from app.routers.injector import router as injector_router
 from app.routers.cluster_build import report_router as cluster_build_report_router
 from app.routers.cluster_build import router as cluster_build_router
+from app.routers.cluster_build_plan import router as cluster_build_plan_router
 from app.routers.gitlab_sync import router as gitlab_sync_router
 from app.routers.llm_ops import router as llm_ops_router
 from app.routers.llm_wiki import router as llm_wiki_router
@@ -126,8 +129,10 @@ __all__ = [
     "node_inspector_router",
     "lifecycle_router",
     "inspector_router",
+    "injector_router",
     "cluster_build_report_router",
     "cluster_build_router",
+    "cluster_build_plan_router",
     "gitlab_sync_router",
     "llm_ops_router",
     "llm_wiki_router",
@@ -163,6 +168,7 @@ __all__ = [
     "work_guide_router",
     "voc_router",
     "notices_router",
+    "manuals_router",
     "reactions_router",
     "sheets_router",
     "doc_index_router",

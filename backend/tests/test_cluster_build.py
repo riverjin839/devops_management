@@ -13,11 +13,13 @@ import yaml
 
 from app.models.app_setting import AppSetting
 from app.models.cluster import Cluster
-from app.models.cluster_build import ClusterBuild, ClusterBuildRun
+from app.models.cluster_build import ClusterBuild, ClusterBuildProbe, ClusterBuildRun
 from app.services import secret_box
 from app.services.cluster_build import BuildError, live_clusters
 from app.services.cluster_build import inventory as INV
 from app.services.cluster_build import job as JOB
+from app.services.cluster_build import plan as PLAN
+from app.services.cluster_build import probe as PB
 from app.services.cluster_build import runs as R
 from app.services.cluster_build import settings as ST
 from app.services.cluster_build import versions as V
@@ -170,7 +172,8 @@ def world(monkeypatch):
     fake.write("main", {"README.md": "x"}, "init")
     db.query(AppSetting).filter(AppSetting.key == ST.SETTINGS_KEY).delete()
     db.add(AppSetting(key=ST.SETTINGS_KEY, value={**ST.DEFAULTS, "url": "https://gitlab.test", "project": "platform/pep-config",
-                                                  "token_encrypted": secret_box.encrypt("glpat-good"), "reporter_image": "pep/reporter:1"}))
+                                                  "token_encrypted": secret_box.encrypt("glpat-good"),
+                                                  "runners": [{**ST.RUNNER, "reporter_image": "pep/reporter:1"}]}))
     db.commit()
     w = World(fake)
     w.db = db
@@ -195,9 +198,15 @@ def world(monkeypatch):
                                                                   **python(ctx, [i for i in items if i.key.startswith("build.")])})
     monkeypatch.setattr(JOB, "api_client", lambda _db, _cfg: "runner")
     monkeypatch.setattr(JOB, "cluster_uid", lambda _c: None)
+    w.runner_ips = set()
+    monkeypatch.setattr(JOB, "node_ips", lambda _c: w.runner_ips)
+    monkeypatch.setattr(JOB, "denied", lambda _c, _ns: None)
+    monkeypatch.setattr(PLAN, "answers", lambda ip: "open" if ip in w.alive else None)
+    w.alive = set()
     monkeypatch.setattr(JOB, "start", lambda _c, secret, job: w.jobs.append((secret, job)))
     w.deleted = []
-    monkeypatch.setattr(JOB, "delete", lambda _c, _ns, name: w.deleted.append(name))
+    w.places = []
+    monkeypatch.setattr(JOB, "delete", lambda _c, ns, name: (w.places.append(ns), w.deleted.append(name)))
     monkeypatch.setattr(JOB, "delete_secret", lambda _c, _ns, name: w.deleted.append("secret/" + name))
     monkeypatch.setattr(CR, "_collect_node_basics", lambda *_a: True)
     monkeypatch.setattr(R, "_enqueue_after", lambda run: w.after.append(run.id))
@@ -218,6 +227,7 @@ def world(monkeypatch):
     db.rollback()
     ids = [c for (c,) in db.query(ClusterBuild.cluster_id)]
     db.query(ClusterBuildRun).delete()
+    db.query(ClusterBuildProbe).delete()
     for c in db.query(Cluster).filter(Cluster.id.in_(ids)):
         db.delete(c)
     db.query(AppSetting).filter(AppSetting.key == ST.SETTINGS_KEY).delete()
@@ -237,6 +247,12 @@ class Site:
 
     def call(self, method, path, body=None, **kw):
         return self.w.call(method, self.base + path, body, **kw)
+
+    def files(self, cps: dict[str, str], workers: dict[str, str] | None = None, status: int | None = None, **kw) -> dict:
+        host = lambda d: [{"name": n, "address": ip} for n, ip in (d or {}).items()]  # noqa: E731
+        text = self.w.call("POST", "/cluster-build/plan/draft", {"kubespray_version": "v2.30.0", "k8s_version": "1.34.3", "network_plugin": "calico",
+                                                                 "control_plane": host(cps), "workers": host(workers), **kw})
+        return self.call("POST", "/files", text, status=status)
 
     def merge(self, iid: int) -> str:
         self.w.git.approve(iid, "lee")
@@ -289,8 +305,7 @@ def _installed(w: World) -> Site:
     """신규 구축을 끝까지."""
     s = _new_site(w)
     assert s.cid not in {str(c.id) for c in live_clusters(w.db)}
-    mr = s.call("POST", "/files", {"control_plane": [{"name": "cp1", "address": "10.77.0.1"}], "workers": [{"name": "w1", "address": "10.77.0.11"}, {"name": "w2", "address": "10.77.0.12"}],
-                                   "k8s_version": "1.34.3"})
+    mr = s.files({"cp1": "10.77.0.1"}, {"w1": "10.77.0.11", "w2": "10.77.0.12"})
     merged = s.merge(mr["iid"])
     s.new("install")
     run = s.check()
@@ -417,7 +432,7 @@ def test_start_refuses_moved_branch_and_second_job(world):
 
 def test_reports_tokens_logs_and_failure(world):
     s = _new_site(world)
-    s.merge(s.call("POST", "/files", {"control_plane": [{"name": "cp1", "address": "10.77.0.1"}], "k8s_version": "1.34.3"})["iid"])
+    s.merge(s.files({"cp1": "10.77.0.1"})["iid"])
     s.new("install")
     s.check()
     s.start()
@@ -446,7 +461,7 @@ def test_retry_accepts_only_its_own_traces(world):
     """설치가 중간에 멈추면 서버에 흔적이 남는다 — 그 작업이 손댄 서버만 예외 없이 이어 간다."""
     s = _new_site(world)
     host = lambda n, i: {"name": n, "address": f"10.77.0.{i}"}  # noqa: E731
-    s.merge(s.call("POST", "/files", {"control_plane": [host("cp1", 1)], "workers": [host("w1", 11)], "k8s_version": "1.34.3"})["iid"])
+    s.merge(s.files({"cp1": "10.77.0.1"}, {"w1": "10.77.0.11"})["iid"])
     s.new("install")
     world.traces = ["w1"]
     s.check("blocked")
@@ -466,7 +481,7 @@ def test_stop_and_watchdog(world, monkeypatch):
     from datetime import datetime, timedelta
 
     s = _new_site(world)
-    s.merge(s.call("POST", "/files", {"control_plane": [{"name": "cp1", "address": "10.77.0.1"}], "k8s_version": "1.34.3"})["iid"])
+    s.merge(s.files({"cp1": "10.77.0.1"})["iid"])
     s.new("install")
     s.check()
     s.start()
@@ -502,12 +517,35 @@ def test_diff_edit_guards_and_settings(world):
     assert "토큰" in world.call("PUT", "/cluster-build/settings", {**body, "url": "https://evil.test"}, 422, role="admin")["detail"]
 
 
+def test_project_id_and_group(world):
+    """프로젝트 ID 로도 링크는 GitLab 주소, 그룹을 넣으면 클러스터마다 그 안의 프로젝트를 고른다."""
+    body = {k: v for k, v in world.call("GET", "/cluster-build/settings").items() if k not in ("token_saved", "configured", "token_expires_at")}
+    world.call("PUT", "/cluster-build/settings", {**body, "project": "42"}, role="admin")
+    s = _new_site(world)
+    assert s.call("GET", "/config")["project_url"] == "https://gitlab.test/platform/pep-config"
+    assert world.git.calls[-3].startswith("GET /projects/42")
+
+    saved = world.call("PUT", "/cluster-build/settings", {**body, "project": "", "group": "/platform/"}, role="admin")
+    assert saved["group"] == "platform" and saved["configured"]
+    assert world.call("GET", "/cluster-build/projects") == ["platform/edge/pep-edge", "platform/pep-config"]
+    assert "프로젝트 2개" in world.call("POST", "/cluster-build/settings/test", role="admin")["project"]
+    reg = {"name": f"g-{uuid.uuid4().hex[:6]}", "api_endpoint": "https://10.77.0.2:6443", "kubespray_version": "v2.30.0"}
+    world.call("POST", "/cluster-build/clusters", reg, 422)                                   # 기본 프로젝트가 없으면 골라야 한다
+    world.call("POST", "/cluster-build/clusters", {**reg, "project": "other/secret"}, 422)    # 그룹 밖
+    got = world.call("POST", "/cluster-build/clusters", {**reg, "project": "platform/edge/pep-edge"})
+    assert got["project"] == "platform/edge/pep-edge"
+    before = len(world.git.calls)
+    Site(world, got["cluster_id"]).call("GET", "/config")
+    assert "GET /projects/platform/edge/pep-edge" in world.git.calls[before:]
+    assert s.call("GET", "/config", status=409)["detail"].startswith("GitLab 프로젝트가 없습니다")
+
+
 def test_job_has_no_cluster_token_and_owns_secret(monkeypatch):
-    cfg = {**ST.DEFAULTS, "reporter_image": "r:1"}
-    secret, job = JOB.manifests(cfg, name="b", run_id="1", image="i", plan={}, archive=b"x", token="t", ssh_key="KEY", ssh_password="pw", vault_password=None)
+    cfg = {**ST.DEFAULTS, **ST.RUNNER, "reporter_image": "r:1"}
+    secret, job = JOB.manifests(cfg, forks=20, name="b", run_id="1", image="i", plan={}, archive=b"x", token="t", ssh_key="KEY", ssh_password="pw", vault_password=None)
     pod = job["spec"]["template"]["spec"]
     assert pod["automountServiceAccountToken"] is False and job["spec"]["backoffLimit"] == 0
-    assert "pw" not in json.dumps(job)
+    assert "pw" not in json.dumps(job) and {"name": "ANSIBLE_FORKS", "value": "20"} in pod["containers"][0]["env"]
     made = []
     api = NS(create_namespaced_job=lambda ns, body: made.append(body) or NS(metadata=NS(uid="u1")), patch_namespaced_job=lambda *a: made.append(a),
              create_namespaced_secret=lambda ns, body: made.append(body))
@@ -520,3 +558,158 @@ def test_job_has_no_cluster_token_and_owns_secret(monkeypatch):
 def test_unknown_kind_has_no_command():
     with pytest.raises(BuildError):
         JOB.commands("reset", {}, "i", None, user="root", port=22, password=False, key=True, vault=False)
+
+
+# ── 추천과 실행 클러스터 ──────────────────────────────────────────────────────
+
+def test_size_rules():
+    assert [PLAN.forks(n, "8Gi") for n in (3, 60, 250)] == [5, 20, 47] and PLAN.forks(250, "16Gi") == 50 and PLAN.forks(80, "2Gi") == 6
+    pods = lambda t: PLAN.nets(t)[0]  # noqa: E731
+    assert PLAN.room({"kube_network_plugin": "cilium"}, pods("10.233.64.0/18")) == 64 and PLAN.room({}, pods("10.233.64.0/18")) == 148
+    var = {"kube_network_plugin": "cilium"}
+    assert str(PLAN.pick_pods(var, 175, "10.232.0.0/13", PLAN.nets("10.233.0.0/18, 10.232.0.0/16"))) == "10.234.0.0/16"
+    assert PLAN.pick_pods(var, 99999, "10.232.0.0/13", []) is None
+    hosts = [{"name": f"n{i}", "rack": f"R{i // 3}", "cpu": 64 if i % 3 else 16, "memory_gb": 128} for i in range(9)]
+    assert PLAN.pick_control_planes(hosts, 4, 8) == ["n0", "n3", "n6"] and PLAN.pick_control_planes(hosts[:2], 4, 8) == ["n0"]
+    assert "n0" not in PLAN.pick_control_planes([{**hosts[0], "cpu": 2}, *hosts[1:]], 4, 8)
+    moved = INV.set_worker_or_cp(INV.set_worker_or_cp(INI, "w2", True), "cp1", False)
+    inv = INV.parse_inventory(moved, "i.ini")
+    assert inv.groups[INV.CP] == ["w2"] and inv.groups[INV.NODE] == ["w1", "cp1"] and "# 두 번째" in moved
+
+
+def test_plan_finds_problems_and_applies_recommendations(world):
+    host = lambda n, i: {"name": n, "address": f"10.77.{i // 200}.{i % 200 + 1}"}  # noqa: E731
+    draft = world.call("POST", "/cluster-build/plan/draft", {"kubespray_version": "v2.32.0", "k8s_version": "1.36.4", "network_plugin": "cilium",
+                       "control_plane": [host(f"cp{i}", i) for i in range(3)], "workers": [host(f"w{i}", i) for i in range(3, 140)], "api": {"mode": "vip", "address": "10.77.0.250"}})
+    v = yaml.safe_load(draft["extra_vars"])
+    assert v["loadbalancer_apiserver"] == {"address": "10.77.0.250", "port": 6443} and v["kube_vip_address"] == "10.77.0.250" and v["kube_proxy_strict_arp"]
+    look = lambda **kw: world.call("POST", "/cluster-build/plan/check", {**draft, "kubespray_version": "v2.32.0", **kw})  # noqa: E731
+    got = look()
+    assert [i["text"] for i in got["issues"]] == ["파드 10.233.64.0/18 — 노드 64대까지 — 지금 140대"] and got["issues"][0]["file"] == "extra_vars" and got["forks"] == 20
+    assert {r["key"] for r in got["recommend"]} == {"kube_pods_subnet", "retry_stagger"} and len(got["nodes"]) == 140
+    fixed = look(apply=["kube_pods_subnet", "retry_stagger"])
+    assert not fixed["issues"] and not fixed["recommend"] and fixed["room"] == 256
+    bad = look(extra_vars=fixed["extra_vars"], inventory=draft["inventory"].replace("w5 ansible_host=10.77.0.6", "w5 ansible_host=10.77.0.5"))
+    assert bad["issues"][0]["line"] == next(i for i, ln in enumerate(draft["inventory"].splitlines(), 1) if ln.startswith("w5 "))
+    broken = look(inventory=draft["inventory"] + "[bad\n")
+    assert broken["issues"][0]["file"] == "inventory" and broken["issues"][0]["line"] == len(draft["inventory"].splitlines()) + 1
+    assert look(roles={"cp1": False})["issues"][0]["text"].startswith("etcd — 2대")
+    assert "평문 비밀값" in look(extra_vars=fixed["extra_vars"] + "registry_password: hunter2\n")["issues"][0]["text"]
+
+
+def test_api_address_choices(world):
+    host = lambda i, net=0: {"name": f"cp{net}{i}", "address": f"10.78.{net}.{i}"}  # noqa: E731
+    ask = lambda cps, **kw: world.call("POST", "/cluster-build/plan/api", {"control_plane": cps, **kw})  # noqa: E731
+    three = [host(1), host(2), host(3)]
+    assert ask([host(1)])["recommended"] == "cp"
+    assert ask([host(1), host(2, 1), host(3, 2)])["recommended"] == "lb"
+    got = ask(three, taken=["10.78.0.250"])
+    world.alive = {"10.78.0.249"}
+    assert got["recommended"] == "vip" and got["options"][0]["address"] == "10.78.0.249"
+    assert ask(three, taken=["10.78.0.250"])["options"][0]["address"] == "10.78.0.248"
+    assert "다른 서버" in ask(three, vip="10.78.0.2")["problem"] and "밖입니다" in ask(three, vip="10.78.9.9")["problem"]
+    assert "장비가 있습니다" in ask(three, vip="10.78.0.249")["problem"] and ask(three, vip="10.78.0.100")["problem"] is None
+
+
+def test_server_catalog_merges_sources(world):
+    from app.models.node_server_spec import NodeServerSpec
+
+    c = Cluster(name=f"used-{uuid.uuid4().hex[:6]}", api_endpoint="https://x", node_ips='[{"name": "n", "ip": "10.79.0.2", "ips": ["10.79.0.2"]}]')
+    rows = [NodeServerSpec(hostname="qa-free-01", internal_ip="10.79.0.1", cpu_cores=16, memory_gb=64, rack="R1"), NodeServerSpec(hostname="qa-used-01", internal_ip="10.79.0.2")]
+    world.db.add_all([c, *rows])
+    world.db.commit()
+    try:
+        got = {s["name"]: s for s in world.call("GET", "/cluster-build/servers")}
+        assert got["qa-free-01"] | {"os": None} == {"name": "qa-free-01", "address": "10.79.0.1", "rack": "R1", "cpu": 16, "memory_gb": 64, "os": None, "used_by": None}
+        assert got["qa-used-01"]["used_by"] == c.name
+    finally:
+        for r in (*rows, c):
+            world.db.delete(r)
+        world.db.commit()
+
+
+def test_login_check_needs_root(monkeypatch):
+    from app.services.cluster_build import servers
+    from app.services.node_inspector import ssh_collect
+
+    out = {"a": {"output": "uid=0\ncpu=8\nmem=32\nos=Rocky Linux 9\n", "stderr": "", "error": None}, "b": {"output": "", "stderr": "sudo: a password is required", "error": None},
+           "c": {"output": "", "stderr": "", "error": "시간 초과"}}
+    monkeypatch.setattr(ssh_collect, "collect_node", lambda node, *_a, **_k: out[node])
+    got = {r["name"]: r for r in servers.login([{"name": n, "address": "10.0.0.1"} for n in out], None)}
+    assert got["a"] == {"name": "a", "ok": True, "error": None, "cpu": 8, "memory_gb": 32, "os": "Rocky Linux 9"}
+    assert "관리자(root) 권한 없음" in got["b"]["error"] and got["c"]["error"] == "시간 초과"
+
+
+def test_runner_is_prepared_chosen_and_remembered(world, monkeypatch):
+    other = Cluster(name=f"run-{uuid.uuid4().hex[:6]}", api_endpoint="https://x")
+    world.db.add(other)
+    world.db.commit()
+    rid = str(other.id)
+    try:
+        cfg = world.call("GET", "/cluster-build/settings")
+        body = {k: v for k, v in cfg.items() if k not in ("token_saved", "configured", "token_expires_at")}
+        body["runners"].append({**body["runners"][0], "cluster_id": rid, "namespace": "elsewhere"})
+        world.call("PUT", "/cluster-build/settings", body, role="admin")
+        world.call("PUT", "/cluster-build/settings", {**body, "default_runner": "00000000-0000-0000-0000-000000000000"}, 422, role="admin")
+        reg = {"name": f"b-{uuid.uuid4().hex[:6]}", "api_endpoint": "https://10.77.0.1:6443", "kubespray_version": "v2.30.0", "runner": rid}
+        assert "준비 확인" in world.call("POST", "/cluster-build/clusters", reg, 422)["detail"]
+        world.call("POST", "/cluster-build/probes", {"kind": "prepare", "runner": rid}, 403)
+        import base64
+        p = world.call("POST", "/cluster-build/probes", {"kind": "prepare", "runner": rid}, role="admin")
+        secret, job = world.jobs[-1]
+        assert job["metadata"]["namespace"] == "elsewhere" and job["spec"]["template"]["spec"]["containers"][0]["image"].endswith("kubespray:v2.32.0")
+        token = base64.b64decode(secret["data"]["token"]).decode()
+        path = json.loads(base64.b64decode(secret["data"]["plan.json"]))["report_url"].split("/api/v1")[1]
+        world.call("POST", path, {"results": []}, 401, headers={"Authorization": "Bearer no"})
+        world.call("POST", path, {"results": []}, 204, headers={"Authorization": f"Bearer {token}"})
+        assert world.call("GET", f"/cluster-build/probes/{p['id']}")["status"] == "done"
+        row = next(r for r in world.call("GET", "/cluster-build/runners") if r["cluster_id"] == rid)
+        assert row["ready"]["ok"] and row["name"] == other.name and not row["preferred"]
+        s = Site(world, world.call("POST", "/cluster-build/clusters", reg)["cluster_id"])
+        iid = s.files({"cp1": "10.77.0.1"})["iid"]
+        assert PLAN.used_ips(world.db) >= {"10.77.0.1"}                  # 설치 전에도 다른 구축이 고르지 못한다
+        s.new("install")
+        waiting = s.call("GET", s.path + "/config-state")                # MR 이 병합되기 전에도 화면이 열린다
+        assert waiting["todo"].startswith(("브랜치 없음", "인벤토리 없음")) and [m["iid"] for m in waiting["mrs"]] == [iid]
+        s.merge(iid)
+        s.check()
+        world.runner_ips = {"10.77.0.1"}
+        assert "실행 클러스터의 노드" in s.call("POST", s.path + "/start", {**SSH, "confirm": s.name}, status=422)["detail"]
+        world.runner_ips = set()
+        s.start()
+        # 설치하는 동안 설정에서 빼도 이 작업은 시작한 곳을 본다
+        world.call("PUT", "/cluster-build/settings", {**body, "runners": body["runners"][:1]}, role="admin")
+        got = s.call("POST", s.path + "/stop")
+        assert got["runner"] == {"cluster_id": rid, "name": other.name, "namespace": "elsewhere"} and world.places[-1] == "elsewhere"
+        # 이미지를 못 받으면 사유가 남는다
+        world.call("PUT", "/cluster-build/settings", body, role="admin")
+        p = world.call("POST", "/cluster-build/probes", {"kind": "prepare", "runner": rid}, role="admin")
+        monkeypatch.setattr(JOB, "state", lambda *_a: ("waiting", "probe: ImagePullBackOff — no such image"))
+        assert "ImagePullBackOff" in world.call("GET", f"/cluster-build/probes/{p['id']}")["error"]
+        assert not next(r for r in world.call("GET", "/cluster-build/runners") if r["cluster_id"] == rid)["ready"]["ok"]
+        PB.sweep(world.db)
+    finally:
+        world.db.delete(other)
+        world.db.commit()
+
+
+def test_old_single_runner_settings_still_work(world):
+    row = world.db.query(AppSetting).filter(AppSetting.key == ST.SETTINGS_KEY).first()
+    row.value = {k: v for k, v in row.value.items() if k not in ("runners", "default_runner")} | {"namespace": "old-ns", "reporter_image": "r:9", "max_parallel": 3}
+    world.db.commit()
+    got = ST.runner(ST.get_settings(world.db))
+    assert (got["cluster_id"], got["namespace"], got["reporter_image"], got["max_parallel"]) == ("", "old-ns", "r:9", 3)
+
+
+def test_source_editing_keeps_installed_control_plane_and_nodes(world):
+    s = _installed(world)
+    src = s.call("GET", "/source")
+    ok = {**src, "inventory": src["inventory"].replace("w2 ansible_host=10.77.0.12", "w2 ansible_host=10.77.0.12\nw3 ansible_host=10.77.0.13")}
+    assert s.call("POST", "/source/check", ok)["issues"] == []
+    gone = s.call("POST", "/source/check", {**src, "inventory": src["inventory"].replace("w2 ansible_host=10.77.0.12\n", "")})["issues"]
+    assert "노드 삭제" in gone[0]["text"]
+    cp = s.call("PUT", "/source", {**src, "inventory": src["inventory"].replace("cp1 ansible_host=10.77.0.1\n", "cp9 ansible_host=10.77.0.9\n", 1)}, status=422)
+    assert "설치한 뒤에는" in cp["detail"]
+    s.merge(s.call("PUT", "/source", ok)["iid"])
+    assert "w3" in world.git.files(s.name)[f"inventory/{s.name}/inventory.ini"]
+    s.call("PUT", "/source", {**ok, "extra_vars": src["extra_vars"] + "a: 1\n"}, status=409)          # 그새 브랜치가 바뀌었다
