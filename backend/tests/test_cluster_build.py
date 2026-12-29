@@ -517,6 +517,29 @@ def test_diff_edit_guards_and_settings(world):
     assert "토큰" in world.call("PUT", "/cluster-build/settings", {**body, "url": "https://evil.test"}, 422, role="admin")["detail"]
 
 
+def test_project_id_and_group(world):
+    """프로젝트 ID 로도 링크는 GitLab 주소, 그룹을 넣으면 클러스터마다 그 안의 프로젝트를 고른다."""
+    body = {k: v for k, v in world.call("GET", "/cluster-build/settings").items() if k not in ("token_saved", "configured", "token_expires_at")}
+    world.call("PUT", "/cluster-build/settings", {**body, "project": "42"}, role="admin")
+    s = _new_site(world)
+    assert s.call("GET", "/config")["project_url"] == "https://gitlab.test/platform/pep-config"
+    assert world.git.calls[-3].startswith("GET /projects/42")
+
+    saved = world.call("PUT", "/cluster-build/settings", {**body, "project": "", "group": "/platform/"}, role="admin")
+    assert saved["group"] == "platform" and saved["configured"]
+    assert world.call("GET", "/cluster-build/projects") == ["platform/edge/pep-edge", "platform/pep-config"]
+    assert "프로젝트 2개" in world.call("POST", "/cluster-build/settings/test", role="admin")["project"]
+    reg = {"name": f"g-{uuid.uuid4().hex[:6]}", "api_endpoint": "https://10.77.0.2:6443", "kubespray_version": "v2.30.0"}
+    world.call("POST", "/cluster-build/clusters", reg, 422)                                   # 기본 프로젝트가 없으면 골라야 한다
+    world.call("POST", "/cluster-build/clusters", {**reg, "project": "other/secret"}, 422)    # 그룹 밖
+    got = world.call("POST", "/cluster-build/clusters", {**reg, "project": "platform/edge/pep-edge"})
+    assert got["project"] == "platform/edge/pep-edge"
+    before = len(world.git.calls)
+    Site(world, got["cluster_id"]).call("GET", "/config")
+    assert "GET /projects/platform/edge/pep-edge" in world.git.calls[before:]
+    assert s.call("GET", "/config", status=409)["detail"].startswith("GitLab 프로젝트가 없습니다")
+
+
 def test_job_has_no_cluster_token_and_owns_secret(monkeypatch):
     cfg = {**ST.DEFAULTS, **ST.RUNNER, "reporter_image": "r:1"}
     secret, job = JOB.manifests(cfg, forks=20, name="b", run_id="1", image="i", plan={}, archive=b"x", token="t", ssh_key="KEY", ssh_password="pw", vault_password=None)

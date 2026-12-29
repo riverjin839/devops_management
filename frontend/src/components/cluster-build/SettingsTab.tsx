@@ -69,8 +69,9 @@ export function SettingsTab({ settings }: { settings: BuildSettings }) {
           </>
         )}>
           {text('url', '주소', '사내 GitLab 주소 — https://gitlab.example.com')}
-          {text('project', '프로젝트', '클러스터 구성을 브랜치로 나눠 담는 프로젝트. Kubespray 원본은 올리지 않습니다')}
-          <Line label="토큰" hint="프로젝트 액세스 토큰 — api 범위, Maintainer 역할. 암호화해 저장하고 다시 보여 주지 않습니다. 주소를 바꾸면 다시 넣어야 합니다">
+          {text('group', '그룹', '그룹 경로나 ID. 넣으면 클러스터마다 이 그룹(하위 그룹 포함)의 프로젝트를 고를 수 있습니다')}
+          {text('project', '프로젝트', '그룹/프로젝트 경로나 프로젝트 ID. 따로 고르지 않은 클러스터가 씁니다. 그룹을 넣었으면 비워도 됩니다. Kubespray 원본은 올리지 않습니다')}
+          <Line label="토큰" hint="프로젝트 또는 그룹 액세스 토큰 — api 범위, Maintainer 역할. 암호화해 저장하고 다시 보여 주지 않습니다. 주소를 바꾸면 다시 넣어야 합니다">
             <input className={INPUT} type="password" value={token} autoComplete="new-password" aria-label="토큰" onChange={(e) => setToken(e.target.value)} placeholder={settings.tokenSaved ? `저장됨${settings.tokenExpiresAt ? ` · ${settings.tokenExpiresAt} 만료` : ''}` : ''} /></Line>
           <Line label="인증서" hint="GitLab 서버 인증서를 검증합니다. 사내 CA 는 아래에 넣습니다">
             <SwitchToggle checked={d.verifyTls} onChange={(v) => set({ verifyTls: v })} label="검증" disabled={!isAdmin} hint={why} /></Line>

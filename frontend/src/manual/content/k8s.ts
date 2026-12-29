@@ -1000,8 +1000,8 @@ export const K8S_TOPICS: ManualTopic[] = [
         items: [
           '대상 서버: 설치 Job 클러스터와 PEP 에서 SSH 접속 가능.',
           '접속 계정은 비밀번호 없이 sudo.',
-          'GitLab: 클러스터 구성을 담을 프로젝트.',
-          '프로젝트 액세스 토큰: api 범위, Maintainer 역할.',
+          'GitLab: 클러스터 구성을 담을 프로젝트 또는 프로젝트를 모은 그룹.',
+          '프로젝트 또는 그룹 액세스 토큰: api 범위, Maintainer 역할.',
           '설치 Job 네임스페이스·권한(deploy/k8s/cluster-build 또는 Helm clusterBuild.enabled).',
           'Kubespray 이미지와 보고기 이미지.',
           '폐쇄망은 이미지를 사내 저장소로 복사.',
@@ -1017,7 +1017,7 @@ export const K8S_TOPICS: ManualTopic[] = [
         title: '처음 한 번 — 설정',
         steps: [
           '「K8S 구축」 → 「설정」 탭. 고치기는 관리자.',
-          'GitLab 주소·프로젝트·토큰 입력.',
+          'GitLab 주소·토큰, 프로젝트(경로 또는 ID)나 그룹 입력.',
           '사내 인증서면 CA 인증서도 입력.',
           '「저장」 → 「연결 확인」.',
           '「실행 클러스터」 추가: 네임스페이스, 이미지, 보고 주소.',

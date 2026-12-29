@@ -8043,6 +8043,7 @@ export interface BuildVersionRow { kubespray: string; k8sMin: string; k8sMax: st
 export interface BuildSettingsInput {
   url: string;
   project: string;
+  group: string;
   verifyTls: boolean;
   caCert: string;
   branch: string;
@@ -8171,6 +8172,8 @@ export interface BuildRun extends BuildRunRow {
 export interface BuildClusterRow {
   clusterId: string;
   name: string;
+  /** 비어 있으면 설정의 프로젝트. */
+  project: string;
   branch: string;
   inventoryPath: string;
   extraVarsPath: string | null;
@@ -8186,12 +8189,12 @@ export interface BuildCluster extends BuildClusterRow {
   currentRunId: string | null;
   approvals: number;
   versions: BuildVersionRow[];
-  projectUrl: string | null;
 }
 
 export interface BuildConfig {
   /** 구성을 만들기 전이면 없는 것(브랜치·인벤토리). */
   missing: string | null;
+  projectUrl: string | null;
   sha: string | null;
   vars: { name: string; value: string; source: string; main: boolean }[];
   hosts: { name: string; address: string; nodeIp: string; roles: string[] }[];
@@ -8224,6 +8227,7 @@ export interface BuildSsh { username: string; port: number; password?: string; p
 export interface BuildRunInput { kind: BuildKind; nodes?: string[]; kubesprayVersion?: string; k8sVersion?: string; serial?: number; ungraceful?: boolean; note?: string }
 export interface BuildRegisterInput {
   clusterId?: string;
+  project?: string;
   name?: string;
   apiEndpoint?: string;
   branch?: string;

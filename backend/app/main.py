@@ -592,6 +592,8 @@ def _run_migrations():
             "WHERE (rack_id IS NOT NULL AND position_u IS NOT NULL AND is_full_depth AND u_height > 0) "
             "DEFERRABLE INITIALLY DEFERRED",
         )
+    if "cluster_builds" in inspector.get_table_names():
+        _safe_add_column("cluster_builds", "project", "VARCHAR(300)")
     if "addons" in inspector.get_table_names():
         _safe_add_column("addons", "details", "JSONB")
         _safe_add_column("addons", "config", "JSONB")

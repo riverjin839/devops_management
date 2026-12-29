@@ -87,7 +87,12 @@ class FakeGitlab:
         self.calls.append(f"{req.method} {path}")
         if path == "/personal_access_tokens/self":
             return httpx.Response(200, json={"expires_at": "2027-06-30"})
-        path = path.removeprefix("/projects/platform/pep-config")
+        if path.startswith("/groups/"):
+            if path != "/groups/platform/projects":
+                return httpx.Response(404, json={"message": "404 Group Not Found"})
+            return httpx.Response(200, json=[{"path_with_namespace": p} for p in ("platform/pep-config", "platform/edge/pep-edge")])
+        for name in ("/projects/platform/pep-config", "/projects/platform/edge/pep-edge", "/projects/42"):
+            path = path.removeprefix(name)
         got = self._route(req.method, path, dict(req.url.params), json.loads(req.content or b"{}"))
         if isinstance(got, httpx.Response):
             return got
@@ -96,6 +101,7 @@ class FakeGitlab:
     def _route(self, method: str, path: str, q: dict, body: dict):
         if path in ("", "/"):
             return {"default_branch": next(iter(self.branches), None), "empty_repo": not self.branches, "path_with_namespace": "platform/pep-config",
+                    "web_url": "https://gitlab.test/platform/pep-config",
                     "permissions": {"project_access": {"access_level": 40}, "group_access": None}}
         page = lambda rows: rows[(int(q.get("page", 1)) - 1) * int(q.get("per_page", 20)):][:int(q.get("per_page", 20))]  # noqa: E731
         part = path.split("/")[1:]

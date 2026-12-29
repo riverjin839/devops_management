@@ -44,9 +44,12 @@ def _http(e: BuildError | GitlabError) -> HTTPException:
     return HTTPException(status_code=e.status, detail=e.message)
 
 
-def _git(db: Session, fn: Callable[[Gitlab, dict[str, Any]], T]) -> T:
+def _git(db: Session, b: Optional[ClusterBuild], fn: Callable[[Gitlab, dict[str, Any]], T]) -> T:
+    """``b`` 의 프로젝트로 접속한다. 비우면 설정의 연결 그대로."""
     cfg = ST.get_settings(db)
     try:
+        if b is not None:
+            cfg = source.for_build(cfg, b)
         with source.connect(cfg) as gl:
             return fn(gl, cfg)
     except (BuildError, GitlabError) as e:
@@ -99,6 +102,7 @@ class RunnerInput(BaseModel):
 class SettingsInput(BaseModel):
     url: str = Field(default="", max_length=300)
     project: str = Field(default="", max_length=300)
+    group: str = Field(default="", max_length=300)
     token: Optional[str] = Field(default=None, max_length=500)      # 비우면 저장된 토큰을 그대로 둔다
     verify_tls: bool = True
     ca_cert: str = Field(default="", max_length=100_000)
@@ -133,20 +137,40 @@ def put_settings(body: SettingsInput, request: Request, db: Session = Depends(ge
         cfg = ST.set_settings(db, patch)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
-    _audit(db, request, user, "settings", None, {"url": cfg["url"], "project": cfg["project"], "token_changed": bool(body.token)})
+    _audit(db, request, user, "settings", None, {"url": cfg["url"], "project": cfg["project"], "group": cfg["group"], "token_changed": bool(body.token)})
     return ST.public(cfg)
 
 
 @router.post("/settings/test")
 def test_settings(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict[str, Any]:
     """저장된 값으로 GitLab 에 접속해 본다. 실행 클러스터는 준비 확인(``/probes``)이 본다."""
-    return {"project": _git(db, lambda gl, _c: gl.info())["path_with_namespace"]}
+    cfg = ST.get_settings(db)
+
+    def check(gl: Gitlab, _cfg: dict[str, Any]) -> str:
+        found = [gl.info()["path_with_namespace"]] if cfg["project"] else []
+        if cfg["group"]:
+            found.append(f"{cfg['group']} 그룹 프로젝트 {len(gl.group_projects(cfg['group']))}개")
+        return " · ".join(found)
+    return {"project": _git(db, None, check)}
+
+
+@router.get("/projects")
+def list_projects(db: Session = Depends(get_db), _: User = Depends(require_operator)) -> list[str]:
+    """설정의 그룹에 있는 프로젝트 — 등록할 때 고른다."""
+    group = ST.get_settings(db)["group"]
+    return _git(db, None, lambda gl, _c: gl.group_projects(group)) if group else []
+
+
+def _check_project(db: Session, project: str) -> None:
+    """토큰이 닿는 아무 프로젝트나 쓰지 못하게 — 설정의 그룹에 있는 것만 받는다."""
+    if project not in list_projects(db):
+        raise HTTPException(status_code=422, detail=f"설정의 GitLab 그룹에 없는 프로젝트입니다 — {project}")
 
 
 # ── 전체 클러스터·등록 ───────────────────────────────────────────────────────
 
 def _summary(db: Session, b: ClusterBuild, cluster: Cluster, last: Optional[ClusterBuildRun]) -> dict[str, Any]:
-    return {"cluster_id": str(b.cluster_id), "name": cluster.name, "branch": b.branch, "inventory_path": b.inventory_path, "extra_vars_path": b.extra_vars_path,
+    return {"cluster_id": str(b.cluster_id), "name": cluster.name, "project": b.project or "", "branch": b.branch, "inventory_path": b.inventory_path, "extra_vars_path": b.extra_vars_path,
             "kubespray_version": b.kubespray_version, "preparing": b.preparing, "created_by": b.created_by,
             "runner": b.runner, "forks": b.forks,
             "last_run": R.run_out(db, last, detail=False) if last else None}
@@ -178,6 +202,7 @@ class RegisterInput(BaseModel):
     cluster_id: Optional[UUID] = None                               # 기존 클러스터. 비우면 새로 구축할 클러스터
     name: Optional[str] = Field(default=None, max_length=100, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
     api_endpoint: Optional[str] = Field(default=None, max_length=255)
+    project: str = Field(default="", max_length=300)               # 비우면 설정의 프로젝트
     branch: Optional[str] = Field(default=None, max_length=200, pattern=r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
     inventory_path: Optional[str] = Field(default=None, max_length=300)
     extra_vars_path: Optional[str] = Field(default=None, max_length=300)
@@ -198,7 +223,11 @@ def register(body: RegisterInput, request: Request, db: Session = Depends(get_db
     elif not body.name or not body.api_endpoint:
         raise HTTPException(status_code=422, detail="클러스터 이름과 API 주소를 넣으세요")
     name = cluster.name if body.cluster_id else body.name
-    b = ClusterBuild(branch=body.branch or source.fill(cfg["branch"], name), inventory_path=body.inventory_path or source.fill(cfg["inventory_path"], name),
+    if body.project:
+        _check_project(db, body.project)
+    elif not cfg["project"]:
+        raise HTTPException(status_code=422, detail="GitLab 프로젝트를 고르세요")
+    b = ClusterBuild(project=body.project or None, branch=body.branch or source.fill(cfg["branch"], name), inventory_path=body.inventory_path or source.fill(cfg["inventory_path"], name),
                      extra_vars_path=(source.fill(cfg["extra_vars_path"], name) if body.extra_vars_path is None else body.extra_vars_path) or None,
                      kubespray_version=body.kubespray_version, preparing=not body.cluster_id, runner=body.runner, created_by=user.username)
     try:
@@ -219,11 +248,12 @@ def register(body: RegisterInput, request: Request, db: Session = Depends(get_db
     b.cluster_id = cluster.id
     db.add(b)
     db.commit()
-    _audit(db, request, user, "register", cluster.id, {"name": cluster.name, "branch": b.branch, "new": b.preparing})
+    _audit(db, request, user, "register", cluster.id, {"name": cluster.name, "project": b.project, "branch": b.branch, "new": b.preparing})
     return _summary(db, b, cluster, None)
 
 
 class BuildPatch(BaseModel):
+    project: str = Field(default="", max_length=300)
     branch: str = Field(max_length=200, pattern=r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
     inventory_path: str = Field(max_length=300)
     extra_vars_path: str = Field(default="", max_length=300)
@@ -243,6 +273,11 @@ def update_build(cluster_id: UUID, body: BuildPatch, request: Request, db: Sessi
             ST.check_path(body.extra_vars_path, "extra vars")
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+    if body.project and body.project != b.project:
+        _check_project(db, body.project)
+    elif not body.project and not ST.get_settings(db)["project"]:
+        raise HTTPException(status_code=422, detail="GitLab 프로젝트를 고르세요")
+    b.project = body.project or None
     if body.runner != b.runner:
         _check_runner(ST.get_settings(db), body.runner, cluster_id=cluster_id)
     b.runner, b.forks = body.runner, body.forks
@@ -291,7 +326,7 @@ def get_build(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends
     cfg = ST.get_settings(db)
     cur = R.open_run(db, cluster_id)
     return {**_summary(db, b, cluster, None), "current_run_id": str(cur.id) if cur else None, "approvals": cfg["approvals"],
-            "versions": cfg["versions"], "project_url": f"{cfg['url']}/{cfg['project']}" if cfg["url"] else None}
+            "versions": cfg["versions"]}
 
 
 @router.get("/clusters/{cluster_id}/config")
@@ -300,19 +335,20 @@ def get_config(cluster_id: UUID, ref: Optional[str] = Query(default=None, patter
     b, _c = _build(db, cluster_id)
 
     def read(gl: Gitlab, _cfg: dict[str, Any]) -> dict[str, Any]:
-        mrs = source.open_mrs(gl, b.branch)
+        # 링크는 GitLab 이 알려 주는 주소로 — 설정에 프로젝트 ID 를 넣어도 깨지지 않는다
+        base = {"project_url": gl.info().get("web_url"), "mrs": source.open_mrs(gl, b.branch)}
         try:
             conf, _t = source.load(gl, b, ref)
         except source.NoConfig as e:
-            return {"missing": e.message, "sha": None, "files": [], "vars": [], "hosts": [], "issues": [], "mrs": mrs}
-        return {"missing": None, **_conf_out(conf), "mrs": mrs}
-    return _git(db, read)
+            return {**base, "missing": e.message, "sha": None, "files": [], "vars": [], "hosts": [], "issues": []}
+        return {**base, "missing": None, **_conf_out(conf)}
+    return _git(db, b, read)
 
 
 @router.get("/clusters/{cluster_id}/commits")
 def get_commits(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> list[dict[str, Any]]:
     b, _c = _build(db, cluster_id)
-    rows = _git(db, lambda gl, _cfg: gl.commits(b.branch, pages=1))
+    rows = _git(db, b, lambda gl, _cfg: gl.commits(b.branch, pages=1))
     runs = {r.commit_sha: r.seq for r in db.query(ClusterBuildRun).filter(ClusterBuildRun.cluster_id == cluster_id, ClusterBuildRun.commit_sha.isnot(None))}
     return [{"sha": r["id"], "title": r["title"], "author": r.get("author_name"), "at": r.get("committed_date"), "run_seq": runs.get(r["id"])} for r in rows[:100]]
 
@@ -337,11 +373,12 @@ def diff(cluster_id: UUID, base: Optional[str] = Query(default=None, pattern=r"^
         raise HTTPException(status_code=422, detail="비교할 커밋이나 클러스터를 고르세요")
 
     def read(gl: Gitlab, _cfg: dict[str, Any]) -> dict[str, Any]:
-        old, new = source.load(gl, left, base)[0], source.load(gl, b, head)[0]
+        new = source.load(gl, b, head)[0]
+        old = _git(db, left, lambda lg, _c: source.load(lg, left, base)[0])
         a, z = _flat(old), _flat(new)
         return {"base": old.sha, "head": new.sha,
                 "rows": [{"name": k, "before": a.get(k), "after": z.get(k)} for k in sorted({*a, *z}) if a.get(k) != z.get(k)]}
-    return _git(db, read)
+    return _git(db, b, read)
 
 
 @router.get("/clusters/{cluster_id}/conform")
@@ -393,7 +430,7 @@ def create_files(cluster_id: UUID, body: FilesInput, request: Request, db: Sessi
     def go(gl: Gitlab, cfg: dict[str, Any]) -> dict[str, Any]:
         _reject(PLAN.check(db, cfg, texts, b.inventory_path, b.extra_vars_path, kubespray=b.kubespray_version, cluster_id=cluster_id))
         return source.first_mr(gl, cfg, b, cluster.name, texts, user.username)
-    out = _git(db, go)
+    out = _git(db, b, go)
     if b.preparing:
         cluster.api_endpoint = body.api_endpoint or cluster.api_endpoint
         PLAN.claim(cluster, INV.build_config("draft", texts, list(texts), b.inventory_path, b.extra_vars_path))
@@ -412,7 +449,7 @@ def get_source(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depend
         if bad := [n for f, n in conf.secrets if f in (b.inventory_path, b.extra_vars_path)]:
             raise BuildError(422, f"평문 비밀값이 있어 화면에서 고칠 수 없습니다 — {', '.join(bad[:3])}. GitLab 에서 ansible-vault 로 바꾸세요")
         return {"head": conf.sha, "inventory": texts[b.inventory_path], "extra_vars": texts[b.extra_vars_path] if b.extra_vars_path else None}
-    return _git(db, read)
+    return _git(db, b, read)
 
 
 class SourceInput(BaseModel):
@@ -430,7 +467,7 @@ def _check_source(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild,
 @router.post("/clusters/{cluster_id}/source/check")
 def check_source(cluster_id: UUID, body: SourceInput, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> dict[str, Any]:
     b, _c = _build(db, cluster_id)
-    return _git(db, lambda gl, cfg: _check_source(db, gl, cfg, b, body))
+    return _git(db, b, lambda gl, cfg: _check_source(db, gl, cfg, b, body))
 
 
 @router.put("/clusters/{cluster_id}/source", status_code=201)
@@ -442,7 +479,7 @@ def put_source(cluster_id: UUID, body: SourceInput, request: Request, db: Sessio
         _reject(_check_source(db, gl, cfg, b, body))
         new = {b.inventory_path: body.inventory} | ({b.extra_vars_path: body.extra_vars} if b.extra_vars_path and body.extra_vars is not None else {})
         return source.propose(gl, cfg, b, cluster.name, f"{cluster.name}: 구성 고침", user.username, lambda _t: new, body.head)
-    out = _git(db, go)
+    out = _git(db, b, go)
     _audit(db, request, user, "edit_source", cluster_id, {"iid": out["iid"], "paths": out["paths"]})
     return out
 
@@ -498,7 +535,7 @@ def edit(cluster_id: UUID, body: EditInput, request: Request, db: Session = Depe
             change = lambda t: {path: INV.set_var(t.get(path, ""), body.variable, text)}  # noqa: E731
         return source.propose(gl, cfg, b, cluster.name, title, user.username, change, body.head)
 
-    out = _git(db, go)
+    out = _git(db, b, go)
     _audit(db, request, user, "edit", cluster_id, {"iid": out["iid"], "paths": out["paths"]})
     return out
 
@@ -556,7 +593,7 @@ def get_run(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db), _: Us
 def config_state(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
     b, _c = _build(db, cluster_id)
     run = _run(db, cluster_id, run_id)
-    return _git(db, lambda gl, _cfg: R.config_state(gl, b, run))
+    return _git(db, b, lambda gl, _cfg: R.config_state(gl, b, run))
 
 
 class CheckInput(BaseModel):
@@ -574,7 +611,7 @@ def check(cluster_id: UUID, run_id: UUID, body: CheckInput, request: Request, ta
           user: User = Depends(require_operator)) -> dict[str, Any]:
     b, cluster = _build(db, cluster_id)
     run, creds = _run(db, cluster_id, run_id), _creds(body.ssh)
-    ins = _git(db, lambda gl, _cfg: R.begin_check(db, gl, b, cluster, run, user.username))
+    ins = _git(db, b, lambda gl, _cfg: R.begin_check(db, gl, b, cluster, run, user.username))
     _audit(db, request, user, "run.check", cluster_id, {"seq": run.seq, "commit": run.commit_sha, "ssh_user": body.ssh.username})
     tasks.add_task(_finish_check, run.id, ins.id, creds)
     return R.run_out(db, run)
@@ -614,7 +651,7 @@ def start(cluster_id: UUID, run_id: UUID, body: StartInput, request: Request, db
 
     def go(gl: Gitlab, cfg: dict[str, Any]) -> None:
         R.start(db, gl, cfg, b, cluster, run, user.username, creds, vault, str(request.base_url))
-    _git(db, go)
+    _git(db, b, go)
     _audit(db, request, user, "run.start", cluster_id, {"seq": run.seq, "kind": run.kind, "commit": run.commit_sha, "attempt": run.attempt, "ssh_user": body.ssh.username})
     return R.run_out(db, run)
 
