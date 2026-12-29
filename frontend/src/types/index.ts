@@ -8237,6 +8237,51 @@ export interface BuildRegisterInput {
   runner?: string | null;
 }
 
+// ── K8S 부하 시험(`/build` 시험) ──
+export type BenchKind = 'etcd_disk' | 'storage' | 'network' | 'etcd_perf' | 'storage_check' | 'cluster_load';
+export type BenchLevel = 'light' | 'standard' | 'heavy';
+export type BenchStatus = 'waiting' | 'queued' | 'running' | 'cancelling' | 'done' | 'failed' | 'cancelled';
+export type BenchOp = '<=' | '>=' | '==';
+export interface BenchResultRow {
+  metric: string; label: string; unit: string; target: string; value: number | null; previous: number | null;
+  op: BenchOp | null; limit: number | null; verdict: 'pass' | 'fail' | null;
+}
+export interface BenchParam { key: string; label: string; value: string }
+export interface BenchRunRow {
+  id: string; suiteId: string | null; seq: number; kind: BenchKind; title: string; tool: string; level: BenchLevel; status: BenchStatus; verdict: 'pass' | 'fail' | 'none' | null; error: string | null;
+  requestedBy: string; createdAt: string; startedAt: string | null; finishedAt: string | null; seconds: number | null; target: string; headline: BenchResultRow | null;
+}
+export interface BenchStep { no: number; title: string; command: string; status: 'wait' | 'running' | 'done' | 'failed' | 'stopped'; seconds: number; error: string | null }
+export interface BenchRun extends BenchRunRow { clusterId: string; params: BenchParam[]; results: BenchResultRow[]; leftovers: string[]; steps: BenchStep[]; analysis: BenchAnalysis | null }
+export interface BenchAnalysis {
+  status: 'pending' | 'ok' | 'error'; error: string | null; model: string | null; requestedBy: string; finishedAt: string | null;
+  summary: string; actions: string[]; findings: { title: string; detail: string; evidence: (BenchResultRow & { test: string })[] }[];
+}
+export interface BenchSuite { id: string; requestedBy: string; createdAt: string; liveRunId: string | null; runs: BenchRunRow[]; analysis: BenchAnalysis | null }
+export interface BenchSuiteItem { kind: BenchKind; title: string; tool: string; target: string; seconds: number; impact: string; error: string | null }
+export type BenchSubject = 'runs' | 'suites';
+export interface BenchKindRow { kind: BenchKind; title: string; tool: string; target: 'control_plane' | 'storage_class' | 'nodes' | 'cluster'; last: BenchRunRow | null }
+export interface BenchOverview { name: string; adminOnly: boolean; canRun: boolean; liveRunId: string | null; lastSuiteId: string | null; kinds: BenchKindRow[] }
+export interface BenchOptions {
+  nodes: { name: string; controlPlane: boolean; ready: boolean }[];
+  storageClasses: { name: string; provisioner: string; default: boolean }[];
+}
+export interface BenchPlanInput { kind: BenchKind; level: BenchLevel; storageClass?: string; nodes?: string[]; params: { key: string; value: string }[] }
+export interface BenchPlan { steps: { title: string; command: string }[]; seconds: number; impact: string }
+export interface BenchCriterionInput {
+  kind: BenchKind; metric: string; label: string; op: BenchOp; value: number | null; unit: string; step: string | null; extract: string | null; enabled: boolean; source: string; sourceUrl: string; note: string;
+}
+export interface BenchCriterion extends BenchCriterionInput { id: string; builtin: boolean }
+export interface BenchKindMeta {
+  kind: BenchKind; title: string; tool: string; textOutput: boolean; steps: { key: string; label: string }[]; metrics: { metric: string; label: string; unit: string }[];
+}
+export interface BenchLevelValue extends BenchParam { kind: BenchKind; title: string; level: BenchLevel }
+export interface BenchSettings {
+  namespace: string; imagePullSecret: string; stepTimeoutMin: number; startTimeoutMin: number; fioImage: string; iperfImage: string; etcdImage: string; kubestrImage: string; burnerImage: string; loadPodImage: string; loadMaxPercent: number; etcdDiskDir: string;
+  etcdLayout: string; etcdEndpoint: string; kubeadmCertDir: string; kubeadmCacert: string; kubeadmCert: string; kubeadmKey: string;
+  kubesprayCertDir: string; kubesprayCacert: string; kubesprayCert: string; kubesprayKey: string; levels: BenchLevelValue[];
+}
+
 /** 사용 매뉴얼 한 화면 — `updated*` 는 화면에서 고친 저장본에만 있다. */
 export interface ManualDoc {
   title: string;

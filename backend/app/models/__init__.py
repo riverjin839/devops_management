@@ -60,6 +60,7 @@ from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.models.cluster_definition import ClusterDefinitionOverride
 from app.models.cluster_build import ClusterBuild, ClusterBuildLog, ClusterBuildProbe, ClusterBuildRun
+from app.models.load_test import BenchAnalysis, BenchCriterion, BenchLog, BenchRun
 from app.models.gitlab_sync import GitlabSyncRequest, GitlabSyncState
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_health import NodeHealthCluster, NodeHealthEvent, NodeHealthSpan, NodeHealthState
@@ -112,6 +113,7 @@ from app.models.resource_count import (
 from app.models.tenant import Tenant, TenantMember, ClusterBinding, CLUSTER_ACCESS_LEVELS, ClusterUserGrant, CLUSTER_GRANT_LEVELS, ClusterRoleGrant, CLUSTER_GRANT_ROLES
 
 __all__ = [
+    "BenchAnalysis", "BenchCriterion", "BenchLog", "BenchRun",
     "ChartMakerChart",
     "ChartMakerVersion",
     "LlmOpsFinding", "LlmOpsReport", "LlmOpsRun", "LlmWikiChunk", "LlmWikiDocument", "LlmWikiPage",

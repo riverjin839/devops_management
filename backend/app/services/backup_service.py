@@ -41,6 +41,7 @@ BACKUP_VERSION = "1.0"
 
 # 대용량/로그성 — 옵션으로 제외 가능
 LOG_TABLES: frozenset[str] = frozenset({
+    "bench_logs",          # K8S 부하 시험 ▸ 단계 출력(gzip) — 결과(bench_runs)는 백업한다
     "cluster_build_probes",  # K8S 구축 ▸ 실행 클러스터 확인 — 하루 뒤 지운다
     "cluster_build_logs",  # K8S 구축 ▸ 설치 출력(gzip) — 작업 기록(cluster_build_runs)은 백업한다
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
