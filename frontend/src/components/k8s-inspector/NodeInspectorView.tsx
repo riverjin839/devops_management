@@ -124,7 +124,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     setLiveSteps(STEP_DEFS.map(([name, label]) => ({ name, label, status: 'pending' })));
     setParams({ run: null });
     const res = await streamLogged<{ run: NodeInspectRun }>(runLog, {
-      title: `${clusterName} 노드 인스펙터`,
+      title: `${clusterName} 노드 검사`,
       url: nodeInspectorApi.runStreamUrl(clusterId),
       body: {
         mode,
@@ -148,10 +148,10 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     if (res.ok) {
       setStreamed(res.data.run);
       setLiveSteps(null);
-      if (res.data.run.status === 'failed') toast.error('노드 인스펙터 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
+      if (res.data.run.status === 'failed') toast.error('노드 검사 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
     } else if (!res.aborted) {
       const msg = res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error);
-      toast.error('노드 인스펙터 실행 실패', msg);
+      toast.error('노드 검사 실행 실패', msg);
     }
   };
 

@@ -67,8 +67,8 @@ export function DocTemplatesPage() {
             <Plus className="h-4 w-4" aria-hidden /> 새 템플릿
           </button>
         }
+        tabs={<DocsNav />}
       />
-      <DocsNav />
 
       <div className="flex items-start gap-4">
         <div className="w-[440px] flex-none space-y-4">

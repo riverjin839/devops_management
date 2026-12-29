@@ -53,12 +53,12 @@ def verdict(summary: dict[str, Any], error_status: str = "warning") -> StatusEnu
 
 class NodeInspectorChecker(DeepCheckerBase):
     check_type = "node_inspector"
-    display_name = "노드 인스펙터"
+    display_name = "K8S 인스펙터 노드 검사"
 
     def run(self, ctx: DeepCheckContext) -> DeepCheckOutcome:
         if ctx.cluster is None:
             return DeepCheckOutcome(status=StatusEnum.pending,
-                                    message="cluster 컨텍스트가 없어 노드 인스펙터를 실행할 수 없습니다.")
+                                    message="cluster 컨텍스트가 없어 노드 검사를 실행할 수 없습니다.")
         mode = str(ctx.params.get("mode") or "regular")
         if mode not in MODES:
             mode = "regular"
@@ -80,15 +80,15 @@ class NodeInspectorChecker(DeepCheckerBase):
             run = SVC.create_run(db, cluster, mode=mode, options=options, requested_by="인스펙터",
                                  source="matrix")
             run_id = run.id
-            with self._step("inspect", "노드 인스펙터 실행 (K8S API·에이전트 사실)") as st:
+            with self._step("inspect", "노드 검사 실행 (K8S API·에이전트 사실)") as st:
                 run = _in_fresh_loop(lambda: SVC.run_inspection(db, run_id, lambda _evt: None))
                 st.detail = f"#{run.seq} · {run.status}"
             if run.status == "cancelled":
-                return DeepCheckOutcome(status=StatusEnum.pending, message=f"노드 인스펙터를 중지함 (#{run.seq})",
+                return DeepCheckOutcome(status=StatusEnum.pending, message=f"노드 검사를 중지함 (#{run.seq})",
                                         details={"run_id": str(run.id), "seq": run.seq, "problem_count": None})
             if run.status != "done":
                 return DeepCheckOutcome(status=StatusEnum.critical,
-                                        message=f"노드 인스펙터 실행 실패 (#{run.seq}): {run.error or '사유 없음'}",
+                                        message=f"노드 검사 실행 실패 (#{run.seq}): {run.error or '사유 없음'}",
                                         details={"run_id": str(run.id), "seq": run.seq, "problem_count": None,
                                                  "error": run.error or run.status})
             s = dict(run.summary or {})

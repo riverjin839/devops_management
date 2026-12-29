@@ -98,7 +98,7 @@ class WorkGuideListResponse(BaseModel):
 
 
 class WorkGuideTreeNode(BaseModel):
-    """문서 트리·매트릭스용 가벼운 행 — 본문 없음."""
+    """문서 트리용 가벼운 행 — 본문 없음."""
     id: UUID
     parent_id: Optional[UUID] = None
     title: str
