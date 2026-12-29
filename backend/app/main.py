@@ -1116,6 +1116,8 @@ def _run_migrations():
         _safe_add_column("work_guides", "confluence_synced_at", "TIMESTAMP")
         _safe_add_column("work_guides", "confluence_sync_status", "VARCHAR(20)")
         _safe_add_column("work_guides", "confluence_sync_error", "TEXT")
+        _safe_add_column("work_guides", "confluence_owner", "VARCHAR(100)")
+        _safe_add_column("work_guides", "confluence_last_editor", "VARCHAR(100)")
         _safe_create_index("ix_work_guides_confluence_page_id", "work_guides", "(confluence_page_id)")
         # 시맨틱 검색용 HNSW 인덱스 — pgvector 미설치 환경이면 로깅만 하고 계속 (fail-open).
         _safe_exec(

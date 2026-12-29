@@ -21,6 +21,7 @@ import {
   KIND_LABEL, KINDS, NEW_DOC_TARGETS,
 } from '@/components/documents';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useDocIndex, useDocIndexSummary } from '@/hooks/useDocIndex';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -33,6 +34,19 @@ import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 import type { DocIndexRow, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+
+/** Confluence 문서는 원본 작성자를 보이고, 마지막 수정자·가져온 사람은 hover 로. */
+function AuthorCell({ row }: { row: DocIndexRow }) {
+  if (!row.sourceOwner) return <>{row.author || '—'}</>;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="cursor-default" />}>{row.sourceOwner}</TooltipTrigger>
+      <TooltipContent>
+        원본 {row.sourceOwner}{row.sourceLastEditor ? ` · 마지막 수정 ${row.sourceLastEditor}` : ''}{row.author ? ` · 가져옴 ${row.author}` : ''}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 const SOURCE_LABEL: Record<string, string> = { pep: 'PEP', confluence: 'Confluence', external: '외부' };
 // 정상은 중립 글자로만 — 문제는 problem 이 따로 경고색으로 보인다.
@@ -337,7 +351,7 @@ export function DocumentsPage() {
                     <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{KIND_LABEL[row.kind]}</td>
                     <td className="px-3 py-2.5 text-muted-foreground">{row.category || '—'}</td>
                     <td className="px-3 py-2.5 max-w-[280px] truncate" title={row.problem ?? undefined}>{rowStatus(row)}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.author || '—'}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground"><AuthorCell row={row} /></td>
                     <td className="px-3 py-2.5 text-muted-foreground">
                       {SOURCE_LABEL[row.source ?? ''] ?? row.source ?? '—'}
                     </td>

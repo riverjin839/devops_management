@@ -49,6 +49,7 @@ def _row(kind: str, id_, title: str, updated_at, origin_url: str, **extra) -> di
         "kind": kind, "id": str(id_), "title": title or "(제목 없음)",
         "category": extra.get("category"), "status": extra.get("status"),
         "author": extra.get("author"), "source": extra.get("source"),
+        "source_owner": extra.get("source_owner"), "source_last_editor": extra.get("source_last_editor"),
         "problem": extra.get("problem"), "updated_at": _iso(updated_at), "open_url": open_url,
         "origin_url": origin_url,
     }
@@ -63,7 +64,7 @@ def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
     query = ts.apply(db.query(
         WorkGuide.id, WorkGuide.title, WorkGuide.category, WorkGuide.status, WorkGuide.author, WorkGuide.source,
         WorkGuide.confluence_page_id, WorkGuide.confluence_sync_status, WorkGuide.confluence_sync_error,
-        WorkGuide.updated_at,
+        WorkGuide.confluence_owner, WorkGuide.confluence_last_editor, WorkGuide.updated_at,
     ), WorkGuide.tenant_id)
     if only:
         query = query.filter(WorkGuide.id == only)
@@ -78,7 +79,8 @@ def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
             problem = f"동기화 오류 — {g.confluence_sync_error}" if g.confluence_sync_error else "동기화 오류"
         source = "confluence" if g.confluence_page_id or g.source == "confluence" else "pep"
         out.append(_row("guide", g.id, g.title, g.updated_at, f"/work-guides/{g.id}", category=g.category,
-                        status=g.status, author=g.author, source=source, problem=problem))
+                        status=g.status, author=g.author, source=source, problem=problem,
+                        source_owner=g.confluence_owner, source_last_editor=g.confluence_last_editor))
     return out
 
 
@@ -215,7 +217,11 @@ def summary(db: Session, ts: TenantScope, cs: ClusterScope) -> dict:
 def _body(db: Session, kind: str, only: UUID) -> tuple[str, str, list[tuple[str, str]]]:
     if kind == "guide":
         g = db.get(WorkGuide, only)
-        return "html", g.content or "", [("태그", g.tags or ""), ("Confluence", g.confluence_url or "")]
+        return "html", g.content or "", [
+            ("태그", g.tags or ""), ("Confluence", g.confluence_url or ""),
+            ("마지막 수정", g.confluence_last_editor or ""),
+            ("가져옴", (g.author or "") if g.confluence_owner else ""),
+        ]
     if kind == "ops_note":
         n = db.get(OpsNote, str(only))
         body = n.content or ""

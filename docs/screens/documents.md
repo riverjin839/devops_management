@@ -16,15 +16,15 @@
   - 「확인 필요 N건」 알림 줄 — 문제 행이 있을 때만(정상이면 없음). 「보기」= 상태 필터 확인 필요, 「재게시 N건」= 확인 뒤 재게시 필요 문서를 차례로 게시(Confluence 가 앞선 문서는 건너뜀, 실패 문서는 토스트(D-261)).
   - 검색창(제목) + "AI 검색" 토글(문서 대상 임베딩 시맨틱 검색, Ollama 미기동 시 ILIKE 폴백 안내) + 상태 필터(전체/확인 필요/정상)
   - 종류 칩 줄: 전체 + 10종, 칩마다 볼 수 있는 건수(문제가 있으면 건수가 경고색, hover 에 문제 수). 「전체」는 트렌드(외부 기사)를 뺀다.
-  - 문서 시트: 제목(링크 — 키보드로 열림, 트렌드는 새 창 외부 링크)·종류·분류·상태(문제면 사유, 문서는 초안/활성/보관)·작성자·출처(PEP·Confluence·xlsx 등)·수정일, 문서 행만 동작(게시/다시 가져오기/편집). 문제 행 먼저, 문제가 있으면 정상 행은 「정상 N개」 한 줄로 접는다. 1000건을 넘으면 카드 머리에 「N건 중 1000건」.
+  - 문서 시트: 제목(링크 — 키보드로 열림, 트렌드는 새 창 외부 링크)·종류·분류·상태(문제면 사유, 문서는 초안/활성/보관)·작성자(Confluence 문서는 원본 작성자, hover 에 마지막 수정자·가져온 사람)·출처(PEP·Confluence·xlsx 등)·수정일, 문서 행만 동작(게시/다시 가져오기/편집). 문제 행 먼저, 문제가 있으면 정상 행은 「정상 N개」 한 줄로 접는다. 1000건을 넘으면 카드 머리에 「N건 중 1000건」.
   - 문제 기준: 문서 재게시 필요·동기화 오류, 아키텍처 현행화 실패·일부, 위키 승인 대기 제안·승인본 없음, 운영 리포트 LLM 없이 집계, 트렌드 요약 실패.
   - 행을 열면 본문이 있는 종류(문서·운영 노트·명령어·위키·위키 원본·아키텍처·운영 리포트)는 열람 화면 `/documents/:kind/:id`, 시트·마인드맵은 전용 편집기, 트렌드는 외부 기사(새 창).
   - 툴바: 새 문서(종류 고르기 — 문서·운영 노트·명령어·시트, 각 원래 작성 화면으로), Confluence 가져오기(위저드 모달), 동기화 설정(admin)
-  - 가져오기 위저드: 간편(스페이스/상위 페이지 ID/기여자/라벨/기간/문서 제목/검색어)/CQL 검색 → dry-run 미리보기(추가/갱신/변경 없음 배지 + 「로컬 수정 덮어씀」 배지·기본 해제 + changes/경고 펼침, 행 선택) → 커밋 결과(추가/갱신/건너뜀/경고). 기여자 기본값은 본인(수정 가능), 기간 기본값은 이번주(월요일부터, Jira 가져오기와 동일 패턴)
+  - 가져오기 위저드(검색 결과·미리보기 행에 원본 작성자): 간편(스페이스/상위 페이지 ID/기여자/라벨/기간/문서 제목/검색어)/CQL 검색 → dry-run 미리보기(추가/갱신/변경 없음 배지 + 「로컬 수정 덮어씀」 배지·기본 해제 + changes/경고 펼침, 행 선택) → 커밋 결과(추가/갱신/건너뜀/경고). 기여자 기본값은 본인(수정 가능), 기간 기본값은 이번주(월요일부터, Jira 가져오기와 동일 패턴)
 - **Backend (색인)**: `GET /api/v1/docs/index?q=&kind=&state=&offset=&limit=`(`{items,total,problems}`) · `GET /api/v1/docs/index/summary`(종류별 건수·문제 수) — `routers/doc_index.py` + `services/doc_index.py`(종류별 어댑터, 본문은 읽지 않음, 종류당 최근 2000건).
 - **Backend**: `backend/app/routers/confluence.py` (`/confluence/docs/{search,import,export,pull,remote,settings}` — export·pull 은 `force` 없이는 덮어쓰기 대신 `conflict`) — 세션은 `routers/jira.py` 의 `_confluence_service_verified` 재사용(SSO 자동 재로그인 포함), storage-format ↔ 에디터 HTML 변환은 `services/confluence_storage.py`, 시맨틱 검색은 `GET /work-guides/search` (`services/knowledge_search.py`). 가져오기 커밋 시 문서별 임베딩 재계산(Celery `compute_work_guide_embedding`)이 큐잉된다.
 - **핵심 기능**:
-  - Confluence 페이지 → WorkGuide 가져오기 (dry-run 프리뷰, `confluence_page_id` 기준 upsert, 버전 동일 시 unchanged 스킵, 매크로 변환 경고 노출)
+  - Confluence 페이지 → WorkGuide 가져오기 (원본 작성자·마지막 수정자 `confluence_owner`·`confluence_last_editor` — `author` 는 가져온 사람, dry-run 프리뷰, `confluence_page_id` 기준 upsert, 버전 동일 시 unchanged 스킵, 매크로 변환 경고 노출)
   - PEP 문서 → Confluence 게시 (연결 문서는 같은 페이지 새 버전, base64 이미지는 첨부 업로드 후 `ri:attachment` 치환)
   - 동기화 상태 추적: PEP 에서 수정 시 `modified`(재게시 필요) 전이, 실패 시 `error`+사유
   - 가져온 문서는 임베딩 계산 후 AI 검색·내부 LLM 학습(RAG) 소스로 편입

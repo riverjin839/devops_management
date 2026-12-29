@@ -86,7 +86,7 @@ function RelatedPanel({ kind, id }: { kind: string; id: string }) {
 
 function InfoPanel({ doc }: { doc: DocDetail }) {
   const rows: Array<[string, string | null]> = [
-    ['종류', KIND_LABEL[doc.kind]], ['분류', doc.category], ['상태', doc.status], ['작성자', doc.author],
+    ['종류', KIND_LABEL[doc.kind]], ['분류', doc.category], ['상태', doc.status], ['작성자', doc.sourceOwner || doc.author],
     ['출처', doc.source], ['수정일', (doc.updatedAt || '').slice(0, 16).replace('T', ' ')],
     ...doc.info.map((i): [string, string] => [i.label, i.value]),
   ];

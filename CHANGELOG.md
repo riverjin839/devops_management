@@ -11,6 +11,9 @@
 
 2.1.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- Confluence 에서 가져온 문서의 원본 작성자·마지막 수정자를 남긴다(`work_guides.confluence_owner`·`confluence_last_editor`). 전체 문서 시트 작성자 열은 원본 작성자를 보이고 hover 에 마지막 수정자·가져온 사람, 가져오기 검색·미리보기에도 작성자를 보인다. 이미 가져온 문서는 다시 가져오기 한 번으로 채워진다.
+
 ### Changed
 - 문서 관리(`/documents`)·문서 열람(`/documents/:kind/:id`)·작업 가이드(`/work-guides`) 화면이 폭 제한과 큰 여백 없이 화면 끝까지 쓴다(D-278).
 
