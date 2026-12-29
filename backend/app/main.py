@@ -105,6 +105,7 @@ from app.routers import (
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    injector_router,
     cluster_build_report_router,
     cluster_build_router,
     cluster_build_plan_router,
@@ -2843,6 +2844,7 @@ app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(injector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # 설치 Job 의 보고 — 로그인 대신 설치 1건에만 쓰는 토큰을 엔드포인트가 확인한다.
 app.include_router(cluster_build_report_router, prefix="/api/v1")
 app.include_router(cluster_build_router, prefix="/api/v1", dependencies=_cluster_scoped)

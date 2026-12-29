@@ -7996,6 +7996,44 @@ export interface GitlabVersionDetail extends GitlabView<{ path: string; kind: st
 }
 export interface GitlabRollbackResult { version: number; applied: number; iid: number | null; url: string | null; mrError: string | null }
 
+// ── K8S 인젝터 ──
+export type InjectorExecutor = 'bash' | 'ansible' | 'pod_exec' | 'k8s_api';
+export type InjectorRisk = 'low' | 'caution' | 'danger';
+export type InjectorTargetMode = 'all' | 'role' | 'pick';
+export type InjectorRole = 'control-plane' | 'worker';
+export type InjectorRunStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+export interface InjectorParam { name: string; value: string }
+export interface InjectorSpec {
+  command?: string; tasks?: string; namespace?: string; selector?: string; container?: string; kind?: string; name?: string;
+}
+export interface InjectorJobInput {
+  name: string; executor: InjectorExecutor; spec: InjectorSpec; params: InjectorParam[];
+  targetMode: InjectorTargetMode; targetRole: InjectorRole | null; targetNodes: string[];
+  parallel: number; stopOnFail: boolean; timeout: number; risk: InjectorRisk;
+  preChecks: string[]; postChecks: string[]; enabled: boolean;
+}
+export interface InjectorRunRow {
+  target: string; phase: 'pre' | 'run' | 'post'; label: string; status: 'pass' | 'warn' | 'fail' | 'skip'; value: string; ms: number;
+}
+export interface InjectorRun {
+  id: string; seq: number; jobId: string | null; jobName: string; trigger: 'manual' | 'schedule'; status: InjectorRunStatus;
+  targetCount: number; error: string | null; requestedBy: string | null; startedAt: string | null; finishedAt: string | null;
+  results?: InjectorRunRow[];
+}
+export interface InjectorJob extends InjectorJobInput {
+  id: string; cron: string | null; cronEnabled: boolean; lastNote: string | null; nextRunAt: string | null;
+  hasSsh: boolean; sshUsername: string | null; sshPort: number; useSudo: boolean; lastRun: InjectorRun | null;
+}
+export type InjectorExecutorSettings = Record<string, string | number | boolean>;
+export interface InjectorMeta {
+  executors: { value: InjectorExecutor; label: string; settings: InjectorExecutorSettings }[];
+  templates: (Omit<InjectorJobInput, 'targetNodes' | 'enabled'> & { key: string })[];
+  checks: { key: string; title: string }[];
+}
+export interface InjectorNode { name: string; role: InjectorRole; ip: string | null; ready: boolean; labels: string[] }
+export interface InjectorPlan { targets: string[]; missing: string[]; blocked: string[]; command: string }
+export interface InjectorCheckRow { target: string; label: string; ok: boolean; value: string; ms: number }
+
 // ── K8S 구축 ────────────────────────────────────────────────────────────────
 export type BuildKind = 'install' | 'add_node' | 'upgrade' | 'remove_node';
 export type BuildStatus = 'config' | 'check' | 'blocked' | 'ready' | 'queued' | 'running' | 'failed' | 'cancelled' | 'post' | 'review' | 'done' | 'closed';

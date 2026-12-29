@@ -13,6 +13,7 @@
 | `user-notify-delivery` | 매분 | 개인 알림 외부 발송 — `external_status=pending` 알림을 사용자 설정(즉시/하루 요약·방해 금지)대로 관리자가 지정한 메일·메신저(webhook) 채널로 (`services/user_notify_delivery.deliver_pending`, AppSetting `user_notify.delivery`) |
 | `resource-count-snapshot-dispatcher` | 매분 | 리소스 카운트 스냅샷 디스패치 |
 | `inspector-schedule-dispatcher` | 매분 | K8S 인스펙터 정기 실행 — `inspector_schedules` 의 cron(시간대 `BATCH_JOBS_TIMEZONE`) 평가 → 실행 기록을 `queued` 로 만들고 `run_inspector_job` 에 넘긴다. 같은 클러스터의 앞 실행이 있으면 15초마다 다시 시도, 1시간 안에 시작 못 하면 실패로 닫는다 (`services/inspector/schedule.py`) |
+| `injector-schedule-dispatcher` | 매분 | K8S 인젝터 정기 실행 — `injector_jobs` 의 cron(시간대 `BATCH_JOBS_TIMEZONE`, 위험 「낮음」만) 평가 → 실행 기록을 `queued` 로 만들고 `run_injector_job` 에 넘긴다. 같은 클러스터의 앞 실행이 있으면 건너뛰고 사유를 남기며, 실패하면 알림 채널로 보낸다 (`services/injector/schedule.py`) |
 | `gitlab-sync-poll` | 매분 | GitLab 동기화 — AppSetting `gitlab.sync` 의 확인 주기(기본 5분)가 지난 클러스터의 브랜치와 차이를 다시 세고, 자동 가져오기를 켰으면 승인·병합된 변경을 적용한다(`services/gitlab_sync/service.poll`, D-321) |
 | `cluster-build-watch` | 매분 | K8S 구축 — 보고가 끊긴 설치 Job 의 상태를 직접 확인하고, 멈춘 사후 점검을 이어 간다(`services/cluster_build/runs.watch`, D-345) |
 | `cluster-item-dispatcher` | 매시 :00 | 클러스터 아이템 점검 |
