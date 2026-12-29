@@ -236,7 +236,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     );
   }
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[560px]">
+    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-5rem)] lg:min-h-[560px]">
       {/* 좌: 실행 조건 */}
       <MacCard title="실행 조건" rootClassName="min-w-0 flex flex-col lg:min-h-0" bodyPadding="p-0" className="flex flex-col flex-1 min-h-0">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">

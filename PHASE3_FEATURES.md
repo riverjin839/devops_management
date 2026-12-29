@@ -7,6 +7,8 @@
 
 ## 1. 모범 사례 점검 (Best Practices)
 
+> 2026-12-28 삭제(D-354) — 아래는 이력이다.
+
 **위치**: K8S 인스펙터 ▸ 「모범 사례」
 
 **무엇을**: 워크로드(Deployment · StatefulSet · DaemonSet · CronJob)의 파드 템플릿을 규칙으로 판정한다.
@@ -56,6 +58,8 @@
 ---
 
 ## 2. 업그레이드 영향 (Upgrade Impact)
+
+> 2026-12-28 탭·화면 API 삭제(D-354) — 제거 API 검사는 인스펙터 항목 「제거되는 API」와 MCP `upgrade_impact` 로 남았다. 아래는 이력이다.
 
 **위치**: K8S 인스펙터 ▸ 「업그레이드 영향」
 

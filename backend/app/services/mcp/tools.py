@@ -52,11 +52,6 @@ def list_changes(db: Session, user: User, args: dict[str, Any]) -> Any:
              "manager": r.manager, "detected_at": r.detected_at.isoformat() + "Z"} for r in rows]
 
 
-def best_practices(db: Session, user: User, args: dict[str, Any]) -> Any:
-    out = A.best_practices(db, cluster_of(db, user, args.get("cluster")))
-    return {"findings": out["findings"], "passed_count": len(out["passed"]), "errors": out["errors"]}
-
-
 def upgrade_impact(db: Session, user: User, args: dict[str, Any]) -> Any:
     return A.upgrade(cluster_of(db, user, args.get("cluster")), args.get("target") or None)
 
@@ -69,8 +64,6 @@ def service_path(db: Session, user: User, args: dict[str, Any]) -> Any:
 _STR = {"type": "string"}
 TOOLS: dict[str, Tool] = {
     "list_clusters": Tool("inspect", "볼 수 있는 클러스터 목록", schema(), list_clusters),
-    "best_practices": Tool("inspect", "워크로드 모범 사례 감사 결과(위험·주의)", schema(("cluster",), cluster=CLUSTER),
-                           best_practices),
     "upgrade_impact": Tool(
         "inspect", "목표 버전까지 올릴 때 제거되는 API 사용·kubelet 버전 차이",
         schema(("cluster",), cluster=CLUSTER,
