@@ -3,7 +3,7 @@
 > 화면 명세 — 그룹 「DevOps — Playbook / 스크립트」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸 공통 설명은 [`shell.md`](shell.md).
 
 - **파일**: `frontend/src/pages/K8sInjectorPage.tsx` · `components/k8s-injector/{RunTab,RunDialog,JobsTab,JobForm,NodePicker,ScheduleTab,ExecutorsTab,SshFields}.tsx`·`injectorMeta.ts`·`useSshAuth.ts` · `hooks/useInjector.ts` · api.ts `injectorApi`
-- **목적 / UX**: 클러스터를 **바꾸는** 작업(백업·재시작·파드 exec)을 등록하고 실행한다. 조회 점검은 [K8S 인스펙터](manager-clusters-inspector.md)가 맡고, 사전·사후 확인만 인스펙터 항목을 빌려 쓴다(D-343). 메뉴는 「운영 조작」.
+- **목적 / UX**: 클러스터를 **바꾸는** 작업(백업·재시작·파드 exec)을 등록하고 실행한다. 조회 점검은 [K8S 인스펙터](manager-clusters-inspector.md)가 맡고, 사전·사후 확인만 인스펙터 항목을 빌려 쓴다(D-345). 메뉴는 「운영 조작」.
 - **UI 구성** (`?scope=run|jobs|schedule|exec`, 왼쪽 클러스터 아이콘 사이드바)
   - **실행**: 작업 시트(작업명·위험·대상) + 「실행」/「중지」 · 단계(대상 확인 → 사전 점검 → 실행 → 사후 확인) · 결과 시트 · 이력 시트. 「실행」은 확인창(대상 목록·실제 명령·막는 사유·SSH 접속·클러스터 이름 재입력)을 연다. 클러스터마다 한 번에 하나.
   - **작업**: 작업 시트 + 상세(「수정」을 눌러야 열림). 만들기는 틀(etcd 스냅샷·스냅샷 외부 복사·kubelet 재시작·인증서 갱신·Cilium 재시작·PostgreSQL 덤프) 또는 빈 작업. 대상은 전체 노드(기본)·역할·노드 선택.

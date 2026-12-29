@@ -9,7 +9,16 @@
 
 ## [Unreleased]
 
-2.52.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.52.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+### Added
+- **K8S 인젝터** (`/injector`, D-345) — 클러스터를 바꾸는 작업(etcd 스냅샷·kubelet 재시작·워크로드 재시작·파드 exec)을 등록·실행한다. 전체 노드(기본)·역할·노드 선택(500대 검색·목록 붙여넣기), 실행 전 대상·명령 확인과 클러스터 이름 재입력, 인스펙터 항목을 쓰는 사전 점검·사후 확인, 1대씩 실행·실패 시 중단, 정기 실행(위험 낮음)과 실패 알림, EXECUTOR 기능 확인. 파드 exec·K8S API 쓰기는 꺼진 채로 시작한다.
+- 인스펙터 항목 「etcd 백업 신선도」(`backup.etcd_fresh`).
+
+## [2.52.1] - 2026-12-29
+
+### Changed
+- **「노드 인스펙터」 남은 표기를 「노드 검사」로** — 노드 인스펙터가 K8S 인스펙터 노드 보기로 합쳐진 뒤에도 남아 있던 이름을 바꿨다: 심층 점검 종류 이름(「K8S 인스펙터 노드 검사」)·단계·실패 메시지, 노드 보기 실행 실패 알림, AI 진단 입력 소스·이슈 출처, DEVOPS AI ASSISTANT 도구 이름, DevOps Manager 노드 OS 사유, 텍스트 보고서 제목. Backend: `registered_checks/{registry,node_inspector_checker}.py`, `llm_ops/collector.py`, `assistant/{tools,executors}.py`, `manager_overview.py`, `node_inspector/{report,script}.py`. Frontend: `NodeInspectorView.tsx`, `AiDiagnosePage.tsx`, `llm-ops/FindingCard.tsx`, `manager/shared.ts`.
 
 ## [2.52.0] - 2026-12-29
 
@@ -28,10 +37,6 @@
 - **AIStor 버킷 조회 (대화창 기능 `/aistor-buckets`)** — DEVOPS AI ASSISTANT 대화창에서 정해진 클러스터의 AIStor(MinIO) 버킷 목록·용량·버전 관리·쿼터·수명 주기 규칙·서버 상태를 mc 로 조회한다. 공통 서비스에 **AIStor** 종류를 추가해 엔드포인트와 읽기 전용 access key/secret key(암호화 저장)를 등록하고, 호스팅 클러스터 또는 사용 클러스터로 묶으면 그 클러스터에서 쓸 수 있다. 공통 서비스 수집은 버킷 이름·서버 버전 변경을 감지한다. Backend: `services/aistor_mc.py`(허용 동작 `buckets·du·ls·stat·versioning·quota·ilm·info` 만, 키는 `MC_HOST_*` 환경변수로만 — 실행 명령 로그에 키 없음, 실행마다 임시 설정 디렉터리), 어시스턴트 읽기 도구 `aistor_mc`, 공통 서비스 카탈로그·수집기 `aistor`, 시드 기능 `aistor-buckets`, 백엔드 이미지에 mc 설치(`MC_DOWNLOAD_URL`, 받기 실패는 빌드를 막지 않음).
 
 ## [2.50.1] - 2026-12-28
-
-### Added
-- **K8S 인젝터** (`/injector`, D-343) — 클러스터를 바꾸는 작업(etcd 스냅샷·kubelet 재시작·워크로드 재시작·파드 exec)을 등록·실행한다. 전체 노드(기본)·역할·노드 선택(500대 검색·목록 붙여넣기), 실행 전 대상·명령 확인과 클러스터 이름 재입력, 인스펙터 항목을 쓰는 사전 점검·사후 확인, 1대씩 실행·실패 시 중단, 정기 실행(위험 낮음)과 실패 알림, EXECUTOR 기능 확인. 파드 exec·K8S API 쓰기는 꺼진 채로 시작한다.
-- 인스펙터 항목 「etcd 백업 신선도」(`backup.etcd_fresh`).
 
 ### Removed
 - 배치잡(`/batch-jobs`)을 지웠다 — 화면·API·예약 실행(cron 디스패처)이 없어져 등록된 잡은 더 돌지 않는다. 정기 실행은 K8S 인스펙터 정기 실행이 맡는다. 스크립트 라이브러리의 「어디서 쓰이나」 탭과 참조 잡 확인 창도 없앴다 (D-342).
@@ -53,9 +58,6 @@
 
 ### Fixed
 - **TCPDUMP 「캡처 설정」 사용성 5건** — 팝업을 닫았다 열어도 입력과 단계가 남는다. nc 주소를 `10.0.0.10:443` 으로도 적을 수 있고, 형식이 틀리면 칸 아래에 바로 알린다. 숫자 칸을 비우고 다시 칠 때 1 이 끼어들지 않는다. 「테스트」가 꺼진 이유가 버튼 옆에 보이고, 캡처가 끝난 뒤 판정 요약을 누르면 판정 표로 간다.
-
-### Changed
-- **「노드 인스펙터」 남은 표기를 「노드 검사」로** — 노드 인스펙터가 K8S 인스펙터 노드 보기로 합쳐진 뒤에도 남아 있던 이름을 바꿨다: 심층 점검 종류 이름(「K8S 인스펙터 노드 검사」)·단계·실패 메시지, 노드 보기 실행 실패 알림, AI 진단 입력 소스·이슈 출처, DEVOPS AI ASSISTANT 도구 이름, DevOps Manager 노드 OS 사유, 텍스트 보고서 제목. Backend: `registered_checks/{registry,node_inspector_checker}.py`, `llm_ops/collector.py`, `assistant/{tools,executors}.py`, `manager_overview.py`, `node_inspector/{report,script}.py`. Frontend: `NodeInspectorView.tsx`, `AiDiagnosePage.tsx`, `llm-ops/FindingCard.tsx`, `manager/shared.ts`.
 
 ## [2.49.2] - 2026-12-28
 
