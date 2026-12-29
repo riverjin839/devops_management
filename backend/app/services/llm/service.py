@@ -39,6 +39,7 @@ PURPOSES: tuple[str, ...] = (
     "ops_findings",
     "ops_daily_report",
     "wiki_compile",
+    "load_test_report",
     "query_rewrite",
     "rerank",
     "embedding",

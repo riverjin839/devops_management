@@ -270,7 +270,7 @@ async def llm_diagnose(
 _PURPOSE_LABELS = {
     "chat": "챗봇", "incident_analysis": "장애 분석", "review_summary": "점검 리뷰/요약",
     "ops_findings": "AI 진단", "ops_daily_report": "운영 점검 리포트",
-    "wiki_compile": "위키 초안", "query_rewrite": "질문 재작성", "rerank": "검색 재순위",
+    "wiki_compile": "위키 초안", "load_test_report": "부하 시험 분석", "query_rewrite": "질문 재작성", "rerank": "검색 재순위",
 }
 
 

@@ -49,6 +49,7 @@ import { BuildClusterPage } from '@/pages/BuildClusterPage';
 import { BuildNewPage } from '@/pages/BuildNewPage';
 import { BuildPage } from '@/pages/BuildPage';
 import { InspectPage } from '@/pages/InspectPage';
+import { K8sInjectorPage } from '@/pages/K8sInjectorPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
@@ -250,6 +251,7 @@ function AppShell() {
               <Route path="/versions" element={<RedirectToHub view="services" />} />
               <Route path="/versions/:clusterId/graph" element={<RedirectToHub view="services" />} />
               <Route path="/bulk-exec" element={<BulkExecPage />} />
+              <Route path="/injector" element={<K8sInjectorPage />} />
               <Route path="/etcdctl" element={<RedirectToHub view="etcdctl" />} />
               <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
