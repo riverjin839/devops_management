@@ -334,7 +334,7 @@ export const MANUALS: ManualTopic[] = [
           '「노드」 탭에서 유지보수를 「종료」합니다.',
         ],
         notes: [
-          { kind: 'tip', text: '유지보수는 알림만 멈추고 상태 점검은 계속합니다. cordon·drain 은 따로 해야 합니다.' },
+          { kind: 'tip', text: '유지보수 동안 알림이 멈추고 「노드 일괄 실행」의 「모두 선택」에서 빠집니다. 상태 점검은 계속합니다. cordon·drain 은 따로 해야 합니다.' },
           { kind: 'warn', text: '동시에 두 노드를 비우지 않습니다. PodDisruptionBudget 때문에 비워지지 않으면 서비스 담당자와 파드 수를 먼저 늘립니다.' },
         ],
       },

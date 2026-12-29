@@ -1,7 +1,7 @@
 import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
 import { SegTabs } from '@/components/common/SegTabs';
 import { SHEET_TH } from '@/components/ui/sheet';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   X, Send, Play, Loader2, Key, ChevronDown, ChevronRight, AlertTriangle,
@@ -27,6 +27,7 @@ import {
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { pickPrimaryName } from './utils';
+import { MaintenanceTag } from '@/components/common/MaintenanceTag';
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -109,12 +110,15 @@ export function ImageDistributeDialog({
   // 노드 선택 — 노드명 기준 (대상 클러스터는 한 번에 하나이므로 이름이 고유)
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  // 노드/보유목록이 준비되면 "미보유 노드"를 기본 선택.
+  const selectMissingOnly = useCallback(() => {
+    setSelected(new Set(nodes.filter((n) => !n.maintenance && !havingNodes.has(n.name)).map((n) => n.name)));
+  }, [nodes, havingNodes]);
+
+  // 노드/보유목록이 준비되면 "미보유 노드"를 기본 선택(유지보수 중인 노드는 빼고).
   useEffect(() => {
     if (!open || nodes.length === 0) return;
-    setSelected(new Set(nodes.map((n) => n.name).filter((name) => !havingNodes.has(name))));
-    // havingNodes 는 스냅샷 로드에 따라 바뀌므로 의존성에 포함.
-  }, [open, nodes, havingNodes]);
+    selectMissingOnly();
+  }, [open, nodes, selectMissingOnly]);
 
   // 실행 구성 — K8s(containerd) 노드의 기본은 crictl(CRI). ctr 로 폴백되면 containerd
   // 네임스페이스가 어긋나 kubelet 에 안 보일 수 있어, 기본을 crictl 로 둔다.
@@ -209,9 +213,6 @@ export function ImageDistributeDialog({
     : selectedTargets.length === 0
       ? '배포할 노드를 먼저 고르세요'
       : canRun ? '확인 후 선택한 노드로 배포' : 'SSH 비밀번호 또는 개인키를 입력하세요';
-
-  const selectMissingOnly = () =>
-    setSelected(new Set(nodes.map((n) => n.name).filter((name) => !havingNodes.has(name))));
 
   if (!open) return null;
 
@@ -357,7 +358,7 @@ export function ImageDistributeDialog({
               <div className="flex gap-2">
                 <button type="button" onClick={selectMissingOnly}
                   className="text-xs text-primary hover:underline" disabled={coverageComputing}>미보유만</button>
-                <button type="button" onClick={() => setSelected(new Set(nodes.map((n) => n.name)))}
+                <button type="button" onClick={() => setSelected(new Set(nodes.filter((n) => !n.maintenance).map((n) => n.name)))}
                   className="text-xs text-primary hover:underline">모두</button>
                 <button type="button" onClick={() => setSelected(new Set())}
                   className="text-xs text-muted-foreground hover:text-foreground">해제</button>
@@ -397,6 +398,7 @@ export function ImageDistributeDialog({
                     <span className="text-xs text-muted-foreground">{n.internalIp ?? ''}</span>
                     {!n.ready && <span className="text-xs px-1 rounded bg-status-critical/10 text-status-critical">NotReady</span>}
                     {isMaster && <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">컨트롤 플레인</span>}
+                    {n.maintenance && <MaintenanceTag maintenance={n.maintenance} />}
                     <span className="ml-auto">
                       {coverageComputing ? null : has ? (
                         <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-foreground">보유</span>

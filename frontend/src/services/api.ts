@@ -536,6 +536,8 @@ export interface NodeSummary {
   ready: boolean;
   os?: string | null;
   kubeletVersion?: string | null;
+  /** 진행 중 유지보수로 일괄 작업에서 기본 제외되는 노드 — 「모두 선택」에서 뺀다. */
+  maintenance?: { reason: string; endsAt: string } | null;
 }
 
 export interface BulkExecResultItem {
@@ -573,6 +575,8 @@ export interface BulkExecRequest {
     name?: string;
     clusterId?: string;
     clusterName?: string;
+    /** 유지보수 중임을 알고 다시 체크한 노드 — 없으면 서버가 409 로 막는다 */
+    includeMaintenance?: boolean;
   }[];
   username: string;
   port: number;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight, Server } from 'lucide-react';
 import { Skeleton, EmptyState, ErrorState } from '@/components/common';
 import type { NodeSummary } from '@/services/api';
+import { MaintenanceTag } from '@/components/common/MaintenanceTag';
 import { formatNumber } from '@/lib/utils';
 
 /** 클러스터 단위로 묶어 노드를 보여주는 collapsible 섹션.
@@ -24,7 +25,8 @@ export function ClusterNodeGroup({
 }) {
   const [open, setOpen] = useState(true);
   const total = nodes.length;
-  const allSelected = total > 0 && selectedCount === total;
+  const selectable = nodes.filter((n) => !n.maintenance);
+  const allSelected = selectable.length > 0 && selectable.every((n) => isNodeChecked(n.name));
   return (
     <div className="border-b border-border last:border-b-0">
       <header className="flex items-center gap-2 px-3 py-2 bg-muted/20 sticky top-0 z-[1]">
@@ -45,7 +47,8 @@ export function ClusterNodeGroup({
         <button
           type="button"
           onClick={onToggleAll}
-          disabled={total === 0}
+          disabled={selectable.length === 0}
+          title={total > 0 && selectable.length === 0 ? '모든 노드가 유지보수 중입니다' : undefined}
           aria-label={`${clusterName} 노드 ${allSelected ? '모두 해제' : '모두 선택'}`}
           className="text-xs text-primary hover:text-primary/80 disabled:opacity-40"
         >
@@ -102,6 +105,7 @@ function NodeRow({ node, checked, onToggle }: { node: NodeSummary; checked: bool
           <span className={`w-2 h-2 rounded-full flex-shrink-0 ${node.ready ? 'bg-muted-foreground/40' : 'bg-status-critical'}`} aria-hidden />
           <span className="font-mono text-sm text-foreground truncate">{node.name}</span>
           {!node.ready && <span className="sr-only">(NotReady)</span>}
+          {node.maintenance && <MaintenanceTag maintenance={node.maintenance} />}
         </div>
         <div className="flex items-center gap-1.5 flex-wrap pl-4 mt-0.5">
           <span className="text-xs font-mono text-muted-foreground">{host}</span>
