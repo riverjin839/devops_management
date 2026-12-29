@@ -526,6 +526,9 @@ def _run_migrations():
         # 판정기(architecture_docs.exists)가 없어진 기본 항목 — 남겨 두면 실행 때마다 오류로 뜬다.
         _safe_exec("DELETE FROM inspector_items WHERE key = 'pep.arch' AND origin = 'builtin'",
                    label="drop retired inspector item pep.arch")
+    # v2 정리(2026-12-28, D-354) — 모범 사례 감사 삭제.
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'k8s_audit.settings'", label="drop retired k8s_audit.settings")
     # v2 정리(2026-12-19, D-274) — 화면 사용 현황(방문 기록) 삭제.
     _safe_exec("DROP TABLE IF EXISTS screen_visits CASCADE", label="drop retired screen_visits table")
     # v2 정리(2026-12-19, D-275) — 마인드맵 삭제. 노드가 맵을 참조하므로 노드부터.
@@ -2661,7 +2664,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.54.1",
+    version="2.55.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2905,7 +2908,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.54.1",
+        "version": "2.55.0",
         "status": "running"
     }
 
