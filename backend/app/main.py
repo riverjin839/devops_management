@@ -107,6 +107,7 @@ from app.routers import (
     injector_router,
     cluster_build_report_router,
     cluster_build_router,
+    cluster_build_plan_router,
     gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
@@ -549,6 +550,11 @@ def _run_migrations():
     # 바뀌므로 막는다(routers/tenants.py 가 409 로 사유를 먼저 알려준다).
     from app.services.tenant_scope import TENANT_SCOPED_TABLES
     _existing_tables = set(inspector.get_table_names())
+    if "cluster_builds" in _existing_tables:
+        # K8S 구축 — 실행 클러스터 여러 개(D-351)
+        _safe_add_column("cluster_builds", "runner", "VARCHAR(36)")
+        _safe_add_column("cluster_builds", "forks", "INTEGER")
+        _safe_add_column("cluster_build_runs", "runner", "JSONB")
     if "tenants" in _existing_tables:
         # 멀티테넌시 4단계 — 테넌트별 LLM 라우팅 오버라이드
         _safe_add_column("tenants", "llm_routing", "JSONB")
@@ -2654,7 +2660,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.52.3",
+    version="2.54.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2840,6 +2846,7 @@ app.include_router(injector_router, prefix="/api/v1", dependencies=_cluster_scop
 # 설치 Job 의 보고 — 로그인 대신 설치 1건에만 쓰는 토큰을 엔드포인트가 확인한다.
 app.include_router(cluster_build_report_router, prefix="/api/v1")
 app.include_router(cluster_build_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(cluster_build_plan_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -2898,7 +2905,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.52.3",
+        "version": "2.54.1",
         "status": "running"
     }
 

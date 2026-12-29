@@ -1,13 +1,19 @@
 // K8S 구축 — 등록·구성·작업(TanStack Query). 진행 중인 작업만 짧게 다시 읽는다.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clusterBuildApi as buildApi } from '@/services/api';
-import type { BuildEditInput, BuildFilesInput, BuildRegisterInput, BuildRun, BuildRunInput, BuildSettingsInput, BuildStatus } from '@/types';
+import type { BuildEditInput, BuildProbe, BuildSource, BuildRegisterInput, BuildRun, BuildRunInput, BuildSettingsInput, BuildStatus } from '@/types';
 
 const ROOT = ['cluster-build'] as const;
 const LIVE: readonly BuildStatus[] = ['check', 'queued', 'running', 'post'];
 export const isLive = (s: BuildStatus | undefined) => !!s && LIVE.includes(s);
 
 export const useBuildSettings = () => useQuery({ queryKey: [...ROOT, 'settings'], queryFn: async () => (await buildApi.settings()).data });
+export const useBuildRunners = () => useQuery({ queryKey: [...ROOT, 'runners'], queryFn: async () => (await buildApi.runners()).data });
+export const useBuildServers = () => useQuery({ queryKey: [...ROOT, 'servers'], queryFn: async () => (await buildApi.servers()).data, staleTime: 60_000 });
+/** 고칠 원문 — 고치는 동안 저절로 다시 읽지 않는다. */
+export const useBuildSource = (id: string) => useQuery({
+  queryKey: [...ROOT, id, 'source'], queryFn: async () => (await buildApi.source(id)).data, retry: false, staleTime: Infinity, gcTime: 0,
+});
 export const useBuildClusters = () => useQuery({
   queryKey: [...ROOT, 'list'], queryFn: async () => (await buildApi.list()).data,
   refetchInterval: (q) => (q.state.data?.items.some((c) => isLive(c.lastRun?.status)) ? 10_000 : 60_000),
@@ -67,12 +73,31 @@ function useAct<V, R>(mutationFn: (v: V) => Promise<{ data: R }>) {
   return useMutation({ mutationFn: async (v: V) => (await mutationFn(v)).data, onSettled: () => { void qc.invalidateQueries({ queryKey: ROOT }); } });
 }
 
+/** 실행 클러스터에 확인 Job 을 띄우고 끝날 때까지 기다린다. */
+export async function runProbe(body: Parameters<typeof buildApi.startProbe>[0], onStep?: (p: BuildProbe) => void): Promise<BuildProbe> {
+  let p = (await buildApi.startProbe(body)).data;
+  while (p.status === 'running') {
+    onStep?.(p);
+    await new Promise((r) => setTimeout(r, 2000));
+    p = (await buildApi.probe(p.id)).data;
+  }
+  return p;
+}
+export function useProbe() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ onStep, ...body }: Parameters<typeof buildApi.startProbe>[0] & { onStep?: (p: BuildProbe) => void }) => runProbe(body, onStep),
+    onSettled: () => { void qc.invalidateQueries({ queryKey: [...ROOT, 'runners'] }); void qc.invalidateQueries({ queryKey: [...ROOT, 'settings'] }); },
+  });
+}
+
 export const useSaveBuildSettings = () => useAct((body: BuildSettingsInput & { token: string | null }) => buildApi.saveSettings(body));
 export const useTestBuildSettings = () => useMutation({ mutationFn: async () => (await buildApi.test()).data });
 export const useRegisterBuild = () => useAct((body: BuildRegisterInput) => buildApi.register(body));
 export const useUpdateBuild = (id: string) => useAct((body: Parameters<typeof buildApi.update>[1]) => buildApi.update(id, body));
 export const useUnregisterBuild = (id: string) => useAct(() => buildApi.unregister(id));
-export const useCreateBuildFiles = (id: string) => useAct((body: BuildFilesInput) => buildApi.createFiles(id, body));
+export const useCreateBuildFiles = () => useAct(({ id, ...body }: BuildSource & { id: string; apiEndpoint: string }) => buildApi.createFiles(id, body));
+export const useSaveBuildSource = (id: string) => useAct((body: BuildSource & { head: string }) => buildApi.saveSource(id, body));
 export const useEditBuildConfig = (id: string) => useAct((body: BuildEditInput) => buildApi.edit(id, body));
-export const useCreateBuildRun = (id: string) => useAct((body: BuildRunInput) => buildApi.createRun(id, body));
+export const useCreateBuildRun = () => useAct(({ id, ...body }: BuildRunInput & { id: string }) => buildApi.createRun(id, body));
 export const useBuildAction = (id: string, runId: string) => useAct((v: { action: 'check' | 'waive' | 'start' | 'stop' | 'close' | 'recheck'; body?: unknown }) => buildApi.act(id, runId, v.action, v.body));

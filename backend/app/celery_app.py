@@ -1551,9 +1551,10 @@ def dispatch_llm_wiki_sync():
 @celery_app.task(name="app.celery_app.watch_cluster_builds", ignore_result=True)
 def watch_cluster_builds():
     from app.database import SessionLocal
-    from app.services.cluster_build import runs
+    from app.services.cluster_build import probe, runs
 
     with SessionLocal() as db:
+        probe.sweep(db)
         return runs.watch(db)
 
 
