@@ -1,13 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useToast } from '@/components/common/Toast';
 import { k8sAuditApi, mcpApi } from '@/services/api';
 
 const keys = {
-  best: (clusterId: string) => ['k8s-audit', 'best', clusterId] as const,
-  upgrade: (clusterId: string, target: string) => ['k8s-audit', 'upgrade', clusterId, target] as const,
   path: (clusterId: string, kind: string, ns: string, name: string) => ['k8s-audit', 'path', clusterId, kind, ns, name] as const,
-  settings: ['k8s-audit', 'settings'] as const,
   mcpSettings: ['mcp', 'settings'] as const,
   mcpTokens: ['mcp', 'tokens'] as const,
 };
@@ -22,25 +19,6 @@ export function usePartialErrorsToast(errors: string[] | undefined) {
   }, [errors]);
 }
 
-export function useK8sBestPractices(clusterId: string) {
-  return useQuery({
-    queryKey: keys.best(clusterId),
-    queryFn: async () => (await k8sAuditApi.bestPractices(clusterId)).data,
-    enabled: !!clusterId,
-    staleTime: 60_000,
-  });
-}
-
-export function useK8sUpgradeImpact(clusterId: string, target: string) {
-  return useQuery({
-    queryKey: keys.upgrade(clusterId, target),
-    queryFn: async () => (await k8sAuditApi.upgrade(clusterId, target)).data,
-    enabled: !!clusterId,
-    placeholderData: keepPreviousData,
-    staleTime: 60_000,
-  });
-}
-
 export function useK8sServicePath(clusterId: string, kind: string, ns: string, name: string, enabled: boolean) {
   return useQuery({
     queryKey: keys.path(clusterId, kind, ns, name),
@@ -50,18 +28,10 @@ export function useK8sServicePath(clusterId: string, kind: string, ns: string, n
   });
 }
 
-export function useK8sAuditSettings() {
-  return useQuery({ queryKey: keys.settings, queryFn: async () => (await k8sAuditApi.settings()).data });
-}
-
-export function useSaveK8sAuditSettings() {
-  const qc = useQueryClient();
+/** 상세 서랍 「조사」 — 운영자가 누를 때만 돈다(LLM 호출). 결과는 서랍이 닫힐 때까지 mutation 상태로 든다. */
+export function useK8sInvestigate(clusterId: string, kind: string, ns: string, name: string) {
   return useMutation({
-    mutationFn: async (body: { excludedNamespaces?: string[]; disabledRules?: string[] }) => (await k8sAuditApi.saveSettings(body)).data,
-    onSuccess: (data) => {
-      qc.setQueryData(keys.settings, data);
-      void qc.invalidateQueries({ queryKey: ['k8s-audit', 'best'] });
-    },
+    mutationFn: async () => (await k8sAuditApi.investigate(clusterId, kind, ns, name)).data,
   });
 }
 
@@ -84,7 +54,7 @@ export function useMcpTokens() {
 export function useCreateMcpToken() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { name: string; days: number }) => (await mcpApi.createToken(body)).data,
+    mutationFn: async (body: Parameters<typeof mcpApi.createToken>[0]) => (await mcpApi.createToken(body)).data,
     onSuccess: () => { void qc.invalidateQueries({ queryKey: keys.mcpTokens }); },
   });
 }

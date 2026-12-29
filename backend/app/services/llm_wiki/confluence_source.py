@@ -290,12 +290,12 @@ async def read_confluence(db: Session, config: dict, username: str, known: dict[
             raise SourceError(f"페이지 목록 조회 실패: {res.get('detail') or res.get('status')}")
         items = res.get("items") or []
         listed.extend(items)
-        log("info", f"페이지 목록 {len(listed)}건")
+        log("info", f"페이지 목록 {len(listed):,}건")
         if not res.get("next") or not items:
             break
         start += PAGE_SIZE
     if len(listed) > limit_total:
-        log("warn", f"최대 페이지 수 {limit_total} 를 넘어 나머지는 읽지 않았습니다(소스 설정에서 늘릴 수 있음).")
+        log("warn", f"최대 페이지 수 {limit_total:,} 를 넘어 나머지는 읽지 않았습니다(소스 설정에서 늘릴 수 있음).")
         listed = listed[:limit_total]
 
     docs: list[tuple[str, str]] = []
@@ -331,6 +331,6 @@ async def read_confluence(db: Session, config: dict, username: str, known: dict[
             log("warn", f"{page.get('title') or pid}: {w}")
         docs.append((path, md))
         meta[path]["rev"] = str(page.get("version") or rev)
-    log("info", f"본문 받음 {len(docs)} · 버전 같음 {len(kept) - min(failed, len(kept))} · 실패 {failed}")
+    log("info", f"본문 받음 {len(docs):,} · 버전 같음 {len(kept) - min(failed, len(kept)):,} · 실패 {failed:,}")
     revision = f"confluence@{len(seen)}p"
     return docs, kept, meta, revision

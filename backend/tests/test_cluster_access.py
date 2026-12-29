@@ -122,6 +122,20 @@ def test_cluster_ids_for_host(db, world):
     assert cluster_ids_for_host(db, "") == set()
 
 
+def test_collected_node_objects_are_matched(db, world):
+    """자동 수집은 IP 목록이 아니라 노드 객체 목록을 저장한다 — 이름과 모든 주소로 소속을 찾아야 한다."""
+    world["bound"].node_ips = json.dumps([
+        {"name": "Bound-Node-1", "ip": "10.9.1.1", "ips": ["10.9.1.1", "10.9.2.1"], "external_ip": "198.51.100.7", "master": True},
+        {"name": "10.9.1.2", "ip": None, "ips": ["127.0.0.1", "fe80::1", "10.9.1.2"], "interfaces": []},
+    ])
+    db.commit()
+    for host in ("10.9.1.1", "10.9.2.1", "198.51.100.7", "10.9.1.2", "::ffff:10.9.1.1"):
+        assert cluster_ids_for_host(db, host) == {world["bound"].id}, host
+    assert cluster_ids_for_host(db, "bound-node-1.") == {world["bound"].id}
+    # 모든 서버에 있는 주소는 어느 클러스터의 것도 아니다
+    assert cluster_ids_for_host(db, "127.0.0.1") == set() and cluster_ids_for_host(db, "fe80::1") == set()
+
+
 # ── 라우터 강제 ──────────────────────────────────────────────────────────────
 
 @pytest.fixture
@@ -257,19 +271,3 @@ def test_cluster_list_is_filtered(client_as, world):
 def test_cluster_detail_is_blocked(client_as, world):
     assert client_as(world["op_outsider"]).get(f"/api/v1/clusters/{world['bound'].id}").status_code == 403
     assert client_as(world["op_member"]).get(f"/api/v1/clusters/{world['bound'].id}").status_code == 200
-
-
-def test_check_matrix_grid_hides_columns(client_as, world):
-    r = client_as(world["op_outsider"]).get("/api/v1/check-matrix/grid")
-    assert r.status_code == 200
-    cols = {c["id"] for c in r.json()["clusters"]}
-    assert str(world["bound"].id) not in cols
-    assert str(world["open"].id) in cols
-    for row in r.json()["cells"].values():
-        assert str(world["bound"].id) not in row
-
-
-def test_dashboard_summary_is_filtered(client_as, world):
-    r = client_as(world["op_outsider"]).get("/api/v1/daily-check/summary")
-    assert r.status_code == 200
-    assert str(world["bound"].id) not in {s["cluster_id"] for s in r.json()}

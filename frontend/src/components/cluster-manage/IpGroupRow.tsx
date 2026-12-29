@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowUpRight, Check, Copy } from 'lucide-react';
 import type { OverlapColor } from './constants';
+import { formatNumber } from '@/lib/utils';
 
 /** 도메인(내부 IP/bond0/bond1/Pod/Service) 구분용 범주색 — 의미색이 아니라 시리즈
  *  구분이므로 categorical `chart-*` 토큰을 쓴다. 고정 팔레트는 테마별로 대비가
@@ -57,7 +58,7 @@ export function IpGroupRow({
   const labelCls = overlapColor ? overlapColor.text : ACCENT[accent].label;
 
   return (
-    <div className={`rounded-md pl-3 pr-2 py-1.5 ${surface}`}>
+    <div className={`rounded-xl pl-3 pr-2 py-1.5 ${surface}`}>
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <p className={`text-xs font-semibold ${labelCls}`}>
           {label}
@@ -65,7 +66,7 @@ export function IpGroupRow({
         <div className="flex items-center gap-2">
           {totalIps > 0 && (
             <span className="text-xs text-muted-foreground font-mono tabular-nums">
-              {totalIps}개
+              {formatNumber(totalIps)}개
             </span>
           )}
           {overlapColor && (

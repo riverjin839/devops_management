@@ -25,7 +25,8 @@ export function useHomePrefs() {
 /** 서버 규칙(services/home_prefs.py apply_update)과 같은 순서로 캐시에 미리 반영한다:
  *  reset → 전체 교체 → remove → add → move. reset 은 조직 기본값을 모르므로 응답을 기다린다. */
 function applyOptimistic(prev: HomePrefs, payload: HomePrefsUpdate): HomePrefs {
-  const { installedAppsAdd, installedAppsRemove, installedAppsReset, installedAppsMove, ...simple } = payload;
+  const { installedAppsAdd, installedAppsRemove, installedAppsReset, installedAppsMove, linkSave, linkRemove, ...simple } = payload;
+  if (linkSave || linkRemove) return prev; // 새 링크의 id 는 서버가 정한다 — 응답으로 갱신
   const next: HomePrefs = { ...prev, ...simple };
   if (installedAppsReset) return next;
   if (installedAppsAdd || installedAppsRemove || installedAppsMove) {

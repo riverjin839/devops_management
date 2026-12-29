@@ -1,8 +1,9 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ViewModeBar, DoubleScrollX, ConfirmDialog, useToast, EmptyState, PageHeader, Skeleton } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { Plus, Download, ListTodo, CalendarDays, List, ChevronUp, ChevronDown, ArrowUpDown, Kanban, ListTree, AlertCircle, AlertTriangle, GripVertical, DownloadCloud, Settings } from 'lucide-react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -22,7 +23,6 @@ import { MODULE_CONFIG, KANBAN_COLUMNS } from '@/components/work-items/workItemK
 import { useWorkItems, useDeleteWorkItem } from '@/hooks/useWorkItems';
 import { useClusters } from '@/hooks/useCluster';
 import { useProjects } from '@/hooks/useProjects';
-import { useSprints } from '@/hooks/useSprints';
 import { useClusterStore } from '@/stores/clusterStore';
 import { workItemsApi } from '@/services/api';
 import { useLocalOrder } from '@/hooks/useLocalOrder';
@@ -31,6 +31,8 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useWorkItemBoardSettings } from '@/hooks/useUiSettings';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { WorkItem, WorkItemModule, WorkItemType, JiraFieldChange, KanbanStatus } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type ViewMode = 'table' | 'calendar' | 'kanban' | 'epic';
 
@@ -46,7 +48,6 @@ interface WorkItemFilterPrefs {
   /** 등록 타입 — Jira 이슈 종류(Task/Sub-task/Bug/...). 빈 문자열 = 전체. */
   jiraType: string;
   module: WorkItemModule | '';
-  sprintId: string;
   from: string;
   to: string;
   searchTitle: string;
@@ -56,18 +57,18 @@ interface WorkItemFilterPrefs {
 // 기본 필터링은 아무것도 없는 상태(전체 담당자 · 전체 유형/상태 · 조건 없음)로 시작한다.
 // "필터 저장" 버튼을 눌러야 이 값이 사용자별로 덮어써진다 — 매 키 입력마다 자동 저장하지 않는다.
 const EMPTY_FILTER_PREFS: WorkItemFilterPrefs = {
-  type: 'all', assignee: '', priority: '', status: 'all', jiraType: '', module: '', sprintId: '', from: '', to: '', searchTitle: '', onlyMine: false,
+  type: 'all', assignee: '', priority: '', status: 'all', jiraType: '', module: '', from: '', to: '', searchTitle: '', onlyMine: false,
 };
 
 // URL 쿼리 키(D-029) — 값은 전부 문자열, 기본값과 같으면 쿼리에서 빠진다.
 const BOARD_PARAM_DEFAULTS = {
   view: '', type: 'all', cluster: '', assignee: '', priority: '', status: 'all', jiraType: '', module: '',
-  sprint: '', from: '', to: '', q: '', mine: '', sort: 'startedAt', dir: 'desc',
+  from: '', to: '', q: '', mine: '', sort: 'startedAt', dir: 'desc',
 };
 type BoardParamKey = keyof typeof BOARD_PARAM_DEFAULTS;
 /** "필터" 로 보는 키 — 하나라도 URL 에 있으면 저장 필터를 적용하지 않는다(보기 모드·정렬은 제외). */
 const BOARD_FILTER_KEYS: BoardParamKey[] = [
-  'type', 'cluster', 'assignee', 'priority', 'status', 'jiraType', 'module', 'sprint', 'from', 'to', 'q', 'mine',
+  'type', 'cluster', 'assignee', 'priority', 'status', 'jiraType', 'module', 'from', 'to', 'q', 'mine',
 ];
 const VIEW_MODES: readonly ViewMode[] = ['table', 'calendar', 'kanban', 'epic'];
 const TYPE_FILTER_VALUES: readonly (WorkItemType | 'all')[] = ['all', 'task', 'issue', 'meeting', 'training', 'etc', 'build_response'];
@@ -81,7 +82,7 @@ const SORT_KEYS: readonly WorkItemSortKey[] = [
 function filterPrefsToParams(f: WorkItemFilterPrefs): Partial<Record<BoardParamKey, string>> {
   return {
     type: f.type, assignee: f.assignee, priority: f.priority, status: f.status, jiraType: f.jiraType,
-    module: f.module, sprint: f.sprintId, from: f.from, to: f.to, q: f.searchTitle, mine: f.onlyMine ? '1' : '',
+    module: f.module, from: f.from, to: f.to, q: f.searchTitle, mine: f.onlyMine ? '1' : '',
   };
 }
 
@@ -130,9 +131,7 @@ function DraggableSortHeader({
       ref={setNodeRef}
       data-col={colKey}
       style={style}
-      className={`relative py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap select-none bg-muted/30 group last:overflow-hidden ${
-        meta.tightRight ? 'pl-4 pr-1' : 'px-4'
-      }`}
+      className={cn(SHEET_TH, 'relative select-none group last:overflow-hidden', meta.tightRight ? 'pl-4 pr-1' : 'px-4')}
     >
       <span className={`inline-flex items-center gap-1 ${meta.headerAlign === 'center' ? 'w-full justify-center' : ''}`}>
         <button
@@ -178,8 +177,7 @@ export function WorkItemBoardPage() {
   const savedFilters = useMemo(() => loadFilterPrefs(myUsername), [myUsername]);
 
   // 탭·필터·검색어·정렬·보기 모드는 URL 쿼리에 둔다(D-029) — 새로고침·링크 공유·상세에서
-  // 뒤로가기로 돌아와도 같은 조건이 열린다. `?sprint=` 는 스프린트 페이지의 '게시판에서 보기'
-  // 딥링크와 같은 키다.
+  // 뒤로가기로 돌아와도 같은 조건이 열린다.
   const [urlParams, setP] = useUrlParams(BOARD_PARAM_DEFAULTS);
   // 저장 필터 seed — URL 에 이 화면의 필터 키가 하나라도 있으면 URL 이 우선하고 저장 필터는
   // 적용하지 않는다. 없으면 저장 필터로 시작하되 그 값을 URL 에 1번 써 넣는다(replace).
@@ -222,7 +220,6 @@ export function WorkItemBoardPage() {
     const t = window.setTimeout(() => setDebouncedSearchTitle(searchTitle), 300);
     return () => window.clearTimeout(t);
   }, [searchTitle]);
-  const filterSprintId = p.sprint;
   // 기본 정렬 = 시작일 최신순(기존 백엔드 정렬과 동일 — 사용자가 다른 컬럼을 클릭하면 바뀐다).
   const sortKey: WorkItemSortKey | '' = pickParam<WorkItemSortKey>(p.sort, SORT_KEYS, 'startedAt');
   const sortDir = pickParam(p.dir, ['asc', 'desc'] as const, 'desc');
@@ -271,13 +268,6 @@ export function WorkItemBoardPage() {
     [projectsQuery.data],
   );
 
-  // 스프린트 — 필터 드롭다운 + 읽기전용 컬럼(sprintId → name) 매핑.
-  const sprintsQuery = useSprints();
-  const sprintList = useMemo(() => sprintsQuery.data?.data ?? [], [sprintsQuery.data]);
-  const sprintNameById = useMemo(
-    () => new Map(sprintList.map((s) => [s.id, s.name])),
-    [sprintList],
-  );
 
   // 담당자 입력칸에 직접 값을 넣으면 그쪽이 우선 — "내 업무" 는 비어 있을 때의 기본값이다.
   const effectiveAssignee = filterAssignee || (onlyMine && myName ? myName : '');
@@ -290,7 +280,6 @@ export function WorkItemBoardPage() {
     kanbanStatus: filterKanbanStatus === 'all' ? undefined : filterKanbanStatus,
     jiraIssueType: filterJiraType || undefined,
     module: filterModule || undefined,
-    sprintId: filterSprintId || undefined,
     startedFrom: filterFrom || undefined,
     startedTo: filterTo || undefined,
     q: debouncedSearchTitle.trim() || undefined,
@@ -393,7 +382,7 @@ export function WorkItemBoardPage() {
     if (!myUsername) return;
     const prefs: WorkItemFilterPrefs = {
       type: typeFilter, assignee: filterAssignee, priority: filterPriority, status: filterKanbanStatus,
-      jiraType: filterJiraType, module: filterModule, sprintId: filterSprintId, from: filterFrom, to: filterTo,
+      jiraType: filterJiraType, module: filterModule, from: filterFrom, to: filterTo,
       searchTitle: debouncedSearchTitle, onlyMine,
     };
     try {
@@ -629,13 +618,13 @@ export function WorkItemBoardPage() {
     // 유형·"내 업무" 는 예전처럼 초기화 대상이 아니다 — 나머지 필터 쿼리 키만 지운다.
     setP({
       cluster: null, assignee: null, priority: null, status: null, jiraType: null,
-      module: null, sprint: null, from: null, to: null, q: null,
+      module: null, from: null, to: null, q: null,
     });
   };
 
   // "내 업무"(기본값)는 초기화 대상이 아니다 — 빈 목록이 떴을 때 안내 문구를 고르는 데만 쓴다.
   const hasFilters = !!(filterClusterId || filterAssignee || filterPriority
-    || filterKanbanStatus !== 'all' || filterJiraType || filterModule || filterSprintId || filterFrom || filterTo || searchTitle);
+    || filterKanbanStatus !== 'all' || filterJiraType || filterModule || filterFrom || filterTo || searchTitle);
   const isFilteredView = hasFilters || (onlyMine && !!myName);
 
   const inProgressCount = items.filter((t) => t.kanbanStatus === 'in_progress').length;
@@ -698,7 +687,7 @@ export function WorkItemBoardPage() {
                 <div className="flex items-center gap-2 ml-2">
                   {boardSettings?.badgeVisibility.total && (
                     <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
-                      전체 {items.length}
+                      전체 {formatNumber(items.length)}
                     </span>
                   )}
                   {boardSettings?.badgeVisibility.wip && inProgressCount > 0 && (
@@ -707,7 +696,7 @@ export function WorkItemBoardPage() {
                         ? 'bg-status-critical/15 text-status-critical border-status-critical/30'
                         : 'bg-status-warning/15 text-status-warning border-status-warning/30'
                     }`}>
-                      WIP {inProgressCount}/{wipLimit}
+                      WIP {formatNumber(inProgressCount)}/{wipLimit}
                       {inProgressCount > wipLimit && (
                         <AlertTriangle className="w-3.5 h-3.5" aria-label="WIP 권장 한도 초과" />
                       )}
@@ -715,7 +704,7 @@ export function WorkItemBoardPage() {
                   )}
                   {boardSettings?.badgeVisibility.done && doneCount > 0 && (
                     <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
-                      Done {doneCount}
+                      Done {formatNumber(doneCount)}
                     </span>
                   )}
                   {boardSettings?.badgeVisibility.overdue && overdueCount > 0 && (
@@ -726,7 +715,7 @@ export function WorkItemBoardPage() {
                       className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
                     >
                       <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
-                      지연 {overdueCount}
+                      지연 {formatNumber(overdueCount)}
                     </button>
                   )}
                 </div>
@@ -785,7 +774,7 @@ export function WorkItemBoardPage() {
                 disabled={!canOperate}
                 title={withHint('업무 추가')}
                 aria-label={ariaWithHint('업무 추가')}
-                className="h-8 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={cn(buttonVariants(), 'flex gap-2')}
               >
                 <Plus className="w-4 h-4" />
                 업무 추가
@@ -815,9 +804,6 @@ export function WorkItemBoardPage() {
             onJiraTypeChange={(v) => setP({ jiraType: v })}
             moduleFilter={filterModule}
             onModuleChange={(v) => setP({ module: v })}
-            sprints={sprintList}
-            sprintId={filterSprintId}
-            onSprintChange={(v) => setP({ sprint: v })}
             dateModeActive={dateFilterMode !== null}
             dateModeLabel={dateFilterMode !== null ? DATE_FILTER_LABELS[dateFilterMode] : '이번주'}
             dateModeTitle={
@@ -849,7 +835,7 @@ export function WorkItemBoardPage() {
 
           {/* G-U2: error state 분기 — 이전엔 isLoading 만 있고 error 는 empty 로 흡수됐음 */}
           {error && (
-            <div className="mb-4 rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
+            <div className="mb-4 rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="font-medium">업무 목록 조회 실패</div>
@@ -867,12 +853,12 @@ export function WorkItemBoardPage() {
               <div className="flex gap-3 overflow-x-auto pb-2" aria-busy="true" aria-label="칸반 보드 불러오는 중">
                 {KANBAN_COLUMNS.map((col) => (
                   <div key={col.key} className="flex-1 min-w-[240px] flex flex-col gap-2">
-                    <div className={`flex items-center gap-2 px-3 py-2 rounded-md border ${col.headerCls}`}>
+                    <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${col.headerCls}`}>
                       <span className={`w-2.5 h-2.5 rounded-full ${col.dotCls}`} />
                       <span className="text-sm font-semibold">{col.label}</span>
                     </div>
                     {[...Array(3)].map((_, i) => (
-                      <Skeleton key={i} className="block h-24 w-full rounded-md" />
+                      <Skeleton key={i} className="block h-24 w-full rounded-xl" />
                     ))}
                   </div>
                 ))}
@@ -983,8 +969,8 @@ export function WorkItemBoardPage() {
                         }}
                       >
                         <SortableContext items={visibleCols} strategy={horizontalListSortingStrategy}>
-                          <tr className="border-b border-border bg-muted/30">
-                            <th><span className="sr-only">정렬</span></th>
+                          <tr>
+                            <th className={cn(SHEET_TH, 'px-0')}><span className="sr-only">정렬</span></th>
                             {visibleCols.map((k) => (
                               <DraggableSortHeader
                                 key={k}
@@ -1011,7 +997,6 @@ export function WorkItemBoardPage() {
                           clusters={clusters}
                           columns={visibleCols}
                           projectNameById={projectNameById}
-                          sprintNameById={sprintNameById}
                           isDragDisabled={!!sortKey}
                           onEdit={handleEdit}
                           onDelete={handleDelete}

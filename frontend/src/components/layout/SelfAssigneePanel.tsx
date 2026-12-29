@@ -6,6 +6,7 @@ import { useToastSafe } from '@/components/common';
 import { formatApiError, cn } from '@/lib/utils';
 import { Assignee } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // 사용자 메뉴 SidePane 상단에 표시되는 "본인 담당자 정보" 폼.
 // 본인 행은 GET /ui-settings/assignees/me 로 받는다(로그인 계정 = 명부 행이라 사번 없는 계정도 대상).
@@ -102,7 +103,7 @@ export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () 
         type="button"
         onClick={handleSave}
         disabled={!dirty || missingRequired || updateMyAssignee.isPending}
-        className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className={cn(buttonVariants(), 'w-full flex gap-2')}
       >
         {updateMyAssignee.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         저장

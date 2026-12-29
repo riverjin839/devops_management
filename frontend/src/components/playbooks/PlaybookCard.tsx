@@ -3,6 +3,7 @@ import { Play, Trash2, Clock, Loader2, LayoutDashboard, Pencil, FileText } from 
 import { Playbook } from '@/types';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { MacCard } from '@/components/ui/MacCard';
+import { formatNumber } from '@/lib/utils';
 
 interface PlaybookCardProps {
   playbook: Playbook;
@@ -116,7 +117,7 @@ export function PlaybookCard({
           <Clock className="w-3 h-3" />
           {formatTimeAgo(playbook.lastRunAt)}
           {result?.durationMs != null && (
-            <span className="ml-1">({Number(result.durationMs)}ms)</span>
+            <span className="ml-1">({formatNumber(Number(result.durationMs))}ms)</span>
           )}
         </div>
         <div className="flex items-center gap-1">
@@ -124,7 +125,7 @@ export function PlaybookCard({
             <button
               onClick={onViewLog}
               disabled={!result}
-              className="p-1.5 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="p-1.5 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               title={result ? '실행 로그 보기' : '실행 기록 없음'}
               aria-label={`${playbook.name} 실행 로그 보기`}
             >
@@ -135,7 +136,7 @@ export function PlaybookCard({
             <button
               onClick={onToggleDashboard}
               disabled={!canOperate}
-              className={`p-1.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`p-1.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                 playbook.showOnDashboard
                   ? 'bg-primary/15 text-primary'
                   : 'hover:bg-primary/10 text-muted-foreground'
@@ -150,7 +151,7 @@ export function PlaybookCard({
           <button
             onClick={onRun}
             disabled={isRunning || !canOperate}
-            className="p-1.5 rounded-md hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1.5 rounded-xl hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('플레이북 실행')}
             aria-label={ariaWithHint(`${playbook.name} 실행`)}
           >
@@ -163,7 +164,7 @@ export function PlaybookCard({
           <button
             onClick={onEdit}
             disabled={isRunning || !onEdit || !canOperate}
-            className="p-1.5 rounded-md hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1.5 rounded-xl hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('플레이북 수정')}
             aria-label={ariaWithHint(`${playbook.name} 수정`)}
           >
@@ -172,7 +173,7 @@ export function PlaybookCard({
           <button
             onClick={onDelete}
             disabled={isRunning || !canOperate}
-            className="p-1.5 rounded-md hover:bg-status-critical/10 text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1.5 rounded-xl hover:bg-status-critical/10 text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('플레이북 삭제')}
             aria-label={ariaWithHint(`${playbook.name} 삭제`)}
           >

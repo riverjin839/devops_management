@@ -4,6 +4,8 @@
 // 네임스페이스별 자원 탭의 인라인 드릴다운과, 노드/네임스페이스 상세 다이얼로그가 같은
 // 컴포넌트를 쓴다 — 한쪽만 표기(사이드카 합산·사용률 배지·QoS)가 달라지면 같은 파드가
 // 화면마다 다르게 보인다.
+import { cn, formatNumber } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Skeleton } from '@/components/common';
@@ -44,17 +46,17 @@ export function PodAllocTable({ pods, showNamespace = false }: {
 }) {
   const span = showNamespace ? 7 : 6;
   return (
-    <div className="rounded-md border border-border bg-card overflow-x-auto">
+    <div className="rounded-xl border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
+        <thead>
           <tr>
-            <th className="px-2 py-1.5 font-medium">파드 / 컨테이너</th>
-            {showNamespace && <th className="px-2 py-1.5 font-medium">Namespace</th>}
-            <th className="px-2 py-1.5 font-medium">상태</th>
-            <th className="px-2 py-1.5 font-medium">QoS</th>
-            <th className="px-2 py-1.5 font-medium">Node</th>
-            <th className="px-2 py-1.5 font-medium">CPU req/lim/use</th>
-            <th className="px-2 py-1.5 font-medium">MEM req/lim/use</th>
+            <th className={cn(SHEET_TH, 'px-2')}>파드 / 컨테이너</th>
+            {showNamespace && <th className={cn(SHEET_TH, 'px-2')}>Namespace</th>}
+            <th className={cn(SHEET_TH, 'px-2')}>상태</th>
+            <th className={cn(SHEET_TH, 'px-2')}>QoS</th>
+            <th className={cn(SHEET_TH, 'px-2')}>Node</th>
+            <th className={cn(SHEET_TH, 'px-2')}>CPU req/lim/use</th>
+            <th className={cn(SHEET_TH, 'px-2')}>MEM req/lim/use</th>
           </tr>
         </thead>
         <tbody>
@@ -131,15 +133,15 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
   });
 
   return (
-    <div className="rounded-md border border-border bg-card overflow-x-auto">
+    <div className="rounded-xl border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
+        <thead>
           <tr>
-            <th className="px-2 py-1.5 font-medium w-7"><span className="sr-only">펼치기</span></th>
-            <th className="px-2 py-1.5 font-medium">워크로드</th>
-            <th className="px-2 py-1.5 font-medium text-right">파드</th>
-            <th className="px-2 py-1.5 font-medium">CPU 요청/사용</th>
-            <th className="px-2 py-1.5 font-medium">MEM 요청/사용</th>
+            <th className={cn(SHEET_TH, 'px-2 w-7')}><span className="sr-only">펼치기</span></th>
+            <th className={cn(SHEET_TH, 'px-2')}>워크로드</th>
+            <th className={cn(SHEET_TH, 'px-2 text-right')}>파드</th>
+            <th className={cn(SHEET_TH, 'px-2')}>CPU 요청/사용</th>
+            <th className={cn(SHEET_TH, 'px-2')}>MEM 요청/사용</th>
           </tr>
         </thead>
         <tbody>
@@ -149,7 +151,7 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
             return (
               <Fragment key={k}>
                 {/* 행 클릭(마우스 편의) = 펼치기 · 키보드는 첫 칸 버튼 — 표 행을 role="button" 으로 바꾸면 표 구조가 사라진다. */}
-                <tr className="border-t border-border hover:bg-muted/10 cursor-pointer" onClick={() => toggle(k)}>
+                <tr className="border-t border-border hover:bg-row-hover cursor-pointer" onClick={() => toggle(k)}>
                   <td className="px-2 py-1.5 text-muted-foreground">
                     <button type="button" onClick={(e) => { e.stopPropagation(); toggle(k); }}
                       aria-expanded={open} aria-label={`${w.name} 파드 ${open ? '접기' : '펼치기'}`} title={open ? '파드 접기' : '파드 펼치기'}
@@ -161,9 +163,9 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
                     <span className="text-xs text-muted-foreground mr-1.5">{w.kind}</span>
                     {showNamespace && <span className="text-xs text-muted-foreground">{w.namespace}/</span>}
                     <span className="font-medium">{w.name}</span>
-                    {w.noRequestPods > 0 && <span className="ml-2 text-xs text-status-warning">· request 미설정 {w.noRequestPods}</span>}
+                    {w.noRequestPods > 0 && <span className="ml-2 text-xs text-status-warning">· request 미설정 {formatNumber(w.noRequestPods)}</span>}
                   </td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{w.podCount}</td>
+                  <td className="px-2 py-1.5 text-right tabular-nums">{formatNumber(w.podCount)}</td>
                   <td className="px-2 py-1.5">
                     <ReqUseCell req={fmtCores(w.cpuReqM)} usage={w.cpuUsageM == null ? null : fmtCores(w.cpuUsageM)} icon="cpu" />
                     <UtilPct usage={w.cpuUsageM} req={w.cpuReqM} lim={w.cpuLimM} unit="cpu" className="mt-0.5" />

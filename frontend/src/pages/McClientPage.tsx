@@ -1,3 +1,5 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -17,6 +19,7 @@ import {
   ErrorState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -24,11 +27,15 @@ import { McPresetManager } from '@/components/mc/McPresetManager';
 import { mcApi, bulkExecApi, type EtcdCtlRunResponse, type NodeSummary } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CIRCLE_ICON.healthy },
@@ -49,7 +56,7 @@ function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error
 function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
   if (!result) {
     return (
-      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">
+      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
         <EmptyState
           compact
           icon={Terminal}
@@ -74,7 +81,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
           {result.exitCode !== null && result.exitCode !== undefined && (
             <span className="text-sm font-mono text-muted-foreground">exit {result.exitCode}</span>
           )}
-          <span className="text-sm text-muted-foreground tabular-nums">{result.durationMs}ms</span>
+          <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(result.durationMs)}ms</span>
         </span>
       }
       actions={result.error ? (
@@ -86,7 +93,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
     >
       <div>
         <p className="text-xs font-medium text-muted-foreground mb-1">실행된 명령</p>
-        <pre className="text-xs font-mono bg-background border border-border rounded-md p-2 overflow-auto whitespace-pre-wrap break-all text-foreground/80">
+        <pre className="text-xs font-mono bg-background border border-border rounded-xl p-2 overflow-auto whitespace-pre-wrap break-all text-foreground/80">
           {maskCommand(result.executedCommand) || '(서버가 실행 명령을 돌려주지 않았습니다)'}
         </pre>
       </div>
@@ -140,9 +147,8 @@ export function McClientPage() {
   })();
 
   const [port, setPort] = useState(22);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [targetOpen, setTargetOpen] = useState(true);
   const [args, setArgs] = useState('admin info {alias}');
@@ -203,7 +209,7 @@ export function McClientPage() {
             className="mb-3"
             icon={HardDrive}
             title="mc 클라이언트 콘솔"
-            description={<>MinIO <code className="font-mono text-foreground">mc</code> 가 설치된 호스트에 SSH 로 접속해 명령을 실행합니다. 조회 명령(ls·stat·du·admin info 등)은 바로, 그 밖의 명령은 위험 확인 후 실행합니다.</>}
+            hint="MinIO mc 가 설치된 호스트에 SSH 로 접속해 명령을 실행합니다. 조회 명령(ls·stat·du·admin info 등)은 바로, 그 밖의 명령은 위험 확인 후 실행합니다."
             titleExtra={effectiveHost ? (
               <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
                 → {effectiveHost}
@@ -225,10 +231,10 @@ export function McClientPage() {
                     onClick={() => setTargetOpen((v) => !v)}
                     aria-expanded={targetOpen}
                     aria-controls={f('target')}
-                    className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-secondary/50"
+                    className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-row-hover"
                   >
                     {targetOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
-                    대상·인증
+                    <span className="shrink-0">대상·인증</span>
                     <span className="ml-auto text-xs font-mono font-normal text-muted-foreground truncate">
                       {effectiveHost ? `${target} · ${authMode === 'password' ? '비밀번호' : '개인키'}` : '대상 미선택'}
                     </span>
@@ -259,7 +265,7 @@ export function McClientPage() {
                         )}
                       </div>
                       <div>
-                        <label htmlFor={f('host')} className={LABEL}>호스트 직접 입력</label>
+                        <label htmlFor={f('host')} className={LABEL}>호스트 직접 입력 <InfoHint text="비우면 위 노드를 사용합니다." /></label>
                         <input
                           id={f('host')}
                           type="text"
@@ -268,7 +274,6 @@ export function McClientPage() {
                           placeholder="예: 10.0.0.42"
                           className={`${INPUT} font-mono`}
                         />
-                        <p className="mt-1 text-xs text-muted-foreground">비우면 위 노드를 사용합니다.</p>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
@@ -282,33 +287,23 @@ export function McClientPage() {
                       </div>
                       <div>
                         <p id={f('authLabel')} className={LABEL}>인증 방식</p>
-                        <div role="group" aria-labelledby={f('authLabel')} className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
-                          {(['password', 'key'] as const).map((m) => (
-                            <button key={m} type="button" aria-pressed={authMode === m} onClick={() => setAuthMode(m)}
-                              className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                                authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                              }`}>
-                              {m === 'password' ? '비밀번호' : '개인키'}
-                            </button>
-                          ))}
-                        </div>
+                        <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} labelledBy={f('authLabel')} size="md" fill />
                       </div>
                       {authMode === 'password' ? (
                         <div>
                           <label htmlFor={f('pw')} className={LABEL}>SSH 비밀번호</label>
                           <input id={f('pw')} type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                             autoComplete="off" className={INPUT} />
-                          <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
                         </div>
                       ) : (
                         <div>
                           <label htmlFor={f('pkey')} className={`${LABEL} flex items-center gap-1`}>
-                            <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM)
+                            <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM) <InfoHint text="이 실행에만 쓰이며 저장되지 않습니다." />
                           </label>
                           <textarea id={f('pkey')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} rows={4}
                             placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                             className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')} />
-                          <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                         </div>
                       )}
                     </div>
@@ -320,19 +315,16 @@ export function McClientPage() {
 
                   <div>
                     <label htmlFor={f('args')} className={`${LABEL} flex items-center gap-1`}>
-                      <Terminal className="w-3 h-3" aria-hidden /> mc 인자
+                      <Terminal className="w-3 h-3" aria-hidden /> mc 인자 <InfoHint text={'{alias} 는 아래 alias 값으로 치환됩니다.'} />
                     </label>
                     <textarea
                       id={f('args')}
                       value={args} onChange={(e) => setArgs(e.target.value)}
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); requestRun(); } }}
                       rows={3}
-                      aria-describedby={`${f('argsHelp')} ${f('verdict')}`}
+                      aria-describedby={f('verdict')}
                       className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                     />
-                    <p id={f('argsHelp')} className="mt-1 text-xs text-muted-foreground">
-                      <code className="font-mono">{'{alias}'}</code> 는 아래 alias 값으로 치환됩니다.
-                    </p>
                     <p
                       id={f('verdict')}
                       aria-live="polite"
@@ -359,12 +351,9 @@ export function McClientPage() {
                     </summary>
                     <div className="mt-2 space-y-3">
                       <div>
-                        <label htmlFor={f('alias')} className={LABEL}>alias 이름</label>
+                        <label htmlFor={f('alias')} className={LABEL}>alias 이름 <InfoHint text="호스트에 mc alias set 으로 미리 구성돼 있어야 합니다." /></label>
                         <input id={f('alias')} type="text" value={alias} onChange={(e) => setAlias(e.target.value)}
                           placeholder="local" className={`${INPUT} font-mono`} />
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          호스트에 <code className="font-mono">mc alias set</code> 으로 미리 구성돼 있어야 합니다.
-                        </p>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
@@ -386,10 +375,11 @@ export function McClientPage() {
               {/* 실행 바 — 스크롤과 무관하게 항상 보인다. */}
               <div className="border-t border-border p-3 space-y-2">
                 {runError && (
-                  <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+                  <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">
                     {formatApiError(runError)}
                   </div>
                 )}
+                {runMut.isPending && <RunProgress />}
                 {runMut.isPending ? (
                   <button
                     type="button"
@@ -406,7 +396,7 @@ export function McClientPage() {
                     disabled={!canOperate || !canRun}
                     title={withHint('mc 실행')}
                     aria-label={ariaWithHint('mc 실행')}
-                    className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={cn(buttonVariants(), 'w-full flex gap-2')}
                   >
                     <Play className="w-4 h-4" />
                     mc 실행
@@ -455,7 +445,7 @@ export function McClientPage() {
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground mb-1">실행</p>
-            <pre className="text-xs font-mono bg-background border border-border rounded-md p-2 max-h-32 overflow-auto whitespace-pre-wrap break-all">
+            <pre className="text-xs font-mono bg-background border border-border rounded-xl p-2 max-h-32 overflow-auto whitespace-pre-wrap break-all">
               {commandMasked}
             </pre>
           </div>

@@ -1,8 +1,9 @@
 //! sysctl — 런타임 값(`/proc/sys`)과 영구 설정 값(sysctl.d 우선순위 계산).
-use crate::util::norm;
+use crate::util::{io_reason, norm};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::fs;
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
 /// systemd-sysctl 우선순위 — 같은 파일 이름이면 앞 디렉터리가 이긴다.
@@ -45,15 +46,6 @@ pub fn read_runtime(params: &[String], proc_sys: &Path) -> (Map<String, Value>, 
         }
     }
     (values, errors)
-}
-
-fn io_reason(e: &std::io::Error) -> String {
-    // Python 의 exc.strerror 와 같은 "No such device" 류 문구 — 커널 메시지만 남긴다.
-    let s = e.to_string();
-    match s.find(" (os error") {
-        Some(i) => s[..i].to_string(),
-        None => s,
-    }
 }
 
 /// `(키, 값, 줄번호)` 목록. `-key = v`(적용 실패 무시 표시)는 값이 같으니 `-` 만 뗀다.
@@ -123,6 +115,12 @@ pub fn sysctl_files(host_root: &Path) -> Vec<PathBuf> {
         files.push(conf);
     }
     files
+}
+
+/// 연결된 `/etc/sysctl.conf` 가 호스트에서 다른 파일로 바뀌었는지(`sed -i` 등). 파일 하나만 연결한 마운트는 지워진 옛 파일을
+/// 계속 가리키므로, 컨테이너를 다시 시작해야 새 파일이 보인다.
+pub fn conf_replaced(host_root: &Path) -> bool {
+    fs::metadata(host_root.join(SYSCTL_CONF)).is_ok_and(|m| m.nlink() == 0)
 }
 
 fn glob_match(pattern: &str, name: &str) -> bool {
@@ -206,11 +204,33 @@ mod tests {
     }
 
     #[test]
+    fn deleted_sysctl_conf_is_seen_as_replaced() {
+        use std::os::fd::AsRawFd;
+        let root = tmp("replaced");
+        fs::create_dir_all(root.join("etc")).unwrap();
+        let old = root.join("old");
+        fs::write(&old, "vm.swappiness=1\n").unwrap();
+        // 열어 둔 채 지운 파일 — 마운트가 붙잡고 있는 옛 파일과 같은 상태다
+        let held = fs::File::open(&old).unwrap();
+        let fd = format!("/proc/self/fd/{}", held.as_raw_fd());
+        std::os::unix::fs::symlink(fd, root.join("etc/sysctl.conf")).unwrap();
+        assert!(!conf_replaced(&root));
+        fs::remove_file(&old).unwrap();
+        assert!(conf_replaced(&root));
+        assert!(!conf_replaced(Path::new("/none")));
+    }
+
+    #[test]
     fn sysctl_conf_is_last() {
         let root = tmp("conf");
         fs::create_dir_all(root.join("etc/sysctl.d")).unwrap();
         fs::write(root.join("etc/sysctl.d/99.conf"), "vm.swappiness=1\n").unwrap();
         fs::write(root.join("etc/sysctl.conf"), "vm.swappiness=5\n").unwrap();
+        // 호스트 절대 경로 링크 — 컨테이너의 /etc 가 아니라 마운트한 호스트 파일을 읽어야 한다
+        std::os::unix::fs::symlink("/etc/sysctl.conf", root.join("etc/sysctl.d/99-sysctl.conf"))
+            .unwrap();
+        let linked = root.join("etc/sysctl.d/99-sysctl.conf");
+        assert_eq!(host_path(&linked, &root), root.join("etc/sysctl.conf"));
         let r = read_persistent(&["vm.swappiness".to_string()], &root);
         assert_eq!(r["vm.swappiness"]["value"], "5");
     }

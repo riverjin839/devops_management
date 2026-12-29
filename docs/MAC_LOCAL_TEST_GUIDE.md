@@ -271,7 +271,7 @@ bash scripts/lab/register-local-cluster.sh \
    (클러스터 B 는 이미 `192.168.10.100:6443` 이라 그대로지만, 명시적으로 지정해 둔다)
 3. `admin/admin` 로그인 → Bearer 토큰
 4. `POST /api/v1/clusters` 로 `kubeconfig_content` 와 함께 등록
-5. `POST /api/v1/daily-check/run/{id}` 로 즉시 헬스체크 실행
+5. `POST /api/v1/health/check/{id}` 로 즉시 헬스체크 실행
 
 > 등록은 기본적으로 `skip_connectivity_check=true` 로 진행되고, **실제 도달성은 헬스체크 결과로 확인**한다.
 > 등록 시점에 엄격히 검증하려면 `--check` 옵션을 추가.
@@ -311,7 +311,7 @@ backend 가 **처음 부팅될 때** `main.py` 의 `_seed_*` 단계가 아래를
 |---|---|
 | `metric_cards` | 기본 PromQL 카드 6종 (CrashLoop/Failed Pod, CPU/메모리, PVC, 네트워크) |
 | `playbooks` | 기본 Ansible 플레이북 |
-| `deep_check_definitions` / `metric_checklist_items` | 운영 점검(Ops Checks) 항목 |
+| `inspector_items` / `metric_checklist_items` | K8S 인스펙터 점검 항목 · 리소스 수 추세 항목 |
 | `lake_service_types` / `lake_service_entries` | Data Lake 서비스 카탈로그 |
 | `cluster_items` / `trend_sources` | 클러스터 항목·트렌드 소스 기본값 |
 | `initial_admin` | 부트스트랩 관리자 계정 `admin / admin` (`INITIAL_ADMIN_*` 로 변경 가능) |
@@ -343,7 +343,6 @@ API_URL=http://localhost:8000 PEP_USER=admin PEP_PASS=admin bash scripts/lab/see
 | 작업/이슈 | `POST /work-items` | task 2 + issue 1 (위 프로젝트·클러스터 연결) |
 | 인프라 노드 | `POST /infra-nodes` | master/worker/storage 4대 (클러스터 등록 시에만) |
 | 지식 문서 | `POST /knowledge/pages` | "노드 NotReady 대응 런북" 1건 |
-| 운영 메모 | `POST /ops-notes` | 스티키 노트 2건 |
 
 > ⚠️ **멱등하지 않다** — 같은 이름이 있어도 API 가 중복 생성한다. 한 번만 실행하길
 > 권장하고, 재실행하면 샘플이 중복으로 쌓인다(로컬 테스트라 무방).
@@ -362,12 +361,12 @@ TOKEN=$(curl -s -X POST http://localhost:8000/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"admin"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
 
-curl -X POST http://localhost:8000/api/v1/ops-notes \
+curl -X POST http://localhost:8000/api/v1/projects \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"service":"k8s","title":"메모","content":"내용","color":"yellow"}'
+  -d '{"name":"샘플 프로젝트"}'
 ```
 
-> 쓰기 API(`/work-items`, `/projects`, `/infra-nodes`, `/knowledge`, `/ops-notes` 등)는
+> 쓰기 API(`/work-items`, `/projects`, `/infra-nodes`, `/knowledge` 등)는
 > operator/admin 인증이 필요하다. 토큰 없이 호출하면 401 이 난다.
 
 ---

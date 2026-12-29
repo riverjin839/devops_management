@@ -3,7 +3,8 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
-  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
+  InspectClusterRow,
+  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary, DocType,
   HomePrefs, K8sPodsResponse, K8sPodsSummaryResponse, K8sResourceListResponse, LlmCredentialSummary, LlmHealthEntry, LlmSettings, SheetDoc, Workflow,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MyAssigneeResponse, Notice, OperationLevelItem, ProjectListResponse, SavedScript, SheetDocSummary,
@@ -25,6 +26,7 @@ export const USER: AuthUser = {
 
 export const homePrefs = (theme: string): HomePrefs => ({
   defaultHomeTab: 'platform', pinnedPaths: [], locale: 'ko', theme, installedApps: [],
+  links: [{ id: 'l1', name: 'Grafana', url: 'https://grafana.example.local', openIn: 'tab' }],
 });
 
 const uiSettings: UiSettings = { appTitle: 'PEP', navLabels: {} };
@@ -40,20 +42,20 @@ const myAssignee: MyAssigneeResponse = {
   profileComplete: true, requiredFields: [],
 };
 
-const cluster = (id: string, name: string, seq: number, status: Cluster['status'], level: string, nodes: number): Cluster => ({
-  id, name, seq, status, operationLevel: level, nodeCount: nodes, apiEndpoint: `https://${name}.example.local:6443`,
+const cluster = (id: string, name: string, seq: number, status: Cluster['status'], level: string, nodes: number, region: string): Cluster => ({
+  id, name, seq, status, region, operationLevel: level, nodeCount: nodes, apiEndpoint: `https://${name}.example.local:6443`,
   kubeconfigPath: '', k8sVersion: 'v1.30.4', ciliumVersion: '1.16.3', prometheusEnabled: true, createdAt: T, updatedAt: T,
 });
 const clusters: Cluster[] = [
-  cluster(PROD, 'prod-a', 1, 'warning', 'prod', 24),
-  cluster(STG, 'stage-a', 2, 'healthy', 'stage', 8),
-  cluster(DEV, 'dev-a', 3, 'critical', 'dev', 5),
+  cluster(PROD, 'prod-a', 1, 'warning', 'prod', 24, '판교'),
+  cluster(STG, 'stage-a', 2, 'healthy', 'stage', 8, '판교'),
+  cluster(DEV, 'dev-a', 3, 'critical', 'dev', 5, '청주'),
 ];
 
 const svc = (key: string, label: string, level: ManagerCluster['level'] = 'ok', reasons: string[] = []) =>
   ({ key, label, level, reasons, driftNodes: 0, offlineNodes: level === 'ok' ? 0 : 1 });
 const mgrCluster = (c: Cluster, level: ManagerCluster['level'], problems: string[]): ManagerCluster => ({
-  id: c.id, name: c.name, operationLevel: c.operationLevel ?? null, k8sVersion: c.k8sVersion ?? null,
+  id: c.id, name: c.name, operationLevel: c.operationLevel ?? null, region: c.region ?? null, k8sVersion: c.k8sVersion ?? null,
   ciliumVersion: c.ciliumVersion ?? null, nodeCount: c.nodeCount ?? null, hasKubeconfig: true, prometheusEnabled: true,
   level, problems,
   k8s: { level, services: [svc('apiserver', 'API 서버'), svc('etcd', 'etcd'), svc('cilium', 'Cilium', level, problems.slice(0, 1))] },
@@ -67,7 +69,7 @@ const mgrCluster = (c: Cluster, level: ManagerCluster['level'], problems: string
   },
   checks: {
     level, status: level === 'ok' ? 'healthy' : level, critical: level === 'critical' ? 1 : 0, warning: level === 'warning' ? 2 : 0, total: 18,
-    problems: problems.map((p) => ({ name: p, status: level, lastRunAt: T })),
+    problems: problems.map((p) => ({ key: p, name: p, message: '', status: level === 'critical' ? 'critical' as const : 'warning' as const, checkedAt: T })),
   },
   configIssues: 0,
 });
@@ -82,7 +84,7 @@ const managerOverview: ManagerOverview = {
 const managerDevops = { kinds: [], items: [], settings: {} } as unknown as ManagerDevopsList;
 const managerCharts: ManagerCharts = { range: '1h', step: '60s', charts: [], offline: [] };
 
-const opsSummary: ClusterCheckSummary[] = [
+const checkSummary: ClusterCheckSummary[] = [
   { clusterId: PROD, status: 'warning', counts: { healthy: 16, warning: 2, critical: 0, none: 0 }, total: 18, problems: [] },
   { clusterId: STG, status: 'healthy', counts: { healthy: 18, warning: 0, critical: 0, none: 0 }, total: 18, problems: [] },
   { clusterId: DEV, status: 'critical', counts: { healthy: 15, warning: 2, critical: 1, none: 0 }, total: 18, problems: [] },
@@ -233,6 +235,7 @@ const namespaces: K8sResourceListResponse = {
 const guide = (id: string, title: string, category: string, sortOrder: number, parentId: string | null = null) => ({
   id, parentId, title, category, priority: 'medium', status: 'published', author: '김운영', sortOrder,
   content: `<h2>${title}</h2><p>절차와 확인 항목을 정리한다.</p>`, createdAt: T, updatedAt: T,
+  docType: (category === '장애' ? 'incident' : 'sop') as DocType, serviceKey: 'k8s', visibility: 'shared' as const, showAuthor: true,
 });
 const workGuides: WorkGuideListResponse = {
   data: [
@@ -244,6 +247,8 @@ const workGuides: WorkGuideListResponse = {
 const docRow = (kind: DocIndexRow['kind'], id: string, title: string, category: string | null, problem: string | null = null): DocIndexRow => ({
   kind, id, title, category, status: null, author: '김운영', source: 'pep', problem, updatedAt: T,
   openUrl: `/documents/${kind}/${id}`, originUrl: '/documents',
+  docType: kind === 'guide' ? 'sop' : null, serviceKey: kind === 'guide' ? 'k8s' : null,
+  parentId: kind === 'guide' ? 'g1' : null, visibility: kind === 'guide' ? 'shared' : null,
 });
 const docIndex: DocIndexResponse = {
   items: [
@@ -251,16 +256,19 @@ const docIndex: DocIndexResponse = {
     docRow('guide', 'g2', '인증서 교체 절차', '운영', 'Confluence 재게시 필요'),
     docRow('guide', 'g3', 'etcd 백업·복구', '운영'),
     docRow('guide', 'g5', '노드 NotReady 대응', '장애'),
-    docRow('ops_note', 'on1', 'prod-a 디스크 증설 메모', null),
-    docRow('command', 'cm1', 'etcd 상태 확인', null),
   ],
-  total: 6,
+  total: 4,
   problems: 2,
+};
+const guideTree = {
+  data: workGuides.data.map((g) => ({
+    id: g.id, parentId: g.parentId ?? null, title: g.title, docType: g.docType ?? null, serviceKey: g.serviceKey ?? null,
+    status: g.status, visibility: g.visibility, sortOrder: g.sortOrder, updatedAt: g.updatedAt,
+  })),
 };
 const docIndexSummary: DocIndexSummary = {
   kinds: [
     { kind: 'guide', total: 3, problems: 1 }, { kind: 'sheet', total: 1, problems: 1 },
-    { kind: 'ops_note', total: 1, problems: 0 }, { kind: 'command', total: 1, problems: 0 },
   ],
   generatedAt: T,
 };
@@ -276,12 +284,20 @@ const nodeList: { clusterId: string; clusterName: string; nodes: NodeSummary[] }
 };
 const mgmtServers: ManagementServerListResponse = { data: [] };
 
+const stageCount = (total = 0, fail = 0, warn = 0) => ({ total, counts: { pass: total - fail - warn, warn, fail, pending: 0, na: 0 } });
+const inspectRow = (c: Cluster, fail: number, warn: number, openFindings: number): InspectClusterRow => ({
+  id: c.id, name: c.name, operationLevel: c.operationLevel ?? null, region: c.region ?? null, stage: 'day2', openFindings, lastRunAt: T,
+  stages: { day0: stageCount(), day1: stageCount(), day2: stageCount(68, fail, warn), day3: stageCount() },
+});
+const inspectOverview = { clusters: [inspectRow(clusters[0], 0, 2, 1), inspectRow(clusters[1], 0, 0, 0), inspectRow(clusters[2], 3, 4, 2)] };
+
 /** `METHOD 경로`(쿼리 제외) → 응답. 경로의 `:id` 같은 변수 없이 실제 경로를 적는다. */
 export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/auth/me': USER,
   'GET /api/v1/ui-settings': uiSettings,
   'GET /api/v1/ui-settings/feature-access': { data: {} },
   'GET /api/v1/ui-settings/operation-levels': operationLevels,
+  'GET /api/v1/ui-settings/cluster-regions': { regions: ['판교', '청주'] },
   'GET /api/v1/ui-settings/assignees': { data: [myAssignee.data, { name: '김운영' }, { name: '이플랫폼' }, { name: '박관측' }, { name: '최자원' }] },
   'GET /api/v1/ui-settings/assignees/me': myAssignee,
   'GET /api/v1/notifications/my': { data: [], unread: 0, unreadWork: 0, unreadOps: 0 },
@@ -289,16 +305,16 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/notices': notices,
   'GET /api/v1/clusters': { data: clusters },
   'GET /api/v1/manager/overview': managerOverview,
+  'GET /api/v1/lifecycle/overview': inspectOverview,
   'GET /api/v1/manager/devops': managerDevops,
   'GET /api/v1/manager/charts': managerCharts,
-  'GET /api/v1/ops-checks/summary': opsSummary,
+  'GET /api/v1/inspector/summary': checkSummary,
   [`GET /api/v1/k8s/${PROD}/allocation/nodes`]: allocNodes,
   [`GET /api/v1/k8s/${PROD}/allocation/namespaces`]: allocNamespaces,
   [`GET /api/v1/k8s/${PROD}/allocation/pods-summary`]: podsSummary,
   'GET /api/v1/promql/cards': promqlCards,
   'GET /api/v1/work-items': workItems,
   'GET /api/v1/projects': projects,
-  'GET /api/v1/sprints': { data: [], total: 0 },
   'GET /api/v1/jira/weekly-report/settings': weeklySettings,
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
@@ -313,8 +329,8 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/llm/credentials': llmCredentials,
   [`GET /api/v1/k8s/${PROD}/pods`]: pods,
   [`GET /api/v1/k8s/${PROD}/resources/namespaces`]: namespaces,
-  'GET /api/v1/commands': { data: [], total: 0 },
   'GET /api/v1/work-guides': workGuides,
+  'GET /api/v1/work-guides/tree': guideTree,
   'GET /api/v1/docs/index': docIndex,
   'GET /api/v1/docs/index/summary': docIndexSummary,
   'GET /api/v1/saved-scripts': savedScripts,

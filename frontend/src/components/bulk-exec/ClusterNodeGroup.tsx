@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight, Server } from 'lucide-react';
 import { Skeleton, EmptyState, ErrorState } from '@/components/common';
 import type { NodeSummary } from '@/services/api';
+import { formatNumber } from '@/lib/utils';
 
 /** 클러스터 단위로 묶어 노드를 보여주는 collapsible 섹션.
  *  여러 클러스터를 한 화면에서 다룰 때 시각적 구분을 준다. */
@@ -30,7 +31,7 @@ export function ClusterNodeGroup({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
+          className="p-0.5 rounded-xl text-muted-foreground hover:text-foreground"
           aria-expanded={open}
           aria-label={`${clusterName} 노드 ${open ? '접기' : '펼치기'}`}
         >
@@ -39,7 +40,7 @@ export function ClusterNodeGroup({
         <Server className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
         <span className="text-sm font-semibold truncate flex-1">{clusterName}</span>
         <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-          {selectedCount}/{total}
+          {formatNumber(selectedCount)}/{formatNumber(total)}
         </span>
         <button
           type="button"
@@ -86,7 +87,7 @@ export function ClusterNodeGroup({
 function NodeRow({ node, checked, onToggle }: { node: NodeSummary; checked: boolean; onToggle: () => void }) {
   const host = node.internalIp || node.name;
   return (
-    <label className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-border/40 last:border-b-0 hover:bg-muted/30 transition-colors ${
+    <label className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-border/40 last:border-b-0 hover:bg-row-hover transition-colors ${
       checked ? 'bg-primary/5' : ''
     }`}>
       <input

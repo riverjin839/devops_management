@@ -4,6 +4,7 @@ import { useKubeconfig, useUpdateKubeconfig } from '@/hooks/useCluster';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface KubeconfigEditModalProps {
   clusterId: string;
@@ -90,14 +91,14 @@ export function KubeconfigEditModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={headingId} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 p-6">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={headingId} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h2 id={headingId} className="text-lg font-semibold">Kubeconfig 관리</h2>
+            <h2 id={headingId} className="text-base font-semibold">Kubeconfig 관리</h2>
             <p className="text-sm text-muted-foreground mt-0.5">{clusterName}</p>
           </div>
           <button
@@ -137,7 +138,7 @@ export function KubeconfigEditModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 파일에서 불러오기
@@ -159,14 +160,14 @@ export function KubeconfigEditModal({
             <div className="flex justify-end gap-3 pt-1">
               <button
                 onClick={onClose}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 취소
               </button>
               <button
                 onClick={handleSave}
                 disabled={updateKubeconfig.isPending}
-                className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2 disabled:opacity-50"
+                className={cn(buttonVariants(), 'flex gap-2')}
               >
                 {updateKubeconfig.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 저장
@@ -181,7 +182,7 @@ export function KubeconfigEditModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="h-8 flex items-center gap-1.5 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 <Upload className="w-3.5 h-3.5" />
                 파일에서 불러오기
@@ -209,14 +210,14 @@ export function KubeconfigEditModal({
             <div className="flex justify-end gap-3 pt-1">
               <button
                 onClick={handleCancelEdit}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 취소
               </button>
               <button
                 onClick={handleSave}
                 disabled={updateKubeconfig.isPending}
-                className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2 disabled:opacity-50"
+                className={cn(buttonVariants(), 'flex gap-2')}
               >
                 {updateKubeconfig.isPending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -254,7 +255,7 @@ export function KubeconfigEditModal({
             <div className="flex justify-end pt-1">
               <button
                 onClick={onClose}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
               >
                 닫기
               </button>

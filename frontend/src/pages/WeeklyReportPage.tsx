@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Loader2, FileText, Send, Save, RefreshCw, ExternalLink, ArrowUp, ArrowDown, Search, X,
@@ -12,8 +13,9 @@ import {
   ErrorState,
   LoadingState,
   ConfirmDialog,
+  RunProgress,
 } from '@/components/common';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { runLogged, streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { jiraApi } from '@/services/api';
@@ -25,12 +27,15 @@ import type {
   WeeklyPublishResult, WeeklyReport, WeeklyReportSettings, WeeklyDetailRow, WeeklyOwnerRow, WeeklyProgressRow,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
-const th = 'text-left px-2 py-1.5 font-semibold text-foreground whitespace-nowrap select-none';
+const th = cn(SHEET_TH, 'px-2 select-none');
+const numTh = cn(SHEET_TH, 'px-2 select-none text-right');
 const td = 'px-2 py-1.5 align-top';
+const num = cn(td, 'text-right align-middle tabular-nums');
 
 type TabId = 'summary' | 'detail' | 'owner' | 'publish';
 
@@ -74,14 +79,14 @@ function useSort<T extends Record<string, unknown>>(rows: T[], initialKey: keyof
 }
 
 function SortHeader<T extends Record<string, unknown>>(
-  { label, col, sort }: { label: string; col: keyof T; sort: ReturnType<typeof useSort<T>> },
+  { label, hint, col, sort, numeric }: { label: string; hint?: string; col: keyof T; sort: ReturnType<typeof useSort<T>>; numeric?: boolean },
 ) {
   const active = sort.key === col;
   return (
-    <th className={th}>
+    <th className={cn(SHEET_TH, 'px-2 select-none', numeric && 'text-right')}>
       <button type="button" onClick={() => sort.toggle(col)}
         className={`inline-flex items-center gap-1 hover:text-foreground ${active ? 'text-foreground' : ''}`}
-        title={`${label} 정렬`} aria-label={`${label} 정렬`}>
+        title={hint ? `${label} — ${hint}` : `${label} 정렬`} aria-label={`${label} 정렬`}>
         {label}
         {active && (sort.dir === 'asc' ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />)}
       </button>
@@ -346,7 +351,7 @@ export function WeeklyReportPage() {
           </span>
         )}
         actions={<>
-          <input type="date" className={`${inputCls} w-auto`} value={weekOf}
+          <input type="date" className={cn(inputCls, 'w-auto')} value={weekOf}
             onChange={(e) => changeWeek(e.target.value)} title="해당 주(월~금) 선택" aria-label="보고 주차(그 날짜가 속한 월~금)" />
           <button onClick={() => void loadPreview({ logged: true })} disabled={busy}
             className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
@@ -362,7 +367,7 @@ export function WeeklyReportPage() {
       <MacCard title="보고서 필터">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <div>
-            <label htmlFor={`${filterId}-component`} className="block text-xs font-semibold text-foreground mb-1">구분(component)</label>
+            <label htmlFor={`${filterId}-component`} className="block text-xs font-semibold text-foreground mb-1">구분</label>
             <select id={`${filterId}-component`} className={inputCls} value={fComponent} onChange={(e) => setFComponent(e.target.value)}>
               <option value="">전체</option>
               {componentOptions.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -386,7 +391,7 @@ export function WeeklyReportPage() {
             <label htmlFor={`${filterId}-search`} className="block text-xs font-semibold text-foreground mb-1">검색</label>
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <input id={`${filterId}-search`} className={`${inputCls} pl-8`} placeholder="task · 이슈 · 비고 · Jira 키"
+              <input id={`${filterId}-search`} className={`${inputCls} pl-8`} placeholder="업무 · 이슈 · 비고 · Jira 키"
                 value={fSearch} onChange={(e) => setFSearch(e.target.value)} />
             </div>
           </div>
@@ -394,7 +399,7 @@ export function WeeklyReportPage() {
         {filterActive && (
           <button onClick={resetFilters}
             className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
-            <X className="w-3 h-3" /> 필터 초기화 ({details.length}건 표시 중)
+            <X className="w-3 h-3" /> 필터 초기화 ({formatNumber(details.length)}건 표시 중)
           </button>
         )}
       </MacCard>
@@ -408,7 +413,7 @@ export function WeeklyReportPage() {
                 : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
             }`}>
             {t.label}
-            {t.id === 'detail' && <span className="ml-1.5 text-xs tabular-nums">{details.length}</span>}
+            {t.id === 'detail' && <span className="ml-1.5 text-xs tabular-nums">{formatNumber(details.length)}</span>}
             {t.id === 'owner' && <span className="ml-1.5 text-xs tabular-nums">{owners.length}</span>}
           </button>
         ))}
@@ -423,18 +428,18 @@ export function WeeklyReportPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border">
-                  <th className={th}>전체 task 수</th><th className={th}>진행중</th>
-                  <th className={th}>완료</th><th className={th}>지연</th><th className={th}>비고</th>
+                <tr>
+                  <th className={numTh}>전체 업무</th><th className={numTh}>진행중</th>
+                  <th className={numTh}>완료</th><th className={numTh}>지연</th><th className={cn(SHEET_TH, 'pl-8 pr-2')}>비고</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td className={td}>{summary.total}</td>
-                  <td className={td}>{summary.inProgress}</td>
-                  <td className={td}>{summary.done}</td>
-                  <td className={`${td} ${summary.delayed > 0 ? 'text-status-critical' : ''}`}>{summary.delayed}</td>
-                  <td className={td}>{filterActive ? '필터 적용된 집계' : (report?.summary.note ?? '')}</td>
+                  <td className={num}>{formatNumber(summary.total)}</td>
+                  <td className={num}>{formatNumber(summary.inProgress)}</td>
+                  <td className={num}>{formatNumber(summary.done)}</td>
+                  <td className={`${num} ${summary.delayed > 0 ? 'text-status-critical' : ''}`}>{formatNumber(summary.delayed)}</td>
+                  <td className={cn(td, 'pl-8')}>{filterActive ? '필터 적용된 집계' : (report?.summary.note ?? '')}</td>
                 </tr>
               </tbody>
             </table>
@@ -452,44 +457,41 @@ export function WeeklyReportPage() {
               <ExternalLink className="w-3.5 h-3.5" /> Jira WBS 간트 차트 열기
             </a>
           ) : (
-            <span className="text-xs text-muted-foreground">
-              간트 차트 링크가 설정되지 않았습니다 — Confluence 게시 탭의 자동 생성 설정에서 등록하세요.
+            <span className="text-xs text-muted-foreground" title="Confluence 게시 탭의 자동 생성 설정에서 등록합니다">
+              간트 차트 링크 없음
             </span>
           )}
         >
-          <p className="mb-2 text-xs text-muted-foreground">
-            계획진도율 = 일정 경과 비율 · 실적진도율 = 완료 비율 · 달성률 = 실적/계획
-          </p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <SortHeader label="category" col="category" sort={progressSort} />
-                  <SortHeader label="task(Epic)" col="epic" sort={progressSort} />
-                  <SortHeader label="계획진도율(%)" col="plannedRate" sort={progressSort} />
-                  <SortHeader label="실적진도율(%)" col="actualRate" sort={progressSort} />
-                  <SortHeader label="달성률(%)" col="achievementRate" sort={progressSort} />
-                  <SortHeader label="완료 Task" col="doneCount" sort={progressSort} />
-                  <SortHeader label="진행중 Task" col="inProgressCount" sort={progressSort} />
-                  <SortHeader label="전체 Task" col="totalCount" sort={progressSort} />
+                  <SortHeader label="분류" col="category" sort={progressSort} />
+                  <SortHeader label="업무(Epic)" col="epic" sort={progressSort} />
+                  <SortHeader label="계획진도율(%)" hint="일정 경과 비율" col="plannedRate" sort={progressSort} numeric />
+                  <SortHeader label="실적진도율(%)" hint="완료 비율" col="actualRate" sort={progressSort} numeric />
+                  <SortHeader label="달성률(%)" hint="실적 ÷ 계획" col="achievementRate" sort={progressSort} numeric />
+                  <SortHeader label="완료" col="doneCount" sort={progressSort} numeric />
+                  <SortHeader label="진행중" col="inProgressCount" sort={progressSort} numeric />
+                  <SortHeader label="전체" col="totalCount" sort={progressSort} numeric />
                 </tr>
               </thead>
               <tbody>
                 {progressSort.sorted.map((r, i) => (
                   <tr key={`${r.category}-${r.epic}-${i}`} className="border-b border-border/40">
-                    <td className={td}>{r.category}</td>
+                    <td className={cn(td, 'align-middle')}>{r.category}</td>
                     <td className={td}>
                       <JiraIssueChip issueKey={r.epicKey} title={r.epicName || (r.epicKey ? '' : r.epic)}
                         url={r.epicUrl} />
                     </td>
-                    <td className={td}>{r.plannedRate}</td>
-                    <td className={td}>{r.actualRate}</td>
-                    <td className={`${td} ${r.achievementRate < 80 ? 'text-status-critical' : ''}`}>
+                    <td className={num}>{r.plannedRate}</td>
+                    <td className={num}>{r.actualRate}</td>
+                    <td className={`${num} ${r.achievementRate < 80 ? 'text-status-critical' : ''}`}>
                       {r.achievementRate}
                     </td>
-                    <td className={td}>{r.doneCount}</td>
-                    <td className={td}>{r.inProgressCount}</td>
-                    <td className={td}>{r.totalCount}</td>
+                    <td className={num}>{formatNumber(r.doneCount)}</td>
+                    <td className={num}>{formatNumber(r.inProgressCount)}</td>
+                    <td className={num}>{formatNumber(r.totalCount)}</td>
                   </tr>
                 ))}
                 {progressSort.sorted.length === 0 && (
@@ -508,8 +510,8 @@ export function WeeklyReportPage() {
               <thead>
                 <tr className="border-b border-border">
                   <SortHeader label="구분" col="component" sort={detailSort} />
-                  <SortHeader label="task" col="task" sort={detailSort} />
-                  <SortHeader label="sub task" col="subTask" sort={detailSort} />
+                  <SortHeader label="업무" col="task" sort={detailSort} />
+                  <SortHeader label="하위 업무" col="subTask" sort={detailSort} />
                   <SortHeader label="시작일" col="start" sort={detailSort} />
                   <SortHeader label="종료 예정일" col="due" sort={detailSort} />
                   <SortHeader label="종료일" col="closed" sort={detailSort} />
@@ -552,10 +554,10 @@ export function WeeklyReportPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <SortHeader label="task" col="task" sort={ownerSort} />
+                  <SortHeader label="업무" col="task" sort={ownerSort} />
                   <SortHeader label="담당자" col="assignee" sort={ownerSort} />
                   <th className={th}>주요 추진업무</th>
-                  <th className={th}>issue 요약</th>
+                  <th className={th}>이슈 요약</th>
                 </tr>
               </thead>
               <tbody>
@@ -623,6 +625,7 @@ export function WeeklyReportPage() {
                     <X className="w-4 h-4" /> 중지
                   </button>
                 )}
+                {publishing && <RunProgress />}
               </div>
               {publishBlockedReason && !publishing && (
                 <p id={`${formId}-blocked`} className="mt-2 text-sm text-muted-foreground">
@@ -652,18 +655,18 @@ export function WeeklyReportPage() {
             onCancel={() => setConfirmPublish(false)}
           >
             {report && (
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                <dt className="text-muted-foreground">주차</dt>
-                <dd className="text-foreground tabular-nums">{report.periodStart} ~ {report.periodEnd}</dd>
-                <dt className="text-muted-foreground">제목</dt>
-                <dd className="text-foreground break-all">
+              <dl className="detail-section">
+                <dt>주차</dt>
+                <dd className="tabular-nums">{report.periodStart} ~ {report.periodEnd}</dd>
+                <dt>제목</dt>
+                <dd>
                   {effectiveTitle}
                   {titleDirty && <span className="text-muted-foreground"> (직접 입력)</span>}
                 </dd>
-                <dt className="text-muted-foreground">스페이스</dt>
-                <dd className="text-foreground">{spaceKey.trim() || settings?.spaceKey || '(설정값 없음)'}</dd>
-                <dt className="text-muted-foreground">상위 페이지</dt>
-                <dd className="text-foreground">{parentPageId.trim() || settings?.parentPageId || '(스페이스 최상위)'}</dd>
+                <dt>스페이스</dt>
+                <dd>{spaceKey.trim() || settings?.spaceKey || '(설정값 없음)'}</dd>
+                <dt>상위 페이지</dt>
+                <dd>{parentPageId.trim() || settings?.parentPageId || '(스페이스 최상위)'}</dd>
               </dl>
             )}
             <p className="mt-2 text-xs text-muted-foreground">
@@ -692,7 +695,7 @@ export function WeeklyReportPage() {
                     value={form.ganttUrl} onChange={(e) => setForm({ ...form, ganttUrl: e.target.value })} />
                 </div>
                 <div>
-                  <label htmlFor={`${formId}-s-titleTemplate`} className="block text-sm font-medium text-muted-foreground mb-1">제목 형식</label>
+                  <label htmlFor={`${formId}-s-titleTemplate`} className="block text-sm font-medium text-muted-foreground mb-1">제목 형식 <InfoHint text={'{start} · {end} 를 쓰면 주차 날짜로 바뀝니다.'} /></label>
                   <input id={`${formId}-s-titleTemplate`} className={inputCls} value={form.titleTemplate}
                     onChange={(e) => setForm({ ...form, titleTemplate: e.target.value })} />
                 </div>
@@ -705,15 +708,10 @@ export function WeeklyReportPage() {
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" className="rounded border-border" checked={form.autoEnabled}
                       onChange={(e) => setForm({ ...form, autoEnabled: e.target.checked })} />
-                    자동 생성·게시 사용
+                    자동 생성·게시 사용 <InfoHint text="Confluence 세션이 저장된 사용자의 권한으로 게시합니다." />
                   </label>
                 </div>
               </div>
-              <p className="text-xs text-muted-foreground mt-2">
-                제목 형식에 <code className="px-1 rounded bg-secondary">{'{start}'}</code> /
-                <code className="px-1 rounded bg-secondary">{'{end}'}</code> 를 쓰면 주차 날짜로 치환됩니다.
-                자동 게시는 Confluence 세션이 저장된 사용자의 권한으로 수행됩니다.
-              </p>
               <div className="mt-3">
                 <button onClick={() => void saveSettings()} disabled={updateSettings.isPending}
                   className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">

@@ -1,12 +1,13 @@
 // 버전 — 저장할 때마다 남는 직전 내용(최근 50개). 되돌리면 현재 내용도 새 버전으로 남는다.
 // 「비교」 — 그 버전 → 현재 내용의 셀 단위 차이(시트형 표).
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import type { SheetCellValue, SheetDiff, SheetDoc, SheetVersionItem } from '@/types';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { EmptyState, useToast } from '@/components/common';
 import { sheetsApi } from '@/services/api';
-import { formatApiError, formatDateTime } from '@/lib/utils';
+import { formatApiError, formatDateTime, formatNumber } from '@/lib/utils';
 
 interface Props {
   open: boolean;
@@ -67,7 +68,7 @@ export function SheetVersionsDialog({ open, docId, currentVersion, onClose, befo
           <DialogTitle>{diff ? `v${diff.from} → v${diff.to}` : '버전'}</DialogTitle>
           <DialogDescription>
             {diff
-              ? `추가 ${diff.counts.added} · 삭제 ${diff.counts.removed} · 변경 ${diff.counts.changed} · 서식 ${diff.counts.style}${diff.truncated ? ` · 앞 ${diff.changes.length.toLocaleString()}건만` : ''}`
+              ? `추가 ${formatNumber(diff.counts.added)} · 삭제 ${formatNumber(diff.counts.removed)} · 변경 ${formatNumber(diff.counts.changed)} · 서식 ${formatNumber(diff.counts.style)}${diff.truncated ? ` · 앞 ${diff.changes.length.toLocaleString()}건만` : ''}`
               : `현재 v${currentVersion}`}
           </DialogDescription>
         </DialogHeader>
@@ -76,14 +77,14 @@ export function SheetVersionsDialog({ open, docId, currentVersion, onClose, befo
         ) : items.length === 0 ? (
           <EmptyState title="저장된 이전 버전 없음" />
         ) : (
-          <div className="max-h-[50vh] overflow-auto rounded-md border border-border">
+          <div className="max-h-[50vh] overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="px-3 py-1.5 font-medium">버전</th>
-                  <th className="px-3 py-1.5 font-medium">저장한 사람</th>
-                  <th className="px-3 py-1.5 font-medium">시각</th>
-                  <th className="px-3 py-1.5" aria-label="동작" />
+                <tr>
+                  <th className={SHEET_TH}>버전</th>
+                  <th className={SHEET_TH}>저장한 사람</th>
+                  <th className={SHEET_TH}>시각</th>
+                  <th className={SHEET_TH} aria-label="동작" />
                 </tr>
               </thead>
               <tbody>
@@ -143,15 +144,15 @@ function DiffTable({ diff, onBack }: { diff: SheetDiff; onBack: () => void }) {
         </p>
       )}
       {diff.changes.length === 0 ? <EmptyState title="셀 변경 없음" /> : (
-        <div className="max-h-[55vh] overflow-auto rounded-md border border-border">
+        <div className="max-h-[55vh] overflow-auto rounded-xl border border-border">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-card">
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="px-3 py-1.5 font-medium">시트</th>
-                <th className="px-3 py-1.5 font-medium">셀</th>
-                <th className="px-3 py-1.5 font-medium">구분</th>
-                <th className="px-3 py-1.5 font-medium">이전</th>
-                <th className="px-3 py-1.5 font-medium">이후</th>
+              <tr>
+                <th className={SHEET_TH}>시트</th>
+                <th className={SHEET_TH}>셀</th>
+                <th className={SHEET_TH}>구분</th>
+                <th className={SHEET_TH}>이전</th>
+                <th className={SHEET_TH}>이후</th>
               </tr>
             </thead>
             <tbody>

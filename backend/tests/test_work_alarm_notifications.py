@@ -335,7 +335,7 @@ def test_quiet_hours_and_digest_due():
 
 
 def test_deliver_pending_sends_and_skips(db, people, monkeypatch):
-    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
 
     lee, park = people["lee"], people["park"]
     ch = NotificationChannel(name=f"{TAG}-mail", channel_type=NotificationChannelType.email, config={"smtp_host": "x"})
@@ -418,7 +418,8 @@ def test_prefs_roundtrip_as_list(db, people):
     got = {e["type"]: e for e in out["events"]}
     assert got["work_item_mention"]["inapp"] is False and got["work_item_mention"]["email"] is True
     assert got["work_item_comment"]["inapp"] is True          # 안 보낸 종류는 기본값
-    assert out["digest_mode"] == "daily" and out["quiet_start"] == "22:00"
+    assert out["digest_mode"] == "daily" and out["quiet_start"] == "22:00" and out["urgent_now"] is True
+    assert nr.put_my_prefs(body=nr.PrefsIn(urgent_now=False), db=db, user=lee)["urgent_now"] is False
     with pytest.raises(HTTPException):
         nr.put_my_prefs(body=nr.PrefsIn(events=[nr.EventChannels(type="nope")]), db=db, user=lee)
 
@@ -434,7 +435,7 @@ def test_stream_opts_out_of_gzip():
 @pytest.fixture
 def mail_channel(db, monkeypatch):
     """메일 채널 지정 + `_send` 기록. 다른 테스트가 남긴 대기 건이 작은 배치를 차지하지 않게 치운다(테스트 DB)."""
-    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
 
     db.query(UserNotification).filter(UserNotification.external_status.in_(("pending", "sending"))).update(
         {UserNotification.external_status: "skipped"}, synchronize_session=False)
@@ -520,6 +521,97 @@ def test_digest_bundles_rows_beyond_batch(db, people, mail_channel, monkeypatch)
         assert n.external_status == "sent"
 
 
+def _flaky(monkeypatch, calls, down):
+    """`down` 에 든 채널만 실패하는 `_send`."""
+    monkeypatch.setattr(ud, "_send", lambda _db, _ch, kind, user, s, body, link: (
+        calls.append((kind, s, body)) or (("failed", f"{kind} 접속 거부") if kind in down else ("sent", None))))
+
+
+@pytest.fixture
+def two_channels(db, mail_channel):
+    from app.models.notification_channel import NotificationChannel, NotificationChannelType
+
+    ch = NotificationChannel(name=f"{TAG}-hook2", channel_type=NotificationChannelType.webhook, config={"url": "http://x"})
+    db.add(ch)
+    db.commit()
+    ud.set_delivery_settings(db, {"webhook_channel_id": str(ch.id)})
+    yield []
+    db.delete(ch)
+    db.commit()
+
+
+def _both_pref(db, user, **kw):
+    db.add(UserNotificationPref(user_id=user.id, prefs={"work_item_comment": {"inapp": True, "email": True, "webhook": True}}, **kw))
+    db.commit()
+
+
+def test_failed_channel_is_retried_without_resending_the_other(db, people, two_channels, monkeypatch):
+    lee, calls, down = people["lee"], two_channels, {"webhook"}
+    _both_pref(db, lee)
+    _flaky(monkeypatch, calls, down)
+    n = _mail(db, lee, "둘 다")
+    now = datetime.utcnow()
+    ud.deliver_pending(db, now_utc=now)
+    db.refresh(n)
+    assert n.external_status == "pending" and "webhook" in n.external_error
+    ud.deliver_pending(db, now_utc=now + timedelta(seconds=30))        # 아직 다시 보낼 때가 아니다
+    down.clear()
+    ud.deliver_pending(db, now_utc=now + timedelta(minutes=2))
+    ud.deliver_pending(db, now_utc=now + timedelta(hours=3))
+    db.refresh(n)
+    assert (n.external_status, n.external_error) == ("sent", None)
+    assert [k for k, *_ in calls] == ["email", "webhook", "webhook"]
+
+
+def test_retry_gives_up_with_reason(db, people, two_channels, monkeypatch):
+    lee, calls = people["lee"], two_channels
+    _both_pref(db, lee)
+    _flaky(monkeypatch, calls, {"email", "webhook"})
+    n = _mail(db, lee, "계속 실패")
+    now = datetime.utcnow()
+    for h in range(8):
+        ud.deliver_pending(db, now_utc=now + timedelta(hours=2 * h))
+    db.refresh(n)
+    assert n.external_status == "failed" and n.external_error == "email 접속 거부; webhook 접속 거부"
+    assert len(calls) == 2 * (1 + len(ud.RETRY_AFTER))
+
+
+def test_failed_digest_is_retried_the_same_day(db, people, two_channels, monkeypatch):
+    lee, calls, down = people["lee"], two_channels, {"webhook"}
+    _both_pref(db, lee, digest_mode="daily", digest_hour="00:00")
+    _flaky(monkeypatch, calls, down)
+    now = datetime(2026, 1, 1, 3, 0)                                    # 서비스 시간대 낮
+    first = _mail(db, lee, "첫째")
+    ud.deliver_pending(db, now_utc=now)
+    second = _mail(db, lee, "둘째")                                      # 새 알림이 와도 다시 보낼 때까지 기다린다
+    ud.deliver_pending(db, now_utc=now + timedelta(seconds=30))
+    assert [k for k, *_ in calls] == ["email", "webhook"]
+    down.clear()
+    ud.deliver_pending(db, now_utc=now + timedelta(minutes=2))
+    db.refresh(first)
+    db.refresh(second)
+    assert first.external_status == second.external_status == "sent"
+    again = {k: body for k, _s, body in calls[2:]}
+    assert "첫째" not in again["email"] and "둘째" in again["email"]      # 메일로 이미 간 줄은 되풀이하지 않는다
+    assert "첫째" in again["webhook"] and "둘째" in again["webhook"]
+
+
+@pytest.mark.parametrize("mode", ["quiet", "daily"])
+@pytest.mark.parametrize("urgent_now", [True, False])
+def test_urgent_does_not_wait(db, people, mail_channel, mode, urgent_now):
+    lee = people["lee"]
+    now = datetime(2026, 1, 1, 3, 0)
+    h = now.replace(tzinfo=wa.timezone.utc).astimezone(wa.service_tz()).hour
+    hold = ({"quiet_start": f"{(h - 1) % 24:02d}:00", "quiet_end": f"{(h + 1) % 24:02d}:00"} if mode == "quiet"
+            else {"digest_mode": "daily", "digest_hour": f"{(h + 1) % 24:02d}:00"})
+    _mail_pref(db, lee, urgent_now=urgent_now, **hold)
+    _mail(db, lee, "보통")
+    un.create_notification(db, user=lee, type="work_item_comment", title="위험", urgent=True)
+    db.commit()
+    ud.deliver_pending(db, now_utc=now)
+    assert mail_channel == ([(lee.username, "[PEP] 위험")] if urgent_now else [])
+
+
 def test_hold_until_quiet_end_and_next_digest():
     tz = wa.service_tz()
     now = datetime(2026, 1, 1, 23, 0, tzinfo=tz)
@@ -533,14 +625,21 @@ def test_hold_until_quiet_end_and_next_digest():
     assert ud.hold_until(digest, None, datetime(2026, 1, 1, 9, 5, tzinfo=tz)) is None
 
 
-def test_ai_analysis_notify_is_scoped_to_cluster():
-    """AI 분석 완료 알림은 테넌트에 묶인 클러스터를 볼 수 없는 사용자에게 가지 않는다(D-101)."""
-    import ast
-    import pathlib
+def test_broadcast_with_cluster_reaches_only_cluster_viewers(db, people):
+    """클러스터에 묶인 알림은 그 클러스터를 볼 수 있는 사용자에게만 간다(D-101)."""
+    from app.models.cluster import Cluster
+    from app.models.tenant import ClusterBinding, Tenant, TenantMember
 
-    src = (pathlib.Path(__file__).resolve().parents[1] / "app" / "celery_app.py").read_text(encoding="utf-8")
-    calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call)
-             and getattr(n.func, "id", getattr(n.func, "attr", None)) == "notify_broadcast"]
-    assert calls
-    for c in calls:
-        assert "cluster_id" in {k.arg for k in c.keywords}, f"celery_app.py:{c.lineno} cluster_id 누락"
+    cluster = Cluster(name=f"{TAG}-c", api_endpoint="https://c:6443")
+    tenant = Tenant(name=f"{TAG}-t")
+    db.add_all([cluster, tenant])
+    db.flush()
+    db.add_all([
+        TenantMember(tenant_id=tenant.id, user_id=people["lee"].id),
+        ClusterBinding(tenant_id=tenant.id, cluster_id=cluster.id, access="read"),
+    ])
+    db.flush()
+    made = un.notify_broadcast(db, type="node_alert", title="NotReady", cluster_id=cluster.id)
+    ids = {n.recipient_user_id for n in made}
+    assert people["lee"].id in ids
+    assert people["park"].id not in ids

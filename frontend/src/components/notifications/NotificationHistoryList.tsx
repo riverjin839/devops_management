@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/EmptyS
 import { SwitchToggle } from '@/components/common/SwitchToggle';
 import { notificationsApi } from '@/services/api';
 import { useInvalidateMyNotifications, useMyNotificationHistory } from '@/hooks/useNotifications';
-import { cn, formatRelativeTime } from '@/lib/utils';
+import { cn, formatRelativeTime, formatNumber } from '@/lib/utils';
 import type { NotificationCategory, UserNotification } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -58,7 +58,7 @@ export function NotificationHistoryList({
     <MacCard
       title="받은 알림"
       icon={Bell}
-      titleExtra={data ? <span className="text-xs text-muted-foreground">{data.total}건 · 안 읽음 {unreadHere ?? 0}</span> : null}
+      titleExtra={data ? <span className="text-xs text-muted-foreground">{formatNumber(data.total)}건 · 안 읽음 {formatNumber(unreadHere ?? 0)}</span> : null}
       actions={
         (unreadHere ?? 0) > 0 ? (
           <button
@@ -105,7 +105,7 @@ export function NotificationHistoryList({
               <button
                 type="button"
                 onClick={() => open(n)}
-                className="flex-1 min-w-0 text-left px-4 py-2.5 hover:bg-muted/40 focus-visible:bg-muted/40 outline-none"
+                className="flex-1 min-w-0 text-left px-4 py-2.5 hover:bg-row-hover focus-visible:bg-muted/40 outline-none"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0', n.isRead ? 'bg-transparent' : 'bg-primary')} aria-hidden />
@@ -152,7 +152,7 @@ export function NotificationHistoryList({
             onClick={() => setLimit((l) => l + PAGE)}
             className="px-3 py-1 rounded-xl text-sm text-primary hover:bg-primary/5 disabled:opacity-50"
           >
-            {isFetching ? '불러오는 중…' : `더 보기 (${data.total - rows.length}건 남음)`}
+            {isFetching ? '불러오는 중…' : `더 보기 (${formatNumber(data.total - rows.length)}건 남음)`}
           </button>
         </div>
       )}

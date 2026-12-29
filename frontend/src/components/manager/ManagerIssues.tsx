@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import type { ManagerCluster } from '@/types';
 import { SERVICE_NAME, serviceHref } from './shared';
 import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
+import { formatNumber } from '@/lib/utils';
 
 const GO = 'inline-flex h-7 items-center whitespace-nowrap rounded-xl border border-border bg-card px-3 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -13,15 +14,15 @@ export function ManagerConfig({ clusters }: { clusters: ManagerCluster[] }) {
     .map((s) => ({ c, s })));
   if (!rows.length) return <EmptyState title="기준과 다른 구성 없음" />;
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
       <table className="w-full border-collapse text-sm">
         <thead><tr><th className={TH}>클러스터</th><th className={TH}>서비스</th><th className={TH}>기준과 다른 노드</th><th className={TH}>사유</th><th className={TH} aria-label="열기" /></tr></thead>
         <tbody>
           {rows.map(({ c, s }) => (
-            <tr key={`${c.id}-${s.key}`} className="hover:bg-secondary/40">
+            <tr key={`${c.id}-${s.key}`} className="hover:bg-row-hover">
               <td className={`${TD} whitespace-nowrap`}>{c.name}</td>
               <td className={`${TD} whitespace-nowrap`}>{SERVICE_NAME[s.key] ?? s.key}</td>
-              <td className={`${TD} tabular-nums text-status-warning`}>{s.driftNodes}</td>
+              <td className={`${TD} tabular-nums text-status-warning`}>{formatNumber(s.driftNodes)}</td>
               <td className={TD}>{s.reasons.join(' · ')}</td>
               <td className={`${TD} w-24 text-right`}><Link to={serviceHref(c.id, s.key)} className={GO}>서비스 구성</Link></td>
             </tr>

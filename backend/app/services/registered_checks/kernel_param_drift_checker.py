@@ -15,8 +15,7 @@
 전제: 운영자가 KernelParamsPage(또는 collect-kernel-params)로 파라미터를 한 번
 이상 수집해 두어야 비교 대상이 생긴다. 스냅샷이 없으면 pending 으로 안내.
 
-centralized(관리 backend, Celery) 모드 전용 — DB 가 필요하므로 in_cluster/cluster
-없는 컨텍스트에서는 pending 으로 종료.
+cluster 컨텍스트가 없으면 pending 으로 종료.
 """
 from __future__ import annotations
 
@@ -135,11 +134,11 @@ class KernelParamDriftChecker(DeepCheckerBase):
                 status = StatusEnum.healthy
 
             if total == 0:
-                msg = f"OS 파라미터 변경 없음 (host {len(by_host)}개 비교)"
+                msg = f"OS 파라미터 변경 없음 (host {len(by_host):,}개 비교)"
             else:
                 msg = (
-                    f"OS 파라미터 변경 {total}건 (host {len(hosts_changed)}개, "
-                    f"최근 {recent_hours}h 내 {recent_change_count}건). 신규 이력 {recorded}건 기록."
+                    f"OS 파라미터 변경 {total:,}건 (host {len(hosts_changed):,}개, "
+                    f"최근 {recent_hours:,}h 내 {recent_change_count:,}건). 신규 이력 {recorded:,}건 기록."
                 )
 
             return DeepCheckOutcome(

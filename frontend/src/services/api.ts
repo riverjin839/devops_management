@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, SystemErrorListResponse, SystemDiagnostics, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings, ClientIpSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -202,6 +202,9 @@ export const authApi = {
   me: () => api.get<AuthUser>('/auth/me'),
   /** 슬라이딩 재발급 — 만료 전 토큰을 새 토큰으로(로그인 시각 유지, SESSION_MAX_HOURS 넘으면 401). */
   refresh: () => api.post<LoginResponse>('/auth/refresh'),
+  /** 이 세션에 보관된 SSH 계정 이름 — 비밀번호는 오지 않는다. 보관용 키 쿠키도 여기서 받는다. */
+  openSshSession: () => api.post<{ username: string | null }>('/auth/ssh-session'),
+  forgetSshSession: () => api.delete('/auth/ssh-session'),
   changeMyPassword: (currentPassword: string, newPassword: string) =>
     api.post<AuthUser>('/auth/me/password', { currentPassword, newPassword }),
   listUsers: () => api.get<AuthUser[]>('/auth/users'),
@@ -223,6 +226,10 @@ export const authApi = {
   lockoutSettings: () => api.get<LockoutSettings>('/auth/lockout/settings'),
   updateLockoutSettings: (payload: Partial<Omit<LockoutSettings, 'bounds' | 'mailReady'>>) =>
     api.put<LockoutSettings>('/auth/lockout/settings', payload),
+  /** 클라이언트 IP 판정(신뢰 프록시 단계 수) + 이 요청이 서버에 어떻게 보이는지. */
+  clientIpSettings: () => api.get<ClientIpSettings>('/auth/client-ip/settings'),
+  updateClientIpSettings: (trustedProxyHops: number) =>
+    api.put<ClientIpSettings>('/auth/client-ip/settings', { trustedProxyHops }),
 
   // ── 가입 신청 + 관리자 승인 — 설정 원천은 AppSetting `auth.signup`(Settings ▸ 가입 신청). ──
   /** 로그인 화면의 "가입 신청" 노출 여부·폼 정책(public). */
@@ -331,7 +338,7 @@ export interface AuditLogQuery {
   page?: number;
   pageSize?: number;
   action?: string;
-  /** 액션 패밀리 필터 — 'batch_job.' 이면 batch_job.* 전부 (action 과 동시 지정 시 action 우선). */
+  /** 액션 패밀리 필터 — 'work_item.' 이면 work_item.* 전부 (action 과 동시 지정 시 action 우선). */
   actionPrefix?: string;
   targetType?: string;
   actorUsername?: string;
@@ -603,9 +610,9 @@ export interface FetchFileResponse {
   size: number;
   error?: string | null;
   // 연결/파일확인/읽기 각 단계에서 무엇을 시도했는지 — 연결 실패의 "왜"를 화면에서
-  // 바로 보여주기 위함(batch_job 실행 추적과 동일 shape).
+  // 바로 보여주기 위함.
   steps?: import('@/types').DeepCheckExecStep[];
-  commands?: BatchJobCommandTrace[];
+  commands?: CommandTrace[];
 }
 
 export const bulkExecApi = {
@@ -898,10 +905,6 @@ export const llmApi = {
     api.delete<{ ok: boolean }>(`/llm/credentials/${encodeURIComponent(name)}`),
   ragSearch: (q: string, k = 5) =>
     api.get<{ data: import('@/types').RagCitation[] }>('/llm/rag-search', { params: { q, k }, timeout: 30000 }),
-  getAnalysisScope: () =>
-    api.get<{ data: import('@/types').LlmAnalysisScope }>('/llm/analysis-scope'),
-  updateAnalysisScope: (data: import('@/types').LlmAnalysisScope) =>
-    api.put<{ data: import('@/types').LlmAnalysisScope; warnings: string[] }>('/llm/analysis-scope', data),
 };
 
 // PromQL Metric Cards API
@@ -929,7 +932,6 @@ export interface WorkItemFilters {
   startedTo?: string;
   closed?: boolean;
   allAttendees?: boolean;
-  sprintId?: string;
   /** 제목(title/content) 검색어 — ILIKE 부분 일치 */
   q?: string;
   limit?: number;
@@ -944,21 +946,6 @@ export const projectsApi = {
     api.put<import('@/types').Project>(`/projects/${id}`, data),
   delete: (id: string) =>
     api.delete(`/projects/${id}`),
-};
-
-export const sprintsApi = {
-  getAll: (status?: string) =>
-    api.get<import('@/types').SprintListResponse>('/sprints', { params: status ? { status } : undefined }),
-  getCurrent: () =>
-    api.get<import('@/types').Sprint | null>('/sprints/current'),
-  create: (data: import('@/types').SprintCreate) =>
-    api.post<import('@/types').Sprint>('/sprints', data),
-  update: (id: string, data: import('@/types').SprintUpdate) =>
-    api.put<import('@/types').Sprint>(`/sprints/${id}`, data),
-  carryOver: (id: string, to: string) =>
-    api.post<import('@/types').Sprint>(`/sprints/${id}/carry-over`, undefined, { params: { to } }),
-  delete: (id: string) =>
-    api.delete(`/sprints/${id}`),
 };
 
 export const workItemsApi = {
@@ -1183,6 +1170,8 @@ export const uiSettingsApi = {
     api.get<{ levels: import('@/types').OperationLevelItem[] }>('/ui-settings/operation-levels'),
   updateOperationLevels: (levels: import('@/types').OperationLevelItem[]) =>
     api.put<{ levels: import('@/types').OperationLevelItem[] }>('/ui-settings/operation-levels', { levels }),
+  getClusterRegions: () => api.get<{ regions: string[] }>('/ui-settings/cluster-regions'),
+  updateClusterRegions: (regions: string[]) => api.put<{ regions: string[] }>('/ui-settings/cluster-regions', { regions }),
   getFeatureAccess: () =>
     api.get<{ data: import('@/types').FeatureAccessMap }>('/ui-settings/feature-access'),
   updateFeatureAccess: (access: import('@/types').FeatureAccessMap) =>
@@ -1406,6 +1395,7 @@ export const workGuidesApi = {
           )
         : undefined,
     }),
+  tree: () => api.get<{ data: import('@/types').WorkGuideTreeNode[] }>('/work-guides/tree'),
   create: (data: WorkGuideCreate) => api.post<WorkGuide>('/work-guides', data),
   update: (id: string, data: WorkGuideUpdate) => api.put<WorkGuide>(`/work-guides/${id}`, data),
   delete: (id: string) => api.delete(`/work-guides/${id}`),
@@ -1484,34 +1474,6 @@ export const scriptsApi = {
   getAccessSettings: () => api.get<{ adminOnly: boolean }>('/scripts/access-settings'),
 };
 
-// Commands API (지식 허브 - 주요 명령어/파라미터 모음)
-export const commandsApi = {
-  list: (params?: { category?: string; importance?: string; q?: string }) =>
-    api.get<{ data: import('@/types').CommandEntry[]; total: number }>('/commands', {
-      params: params
-        ? Object.fromEntries(
-            Object.entries(params).filter(([, v]) => v !== undefined && v !== ''),
-          )
-        : undefined,
-    }),
-  create: (data: import('@/types').CommandEntryCreate) =>
-    api.post<import('@/types').CommandEntry>('/commands', data),
-  update: (id: string, data: import('@/types').CommandEntryUpdate) =>
-    api.put<import('@/types').CommandEntry>(`/commands/${id}`, data),
-  delete: (id: string) => api.delete(`/commands/${id}`),
-};
-
-// Ops Notes API (업무 게시판)
-export const opsNotesApi = {
-  getAll: (service?: string) =>
-    api.get<OpsNoteListResponse>('/ops-notes', {
-      params: service ? { service } : undefined,
-    }),
-  create: (data: OpsNoteCreate) => api.post<OpsNote>('/ops-notes', data),
-  update: (id: string, data: OpsNoteUpdate) => api.put<OpsNote>(`/ops-notes/${id}`, data),
-  delete: (id: string) => api.delete(`/ops-notes/${id}`),
-};
-
 // VOC 게시판 API
 export const vocApi = {
   getAll: (params?: { category?: string; status?: string }) =>
@@ -1534,6 +1496,47 @@ export const noticesApi = {
 };
 
 // Mind Map API
+export const docHubApi = {
+  settings: () => api.get<import('@/types').DocHubSettings>('/doc-hub/settings'),
+  saveSettings: (data: import('@/types').DocHubSettings) => api.put<import('@/types').DocHubSettings>('/doc-hub/settings', data),
+  templates: () => api.get<import('@/types').DocTemplateRow[]>('/doc-hub/templates'),
+  createTemplate: (data: import('@/types').DocTemplateInput) => api.post<import('@/types').DocTemplateRow>('/doc-hub/templates', data),
+  updateTemplate: (id: string, data: import('@/types').DocTemplateInput) =>
+    api.put<import('@/types').DocTemplateRow>(`/doc-hub/templates/${id}`, data),
+  deleteTemplate: (id: string) => api.delete(`/doc-hub/templates/${id}`),
+  useTemplate: (id: string) => api.post(`/doc-hub/templates/${id}/use`),
+  versions: (guideId: string) => api.get<import('@/types').GuideVersionRow[]>(`/doc-hub/guides/${guideId}/versions`),
+  version: (guideId: string, versionId: string) =>
+    api.get<import('@/types').GuideVersion>(`/doc-hub/guides/${guideId}/versions/${versionId}`),
+  restoreVersion: (guideId: string, versionId: string) =>
+    api.post(`/doc-hub/guides/${guideId}/versions/${versionId}/restore`),
+  comments: (guideId: string) => api.get<import('@/types').GuideComment[]>(`/doc-hub/guides/${guideId}/comments`),
+  addComment: (guideId: string, body: string) =>
+    api.post<import('@/types').GuideComment>(`/doc-hub/guides/${guideId}/comments`, { body }),
+  deleteComment: (commentId: string) => api.delete(`/doc-hub/comments/${commentId}`),
+  work: (params: { type: import('@/types').WorkRecordType; service?: string; days?: number }) =>
+    api.get<import('@/types').WorkRecordRow[]>('/doc-hub/work', { params }),
+  workToGuide: (itemId: string, parentId?: string | null) =>
+    api.post<{ id: string; created: boolean; notify: string | null }>(`/doc-hub/work/${itemId}/to-guide`, { parentId: parentId ?? null }),
+  proposals: (status?: import('@/types').ProposalStatus) =>
+    api.get<import('@/types').DocProposal[]>('/doc-hub/proposals', { params: status ? { status } : {} }),
+  createProposal: (data: { kind: import('@/types').ProposalKind; title: string; sourceIds: string[] }) =>
+    // LLM 이 여러 문서를 읽고 쓰는 동안 기다린다 — 기본 30초로는 모자라다.
+    api.post<import('@/types').DocProposal>('/doc-hub/proposals', data, { timeout: 5 * 60_000 }),
+  approveProposal: (id: string, data: import('@/types').DocProposalApprove) =>
+    api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/approve`, data),
+  rejectProposal: (id: string) => api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/reject`),
+  exportZip: (rootId?: string) =>
+    api.get<Blob>('/doc-hub/export', { params: rootId ? { root_id: rootId } : {}, responseType: 'blob', timeout: 5 * 60_000 }),
+  importZip: (file: File, parentId?: string | null) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (parentId) fd.append('parent_id', parentId);
+    return api.post<{ created: number }>('/doc-hub/import', fd, { timeout: 5 * 60_000 });
+  },
+  share: (guideId: string) => api.post<{ sent: boolean; reason: string | null }>(`/doc-hub/guides/${guideId}/share`),
+};
+
 export const docIndexApi = {
   list: (params: { q?: string; kind?: string; state?: 'problem' | 'ok'; offset?: number; limit?: number }) =>
     api.get<import('@/types').DocIndexResponse>('/docs/index', { params }),
@@ -1605,12 +1608,18 @@ async function cmRaw<T>(method: 'get' | 'post' | 'put' | 'delete', url: string, 
   }
 }
 
+interface PromVectorResult { resultType: string; result: { metric: Record<string, string>; value: [number, string] }[] }
+interface PromMatrixResult { resultType: string; result: { metric: Record<string, string>; values: [number, string][] }[] }
 export const chartMakerApi = {
   meta: () => cmRaw<Record<string, unknown>>('get', '/chart-maker/meta').then((d) => camelizeKeys<import('@/types').ChartMakerMeta>(d)),
   promQuery: (clusterId: string, expr: string, time?: number) =>
-    cmRaw<{ resultType: string; result: { metric: Record<string, string>; value: [number, string] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query`, { expr, ...(time ? { time } : {}) }),
+    cmRaw<PromVectorResult>('post', `/chart-maker/clusters/${clusterId}/prom/query`, { expr, ...(time ? { time } : {}) }),
   promQueryRange: (clusterId: string, expr: string, start: number, end: number, step: number) =>
-    cmRaw<{ resultType: string; result: { metric: Record<string, string>; values: [number, string][] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query_range`, { expr, start, end, step }),
+    cmRaw<PromMatrixResult>('post', `/chart-maker/clusters/${clusterId}/prom/query_range`, { expr, start, end, step }),
+  nodeMetricQuery: (clusterId: string, expr: string, time?: number) =>
+    cmRaw<PromVectorResult>('post', `/chart-maker/clusters/${clusterId}/node-metrics/query`, { expr, ...(time ? { time } : {}) }),
+  nodeMetricQueryRange: (clusterId: string, expr: string, start: number, end: number, step: number) =>
+    cmRaw<PromMatrixResult>('post', `/chart-maker/clusters/${clusterId}/node-metrics/query_range`, { expr, start, end, step }),
   k8sList: <T>(clusterId: string, kind: string, namespaces: string[] | 'all', labelSelector?: string) =>
     cmRaw<{ items: T[]; truncated: boolean }>('get', `/chart-maker/clusters/${clusterId}/k8s/${kind}`, undefined, {
       ...(namespaces !== 'all' && namespaces.length ? { namespaces: namespaces.join(',') } : {}),
@@ -1735,8 +1744,13 @@ export const tcpdumpApi = {
       signal,
       params: clusterId ? { cluster_id: clusterId } : undefined,
     }),
-  // TCPDUMP 다지점 — 실행은 SSE(`multiStreamUrl`, streamLogged), 미리보기·파드·프리셋은 REST.
-  multiStreamUrl: '/api/v1/tcpdump/multi/stream',
+  // TCPDUMP 다지점 — 추천은 SSE(`probeStreamUrl`, streamLogged), 캡처는 WebSocket(`sessionUrl`), 나머지는 REST.
+  probeStreamUrl: '/api/v1/tcpdump/probe/stream',
+  /** 캡처 세션 WebSocket — 자격증명은 URL 이 아니라 init 프레임으로 보낸다. */
+  sessionUrl: (token: string | null) => {
+    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${proto}://${window.location.host}/api/v1/tcpdump/session?token=${encodeURIComponent(token ?? '')}`;
+  },
   multiPlan: (payload: import('@/types').TcpdumpMultiRequest) =>
     api.post<import('@/types').TcpdumpPlan>('/tcpdump/multi/plan', payload),
   pods: (clusterId: string, namespace: string, nameFilter: string) =>
@@ -1745,6 +1759,19 @@ export const tcpdumpApi = {
     api.get<{ presets: import('@/types').TcpdumpPreset[] }>('/tcpdump/presets', { params: { cluster_id: clusterId } }),
   savePresets: (clusterId: string, presets: import('@/types').TcpdumpPreset[]) =>
     api.put<{ presets: import('@/types').TcpdumpPreset[] }>('/tcpdump/presets', { presets }, { params: { cluster_id: clusterId } }),
+};
+
+// 드롭 추적 — 실행은 SSE(`streamUrl`, streamLogged)
+export const dropTraceApi = {
+  streamUrl: '/api/v1/tcpdump/trace/stream',
+  runs: (clusterId: string) =>
+    api.get<import('@/types').DropTraceRunSummary[]>('/tcpdump/trace/runs', { params: { cluster_id: clusterId } }),
+  run: (id: string) => api.get<import('@/types').DropTraceRun>(`/tcpdump/trace/runs/${id}`),
+  cancel: (id: string) => api.post<import('@/types').DropTraceRunSummary>(`/tcpdump/trace/runs/${id}/cancel`),
+  settings: (clusterId: string) =>
+    api.get<import('@/types').DropTraceSettings>('/tcpdump/trace/settings', { params: { cluster_id: clusterId } }),
+  saveSettings: (clusterId: string, settings: import('@/types').DropTraceSettings) =>
+    api.put<import('@/types').DropTraceSettings>('/tcpdump/trace/settings', settings, { params: { cluster_id: clusterId } }),
 };
 
 // Assignees API (담당자 관리)
@@ -1881,15 +1908,10 @@ export const serviceCategoriesApi = {
   remove: (id: string) => api.delete(`/service-categories/${id}`),
 };
 
-// Pod-to-pod bottleneck analyzer — pod-bottleneck-analyzer PDCA
-import type {
-  BottleneckRun as _BottleneckRun,
-  BottleneckRunListResponse as _BottleneckRunListResponse,
-  BottleneckProbeCatalogEntry as _BottleneckProbeCatalogEntry,
-} from '@/types';
+/** 튜닝한 노드만 다시 수집 — 수집 모달은 아래 스트림을 쓴다. */
+export const collectNicNodes = (clusterId: string, payload: import('@/types').NicCollectRequest) =>
+  api.post<import('@/types').NicCollectResponse>(`/clusters/${clusterId}/collect-nic`, payload, { timeout: SYNC_RUN_TIMEOUT });
 
-/** 병목 진단 실행(SSE) — fetch+reader 로 소비(`lib/sse.ts` postSse). 본문은 snake_case. */
-export const podBottleneckStreamUrl = '/api/v1/pod-bottleneck/run/stream';
 /** versions SSH 수집의 SSE 버전(D-135) — 호스트가 끝날 때마다 log·step, 마지막에 동기 응답과 같은 result. */
 export type VersionsCollectKind = 'etcd-systemd' | 'kernel-params' | 'kubelet-config' | 'kubeadm-certs' | 'node-nics' | 'containerd-config' | 'nic';
 export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollectKind) =>
@@ -1897,146 +1919,8 @@ export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollec
 
 /** 인프라 K8s 동기화·노드 검증(SSE, D-089) — fetch+reader 로 소비. result 이벤트의 `result` 는 snake_case. */
 
-export const podBottleneckApi = {
-  listProbes: () => api.get<_BottleneckProbeCatalogEntry[]>('/pod-bottleneck/probes'),
-  listRuns: (params?: {
-    clusterId?: string;
-    namespace?: string;
-    sourcePod?: string;
-    destPod?: string;
-    offset?: number;
-    limit?: number;
-  }) => api.get<_BottleneckRunListResponse>('/pod-bottleneck/runs', { params }),
-  getRun: (id: string) => api.get<_BottleneckRun>(`/pod-bottleneck/runs/${id}`),
-  deleteRun: (id: string) => api.delete(`/pod-bottleneck/runs/${id}`),
-};
-
-// Batch Jobs API
-export interface BatchJobTypeDescriptor {
-  jobType: string;
-  label: string;
-  description: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  paramSchema: Record<string, { type: string; label?: string; default?: any; help?: string }>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  defaultParams: Record<string, any>;
-  /** false = 클러스터 스코프 잡 — host/SSH 자격증명 불필요 (kubeconfig 로 실행). */
-  requiresSsh: boolean;
-  /** 정적 실행 단계 계획 — 실행 전에도 타임라인을 그린다. */
-  stepPlan?: { id: string; label: string }[];
-}
-
-export interface BatchJob {
-  id: string;
-  clusterId: string;
-  name: string;
-  description?: string | null;
-  jobType: string;
-  defaultHost?: string | null;
-  defaultPort: number;
-  defaultUsername: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any> | null;
-  cron?: string | null;
-  enabled: boolean;
-  lastStatus: string;
-  lastRunAt?: string | null;
-  lastScheduleCheckAt?: string | null;
-  lastScheduleNote?: string | null;
-  createdAt: string;
-  updatedAt: string;
-  hasSavedPassword: boolean;
-  hasSavedPrivateKey: boolean;
-  /** false = 클러스터 스코프 잡 — host/SSH 자격증명 불필요. 구버전 응답은 undefined(=SSH 취급). */
-  requiresSsh?: boolean;
-  /** 'system'(기존 job_type 하드코딩) | 'script'(스크립트 라이브러리 참조) — Phase 2. */
-  executionMode?: string;
-  scriptId?: string | null;
-  scriptVersionId?: string | null;
-  /** 표시 편의를 위해 서버에서 join — executionMode='script' 일 때만 값이 있음. */
-  scriptName?: string | null;
-  scriptKind?: string | null;
-}
-
-export interface BatchJobCreate {
-  clusterId: string;
-  name: string;
-  description?: string;
-  jobType: string;
-  defaultHost?: string;
-  defaultPort?: number;
-  defaultUsername?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any>;
-  cron?: string;
-  enabled?: boolean;
-  // Plaintext on the way in; backend encrypts before persisting.
-  savedPassword?: string;
-  savedPrivateKey?: string;
-  /** 'system'(기본) | 'script' — 'script' 면 scriptId 가 필요하고 jobType 은 서버가 "script" 로 강제한다. */
-  executionMode?: string;
-  scriptId?: string;
-  /** 비우면 항상 최신 버전 — 특정 버전에 고정하려면 지정. */
-  scriptVersionId?: string;
-}
-
-export interface BatchJobUpdate {
-  name?: string;
-  // null = 값을 비움(clear). undefined = 변경 없음 — JSON 직렬화에서 키가 빠진다.
-  description?: string | null;
-  defaultHost?: string | null;
-  defaultPort?: number;
-  defaultUsername?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any>;
-  cron?: string | null;
-  enabled?: boolean;
-  savedPassword?: string;
-  savedPrivateKey?: string;
-  clearSavedPassword?: boolean;
-  clearSavedPrivateKey?: boolean;
-}
-
-export interface BatchJobRunRequest {
-  host?: string;
-  port?: number;
-  username?: string;
-  password?: string;
-  privateKey?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  paramOverride?: Record<string, any>;
-  timeout?: number;
-}
-
-export interface BatchJobRun {
-  id: string;
-  jobId: string;
-  status: string;
-  trigger: string;
-  /** 실행자 스냅샷 — manual/bulk 만 채워짐. schedule 실행은 null(사람이 아님). */
-  triggeredByUsername?: string | null;
-  host?: string | null;
-  executedCommand?: string | null;
-  exitCode?: number | null;
-  stdout: string;
-  stderr: string;
-  error?: string | null;
-  /** 이 실행에 실제로 사용된 merge 후 파라미터 스냅샷 (admin 감사용). */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  paramsSnapshot?: Record<string, any> | null;
-  /** 스크립트 기반 잡이 이 실행에서 실제로 사용한 버전 — job.scriptVersionId 가 null
-   *  (항상 최신)이어도 이 실행이 정확히 어느 버전을 돌렸는지 가리킨다. */
-  scriptVersionId?: string | null;
-  /** 단계별 실행 trace — DeepCheckExecStep 과 동일 shape (id/label/status/detail/metrics/startedMs/durationMs). */
-  steps?: import('@/types').DeepCheckExecStep[] | null;
-  /** 실제로 나간 명령 기록 (kind/command/exitCode/durationMs/stdout/stderr/truncated). */
-  commands?: BatchJobCommandTrace[] | null;
-  durationMs: number;
-  startedAt: string;
-  finishedAt?: string | null;
-}
-
-export interface BatchJobCommandTrace {
+/** 실제로 나간 명령 기록 1건 — 노드 원격 가져오기·스크립트 테스트 실행 공용(CommandTraceList). */
+export interface CommandTrace {
   kind: string; // kubectl | ssh
   command: string;
   exitCode?: number | null;
@@ -2046,211 +1930,9 @@ export interface BatchJobCommandTrace {
   truncated: boolean;
 }
 
-export interface BatchJobTestConnectionRequest {
-  host?: string;
-  port?: number;
-  username?: string;
-  password?: string;
-  privateKey?: string;
-  timeout?: number;
-}
+// ─── Notifications ────────────────────────────────────────────────────
 
-export interface BatchJobPreflightCheck {
-  check: string;
-  ok?: boolean | null; // null = 선행 단계 실패로 확인 불가
-  detail: string;
-}
-
-export interface BatchJobTestConnectionResponse {
-  status: 'ok' | 'auth_error' | 'connect_error' | 'timeout' | 'error';
-  latencyMs: number;
-  host: string;
-  port: number;
-  username: string;
-  usedSavedPassword: boolean;
-  usedSavedPrivateKey: boolean;
-  error?: string | null;
-  /** ssh: 단일 SSH 검증 / k8s: kubeconfig→kubectl→API→RBAC 단계별 사전 점검 */
-  mode?: 'ssh' | 'k8s';
-  checks?: BatchJobPreflightCheck[];
-}
-
-export interface BatchJobStopResponse {
-  stopped: boolean;
-  /** 실제 강제종료(SSH 채널 close / kubectl kill / celery revoke)가 시도됐는지. */
-  interrupted: boolean;
-  message: string;
-  run?: BatchJobRun | null;
-}
-
-export const batchJobsApi = {
-  listTypes: () =>
-    api.get<{ data: BatchJobTypeDescriptor[] }>('/batch-jobs/types'),
-  list: (params?: { clusterId?: string; jobType?: string }) =>
-    api.get<{ data: BatchJob[] }>('/batch-jobs', { params }),
-  create: (data: BatchJobCreate) => api.post<BatchJob>('/batch-jobs', data),
-  update: (id: string, data: BatchJobUpdate) => api.put<BatchJob>(`/batch-jobs/${id}`, data),
-  delete: (id: string) => api.delete(`/batch-jobs/${id}`),
-  run: (id: string, payload: BatchJobRunRequest, signal?: AbortSignal) =>
-    api.post<BatchJobRun>(`/batch-jobs/${id}/run`, payload, { signal, timeout: 600000 }),
-  stop: (id: string) => api.post<BatchJobStopResponse>(`/batch-jobs/${id}/stop`),
-  bulkRun: (jobIds: string[]) =>
-    api.post<{ queued: number; skipped: number; results: { jobId: string; queued: boolean; reason?: string | null }[] }>(
-      '/batch-jobs/bulk-run', { jobIds },
-    ),
-  listRuns: (id: string, limit = 50) =>
-    api.get<{ data: BatchJobRun[] }>(`/batch-jobs/${id}/runs`, { params: { limit } }),
-  testConnection: (id: string, payload: BatchJobTestConnectionRequest) =>
-    api.post<BatchJobTestConnectionResponse>(`/batch-jobs/${id}/test-connection`, payload, {
-      timeout: 60000,
-    }),
-};
-
-// ─── Deep Check / Daily Check Review / Notifications ─────────────────
-
-import type {
-  DeepCheckDefinition,
-  DeepCheckDefinitionInput,
-  DeepCheckDefinitionResults,
-  DeepCheckPreviewInput,
-  DeepCheckResult,
-  DeepCheckReview,
-  DeepCheckTestResult,
-  DeepCheckTypeSchema,
-  DailyCheckTrend,
-  NotificationChannel,
-  NotificationChannelInput,
-  NotificationLogEntry,
-} from '@/types';
-
-// Daily check (DailyChecker) — Deep check 와 다른 파이프라인. 회차 picker / 최신 로그 조회 /
-// 수동 실행 공통 사용. 응답 카멜 변환은 axios 인터셉터가 처리.
-export interface DailyCheckLogLite {
-  id: string;
-  clusterId: string;
-  checkedAt: string;
-  overallStatus: string;
-  scheduleType: string;
-}
-
-export const dailyCheckApi = {
-  latestLog: (clusterId: string) =>
-    api.get<DailyCheckLogLite>(`/daily-check/results/${clusterId}/latest`),
-  listLogs: (clusterId: string, params?: { limit?: number; offset?: number }) =>
-    api.get<DailyCheckLogLite[]>(`/daily-check/results/${clusterId}`, { params }),
-  runNow: (clusterId: string) =>
-    api.post<DailyCheckLogLite>(`/daily-check/run/${clusterId}`, undefined, { timeout: SYNC_RUN_TIMEOUT }),
-};
-
-export const deepCheckApi = {
-  listResults: (clusterId: string, params?: { limit?: number; offset?: number }) =>
-    api.get<DeepCheckResult[]>(`/deep-check/results/${clusterId}`, { params }),
-  review: (dailyCheckLogId: string) =>
-    api.get<DeepCheckReview>(`/deep-check/review/${dailyCheckLogId}`),
-  regenerateReview: (dailyCheckLogId: string) =>
-    api.post<DeepCheckReview>(`/deep-check/review/${dailyCheckLogId}/regenerate`),
-  trend: (clusterId: string, days = 7) =>
-    api.get<DailyCheckTrend>(`/deep-check/trend/${clusterId}`, { params: { days } }),
-  runNow: (clusterId: string) =>
-    // 백그라운드(Celery) 실행 — status:'queued'(+taskId). worker 부재 시 동기 폴백(status:'ok'+checksRun).
-    api.post<{ status: string; checksRun?: number; taskId?: string | null }>(
-      `/deep-check/run/${clusterId}`,
-    ),
-};
-
-export const deepCheckDefinitionsApi = {
-  listCheckTypes: () => api.get<DeepCheckTypeSchema[]>('/deep-check/check-types'),
-  list: (params?: {
-    clusterId?: string; includeGlobal?: boolean; withStatus?: boolean; checkType?: string;
-  }) => {
-    // Manual snake_case for query params so axios doesn't double-convert.
-    const q: Record<string, string | boolean> = {};
-    if (params?.clusterId) q.cluster_id = params.clusterId;
-    if (params?.includeGlobal !== undefined) q.include_global = params.includeGlobal;
-    if (params?.withStatus) q.with_status = true;
-    // 항목 상세(/checks/:itemId) — cluster_id 없이 이 check_type 의 글로벌+전 클러스터 정의를 조회.
-    if (params?.checkType) q.check_type = params.checkType;
-    return api.get<DeepCheckDefinition[]>('/deep-check/definitions', { params: q });
-  },
-  create: (data: DeepCheckDefinitionInput) =>
-    api.post<DeepCheckDefinition>('/deep-check/definitions', data),
-  update: (id: string, data: DeepCheckDefinitionInput) =>
-    api.put<DeepCheckDefinition>(`/deep-check/definitions/${id}`, data),
-  remove: (id: string) => api.delete(`/deep-check/definitions/${id}`),
-  duplicate: (id: string) =>
-    api.post<DeepCheckDefinition>(`/deep-check/definitions/${id}/duplicate`),
-  test: (id: string, clusterId?: string) =>
-    api.post<DeepCheckTestResult>(
-      `/deep-check/definitions/${id}/test`,
-      undefined,
-      { params: clusterId ? { cluster_id: clusterId } : undefined, timeout: SYNC_RUN_TIMEOUT },
-    ),
-  run: (id: string, clusterId?: string) =>
-    api.post<DeepCheckTestResult>(
-      `/deep-check/definitions/${id}/run`,
-      undefined,
-      { params: clusterId ? { cluster_id: clusterId } : undefined, timeout: SYNC_RUN_TIMEOUT },
-    ),
-  preview: (data: DeepCheckPreviewInput) =>
-    api.post<DeepCheckTestResult>('/deep-check/definitions/preview', data, { timeout: SYNC_RUN_TIMEOUT }),
-  results: (id: string, params?: { limit?: number; offset?: number; status?: string }) =>
-    api.get<DeepCheckDefinitionResults>(`/deep-check/definitions/${id}/results`, { params }),
-};
-
-export const checkMatrixApi = {
-  // 플레이북 테스트는 실제 ansible 실행이라 기본 30s 를 넘길 수 있어 여유를 준다.
-  previewItem: (data: CheckMatrixItemPreviewInput) =>
-    api.post<CheckMatrixItemPreviewResult>('/check-matrix/items/preview', data, { timeout: 300000 }),
-  getGrid: () => api.get<CheckMatrixGrid>('/check-matrix/grid'),
-  // 항목 상세(/checks/:itemId) — 이 항목의 클러스터별 cron/최근 결과
-  getItemDetail: (itemId: string) =>
-    api.get<CheckMatrixItemDetail>(`/check-matrix/items/${itemId}/detail`),
-  getCellHistory: (itemId: string, clusterId: string, days = 30) =>
-    api.get<CheckMatrixHistory>(`/check-matrix/cell/${itemId}/${clusterId}/history`, { params: { days } }),
-  postManualEntry: (
-    itemId: string,
-    clusterId: string,
-    data: { status: string; value?: number | null; message?: string | null },
-  ) => api.post(`/check-matrix/cell/${itemId}/${clusterId}/manual-entry`, data),
-  putSchedule: (itemId: string, clusterId: string, data: { cronExpr: string | null; enabled: boolean }) =>
-    api.put(`/check-matrix/schedule/${itemId}/${clusterId}`, data),
-  putClusterCron: (clusterId: string, checkCronExpr: string | null, checkCronEnabled = true) =>
-    api.put(`/check-matrix/clusters/${clusterId}/cron`, { checkCronExpr, checkCronEnabled }),
-  // 실행 계획 — 이 셀이 대상 클러스터에서 무슨 명령을 도는지 (실행하지 않음)
-  getCellRunbook: (itemId: string, clusterId: string) =>
-    api.get<CheckMatrixRunbook>(`/check-matrix/cell/${itemId}/${clusterId}/runbook`),
-  // 소스 설정 편집 — deep_check thresholds/params 또는 addon config
-  putSourceConfig: (itemId: string, clusterId: string, entries: CheckMatrixSourceConfigEntry[]) =>
-    api.put<{ updated: string; scope: 'cluster' | 'global'; copiedFromGlobal: boolean }>(
-      `/check-matrix/cell/${itemId}/${clusterId}/source-config`, { entries },
-    ),
-  // 수동 실행 — 셀은 동기(결과 즉시), 클러스터/항목은 큐잉 후 batchId 폴링
-  // 동기 실행 — 느린 점검(pod_to_pod 프로브, core_bundle 등)이 기본 30s 를 넘길 수 있어
-  // 백엔드 셀 태스크 한도(280s)에 맞춰 여유를 준다.
-  runCell: (itemId: string, clusterId: string) =>
-    // 큐잉 후 즉시 queued 수행을 돌려준다 — 진행은 getRun(id) 폴링으로 본다.
-    api.post<CheckMatrixRun>(`/check-matrix/cell/${itemId}/${clusterId}/run`),
-  runItem: (itemId: string) =>
-    api.post<CheckMatrixBatchResult>(`/check-matrix/items/${itemId}/run`),
-  listRuns: (params: {
-    itemId?: string; clusterId?: string; batchId?: string;
-    trigger?: string; runState?: string; limit?: number; offset?: number;
-  }) => api.get<CheckMatrixRunList>('/check-matrix/runs', {
-    params: {
-      item_id: params.itemId,
-      cluster_id: params.clusterId,
-      batch_id: params.batchId,
-      trigger: params.trigger,
-      run_state: params.runState,
-      limit: params.limit,
-      offset: params.offset,
-    },
-  }),
-  getRun: (runId: string) => api.get<CheckMatrixRunDetail>(`/check-matrix/runs/${runId}`),
-  // 대기/실행 중 취소 — 대기 중은 워커가 집지 않고, 실행 중은 워커 프로세스를 끊는다.
-  cancelRun: (runId: string) => api.post<CheckMatrixCancelResult>(`/check-matrix/runs/${runId}/cancel`),
-  cancelBatch: (batchId: string) => api.post<CheckMatrixCancelResult>(`/check-matrix/batches/${batchId}/cancel`),
-};
+import type { NotificationChannel, NotificationChannelInput, NotificationLogEntry } from '@/types';
 
 export const notificationsApi = {
   list: () => api.get<NotificationChannel[]>('/notifications/channels'),
@@ -2279,11 +1961,6 @@ export const notificationsApi = {
   getDelivery: () => api.get<import('@/types').NotificationDeliverySettings>('/notifications/delivery-settings'),
   putDelivery: (data: import('@/types').NotificationDeliverySettings) =>
     api.put<import('@/types').NotificationDeliverySettings>('/notifications/delivery-settings', data),
-};
-
-export const opsCheckApi = {
-  /** 볼 수 있는 클러스터별 점검 탭 상태 요약 — 클러스터 상태 아이콘의 원천. */
-  summary: () => api.get<ClusterCheckSummary[]>('/ops-checks/summary'),
 };
 
 export const k8sResourcesApi = {
@@ -2502,6 +2179,14 @@ export const nicWatchApi = {
     api.get<import('@/types').NicInventory>(`/nic-watch/clusters/${clusterId}/inventory`),
 };
 
+/** NIC 튜닝 창 — 노드 1대에 명령 한 줄씩. 링크가 다시 붙기를 기다리므로 시간 제한이 길다. */
+export const nicTuneApi = {
+  state: (clusterId: string, body: import('@/types').NicTuneTarget) =>
+    api.post<import('@/types').NicTuneState>(`/nic-tune/clusters/${clusterId}/state`, body, { timeout: 3 * 60_000 }),
+  run: (clusterId: string, body: import('@/types').NicTuneTarget & { command: string; confirm?: boolean; confirmIface?: string }) =>
+    api.post<import('@/types').NicTuneRunResult>(`/nic-tune/clusters/${clusterId}/run`, body, { timeout: 6 * 60_000 }),
+};
+
 /** 공통 서비스(/common-services) — 인스턴스 등록·K8S 에서 가져오기·수집(SSE)·설정·변경·실행 이력·감시 설정. */
 export const commonServicesApi = {
   catalog: () => api.get<{ services: import('@/types').CommonServiceDef[]; hostKinds: string[] }>('/common-services/catalog'),
@@ -2674,11 +2359,58 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
-// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
+// ── 노드 메트릭 — K8S 허브 ▸ 메트릭 ─────────────────────────────────────────────────
+const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
+export const nodeMetricsApi = {
+  definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').NodeMetricClusterDefinitions>(`/node-metrics/clusters/${clusterId}/definitions`),
+  saveCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string, body: import('@/types').NodeMetricInput | import('@/types').NodeMetricSourceInput) =>
+    api.put(`/node-metrics/clusters/${clusterId}/${kind}/${encodeURIComponent(key)}`, body),
+  resetCluster: (clusterId: string, kind: 'metrics' | 'sources', key: string) =>
+    api.delete(`/node-metrics/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
+  overview: (clusterId: string) => api.get<import('@/types').NodeMetricOverview>(`/node-metrics/clusters/${clusterId}/nodes`),
+  node: (clusterId: string, node: string) => api.get<import('@/types').NodeMetricDetail>(nodeMetricPath(clusterId, node)),
+  history: (clusterId: string, node: string, metric: string, minutes: number) =>
+    api.get<import('@/types').NodeMetricHistory>(`${nodeMetricPath(clusterId, node)}/history`, { params: { metric, minutes } }),
+  raw: (clusterId: string, node: string, source: string) =>
+    api.get<import('@/types').NodeMetricRaw>(`${nodeMetricPath(clusterId, node)}/raw`, { params: { source } }),
+  process: (clusterId: string, node: string, metric: string) =>
+    api.get<import('@/types').NodeMetricProcess>(`${nodeMetricPath(clusterId, node)}/process`, { params: { metric } }),
+  tryProcess: (clusterId: string, node: string, body: import('@/types').NodeMetricInput) =>
+    api.post<import('@/types').NodeMetricProcess>(`${nodeMetricPath(clusterId, node)}/process`, body),
+  save: (kind: 'metrics' | 'sources', key: string, body: import('@/types').NodeMetricInput | import('@/types').NodeMetricSourceInput, create: boolean) =>
+    api[create ? 'post' : 'put'](`/node-metrics/${kind}/${encodeURIComponent(key)}`, body),
+  reset: (kind: 'metrics' | 'sources', key: string) => api.post(`/node-metrics/${kind}/${encodeURIComponent(key)}/reset`),
+  remove: (kind: 'metrics' | 'sources', key: string) => api.delete(`/node-metrics/${kind}/${encodeURIComponent(key)}`),
+  saveSettings: (body: Partial<import('@/types').NodeMetricSettings>) =>
+    api.put<import('@/types').NodeMetricSettings>('/node-metrics/settings', body),
+  health: (clusterId: string, hours: number) =>
+    api.get<import('@/types').NodeHealthOverview>(`/node-metrics/clusters/${clusterId}/health`, { params: { hours } }),
+  healthEvents: (clusterId: string, node: string, before?: number) =>
+    api.get<import('@/types').NodeHealthEvents>(`/node-metrics/clusters/${clusterId}/health/events`, { params: { node: node || undefined, before } }),
+  alerts: () => api.get<import('@/types').NodeAlertSettings>('/node-metrics/alerts'),
+  saveAlerts: (body: import('@/types').NodeAlertSettings) => api.put<import('@/types').NodeAlertSettings>('/node-metrics/alerts', body),
+  agentDefaults: () => api.get<import('@/types').NodeAgentDefaults>('/node-params/settings'),
+  saveAgentDefaults: (body: import('@/types').NodeAgentDefaults) => api.put<import('@/types').NodeAgentDefaults>('/node-params/settings', body),
+  manifest: (clusterId: string) => api.get<{ yaml: string }>(`/node-params/clusters/${clusterId}/manifest`),
+};
+
 // ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
+export const lifecycleApi = {
+  overview: () => api.get<{ clusters: import('@/types').InspectClusterRow[] }>('/lifecycle/overview'),
+};
+
+// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
-  items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
+  items: () => api.get<import('@/types').InspectorDefinitions>('/inspector/items'),
+  clusterDefs: (clusterId: string) => api.get<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions`),
+  updateClusterItem: (clusterId: string, key: string, body: import('@/types').InspectorItemInput) =>
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/items/${encodeURIComponent(key)}`, body),
+  updateClusterGroup: (clusterId: string, key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.put<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/groups/${encodeURIComponent(key)}`, body),
+  resetClusterDef: (clusterId: string, kind: 'items' | 'groups', key: string) =>
+    api.delete<import('@/types').InspectorDefinitions>(`/inspector/clusters/${clusterId}/definitions/${kind}/${encodeURIComponent(key)}`),
   createItem: (body: import('@/types').InspectorItemInput) => api.post<{ item: import('@/types').InspectorItem }>('/inspector/items', body),
   updateItem: (key: string, body: import('@/types').InspectorItemInput) =>
     api.put<{ item: import('@/types').InspectorItem }>(`/inspector/items/${encodeURIComponent(key)}`, body),
@@ -2696,14 +2428,49 @@ export const inspectorApi = {
   saveExecutors: (body: Partial<Record<import('@/types').InspectorExecutor, Record<string, string | number | boolean>>>) =>
     api.put<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors', body),
   cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
-  runs: (clusterId: string, limit = 30) =>
-    api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params: { limit } }),
-  /** 실행 SSE — `streamLogged` 로 호출(log·step·item·result). */
+  runs: (clusterId: string, params: { limit?: number; group_key?: string; jobs?: boolean } = {}) =>
+    api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params }),
+  summary: () => api.get<ClusterCheckSummary[]>('/inspector/summary'),
+  schedules: () => api.get<{ timezone: string; items: import('@/types').InspectorSchedule[] }>('/inspector/schedules'),
+  saveSchedule: (clusterId: string, groupKey: string, body: import('@/types').InspectorScheduleInput) =>
+    api.put<{ schedule: import('@/types').InspectorSchedule }>(`/inspector/clusters/${clusterId}/schedules/${encodeURIComponent(groupKey)}`, body),
+  deleteSchedule: (clusterId: string, groupKey: string) =>
+    api.delete<{ ok: boolean }>(`/inspector/clusters/${clusterId}/schedules/${encodeURIComponent(groupKey)}`),
+  runSchedule: (clusterId: string, groupKey: string) =>
+    api.post<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/schedules/${encodeURIComponent(groupKey)}/run`),
+  run: (clusterId: string, runId: string) => api.get<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/runs/${runId}`),
+  cancelRun: (clusterId: string, runId: string) => api.post<{ status: string }>(`/inspector/clusters/${clusterId}/runs/${runId}/cancel`),
+  /** 실행 SSE — `streamLogged` 로 호출(run·log·step·item·result). */
   runStreamUrl: (clusterId: string) => `/api/v1/inspector/clusters/${clusterId}/runs`,
   test: (clusterId: string, body: { item: import('@/types').InspectorItemInput; ssh?: import('@/types').InspectorSshAuth | null }) =>
     api.post<{ result: import('@/types').InspectorTestResult }>(`/inspector/clusters/${clusterId}/test`, body),
   advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
     api.post<{ state: import('@/types').LifecycleState }>(`/inspector/clusters/${clusterId}/advance`, body),
+};
+
+// ── GitLab 동기화(D-321) ────────────────────────────────────────────────────────
+const gitlabPath = (clusterId: string) => `/gitlab-sync/clusters/${clusterId}`;
+type GitlabPick = { paths: string[]; head: string; title?: string };
+export const gitlabSyncApi = {
+  settings: () => api.get<import('@/types').GitlabSettings>('/gitlab-sync/settings'),
+  saveSettings: (body: import('@/types').GitlabSettingsInput & { token: string | null }) =>
+    api.put<import('@/types').GitlabSettings>('/gitlab-sync/settings', body),
+  test: () => api.post<{ ok: boolean; detail: string; expiresAt: string | null }>('/gitlab-sync/settings/test'),
+  overview: () => api.get<{ rows: import('@/types').GitlabClusterRow[] }>('/gitlab-sync/overview'),
+  exportMany: (clusterIds: string[], title: string) =>
+    api.post<{ rows: { clusterId: string; name: string; iid: number | null; error: string | null }[] }>('/gitlab-sync/export', { clusterIds, title }),
+  createBranch: (clusterId: string) => api.post<{ branch: string; note: string | null }>(`${gitlabPath(clusterId)}/branch`),
+  unlink: (clusterId: string) => api.delete(`${gitlabPath(clusterId)}/branch`),
+  changes: (clusterId: string) => api.get<import('@/types').GitlabChanges>(`${gitlabPath(clusterId)}/changes`),
+  exportMr: (clusterId: string, body: GitlabPick) =>
+    api.post<{ iid: number; url: string; updated: boolean; count: number }>(`${gitlabPath(clusterId)}/export`, body),
+  importGit: (clusterId: string, body: GitlabPick) => api.post<{ applied: number }>(`${gitlabPath(clusterId)}/import`, body),
+  keepPep: (clusterId: string, body: GitlabPick) => api.post<{ ok: boolean }>(`${gitlabPath(clusterId)}/keep`, body),
+  mrs: (clusterId: string) => api.get<import('@/types').GitlabMrs>(`${gitlabPath(clusterId)}/merge-requests`),
+  versions: (clusterId: string) => api.get<import('@/types').GitlabVersions>(`${gitlabPath(clusterId)}/versions`),
+  version: (clusterId: string, sha: string) => api.get<import('@/types').GitlabVersionDetail>(`${gitlabPath(clusterId)}/versions/${sha}`),
+  rollback: (clusterId: string, body: { sha: string; head: string; emergency: boolean }) =>
+    api.post<import('@/types').GitlabRollbackResult>(`${gitlabPath(clusterId)}/rollback`, body),
 };
 
 export const nodeInspectorApi = {
@@ -2715,6 +2482,7 @@ export const nodeInspectorApi = {
     api.get<{ run: import('@/types').NodeInspectRun | null }>(`/node-inspector/clusters/${clusterId}/runs/latest`),
   run: (clusterId: string, runId: string) =>
     api.get<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}`),
+  cancelRun: (clusterId: string, runId: string) => api.post<{ status: string }>(`/node-inspector/clusters/${clusterId}/runs/${runId}/cancel`),
   /** SSE 엔드포인트 경로 — `streamLogged` 로 호출(본문 camelCase → snake_case 자동 변환). */
   runStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/runs/stream`,
   reevaluate: (clusterId: string, runId: string) =>
@@ -2947,7 +2715,7 @@ export const nodeSshApi = {
   }) => api.post<NodeSshTestResult>('/node-ssh/test', body, { timeout: 30_000 }),
 };
 
-// ── 일일점검 리뷰: 리소스 수 추세 체크리스트 ──────────────────────────────────
+// ── 리소스 수 추세 체크리스트 ──────────────────────────────────
 export const metricTrendApi = {
   get: (clusterId: string, date?: string) =>
     api.get<import('@/types').MetricTrendResponse>(`/metric-trend/${clusterId}`, { params: date ? { date } : undefined }),
@@ -2971,7 +2739,7 @@ export const metricTrendApi = {
     api.put<{ enabled: boolean; cron: string; nextRun: string | null }>(`/metric-trend/schedule`, { enabled, cron }),
 };
 
-// ── Reactions API (이모지 공감 — ops_note / work_item_comment / work_guide 공통) ──
+// ── Reactions API (이모지 공감 — work_item_comment / work_guide 공통) ──
 export const reactionsApi = {
   get: (targetType: string, targetId: string) =>
     api.get<import('@/types').ReactionSummary>('/reactions', {
@@ -3141,15 +2909,10 @@ export const llmWikiApi = {
 };
 
 export const k8sAuditApi = {
-  bestPractices: (clusterId: string) =>
-    api.get<import('@/types').K8sAuditResponse>(`/k8s/${clusterId}/audit/best-practices`, { timeout: 90_000 }),
-  upgrade: (clusterId: string, target?: string) =>
-    api.get<import('@/types').K8sUpgradeResponse>(`/k8s/${clusterId}/audit/upgrade`, { params: { target: target || undefined }, timeout: 90_000 }),
   path: (clusterId: string, kind: string, namespace: string, name: string) =>
     api.get<import('@/types').K8sPathResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/path`, { timeout: 60_000 }),
-  settings: () => api.get<import('@/types').K8sAuditSettings>('/k8s-audit/settings'),
-  saveSettings: (body: { excludedNamespaces?: string[]; disabledRules?: string[] }) =>
-    api.put<import('@/types').K8sAuditSettings>('/k8s-audit/settings', body),
+  investigate: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sInvestigateResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/investigate`, { timeout: 180_000 }),
 };
 
 export const mcpApi = {
@@ -3157,6 +2920,55 @@ export const mcpApi = {
   saveSettings: (body: { enabled?: boolean; maxTokenDays?: number; tools?: Record<string, boolean> }) =>
     api.put<import('@/types').McpSettings>('/mcp/settings', body),
   tokens: () => api.get<import('@/types').McpToken[]>('/mcp/tokens'),
-  createToken: (body: { name: string; days: number }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
+  createToken: (body: { name: string; days: number; canWrite: boolean }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
   revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
+};
+
+const buildPath = (clusterId: string) => `/cluster-build/clusters/${clusterId}`;
+type BuildRunDetail = import('@/types').BuildRun;
+
+/** K8S 구축 — 등록·구성(Git)·작업·설정. */
+export const clusterBuildApi = {
+  settings: () => api.get<import('@/types').BuildSettings>('/cluster-build/settings'),
+  saveSettings: (body: import('@/types').BuildSettingsInput & { token: string | null }) => api.put<import('@/types').BuildSettings>('/cluster-build/settings', body),
+  test: () => api.post<{ project: string }>('/cluster-build/settings/test'),
+  list: () => api.get<{ items: import('@/types').BuildClusterRow[]; unregistered: { id: string; name: string }[] }>('/cluster-build/clusters'),
+  register: (body: import('@/types').BuildRegisterInput) => api.post<import('@/types').BuildClusterRow>('/cluster-build/clusters', body),
+  update: (id: string, body: { branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string; runner: string | null; forks: number | null }) => api.put(buildPath(id), body),
+  unregister: (id: string) => api.delete(buildPath(id)),
+  get: (id: string) => api.get<import('@/types').BuildCluster>(buildPath(id)),
+  config: (id: string) => api.get<import('@/types').BuildConfig>(`${buildPath(id)}/config`),
+  commits: (id: string) => api.get<import('@/types').BuildCommit[]>(`${buildPath(id)}/commits`),
+  diff: (id: string, params: { base?: string; other?: string }) =>
+    api.get<{ base: string; head: string; rows: import('@/types').BuildDiffRow[] }>(`${buildPath(id)}/diff`, { params }),
+  conform: (id: string) => api.get<{ sha: string; rows: import('@/types').BuildConformRow[] }>(`${buildPath(id)}/conform`),
+  createFiles: (id: string, body: import('@/types').BuildSource & { apiEndpoint?: string }) => api.post<import('@/types').BuildMr>(`${buildPath(id)}/files`, body),
+  source: (id: string) => api.get<{ head: string; inventory: string; extraVars: string | null }>(`${buildPath(id)}/source`),
+  checkSource: (id: string, body: import('@/types').BuildSource & { head: string }) => api.post<import('@/types').BuildPlanCheck>(`${buildPath(id)}/source/check`, body),
+  saveSource: (id: string, body: import('@/types').BuildSource & { head: string }) => api.put<import('@/types').BuildMr>(`${buildPath(id)}/source`, body),
+  runners: () => api.get<import('@/types').BuildRunnerRow[]>('/cluster-build/runners'),
+  startProbe: (body: { kind: 'prepare' | 'ssh'; runner: string; hosts?: string[]; port?: number }) => api.post<import('@/types').BuildProbe>('/cluster-build/probes', body),
+  probe: (id: string) => api.get<import('@/types').BuildProbe>(`/cluster-build/probes/${id}`),
+  servers: () => api.get<import('@/types').BuildServer[]>('/cluster-build/servers'),
+  checkServers: (hosts: import('@/types').BuildHost[], ssh: import('@/types').BuildSsh) =>
+    api.post<import('@/types').BuildLogin[]>('/cluster-build/servers/check', { hosts, ssh }, { timeout: 120_000 }),
+  planRoles: (hosts: { name: string; rack: string | null; cpu: number | null; memoryGb: number | null }[]) => api.post<{ controlPlane: string[] }>('/cluster-build/plan/roles', { hosts }),
+  planApi: (body: { controlPlane: import('@/types').BuildHost[]; taken: string[]; vip: string | null }) => api.post<import('@/types').BuildApiOptions>('/cluster-build/plan/api', body),
+  planDraft: (body: {
+    kubesprayVersion: string; k8sVersion: string; networkPlugin: string; controlPlane: import('@/types').BuildHost[]; workers: import('@/types').BuildHost[];
+    api: { mode: import('@/types').BuildApiMode; address: string };
+  }) => api.post<import('@/types').BuildSource>('/cluster-build/plan/draft', body),
+  planCheck: (body: import('@/types').BuildSource & { kubesprayVersion: string; runner: string | null; clusterId?: string; apply?: string[]; roles?: Record<string, boolean> }) =>
+    api.post<import('@/types').BuildPlanCheck & import('@/types').BuildSource & { forks: number }>('/cluster-build/plan/check', body),
+  edit: (id: string, body: import('@/types').BuildEditInput) => api.post<import('@/types').BuildMr>(`${buildPath(id)}/edits`, body),
+  runs: (id: string) => api.get<{ total: number; items: import('@/types').BuildRunRow[] }>(`${buildPath(id)}/runs`, { params: { limit: 200 } }),
+  upgradePath: (id: string) =>
+    api.get<{ kubespray: string; k8s: string; steps: { kubespray: string; k8s: string }[] }>(`${buildPath(id)}/upgrade-path`),
+  createRun: (id: string, body: import('@/types').BuildRunInput) => api.post<BuildRunDetail>(`${buildPath(id)}/runs`, body),
+  run: (id: string, runId: string) => api.get<BuildRunDetail>(`${buildPath(id)}/runs/${runId}`),
+  configState: (id: string, runId: string) => api.get<import('@/types').BuildConfigState>(`${buildPath(id)}/runs/${runId}/config-state`),
+  /** 작업 상태를 바꾸는 요청 — check·waive·start·stop·close·recheck. */
+  act: (id: string, runId: string, action: string, body?: unknown) => api.post<BuildRunDetail>(`${buildPath(id)}/runs/${runId}/${action}`, body),
+  log: (id: string, runId: string, params: { step: number; attempt: number; after: number }) =>
+    api.get<{ lines: string[]; total: number; start: number }>(`${buildPath(id)}/runs/${runId}/log`, { params }),
 };

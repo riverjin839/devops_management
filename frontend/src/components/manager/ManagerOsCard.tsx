@@ -3,7 +3,8 @@
 // 클러스터 노드 OS 를 하나의 서비스로 본다: 기준(설정, 없으면 노드 다수결) · 기준 벗어난 노드 · 전체 노드(접힘)
 // · OS 커널 파라미터·NIC 서비스 구성 상태 · 최근 OS 파라미터 변경. 조회만 한다 — 실행(인스펙터·파라미터 적용)은
 // 실시간 로그가 있는 기존 화면으로 보낸다.
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { BusyLabel } from '@/components/ui/button';
+import { clusterHref } from '@/lib/clusterHref';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, ScanLine, Settings2, Wrench } from 'lucide-react';
@@ -15,14 +16,14 @@ import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useManagerOs, useSaveManagerOs } from '@/hooks/useManager';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, parseUTC, formatNumber } from '@/lib/utils';
 import type { ManagerOsDetail, ManagerOsSettings } from '@/types';
 import { ConfigBadge, LevelSr } from './badges';
 import { BTN, BTN_PRIMARY, SERVICE_NAME, serviceHref, shortKernel, shortOs, shortRuntime, LEVEL_TEXT } from './shared';
 import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
 
 const INPUT = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
-const fmtTs = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const fmtTs = (iso: string | null) => (iso ? parseUTC(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 function ago(iso: string | null): string {
   if (!iso) return '—';
@@ -79,7 +80,7 @@ function OsSettingsDialog({ d, onClose }: { d: ManagerOsDetail; onClose: () => v
         </div>
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>
-          <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={save.isPending}>저장</button>
+          <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={save.isPending} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -103,7 +104,7 @@ function NodeTable({ d, nodes }: { d: ManagerOsDetail; nodes: ManagerOsDetail['n
           {nodes.map((n) => {
             const off = (k: 'osImage' | 'kernel' | 'runtime') => !!b[k] && !!n[k] && !String(n[k]).startsWith(String(b[k]));
             return (
-              <tr key={n.name} className="hover:bg-secondary/40">
+              <tr key={n.name} className="hover:bg-row-hover">
                 <td className={cn(TD, 'whitespace-nowrap')} title={n.reasons.join('\n') || '정상'}>
                   <span className={LEVEL_TEXT[n.level]}>{n.name}<LevelSr level={n.level} /></span>
                   {n.roles.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{n.roles.join(',')}</span>}
@@ -114,8 +115,8 @@ function NodeTable({ d, nodes }: { d: ManagerOsDetail; nodes: ManagerOsDetail['n
                 <td className={cn(TD, 'whitespace-nowrap tabular-nums', off('runtime') && 'text-status-warning')} title={n.runtime ?? undefined}>{shortRuntime(n.runtime) ?? '—'}</td>
                 <td className={`${TD} tabular-nums`}>{n.agent ? (n.agent.violations ? <ConfigBadge n={n.agent.violations} /> : '0') : '—'}</td>
                 <td className={`${TD} whitespace-nowrap`}>
-                  {!n.inspector ? (d.inspector ? '통과' : '—') : n.inspector.fail ? <span className="text-status-critical">실패 {n.inspector.fail}</span>
-                    : <span className="text-status-warning">경고 {n.inspector.warn}</span>}
+                  {!n.inspector ? (d.inspector ? '통과' : '—') : n.inspector.fail ? <span className="text-status-critical">실패 {formatNumber(n.inspector.fail)}</span>
+                    : <span className="text-status-warning">경고 {formatNumber(n.inspector.warn)}</span>}
                 </td>
                 <td className={cn(TD, 'whitespace-nowrap tabular-nums', n.agent?.state === 'offline' && 'text-status-warning')}
                   title={n.agent?.error ?? undefined}>
@@ -140,7 +141,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
 
   const actions = (
     <span className="flex items-center gap-0.5">
-      <Link to={`${CLUSTER_BASE}/${clusterId}/inspector?scope=node`} className={LINK_BTN} title="K8S 인스펙터 ▸ 노드 검사"><ScanLine className="h-3.5 w-3.5" aria-hidden="true" />인스펙터</Link>
+      <Link to={clusterHref(clusterId, 'inspector', '?scope=node')} className={LINK_BTN} title="K8S 인스펙터 ▸ 노드 검사"><ScanLine className="h-3.5 w-3.5" aria-hidden="true" />인스펙터</Link>
       <Link to={serviceHref(clusterId, 'linux')} className={LINK_BTN} title="OS 파라미터 — 서비스 구성 LINUX(OS)"><Wrench className="h-3.5 w-3.5" aria-hidden="true" />OS 파라미터</Link>
       <button type="button" className={LINK_BTN} disabled={!d || !canOperate} title={withHint('기준 OS·커널·런타임 · 담당자')}
         aria-label={ariaWithHint('노드 OS 기준 편집')} onClick={() => setEditing(true)}>
@@ -152,7 +153,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
   if (q.isError) {
     return <MacCard title="노드 OS" actions={actions}><EmptyState compact title="노드 OS 를 읽지 못했습니다" description={formatApiError(q.error)} /></MacCard>;
   }
-  if (!d) return <MacCard title="노드 OS" actions={actions}><div className="h-24 animate-pulse rounded-md bg-secondary" /></MacCard>;
+  if (!d) return <MacCard title="노드 OS" actions={actions}><div className="h-24 animate-pulse rounded-xl bg-secondary" /></MacCard>;
 
   const b = d.baseline;
   const baseText = [shortOs(b.osImage), b.kernel && `커널 ${shortKernel(b.kernel)}`, b.runtime && `containerd ${shortRuntime(b.runtime)}`].filter(Boolean).join(' · ');
@@ -178,9 +179,9 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
           {offNodes.length > 0 && !allNodes && <NodeTable d={d} nodes={offNodes} />}
           {allNodes && <NodeTable d={d} nodes={d.nodes} />}
           <button type="button" onClick={() => setAllNodes((v) => !v)} aria-expanded={allNodes}
-            className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {allNodes ? <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
-            전체 노드 <span className="tabular-nums">{d.nodes.length}</span>
+            전체 노드 <span className="tabular-nums">{formatNumber(d.nodes.length)}</span>
             {d.inspector && <span className="ml-auto">인스펙터 #{d.inspector.seq} · {fmtTs(d.inspector.finishedAt)}</span>}
           </button>
         </>
@@ -189,7 +190,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
         <table className="w-full border-collapse text-sm">
           <tbody>
             {badServices.map((s) => (
-              <tr key={s.key} className="hover:bg-secondary/40">
+              <tr key={s.key} className="hover:bg-row-hover">
                 <td className={`${TD} whitespace-nowrap`}>
                   <Link to={serviceHref(clusterId, s.key)} className={cn('hover:text-primary hover:underline', LEVEL_TEXT[s.level] || 'text-foreground')}>{SERVICE_NAME[s.key] ?? s.key}<LevelSr level={s.level} /></Link>
                 </td>
@@ -205,7 +206,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
           <caption className="border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground">최근 OS 파라미터 변경</caption>
           <tbody>
             {d.changes.slice(0, 5).map((c, i) => (
-              <tr key={i} className="hover:bg-secondary/40">
+              <tr key={i} className="hover:bg-row-hover">
                 <td className={`${TD} whitespace-nowrap`}>{c.node}</td>
                 <td className={`${TD} font-mono text-xs`}>{c.param}</td>
                 <td className={`${TD} tabular-nums`}>{c.old ?? '—'} → {c.new ?? '—'}</td>

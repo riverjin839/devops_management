@@ -3,24 +3,27 @@ import { format as d3format, nice as d3nice, ticks as d3ticks } from 'd3';
 const GiB = 1024 ** 3;
 const MiB = 1024 ** 2;
 
+/** 세 자리마다 쉼표, 소수 자릿수 고정. */
+const fixed = (v: number, digits: number) => v.toLocaleString('ko-KR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 /** 단위를 알면 사람이 읽기 좋은 형태로. 모르면 SI 접두어. */
 export function formatValue(v: number | null | undefined, unit = ''): string {
   if (v == null || !Number.isFinite(v)) return '—';
   switch (unit) {
     case 'bytes': {
       const a = Math.abs(v);
-      if (a >= GiB) return `${(v / GiB).toFixed(2)} GiB`;
-      if (a >= MiB) return `${(v / MiB).toFixed(0)} MiB`;
-      return `${(v / 1024).toFixed(0)} KiB`;
+      if (a >= GiB) return `${fixed(v / GiB, 2)} GiB`;
+      if (a >= MiB) return `${fixed(v / MiB, 0)} MiB`;
+      return `${fixed(v / 1024, 0)} KiB`;
     }
     case 'cores':
-      return `${v.toFixed(2)} cores`;
+      return `${fixed(v, 2)} cores`;
     case 'ms':
-      return `${Math.round(v).toLocaleString('ko-KR')} ms`;
+      return `${fixed(v, 0)} ms`;
     case 'percent':
       return `${v.toFixed(1)}%`;
     case 'rps':
-      return `${Math.round(v).toLocaleString('ko-KR')} rps`;
+      return `${fixed(v, 0)} rps`;
     case '':
       return d3format('~s')(v);
     default:
@@ -30,8 +33,8 @@ export function formatValue(v: number | null | undefined, unit = ''): string {
 
 /** 축 눈금용 — 단위 없이 짧게 */
 export function axisFormatter(unit = ''): (v: number) => string {
-  if (unit === 'bytes') return (v) => (v === 0 ? '0' : Math.abs(v) >= GiB ? `${+(v / GiB).toFixed(2)}G` : `${Math.round(v / MiB)}M`);
-  if (unit === 'cores') return (v) => v.toFixed(1);
+  if (unit === 'bytes') return (v) => (v === 0 ? '0' : Math.abs(v) >= GiB ? `${(+(v / GiB).toFixed(2)).toLocaleString('ko-KR')}G` : `${fixed(v / MiB, 0)}M`);
+  if (unit === 'cores') return (v) => fixed(v, 1);
   if (unit === 'percent') return (v) => `${v}%`;
   return d3format('~s');
 }

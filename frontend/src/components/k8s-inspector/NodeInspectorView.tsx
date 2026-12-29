@@ -1,13 +1,15 @@
 // K8S 인스펙터 ▸ 노드 — 클러스터 노드들의 OS 기준 준수·노드 간 일관성(버전·커널·OS·sysctl)을 한 번에 검사한다.
-// (옛 노드 인스펙터 화면을 K8S 인스펙터로 옮겼다 — `/manager/clusters/:clusterId/inspector?scope=node`). 조회형(노드를 바꾸지 않음).
+// (옛 노드 인스펙터 화면을 K8S 인스펙터로 옮겼다 — `/inspect/clusters/:clusterId/inspector?scope=node`). 조회형(노드를 바꾸지 않음).
 // 배치(D7, DESIGN_SYSTEM §12.6.1): 좌 실행 조건(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그(중심) /
 // 우 하단 실행 단계 레일 + 검사 결과(결과·노드별·버전·이력). 단계 레일은 서버의 단계 이벤트만 본다.
 // 모드 전환(노드 추가 전 `?mode=prejoin` · 검사 관리 `?panel=checks`)과 그 머리 버튼은 `K8sInspectorPage` 가 든다.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileJson, FileText, Play, RotateCcw, ScanSearch, ShieldCheck, Square } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAuthStore } from '@/stores/authStore';
+import { useRunCancel } from '@/hooks/useRunCancel';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useLatestNodeInspectRun, useNodeInspectChecks,
@@ -15,17 +17,17 @@ import {
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
-import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import {
   EmptyState, ErrorState, InfoHint, LoadingState, SegTabs, StepRail, SwitchToggle, useToast,
+  RunProgress,
 } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import {
-  ChecksManager, EMPTY_SSH_ACCESS, GROUP_LABEL, HistoryTab, NodesTab, PrejoinWizard, SshAccessFields, ValidationsTable,
-  VersionMatrixTab, sshReady, sshRequest,
+  ChecksManager, GROUP_LABEL, HistoryTab, NodesTab, PrejoinWizard, SshAccessFields, ValidationsTable,
+  VersionMatrixTab, sshReady, sshRequest, useSshAccess,
 } from '@/components/node-inspector';
-import type { SshAccess } from '@/components/node-inspector';
 import type { InspectMode, InspectStep, NodeInspectRun } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { nodeInspectorPanelOf } from './nodePanel';
@@ -76,19 +78,21 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   const [groups, setGroups] = useState<string[]>([]);
   const [nodeGlob, setNodeGlob] = useState('');
   const [includeMaintenance, setIncludeMaintenance] = useState(false);
-  // SSH 접속 정보 — 실행 요청에만 싣고 저장하지 않는다(클러스터를 바꾸면 지운다).
-  const [ssh, setSsh] = useState<SshAccess>(EMPTY_SSH_ACCESS);
+  // SSH 접속 정보 — 클러스터를 바꾸면 직접 입력한 값을 지운다.
+  const { ssh, setSsh, resetSsh } = useSshAccess();
 
   // 실행
   const runLog = useRunLog();
   const abortRef = useRef<AbortController | null>(null);
+  const [runId, setRunId] = useState<string | null>(null);
   const [liveSteps, setLiveSteps] = useState<InspectStep[] | null>(null);
   const [streamed, setStreamed] = useState<NodeInspectRun | null>(null);
 
   // 클러스터를 바꾸면 이전 클러스터의 실행 결과·단계를 지운다.
   useEffect(() => {
-    setStreamed(null); setLiveSteps(null); setGroups([]); setSsh(EMPTY_SSH_ACCESS);
-  }, [clusterId]);
+    abortRef.current?.abort();
+    setStreamed(null); setLiveSteps(null); setGroups([]); resetSsh();
+  }, [clusterId, resetSsh]);
 
   const allGroups = useMemo(() => {
     const seen: string[] = [];
@@ -107,16 +111,20 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   // 업그레이드 전 게이트 — 보고 있는 실행이 업그레이드 전일 때만(실패 0 · 경고 확인 · 제한 시간 안).
   const gateQ = useNodeInspectGate(clusterId, 'preupgrade', shown?.id ?? null,
     !!shown && shown.mode === 'preupgrade' && shown.status === 'done');
-  const running = runLog.running;
-  const rail = railSteps(running ? liveSteps : shown?.steps);
+  const latest = latestQ.data;
+  const running = runLog.running || latest?.status === 'running';
+  const { stop, stopping } = useRunCancel(runLog.running ? runId : latest?.status === 'running' ? latest.id : null,
+    (id) => nodeInspectorApi.cancelRun(clusterId, id));
+  const rail = railSteps(runLog.running ? liveSteps : shown?.steps);
 
   const start = async () => {
     const ac = new AbortController();
     abortRef.current = ac;
+    setRunId(null);
     setLiveSteps(STEP_DEFS.map(([name, label]) => ({ name, label, status: 'pending' })));
     setParams({ run: null });
     const res = await streamLogged<{ run: NodeInspectRun }>(runLog, {
-      title: `${clusterName} 노드 인스펙터`,
+      title: `${clusterName} 노드 검사`,
       url: nodeInspectorApi.runStreamUrl(clusterId),
       body: {
         mode,
@@ -127,6 +135,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
       },
       signal: ac.signal,
       onEvent: (evt) => {
+        if (evt.type === 'run') setRunId(String(evt.id));
         if (evt.type !== 'step') return;
         const name = String(evt.name ?? '') as InspectStep['name'];
         setLiveSteps((prev) => (prev ?? []).map((s) => (s.name === name
@@ -139,10 +148,10 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     if (res.ok) {
       setStreamed(res.data.run);
       setLiveSteps(null);
-      if (res.data.run.status !== 'done') toast.error('노드 인스펙터 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
+      if (res.data.run.status === 'failed') toast.error('노드 검사 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
     } else if (!res.aborted) {
       const msg = res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error);
-      toast.error('노드 인스펙터 실행 실패', msg);
+      toast.error('노드 검사 실행 실패', msg);
     }
   };
 
@@ -161,7 +170,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     try {
       const run = await reevaluate.mutateAsync(shown.id);
       setStreamed(run.clusterId === clusterId && !params.run ? run : streamed);
-      toast.success(`#${run.seq} 다시 판정`, `실패 ${run.summary.fail ?? 0} · 경고 ${run.summary.warn ?? 0}`);
+      toast.success(`#${run.seq} 다시 판정`, `실패 ${formatNumber(run.summary.fail ?? 0)} · 경고 ${formatNumber(run.summary.warn ?? 0)}`);
     } catch (e) {
       toast.error('다시 판정하지 못했습니다', formatApiError(e));
     }
@@ -184,7 +193,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   const canAck = !!shown && shown.status === 'done' && attention > 0 && (s.fail ?? 0) === 0
     && (!shown.ack || (shown.ack.count ?? 0) < attention);
   const tabs = [
-    ['results', s.fail ? `검사 결과 (실패 ${s.fail})` : s.warn ? `검사 결과 (경고 ${s.warn})` : '검사 결과'],
+    ['results', s.fail ? `검사 결과 (실패 ${formatNumber(s.fail)})` : s.warn ? `검사 결과 (경고 ${formatNumber(s.warn)})` : '검사 결과'],
     ['nodes', '노드별'],
     ['versions', '버전'],
     ['history', '이력'],
@@ -203,7 +212,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
         description="왼쪽 실행 조건을 정하고 「인스펙터 실행」을 누르세요." />;
     }
     if (shown.status !== 'done') {
-      return <EmptyState compact icon={ScanSearch} title={shown.status === 'running' ? '실행 중' : '실행 실패'}
+      return <EmptyState compact icon={ScanSearch} title={{ running: '실행 중', cancelled: '중지됨', failed: '실행 실패' }[shown.status]}
         description={shown.error ?? undefined} />;
     }
     if (tab === 'nodes') return <NodesTab rows={shown.nodes ?? []} />;
@@ -227,7 +236,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     );
   }
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[560px]">
+    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-5rem)] lg:min-h-[560px]">
       {/* 좌: 실행 조건 */}
       <MacCard title="실행 조건" rootClassName="min-w-0 flex flex-col lg:min-h-0" bodyPadding="p-0" className="flex flex-col flex-1 min-h-0">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">
@@ -255,14 +264,14 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
                 })}
               </div>
             )}
-            <p className="mt-1 text-xs text-muted-foreground">검사 {enabledCount}개</p>
+            <p className="mt-1 text-xs text-muted-foreground">검사 {formatNumber(enabledCount)}개</p>
           </fieldset>
           <div>
             <label htmlFor="ni-glob" className="mb-1 flex items-center gap-1 text-sm text-muted-foreground">
               대상 노드 <InfoHint text="비우면 전체. glob 패턴, 쉼표로 여러 개 (예: wk-*, gpu-0[1-4])" />
             </label>
             <input id="ni-glob" type="text" value={nodeGlob} onChange={(e) => setNodeGlob(e.target.value)}
-              placeholder="전체" className={`${INPUT} font-mono`}
+              placeholder="전체" className={`${INPUT} font-mono text-xs`}
               onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && canOperate && !running) void start(); }} />
           </div>
           <SwitchToggle checked={includeMaintenance} onChange={setIncludeMaintenance} label="유지보수 중 노드 포함" />
@@ -270,11 +279,12 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
         </div>
         {/* 실행 바 — 스크롤과 무관하게 항상 보인다. 조회형이라 확인 없이 실행. */}
         <div className="border-t border-border p-3 space-y-2">
+          {running && <RunProgress since={runLog.running ? null : latest?.startedAt} />}
           {running ? (
-            <button type="button" onClick={() => abortRef.current?.abort()}
-              title="진행 따라가기 중지 — 서버 쪽 검사는 끝까지 진행된다"
-              className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-xl">
-              <Square className="w-4 h-4 fill-current" aria-hidden /> 중지
+            <button type="button" onClick={() => void stop()} disabled={!canOperate || stopping || (runLog.running && !runId)}
+              title={withHint('서버 실행 중지')}
+              className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-xl disabled:opacity-50">
+              <Square className="w-4 h-4 fill-current" aria-hidden /> {stopping ? '중지 중' : '중지'}
             </button>
           ) : (
             <button type="button" onClick={() => { void start(); }}
@@ -298,7 +308,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
             {shown && !running && (
               <p className="border-t border-border pt-2 text-xs text-muted-foreground">
                 #{shown.seq} · {shown.startedAt ? formatRelativeTime(shown.startedAt) : ''}
-                <br />{shown.inspectedCount ?? 0}/{shown.nodeCount ?? 0}대 · {shown.requestedBy ?? 'system'}
+                <br />{formatNumber(shown.inspectedCount ?? 0)}/{formatNumber(shown.nodeCount ?? 0)}대 · {shown.requestedBy ?? 'system'}
                 {Object.keys(shown.skippedNodes ?? {}).length > 0 && (
                   <><br />제외 {Object.keys(shown.skippedNodes).join(', ')}</>
                 )}
@@ -310,7 +320,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
             titleExtra={shown && shown.status === 'done' ? (
               <span className="text-xs text-muted-foreground tabular-nums">
                 #{shown.seq}{params.run ? ' (이력)' : ''}
-                {s.previousSeq ? ` · 직전 #${s.previousSeq} 대비 새로 ${s.new ?? 0} · 해소 ${s.resolved ?? 0}` : ''}
+                {s.previousSeq ? ` · 직전 #${s.previousSeq} 대비 새로 ${formatNumber(s.new ?? 0)} · 해소 ${formatNumber(s.resolved ?? 0)}` : ''}
                 {shown.ack ? ` · ${shown.ack.by} 확인` : ''}
               </span>
             ) : undefined}
@@ -318,9 +328,9 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
               <span className="flex items-center gap-1">
                 {canAck && (
                   <button type="button" onClick={() => { void doAck(); }} disabled={!canOperate || ack.isPending}
-                    title={withHint(`경고·수집 실패 ${attention}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
-                    className="h-7 inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary disabled:opacity-50">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {attention}건 확인
+                    title={withHint(`경고·수집 실패 ${formatNumber(attention)}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
+                    className="h-7 inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary disabled:opacity-50" aria-busy={ack.isPending}>
+                    <BusyLabel busy={ack.isPending}><ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {formatNumber(attention)}건 확인</BusyLabel>
                   </button>
                 )}
                 <button type="button" onClick={() => { void doReevaluate(); }} disabled={!canOperate || reevaluate.isPending || running}

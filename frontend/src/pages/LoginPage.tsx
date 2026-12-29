@@ -12,6 +12,7 @@ import type { AccountLockedDetail } from '@/types';
 import type { TranslationResource } from '@/i18n/resources/ko';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 /** SSO 콜백 경로 — 미로그인 상태에서는 AuthGate 가 어느 경로든 이 화면을 그리므로 여기서 분기한다. */
 const OIDC_CALLBACK_PATH = '/auth/callback';
@@ -38,7 +39,7 @@ const SSO_ERROR_KEYS: Record<string, keyof TranslationResource['login']['ssoErro
   verify_rejected: 'verifyRejected',
 };
 
-const SSO_BUTTON = 'w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-secondary text-foreground border border-border rounded-md hover:bg-secondary/80 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary';
+const SSO_BUTTON = 'w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-secondary text-foreground border border-border rounded-xl hover:bg-secondary/80 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary';
 
 export function LoginPage() {
   const { pathname } = useLocation();
@@ -149,9 +150,9 @@ function LoginForm() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm bg-card border border-border rounded-md p-6 shadow-card">
+      <div className="w-full max-w-sm bg-card border border-border rounded-xl p-6 shadow-card">
         <div className="flex items-center gap-2 mb-6">
-          <div className="w-9 h-9 bg-primary rounded-md flex items-center justify-center text-primary-foreground">
+          <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center text-primary-foreground">
             <ShipWheel className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
@@ -163,7 +164,7 @@ function LoginForm() {
         {logoutReason === 'expired' && (
           <div
             role="status"
-            className="mb-4 flex items-start gap-2 rounded-md border border-border bg-secondary/60 px-3 py-2 text-xs text-foreground"
+            className="mb-4 flex items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs text-foreground"
           >
             <Clock className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
             <span>{t(returnTo ? 'login.sessionExpiredReturn' : 'login.sessionExpiredContinue')}</span>
@@ -172,7 +173,7 @@ function LoginForm() {
         {logoutReason === 'password_changed' && (
           <div
             role="status"
-            className="mb-4 flex items-start gap-2 rounded-md border border-border bg-secondary/60 px-3 py-2 text-xs text-foreground"
+            className="mb-4 flex items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs text-foreground"
           >
             <KeyRound className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
             <span>{t(returnTo ? 'login.passwordChangedReturn' : 'login.passwordChangedContinue')}</span>
@@ -182,7 +183,7 @@ function LoginForm() {
         {ssoError && (
           <div
             role="alert"
-            className="mb-4 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground"
+            className="mb-4 flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground"
           >
             <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-status-critical" aria-hidden="true" />
             <span>{ssoError}</span>
@@ -241,7 +242,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={submitting || !username.trim() || !password}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className={cn(buttonVariants(), 'w-full flex gap-2')}
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
             {submitting ? t('login.submitting') : t('login.submit')}
@@ -285,7 +286,7 @@ function LoginForm() {
             <button
               type="button"
               onClick={() => { setMode('signup'); setError(null); }}
-              className="font-medium text-primary hover:underline rounded-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              className="font-medium text-primary hover:underline rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
             >
               {t('login.signup.link')}
             </button>

@@ -4,15 +4,17 @@
  * 규칙을 눈으로 읽어 추측하는 것과 다른 값이 나오는 경우가 실제로 있다(다른 바인딩이
  * 겹치거나, 네임스페이스에 별도 정책이 걸려 있을 때). 그래서 SubjectAccessReview 를 쓴다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Play, ShieldCheck, X } from 'lucide-react';
 import { EmptyState, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useAccessReview } from '@/hooks/useK8sRbac';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import type { RbacAccessReviewEntry, RbacServiceAccount } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   clusterId: string;
@@ -57,8 +59,8 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
     if (r.ok) {
       setEntries(r.data);
       const denied = r.data.filter((d) => !d.allowed).length;
-      if (denied === 0) toast.success('권한 점검됨', `${r.data.length}건 모두 허용`);
-      else toast.warning('권한 점검 완료', `${r.data.length}건 중 ${denied}건 거부`);
+      if (denied === 0) toast.success('권한 점검됨', `${formatNumber(r.data.length)}건 모두 허용`);
+      else toast.warning('권한 점검 완료', `${formatNumber(r.data.length)}건 중 ${formatNumber(denied)}건 거부`);
     } else if (!r.aborted) {
       toast.error('점검 실패', formatApiError(r.error));
     }
@@ -102,16 +104,16 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           disabled={!target || review.isPending}
           title={!target ? '점검할 ServiceAccount 를 고르세요' : '권한 점검 실행'}
           aria-label="권한 점검 실행"
-          className="inline-flex h-8 items-center gap-1.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          className={buttonVariants({ size: 'sm' })}
         >
           <Play className="w-3.5 h-3.5" /> {review.isPending ? '점검 중…' : '점검 실행'}
         </button>
         {entries && (
           <span className="text-xs text-muted-foreground">
             <b className="text-foreground">
-              {entries.length - denied.length}
+              {formatNumber(entries.length - denied.length)}
             </b>
-            /{entries.length} 통과
+            /{formatNumber(entries.length)} 통과
           </span>
         )}
       </>}
@@ -126,17 +128,17 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
         />
       ) : (
         <div className="space-y-3">
-          <div className="overflow-x-auto border border-border rounded-md">
+          <div className="overflow-x-auto border border-border rounded-xl">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="bg-secondary">
-                  <th className="text-left px-3 py-2 text-xs font-semibold text-foreground">
+                <tr>
+                  <th className={SHEET_TH}>
                     확인 항목
                   </th>
                   {matrix.namespaces.map((ns) => (
                     <th
                       key={ns}
-                      className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground font-mono whitespace-nowrap"
+                      className={cn(SHEET_TH, 'font-mono')}
                     >
                       {ns}
                     </th>
@@ -181,10 +183,10 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           </div>
 
           {denied.length > 0 && (
-            <p className="flex items-start gap-2 text-xs leading-relaxed rounded-md border border-status-critical/30 bg-status-critical/10 text-foreground px-3 py-2">
+            <p className="flex items-start gap-2 text-xs leading-relaxed rounded-xl border border-status-critical/30 bg-status-critical/10 text-foreground px-3 py-2">
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-status-critical" aria-hidden="true" />
               <span>
-                {denied.length}건이 거부됐습니다. 의도한 것이 아니라면 바인딩 탭에서 그 네임스페이스에 다른
+                {formatNumber(denied.length)}건이 거부됐습니다. 의도한 것이 아니라면 바인딩 탭에서 그 네임스페이스에 다른
                 바인딩이 걸려 있지 않은지 확인하세요.
               </span>
             </p>

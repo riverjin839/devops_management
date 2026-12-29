@@ -30,12 +30,11 @@ from app.auth.deps import get_cluster_scope, get_current_user, require_operator
 from app.services.cluster_access import ClusterScope
 from app.services.cluster_endpoint_policy import check_endpoint, endpoint_denied_reason, get_allowlist
 from app.services.cluster_network_mask import mask_cluster, should_mask
-from app.services.health_checker import HealthChecker
 from app.services.k8s_diagnose import diagnose_connect_error
 from app.services.cluster_purge import purge_cluster_references
 from app.services.config_snapshot import record_cluster_meta_snapshots
 from app.services.operation_levels import is_operation_level_guarded
-from app.services import audit_logger
+from app.services import audit_logger, manager_overview
 from app.schemas import (
     ClusterCreate,
     ClusterUpdate,
@@ -504,16 +503,19 @@ def create_cluster(
     except Exception:
         db.rollback()
 
-    # 점검 매트릭스 기본 주기 — 새 클러스터도 다음 재시작을 기다리지 않고 기본 점검이 돈다.
+    # 기본 정기 실행 — 새 클러스터도 다음 재시작을 기다리지 않고 「정기 점검」 그룹이 돈다. 연결됐으면 첫 점검도 바로 큐에.
     try:
-        from app.services import check_matrix_service as cms
-        cms.seed_default_schedules(db, cluster_ids=[cluster.id])
+        from app.models.inspector import InspectorSchedule
+        from app.services.inspector import schedule as inspector_schedule
+        inspector_schedule.seed(db)
+        sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster.id).first()
+        if sch and not connectivity_failed:
+            inspector_schedule.enqueue(db, sch, trigger="job", requested_by="클러스터 등록")
     except Exception:
         db.rollback()
 
-    # pending 상태가 아닌 경우에만 초기 점검 + 노드 IP 자동 수집 수행
+    # pending 상태가 아닌 경우에만 노드 IP 자동 수집 수행
     if not connectivity_failed:
-        HealthChecker(db).run_check(cluster.id)
         # kubeconfig 가 등록돼 있으면 노드 IP/노드 수/마스터 hostname 을 best-effort 로 채움.
         # 실패해도 클러스터 등록 자체는 성공시킴 — 사용자가 이후 "IP 수집" 버튼으로 재시도 가능.
         try:
@@ -594,6 +596,7 @@ def update_cluster(
 
     db.commit()
     db.refresh(cluster)
+    manager_overview.invalidate(cluster_id)
 
     details: dict[str, object] = {"name": cluster.name, "fields": sorted(update_data.keys())}
     if renaming:
@@ -670,7 +673,7 @@ def delete_cluster(
 
     # FK 제약 때문에 Cluster 삭제 전 연관 데이터 처리.
     # 테이블을 손으로 나열하면 모델이 추가될 때마다 누락돼 삭제가 깨진다(실제로
-    # check_matrix_results 에서 NotNullViolation 재발). cluster_purge 가 메타데이터에서
+    # NotNullViolation 재발). cluster_purge 가 메타데이터에서
     # cluster_id 보유 테이블을 전수 탐색해 정리하므로 여기서는 호출만 한다 — 정책/사유는
     # app/services/cluster_purge.py 참고.
     try:
@@ -879,7 +882,7 @@ def _verify_step_kubectl_nodes(cluster, kc_path: str | None, kc_reason: str) -> 
         mismatch = endpoint_mismatch(cluster, kc_path)
         if res.returncode == 0:
             node_lines = [l for l in res.stdout.strip().split("\n") if l]
-            detail = f"{len(node_lines)}개 노드 조회 성공"
+            detail = f"{len(node_lines):,}개 노드 조회 성공"
             return {"check": "kubectl_nodes", "ok": True, "detail": f"{detail} — 주의: {mismatch}" if mismatch else detail}
         return {"check": "kubectl_nodes", "ok": False, "detail": _kubectl_error_detail(res.stderr, mismatch)}
     except Exception as e:  # noqa: BLE001
@@ -1421,7 +1424,7 @@ def auto_update_cluster(
                 updated["lastHost"] = last_h
         elif all_ips:
             warnings.append(
-                f"Node CIDR 추정 실패 — 노드 IP {len(all_ips)}개가 너무 분산되어 있거나 "
+                f"Node CIDR 추정 실패 — 노드 IP {len(all_ips):,}개가 너무 분산되어 있거나 "
                 "IPv4 가 아닙니다 (최소 공통 subnet 이 /16 보다 넓음)."
             )
 

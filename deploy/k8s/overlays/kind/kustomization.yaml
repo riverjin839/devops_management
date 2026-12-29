@@ -18,6 +18,10 @@ components:
 
 # 로컬 레지스트리 이미지로 교체 + imagePullPolicy: IfNotPresent (로컬 레지스트리 캐시 활용)
 images:
+  # base 의 postgres:15-alpine 에는 pgvector 가 없어 새 DB 에서 테이블 생성이 통째로 실패한다.
+  - name: postgres
+    newName: ghcr.io/riverjin839/devops_management/postgres-pgvector
+    newTag: pg15
   - name: k8s-daily-monitor/backend
     newName: localhost:5001/k8s-monitor/backend
     newTag: latest

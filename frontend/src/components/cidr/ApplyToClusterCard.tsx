@@ -9,6 +9,7 @@ import type { CidrInfo } from './cidrMath';
 import { CLUSTER_CIDR_FIELDS, type ClusterCidrField, type ClusterRange, type UnparsedValue } from './clusterCidr';
 import { ClusterScopeNote } from './ClusterScopeNote';
 import { OverlapPair } from './OverlapPair';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 클러스터에 적용 — DB 메타 저장(폼 저장)이라 §12.9.1 실행 로그 대상이 아니다 */
 export function ApplyToClusterCard({
@@ -109,7 +110,7 @@ export function ApplyToClusterCard({
 
           {/* Preview of what will be saved */}
           {applyClusterId && (
-            <div className="mt-3 p-3 bg-secondary/40 border border-border rounded-md">
+            <div className="mt-3 p-3 bg-secondary/40 border border-border rounded-xl">
               <div className="text-xs font-medium text-muted-foreground mb-2">
                 저장될 값
               </div>
@@ -142,7 +143,7 @@ export function ApplyToClusterCard({
             disabled={!applyClusterId || updateCluster.isPending || !canOperate}
             title={withHint(applyClusterId ? `${applyField.label}에 적용` : '대상 클러스터를 먼저 고르세요')}
             aria-label={ariaWithHint('클러스터에 적용')}
-            className="mt-3 w-full px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
+            className={cn(buttonVariants(), 'mt-3 w-full')}
           >
             {updateCluster.isPending ? '적용 중…' : '클러스터에 적용'}
           </button>
@@ -158,7 +159,7 @@ export function ApplyToClusterCard({
           {applyError && (
             <div
               role="alert"
-              className="mt-2 flex items-start gap-1.5 px-2.5 py-2 text-sm text-status-critical bg-status-critical/10 border border-status-critical/30 rounded-md"
+              className="mt-2 flex items-start gap-1.5 px-2.5 py-2 text-sm text-status-critical bg-status-critical/10 border border-status-critical/30 rounded-xl"
             >
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
               <span className="flex-1 min-w-0 whitespace-pre-line break-words">

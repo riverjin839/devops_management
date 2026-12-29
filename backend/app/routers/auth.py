@@ -2,7 +2,8 @@
 import logging
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -19,7 +20,7 @@ from app.auth.security import (
     utcnow_naive,
     verify_password,
 )
-from app.auth.deps import get_current_user, oauth2_scheme, require_admin
+from app.auth.deps import get_current_user, oauth2_scheme, require_admin, require_operator
 from app.schemas.auth import (
     LoginRequest,
     TokenResponse,
@@ -36,13 +37,16 @@ from app.schemas.auth import (
     UnlockVerifyResponse,
     LockoutSettingsIn,
     LockoutSettingsOut,
+    SshSessionOut,
 )
+from app.services import client_ip
 from app.services import account_lockout
 from app.services import command_trace
 from app.services import audit_logger
 from app.services import ldap_service
 from app.services import login_rate_limiter
 from app.services import signup_service
+from app.services import ssh_session
 from app.services.ldap_service import LdapError, LdapIdentity
 
 logger = logging.getLogger("k8s_monitor.auth")
@@ -377,7 +381,7 @@ def _notify_admins_locked(db: Session, user: User, ip: str, failures: int) -> No
             db,
             type="account_locked",
             title=f"계정 잠금: {user.display_name or user.username} ({user.username})",
-            body=f"요청 IP {ip} 에서 비밀번호 {failures}회 실패",
+            body=f"요청 IP {ip} 에서 비밀번호 {failures:,}회 실패",
             link="/settings?tab=assignee",
             roles=("admin",),
         )
@@ -475,8 +479,68 @@ def refresh_token(
             detail="세션 최대 유지 시간이 지났습니다. 다시 로그인하세요.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    new_token = create_access_token(subject=user.username, role=user.role, auth_time=auth_time)
+    new_token = create_access_token(
+        subject=user.username, role=user.role, auth_time=auth_time, sid=payload.get("sid"),
+    )
+    if payload.get("sid"):
+        ssh_session.extend(payload["sid"], (decode_access_token(new_token) or {}).get("exp", 0))
     return TokenResponse(access_token=new_token, user=_user_out(db, user))
+
+
+# ── 로그아웃 · 세션에 보관한 SSH 계정 ─────────────────────────────────────────
+
+
+def _drop_ssh_session(token: str, drop) -> None:  # noqa: ANN001
+    sid = (decode_access_token(token) or {}).get("sid")
+    if not sid:
+        return
+    try:
+        drop(sid)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("auth: 보관된 SSH 계정 삭제 실패 — %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="보관된 SSH 계정을 지우지 못했습니다(Redis 연결 오류). 세션이 만료되면 사라집니다.",
+        ) from exc
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(response: Response, token: str = Depends(oauth2_scheme), _: User = Depends(get_current_user)):
+    """이 로그인 세션에 보관한 SSH 계정과 그 키(쿠키)를 폐기한다."""
+    _drop_ssh_session(token, ssh_session.close)
+    response.delete_cookie(ssh_session.COOKIE, path=ssh_session.COOKIE_PATH)
+
+
+@router.post("/ssh-session", response_model=SshSessionOut)
+def open_ssh_session(
+    request: Request,
+    response: Response,
+    token: str = Depends(oauth2_scheme),
+    _: User = Depends(require_operator),
+):
+    """보관된 SSH 계정의 사용자명(비밀번호는 돌려주지 않는다). 키 쿠키가 없으면 만들어 준다.
+
+    조회지만 POST 다 — 브라우저가 ``Origin`` 을 붙여야 TLS 를 앞단에서 끝내는 배포에서도 Secure 여부를 안다.
+    """
+    cookie = request.cookies.get(ssh_session.COOKIE)
+    if ssh_session.decode_key(cookie) is None:
+        response.set_cookie(
+            ssh_session.COOKIE,
+            ssh_session.new_key(),
+            path=ssh_session.COOKIE_PATH,
+            httponly=True,
+            samesite="strict",
+            secure=request.headers.get("origin", "").startswith("https://"),
+        )
+        return SshSessionOut()
+    session = ssh_session.from_token(token, cookie)
+    cred = ssh_session.load(session) if session else None
+    return SshSessionOut(username=cred["username"] if cred else None)
+
+
+@router.delete("/ssh-session", status_code=status.HTTP_204_NO_CONTENT)
+def forget_ssh_session(token: str = Depends(oauth2_scheme), _: User = Depends(get_current_user)):
+    _drop_ssh_session(token, ssh_session.forget)
 
 
 @router.post("/me/password", response_model=PasswordChangeResponse)
@@ -484,6 +548,7 @@ def change_my_password(
     payload: SelfPasswordChangeRequest,
     request: Request,
     db: Session = Depends(get_db),
+    token: str = Depends(oauth2_scheme),
     user: User = Depends(get_current_user),
 ):
     source = _auth_source(db, user)
@@ -540,6 +605,10 @@ def change_my_password(
     # 이 시각 이전에 로그인한 토큰(다른 브라우저·탭의 세션, 그리고 이 요청의 토큰)은 무효가 된다.
     user.password_changed_at = utcnow_naive()
     db.commit()
+    try:
+        _drop_ssh_session(token, ssh_session.close)
+    except HTTPException:
+        pass  # 비밀번호는 이미 바뀌었다 — 옛 세션은 토큰이 무효라 보관분도 쓸 수 없고 TTL 로 사라진다
     db.refresh(user)
     audit_logger.record(
         db,
@@ -744,6 +813,59 @@ def put_lockout_settings(
         )
     return LockoutSettingsOut(**after, bounds=account_lockout.bounds(),
                               mail_ready=account_lockout._email_channel(db) is not None)
+
+
+class ClientIpCandidate(BaseModel):
+    hops: int
+    ip: str
+
+
+class ClientIpSettingsOut(BaseModel):
+    trusted_proxy_hops: int
+    min_hops: int
+    max_hops: int
+    # 진단 — 지금 이 요청(설정 화면을 연 관리자 자신)이 어떻게 보이는지.
+    resolved_ip: str
+    peer_ip: str
+    forwarded_for: list[str]
+    candidates: list[ClientIpCandidate]
+
+
+class ClientIpSettingsIn(BaseModel):
+    trusted_proxy_hops: int = Field(..., ge=client_ip.MIN_HOPS, le=client_ip.MAX_HOPS)
+
+
+def _client_ip_out(request: Request, hops: int) -> ClientIpSettingsOut:
+    return ClientIpSettingsOut(min_hops=client_ip.MIN_HOPS, max_hops=client_ip.MAX_HOPS,
+                               **client_ip.explain(request, hops))
+
+
+@router.get("/client-ip/settings", response_model=ClientIpSettingsOut)
+def get_client_ip_settings(request: Request, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    """클라이언트 IP 판정 설정 + 이 요청의 진단(X-Forwarded-For 체인·TCP 접속 IP·단계 수별 판정 결과)."""
+    return _client_ip_out(request, client_ip.load_hops(db))
+
+
+@router.put("/client-ip/settings", response_model=ClientIpSettingsOut)
+def put_client_ip_settings(
+    payload: ClientIpSettingsIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_admin),
+):
+    before = client_ip.load_hops(db)
+    try:
+        after = client_ip.save_hops(db, payload.trusted_proxy_hops)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    if before != after:
+        audit_logger.record(
+            db, action="settings.client_ip.update", actor=actor, status="success",
+            target_type="app_setting", target_id=client_ip.SETTING_KEY,
+            details={"before": before, "after": after}, request=request,
+        )
+    return _client_ip_out(request, after)
 
 
 @router.post("/users/{user_id}/password", response_model=UserOut)

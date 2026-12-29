@@ -7,6 +7,7 @@
  * 없는 리소스엔 적용되지 않는다) — Role/ClusterRole 탭에서 규칙만 추가해선 끝나지 않는
  * 케이스라 이 폼이 그 마지막 조각을 메운다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { Link2, Plus, Search, Trash2 } from 'lucide-react';
 import {
@@ -27,6 +28,7 @@ import { GrantRiskDialog } from './GrantRiskDialog';
 import { grantRiskReasons, isWriteVerb } from './rbacShared';
 import { Tag } from './RbacTags';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   clusterId: string;
@@ -182,7 +184,12 @@ export function BindingPanel({
   return (
     <MacCard
       title="바인딩"
-      titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{rows.length}건</span>}
+      titleExtra={(
+        <>
+          <InfoHint text="같은 이름의 RoleBinding 이 네임스페이스마다 하나씩 있는 것은 정상입니다 — 하나의 ClusterRole 을 나눠 쓰는 구조입니다." />
+          <span className="text-xs text-muted-foreground tabular-nums">{rows.length}건</span>
+        </>
+      )}
       actions={<>
         <div className="relative flex-1 min-w-[180px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
@@ -374,14 +381,14 @@ export function BindingPanel({
           compact
         />
       ) : (
-        <div className="overflow-x-auto border border-border rounded-md">
+        <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
-              <tr className="bg-secondary">
+              <tr>
                 {['종류', '이름', '적용 범위', '대상(subject)', '참조 롤', ''].map((h, i) => (
                   <th
                     key={h || i}
-                    className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                    className={SHEET_TH}
                   >
                     {h || <span className="sr-only">작업</span>}
                   </th>
@@ -392,7 +399,7 @@ export function BindingPanel({
               {rows.map((b) => (
                 <tr
                   key={`${b.kind}:${b.namespace ?? '—'}:${b.name}`}
-                  className="border-t border-border hover:bg-secondary/60"
+                  className="border-t border-border hover:bg-row-hover"
                 >
                   <td className="px-3 py-2">
                     <Tag>{b.kind}</Tag>
@@ -437,10 +444,6 @@ export function BindingPanel({
           </table>
         </div>
       )}
-      <p className="mt-2 text-xs text-muted-foreground">
-        같은 이름의 RoleBinding 이 네임스페이스마다 하나씩 있는 것은 정상입니다 — 하나의 ClusterRole 을 나눠
-        쓰는 구조입니다.
-      </p>
 
       <ConfirmDialog
         open={!!pendingDelete}

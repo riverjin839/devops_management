@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -572,6 +573,7 @@ export function ClusterManagePage() {
         let fail = 0;
         let aborted = false;
         const failedIds: string[] = [];
+        const failures: string[] = [];
         for (const c of targets) {
           if (bulkAbortRef.current) { aborted = true; break; }
           try {
@@ -581,11 +583,11 @@ export function ClusterManagePage() {
           } catch (e) {
             fail += 1;
             failedIds.push(c.id);
-            runLog.log('error', `${c.name} 실패 — ${formatApiError(e)}`);
+            failures.push(`${c.name} — ${formatApiError(e)}`);
           }
           setBulkProgress({ done: ok + fail, total: targets.length });
         }
-        return { ok, fail, aborted, failedIds };
+        return { ok, fail, aborted, failedIds, failures };
       }
     });
     await queryClient.refetchQueries({ queryKey: ['clusters'] });
@@ -595,10 +597,11 @@ export function ClusterManagePage() {
       toast.error('일괄 재수집 실패', formatApiError(r.error));
       return;
     }
-    const { ok, fail, aborted } = r.data;
+    const { ok, fail, aborted, failures } = r.data;
     const summary = `성공 ${ok} · 실패 ${fail} · 대상 ${targets.length}${aborted ? ' · 중단됨' : ''}`;
-    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', summary);
-    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', summary);
+    const detail = `${summary}\n${summarizeLines(failures)}`;
+    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', detail);
+    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', detail);
     else if (aborted) toast.info('일괄 재수집 중단됨', summary);
     else toast.success('일괄 재수집됨', summary);
   };
@@ -764,13 +767,13 @@ export function ClusterManagePage() {
                     ref={toolsRef}
                     role="dialog"
                     aria-label="테이블 도구"
-                    className="absolute z-50 top-full mt-1 right-0 w-64 bg-card border border-border rounded-md shadow-xl p-2 space-y-1"
+                    className="absolute z-50 top-full mt-1 right-0 w-64 bg-card border border-border rounded-xl shadow-xl p-2 space-y-1"
                   >
                     {canEdit && !bulkCollecting && (
                       <button
                         onClick={() => { setToolsOpen(false); handleBulkCollectNodeIps(); }}
                         disabled={clusters.length === 0}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
                         title="여러 클러스터를 미리보기 없이 재수집합니다 — 실행 전 대상 범위(노드 IP 빈 클러스터 / 화면 목록)를 고릅니다"
                       >
                         <Network className="w-3.5 h-3.5 text-muted-foreground" /> 일괄 재수집
@@ -780,7 +783,7 @@ export function ClusterManagePage() {
                       <button
                         onClick={() => { setStandardizeOpen(true); setToolsOpen(false); }}
                         disabled={clusters.length === 0}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
                         title="기존 클러스터 이름을 [업무명]-[운영타입]-[속성] 표준으로 정리"
                       >
                         <Wand2 className="w-3.5 h-3.5 text-muted-foreground" /> 이름 표준화
@@ -789,7 +792,7 @@ export function ClusterManagePage() {
                     {canEdit && (
                       <button
                         onClick={() => { setCustomFieldsOpen(true); setToolsOpen(false); }}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2"
                         title="테이블에 커스텀 컬럼 추가/수정/삭제"
                       >
                         <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -798,7 +801,7 @@ export function ClusterManagePage() {
                     )}
                     <button
                       onClick={() => { colW.reset(); setToolsOpen(false); }}
-                      className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2"
+                      className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2"
                       title="저장된 컬럼 너비를 기본값으로 되돌립니다"
                     >
                       너비 리셋
@@ -832,7 +835,7 @@ export function ClusterManagePage() {
             <div aria-busy="true">
               {/* 스켈레톤 형태를 실제 표(표시 컬럼 수)와 일치시킨다 — 하드코딩 8개는 컬럼이
                   바뀔 때마다 로드 전환 시 시프트를 만들었다. */}
-              <div className="px-3 py-2.5 bg-secondary border-b border-border flex gap-6 overflow-hidden">
+              <div className="px-3 py-2.5 bg-surface-container-high border-b border-border flex gap-6 overflow-hidden">
                 {visibleColumns.map((c) => <Skeleton key={c.key} width={Math.min(Math.round(c.w * 0.55), 120)} height={12} />)}
               </div>
               <table className="w-full text-sm">
@@ -883,7 +886,7 @@ export function ClusterManagePage() {
                 </colgroup>
                 {/* sticky 헤더 — border-collapse 에서는 sticky 셀의 border 가 사라지므로
                     구분선은 inset box-shadow 로 그린다. 배경은 반투명이면 행이 비쳐 보여 solid. */}
-                <thead className="sticky top-0 z-10 bg-secondary">
+                <thead className="sticky top-0 z-10 bg-card">
                   <tr>
                     {visibleColumns.map((c) => {
                       // 이름·상태·운영레벨은 머리글 클릭으로 정렬 — 다시 누르면 수동(드래그) 순서로 돌아간다.
@@ -892,7 +895,7 @@ export function ClusterManagePage() {
                       return (
                       <th key={c.key}
                         aria-sort={sortKey ? (sorted ? 'ascending' : 'none') : undefined}
-                        className={`relative px-3 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))] ${c.right ? 'text-right' : ''}`}>
+                        className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))]', c.right && 'text-right')}>
                         {/* 설명은 머리글 글자 hover·포커스(Tooltip) — 열마다 ⓘ 아이콘을 두지 않는다(§12.12.1) */}
                         <Tooltip>
                           <TooltipTrigger
@@ -915,14 +918,14 @@ export function ClusterManagePage() {
                     })}
                     {customFields.map((f) => (
                       <th key={f.id}
-                        className="relative px-3 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))] border-l border-border"
+                        className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))] border-l')}
                         // 설명이 없으면 빈 title 대신 필드명을 안내 (빈 title 은 툴팁만 깜빡임)
                         title={f.description?.trim() || `커스텀 컬럼: ${f.label}`}>
                         <span className="truncate inline-block max-w-full align-middle">{f.label}</span>
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(`custom_${f.id}`, e)} onDoubleClick={() => colW.autoFit(`custom_${f.id}`)} />
                       </th>
                     ))}
-                    <th className="relative px-3 py-1.5 text-left text-xs font-semibold text-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))]" aria-label="동작">
+                    <th className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))]')} aria-label="동작">
                       <ResizeGrip onMouseDown={(e) => colW.beginResize('actions', e)} onDoubleClick={() => colW.autoFit('actions')} />
                     </th>
                   </tr>
@@ -1081,7 +1084,7 @@ export function ClusterManagePage() {
           <p>
             노드 IP 외에도{' '}
             <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 파드</strong> 등이
-            함께 갱신될 수 있습니다. 클러스터별 반영 결과는 실행 로그에 남습니다.
+            함께 갱신될 수 있습니다.
           </p>
           {bulkTargets.length > 0 && (
             <p className="text-xs">

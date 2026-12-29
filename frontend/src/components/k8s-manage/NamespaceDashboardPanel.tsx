@@ -23,6 +23,9 @@ import { NS_BINDING_QUERY } from './nsBindingQueries';
 import type {
   HelmRelease, K8sCrdInfo, K8sResourceCapability, K8sResourceRow, K8sPodRichRow, KindAvailabilityInfo,
 } from '@/types';
+import { cn, formatNumber } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type CatId = 'workload' | 'config' | 'network' | 'storage' | 'access' | 'custom' | 'helm' | 'events';
 interface CatDef { id: CatId; label: string; icon: React.ComponentType<{ className?: string }>; chartVar: string; kinds: string[] }
@@ -129,7 +132,7 @@ function healthFromPods(rows: K8sPodRichRow[]): Health {
 
 const HealthCell = ({ n, tone }: { n: number; tone: 'ok' | 'warn' | 'crit' }) => (
   <span className={`tabular-nums ${n === 0 ? 'text-muted-foreground' : tone === 'ok' ? 'text-foreground font-medium' : tone === 'warn' ? 'text-status-warning font-semibold' : 'text-status-critical font-semibold'}`}>
-    {n}
+    {formatNumber(n)}
   </span>
 );
 
@@ -250,8 +253,8 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
   const rowsOf = (catId: CatId) => inventory.filter((r) => r.cat.id === catId && r.key !== 'cr:__pending');
 
   const crNote = crQ.data && (crQ.data.errors > 0 || crQ.data.unknown > 0)
-    ? `namespaced CRD ${crQ.data.checked}종 확인 — 권한 없음 등 ${crQ.data.errors}종 · 시간 초과 ${crQ.data.unknown}종은 확인하지 못했습니다.`
-    : crQ.data ? `namespaced CRD ${crQ.data.checked}종 중 이 네임스페이스에 오브젝트가 있는 ${crQ.data.count}종` : '';
+    ? `namespaced CRD ${formatNumber(crQ.data.checked)}종 확인 — 권한 없음 등 ${formatNumber(crQ.data.errors)}종 · 시간 초과 ${formatNumber(crQ.data.unknown)}종은 확인하지 못했습니다.`
+    : crQ.data ? `namespaced CRD ${formatNumber(crQ.data.checked)}종 중 이 네임스페이스에 오브젝트가 있는 ${formatNumber(crQ.data.count)}종` : '';
 
   const gotoKind = (catId: CatId, key: string) => {
     setActiveCat(catId); setActiveKind(key);
@@ -290,7 +293,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
     if (cat.id === 'events') return <EventsStream clusterId={clusterId} fixedNamespace={ns} />;
     if (cat.id === 'custom' && crQ.isLoading) return <MacCard title="Custom Resources"><Skeleton className="h-4 w-48" /></MacCard>;
     if (cat.id === 'custom' && crQ.isError) {
-      return <div className="rounded-md border border-border px-4 py-3 text-sm text-status-critical">커스텀 리소스 조회 실패 — 새로고침하거나 CRD 화면에서 확인하세요.</div>;
+      return <div className="rounded-xl border border-border px-4 py-3 text-sm text-status-critical">커스텀 리소스 조회 실패 — 새로고침하거나 CRD 화면에서 확인하세요.</div>;
     }
     if (keys.length === 0) {
       return <EmptyState compact icon={cat.icon} title={`이 네임스페이스에는 ${cat.label} 리소스가 없습니다`} description={cat.id === 'custom' ? crNote : undefined} />;
@@ -313,7 +316,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
             <FileText className="w-3.5 h-3.5" /> 네임스페이스 상세·YAML
           </button>
         )}
-        {ns && <span className="text-xs text-muted-foreground">종류 {inventory.length}개 · 리소스 {totalCount}개</span>}
+        {ns && <span className="text-xs text-muted-foreground">종류 {inventory.length}개 · 리소스 {formatNumber(totalCount)}개</span>}
         <div className="ml-auto inline-flex rounded-xl border border-border p-0.5 bg-secondary/30">
           <button type="button" onClick={() => setMode('tab')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium ${mode === 'tab' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
@@ -330,15 +333,15 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
         <EmptyState title="네임스페이스를 선택하세요" description="위에서 네임스페이스를 고르면 그 안의 workload/config/network/storage/access control/custom resource/helm/events 가 한 화면에 모입니다." />
       ) : (() => {
         const inventoryCard = (
-          <MacCard title="리소스 인벤토리" description="행 클릭 시 해당 종류의 상세 목록으로 이동 · 0개인 종류도 셋업 확인용으로 표시" bodyPadding="p-0">
-            <div className="grid gap-2 px-4 py-1 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30"
+          <MacCard title="리소스 인벤토리" titleExtra={<InfoHint text="행을 누르면 그 종류의 상세 목록으로 갑니다. 0개인 종류도 셋업 확인용으로 표시합니다." />} bodyPadding="p-0">
+            <div className={cn('grid gap-2 px-4 py-1', SHEET_HEAD)}
               style={{ gridTemplateColumns: GRID }}>
               <span>종류</span><span>구분</span><span className="text-right">개수</span>
               <span className="text-right">정상</span><span className="text-right">경고</span><span className="text-right">위험</span><span>비고</span>
             </div>
             {inventory.map(({ cat, key, label, count, more, health, isLoading, isError, note }) => (
               <button key={key} type="button" onClick={() => gotoKind(cat.id, key)}
-                className={`w-full grid gap-2 px-4 py-1 text-sm border-b border-border/40 items-center text-left hover:bg-secondary/30 ${activeKind === key ? 'bg-secondary/40' : ''}`}
+                className={`w-full grid gap-2 px-4 py-1 text-sm border-b border-border/40 items-center text-left hover:bg-row-hover ${activeKind === key ? 'bg-secondary/40' : ''}`}
                 style={{ gridTemplateColumns: GRID }}>
                 <span className={`font-medium truncate ${!isLoading && !isError && count === 0 ? 'text-muted-foreground' : ''}`}>{label}</span>
                 <span className="flex items-center gap-1.5 text-muted-foreground truncate">
@@ -351,7 +354,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                   <span className="col-span-4 text-xs text-status-critical">조회 실패</span>
                 ) : (
                   <>
-                    <span className={`text-right tabular-nums ${count === 0 ? 'text-muted-foreground' : ''}`}>{count == null ? '?' : `${count}${more ? '+' : ''}`}</span>
+                    <span className={`text-right tabular-nums ${count === 0 ? 'text-muted-foreground' : ''}`}>{count == null ? '?' : `${formatNumber(count)}${more ? '+' : ''}`}</span>
                     {health ? (
                       <>
                         <span className="text-right"><HealthCell n={health.ok} tone="ok" /></span>
@@ -362,7 +365,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                       <span className="col-span-3 text-right text-muted-foreground">—</span>
                     )}
                     <span className="text-xs text-muted-foreground truncate">
-                      {health && count ? (health.crit > 0 ? `위험 ${health.crit}건 확인 필요` : health.warn > 0 ? `경고 ${health.warn}건` : '정상') : count === 0 ? '없음' : (note ?? '')}
+                      {health && count ? (health.crit > 0 ? `위험 ${formatNumber(health.crit)}건 확인 필요` : health.warn > 0 ? `경고 ${formatNumber(health.warn)}건` : '정상') : count === 0 ? '없음' : (note ?? '')}
                     </span>
                   </>
                 )}
@@ -398,7 +401,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                             {rows.map((r) => (
                               <button key={r.key} type="button" onClick={() => setActiveKind(r.key)}
                                 className={`inline-flex items-center h-7 px-2.5 rounded text-xs font-medium border ${r.key === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}>
-                                {r.label} <span className="tabular-nums opacity-70">{r.count ?? '?'}</span>
+                                {r.label} <span className="tabular-nums opacity-70">{r.count == null ? '?' : formatNumber(r.count)}</span>
                               </button>
                             ))}
                           </div>

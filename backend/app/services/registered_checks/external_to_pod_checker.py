@@ -15,8 +15,7 @@
 
 실패율 ≥ ``critical_failure_pct`` → critical, ≥ ``warning_failure_pct`` → warning.
 
-in_cluster 모드에서는 cluster 컨텍스트가 없으므로 ``endpoints`` 가 지정되지 않으면
-pending 으로 종료.
+cluster 도 ``endpoints`` 도 없으면 pending 으로 종료.
 """
 from __future__ import annotations
 
@@ -108,8 +107,8 @@ class ExternalToPodChecker(DeepCheckerBase):
         return DeepCheckOutcome(
             status=status,
             message=(
-                f"{caller_label} → {total}개 endpoint 호출, "
-                f"성공 {succ} / 실패 {fail} (실패율 {fail_pct}%)"
+                f"{caller_label} → {total:,}개 endpoint 호출, "
+                f"성공 {succ:,} / 실패 {fail:,} (실패율 {fail_pct}%)"
             ),
             details={
                 "caller": caller_label,

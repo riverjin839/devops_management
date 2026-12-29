@@ -2,7 +2,7 @@
 export function DiffText({ text, truncated }: { text: string; truncated?: boolean }) {
   const lines = text.split('\n').filter((l) => !l.startsWith('--- ') && !l.startsWith('+++ '));
   return (
-    <div className="max-h-[60vh] overflow-auto rounded-md border border-border font-mono text-xs leading-relaxed">
+    <div className="max-h-[60vh] overflow-auto rounded-xl border border-border font-mono text-xs leading-relaxed">
       {lines.map((l, i) => (
         <div key={i} className={
           l.startsWith('+') ? 'whitespace-pre bg-status-healthy/10 px-3'

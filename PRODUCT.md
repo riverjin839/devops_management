@@ -33,7 +33,7 @@ web
 ## Operating Context
 - 다중 K8s 클러스터(여러 환경·팀) 환경에서 상시 사용.
 - 배포 형태 3가지: 로컬 kind, 폐쇄망(air-gap), 프로덕션(Helm + ArgoCD + Jenkins) — `docs/DEPLOY_GUIDE.md`.
-- 운영 리듬: check-matrix cron 기반 자동 점검(구 아침/점심/저녁 고정 스케줄을 대체) + 운영자가 직접
+- 운영 리듬: K8S 인스펙터 정기 실행(그룹별 cron) + 운영자가 직접
   트리거하는 수동 점검·실행.
 - AI 장애 분석은 분석 전용이며 클러스터에 조치를 직접 실행하지 않는다(안전 설계 — 분석과 조치의 분리).
 
@@ -41,8 +41,7 @@ web
 - RBAC 3단계: `viewer` / `operator` / `admin` (백엔드 `User.role`).
 - 로그인: 로컬 계정 + OIDC SSO + LDAP. SSO·LDAP 설정은 admin 전용(`auth_oidc`, `auth_ldap`).
 - 테넌트 격리(opt-in): 클러스터를 테넌트에 바인딩하면 그 테넌트 멤버에게만 보이고, 실행·변경은 operate
-  멤버만 할 수 있다(`services/cluster_access.py`). 업무·지식 데이터(`projects`/`work_items`/`work_guides`/
-  `ops_notes`)와 `metric_cards` 는 nullable `tenant_id` 로 공유 범위를 정한다 — NULL = 전체 공유
+  멤버만 할 수 있다(`services/cluster_access.py`). 업무·지식 데이터(`projects`/`work_items`/`work_guides`)와 `metric_cards` 는 nullable `tenant_id` 로 공유 범위를 정한다 — NULL = 전체 공유
   (`services/tenant_scope.py`). 테넌트별 LLM 라우팅 오버라이드와 백그라운드 실행 동시성 상한을 가진다.
 - 실행 표시: 실행 버튼은 결과만 보이고 오류는 구체적 사유가 있는 토스트로 알린다 — `docs/DECISIONS.md` D-261.
   노드·클러스터로 나간 명령은 감사·추적용으로 서버에 기록한다.

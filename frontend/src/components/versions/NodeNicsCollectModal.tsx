@@ -1,3 +1,6 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { X, Network, Play, Loader2, Globe, Lock } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
@@ -6,13 +9,17 @@ import type { NodeNicsCollectRequest, NodeNicsCollectResponse } from '@/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useToast, DoubleScrollX } from '@/components/common';
+import { DoubleScrollX, RunProgress, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { streamCollect, toastCollected } from './collectRunLog';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -34,10 +41,9 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
   const queryClient = useQueryClient();
 
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin({ open });
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [useSudo, setUseSudo] = useState(false);
 
@@ -97,7 +103,6 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
       }),
     onSuccess: (d) => {
       setResult(d);
-      const okCount = d.hosts.filter((h) => h.status === 'ok').length;
       // 백엔드가 cluster.node_ips / bond0_ip / bond1_ip / mac 들을 갱신하므로
       // 클러스터 캐시를 즉시 무효화해야 ClusterManagePage 표가 새 값으로 다시
       // 그려진다 (그렇지 않으면 useClusters 의 30s refetchInterval 전까지 stale).
@@ -109,22 +114,9 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
       // node_nics:{host} 스냅샷을 읽는 쿼리(['versions', …] 키) 무효화 — 수집 직후 화면이 새 값을 읽게.
       queryClient.invalidateQueries({ queryKey: ['versions'] });
 
-      const noNicCount = d.hosts.filter(
-        (h) => h.status === 'ok' && (h.interfaces?.length ?? 0) === 0,
-      ).length;
-      if (d.changed > 0) {
-        toast.success(
-          'NIC 수집됨',
-          `${okCount}개 노드 수집 · ${d.changed}건 변경 감지 · 표 갱신 완료`,
-        );
-      } else if (noNicCount > 0) {
-        toast.info(
-          'NIC 수집됨',
-          `${okCount}개 노드 · ${noNicCount}개 노드는 NIC 미검출 (raw 출력 확인)`,
-        );
-      } else {
-        toast.info('NIC 수집됨', `${okCount}개 노드 · 변경 없음`);
-      }
+      const noNicCount = d.hosts.filter((h) => h.status === 'ok' && !h.interfaces?.length).length;
+      toastCollected(toast, '노드 NIC', d,
+        [`${formatNumber(d.hosts.length)}대`, d.changed ? `변경 ${formatNumber(d.changed)}건` : '변경 없음', noNicCount && `NIC 없음 ${noNicCount}대`].filter(Boolean).join(' · '));
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));
@@ -140,13 +132,13 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={() => !collectMut.isPending && onClose()} />
+      <div className="absolute inset-0 bg-black/50" onClick={() => !collectMut.isPending && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Network className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">노드 NIC / IP 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">노드 NIC / IP 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               SSH → <span className="font-mono">ip -j addr show</span> 결과를 파싱해 bond0/bond1 등 모든 인터페이스와
               public/private IP 를 분류 저장. 변경시 히스토리 누적.
@@ -192,17 +184,8 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-                {(['password', 'key'] as const).map((m) => (
-                  <button key={m} onClick={() => setAuthMode(m)} aria-pressed={authMode === m}
-                    className={`px-2 py-0.5 text-xs font-medium rounded-md ${
-                      authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}>
-                    {m === 'password' ? '비밀번호' : '개인키'}
-                  </button>
-                ))}
-              </div>
-              <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
+              <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
+              <span className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</span>
             </div>
             {authMode === 'password' ? (
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -221,21 +204,17 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
           {/* skip 패턴 */}
           <div>
             <label htmlFor={skipId} className="text-xs text-foreground mb-1 block font-semibold">
-              제외 인터페이스 prefix ({skipPatterns.length}개, 쉼표 구분)
+              제외 인터페이스 prefix ({skipPatterns.length}개, 쉼표 구분) <InfoHint text="loopback · 컨테이너 가상 NIC · VXLAN tunnel 같은 인터페이스를 뺍니다. bond0, eth0, ens* 같은 물리 NIC 는 표시됩니다." />
             </label>
             <input id={skipId} value={skipText} onChange={(e) => setSkipText(e.target.value)}
               placeholder="lo, docker, cni, veth, kube-ipvs, flannel, cilium_, tunl, calico, br-"
               className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              loopback / 컨테이너 가상 NIC / VXLAN tunnel 같이 의미 없는 인터페이스는 제외합니다.
-              <span className="font-mono"> bond0, bond1, eth0, ens*</span> 같은 물리 NIC 는 표시됩니다.
-            </p>
           </div>
 
           {/* 노드 선택 */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>
@@ -254,7 +233,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
                       <p className="text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</p>
                       <button
                         onClick={() => nodeQ.refetch()}
-                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors"
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors"
                       >
                         다시 시도
                       </button>
@@ -294,23 +273,23 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border">
+              <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border">
                 {result.changed > 0
                   ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
                   : <CIRCLE_ICON.neutral className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
                   {result.changed > 0
-                    ? `${result.changed}개 노드 변경 감지 · 히스토리 누적됨`
+                    ? `${formatNumber(result.changed)}개 노드 변경 감지 · 히스토리 누적됨`
                     : '변경 없음 (이전 스냅샷과 동일)'}
                 </span>
               </div>
               <DoubleScrollX>
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30">
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="px-2 py-1">Host</th>
-                      <th className="px-2 py-1">상태</th>
-                      <th className="px-2 py-1">인터페이스 / IP</th>
+                  <thead>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>Host</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>상태</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>인터페이스 / IP</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -389,19 +368,20 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
+          {collectMut.isPending && <RunProgress progress={runLog.progress} className="mr-auto min-w-40 self-center" />}
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기
           </button>
           {collectMut.isPending ? (
             <button onClick={collectMut.abort}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical/90">
+              className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}>
               <Loader2 className="w-3 h-3 animate-spin" /> 중지
             </button>
           ) : (
             <button onClick={handleRun}
               disabled={!canRun}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+              className={cn(buttonVariants(), 'flex')}>
               <Play className="w-3 h-3" /> 수집 실행
             </button>
           )}

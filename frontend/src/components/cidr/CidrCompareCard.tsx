@@ -1,14 +1,16 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { AlertTriangle, Check, GitCompare, Plus, Trash2 } from 'lucide-react';
 import { DoubleScrollX, ResizeGrip } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import type { useColumnWidths } from '@/hooks/useColumnWidths';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import type { Cluster } from '@/types';
-import { cidrsOverlap, computeOverlap, formatHosts, parseCidr } from './cidrMath';
+import { cidrsOverlap, computeOverlap, parseCidr } from './cidrMath';
 import { HUE_TOKENS } from './cidrStyles';
 import type { UnparsedValue } from './clusterCidr';
 import { ClusterOverlapSection, type ClusterPair } from './ClusterOverlapSection';
+import { InfoHint } from '@/components/common/InfoHint';
 
 export interface SubnetEntry {
   id: string;
@@ -39,6 +41,7 @@ export function CidrCompareCard({
   return (
     <MacCard
       title="멀티 CIDR 겹침 비교"
+      titleExtra={<InfoHint text="여러 CIDR 블록의 주소 충돌을 봅니다 — 같은 색은 서로 겹치는 그룹" />}
       icon={GitCompare}
       actions={
         <button
@@ -51,9 +54,6 @@ export function CidrCompareCard({
         </button>
       }
     >
-      <p className="mb-3 text-xs text-muted-foreground">
-        여러 CIDR 블록의 주소 충돌을 한눈에 확인합니다 — 같은 색은 서로 겹치는 그룹
-      </p>
 
       <div className="space-y-2 mb-4">
         {entries.map((entry) => {
@@ -97,7 +97,7 @@ export function CidrCompareCard({
       </div>
 
       {/* Comparison table */}
-      <DoubleScrollX className="border border-border rounded-md">
+      <DoubleScrollX className="border border-border rounded-xl">
         <table
           className="text-sm"
           style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}
@@ -108,24 +108,24 @@ export function CidrCompareCard({
             ))}
           </colgroup>
           <thead>
-            <tr className="bg-muted/40 border-b border-border">
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+            <tr>
+              <th className={cn(SHEET_TH, 'relative')}>
                 이름
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('label', e)} onDoubleClick={() => compareColW.autoFit('label')} />
               </th>
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative')}>
                 네트워크
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('network', e)} onDoubleClick={() => compareColW.autoFit('network')} />
               </th>
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative')}>
                 마스크
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('mask', e)} onDoubleClick={() => compareColW.autoFit('mask')} />
               </th>
-              <th className="relative text-right py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative text-right')}>
                 사용 가능
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('hosts', e)} onDoubleClick={() => compareColW.autoFit('hosts')} />
               </th>
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative')}>
                 겹침 상대
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('overlap', e)} onDoubleClick={() => compareColW.autoFit('overlap')} />
               </th>
@@ -164,7 +164,7 @@ export function CidrCompareCard({
                     {ei ? ei.mask : '—'}
                   </td>
                   <td className="py-2 px-3 text-right font-mono tabular-nums text-foreground font-medium">
-                    {ei ? formatHosts(ei.usableHosts) : '—'}
+                    {ei ? formatNumber(ei.usableHosts) : '—'}
                   </td>
                   <td className="py-2 px-3">
                     {overlappingEntries.length > 0 ? (
@@ -175,14 +175,14 @@ export function CidrCompareCard({
                           return (
                             <span
                               key={e.id}
-                              className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-md border ${tone.bg} ${tone.border} ${tone.text}`}
-                              title={ov ? `겹침 구간: ${ov.start} – ${ov.end} (${formatHosts(ov.size)} 주소)` : undefined}
+                              className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-xl border ${tone.bg} ${tone.border} ${tone.text}`}
+                              title={ov ? `겹침 구간: ${ov.start} – ${ov.end} (${formatNumber(ov.size)} 주소)` : undefined}
                             >
                               <AlertTriangle className="w-2.5 h-2.5" />
                               <span className="font-medium">{e.label || e.cidr}</span>
                               {ov && (
                                 <span className="font-mono tabular-nums text-muted-foreground">
-                                  ({formatHosts(ov.size)})
+                                  ({formatNumber(ov.size)})
                                 </span>
                               )}
                             </span>

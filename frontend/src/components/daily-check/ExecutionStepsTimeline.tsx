@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Play, Check, X, Loader2, Circle, ChevronDown } from 'lucide-react';
 import type { DeepCheckExecStep, DeepCheckStepPlanItem } from '@/types';
+import { formatNumber } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   stepPlan?: DeepCheckStepPlanItem[];
@@ -69,10 +71,10 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
   if (nodes.length === 0) return null;
 
   return (
-    <div className="rounded-md bg-secondary/40 p-3">
+    <div className="rounded-xl bg-secondary/40 p-3">
       <div className="flex items-center gap-2 mb-3">
         <span className="text-xs font-semibold text-muted-foreground">실행 단계 (메커니즘)</span>
-        <button onClick={replay} className="h-7 ml-auto inline-flex items-center gap-1 rounded-lg border border-border px-2 text-xs hover:bg-secondary">
+        <button onClick={replay} className="h-7 ml-auto inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary">
           <Play className="w-3 h-3" /> 재생
         </button>
       </div>
@@ -87,7 +89,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
                 <button
                   type="button"
                   onClick={() => setExpandedId((cur) => (cur === n.id ? null : n.id))}
-                  title={`${n.label}${n.detail ? `\n${n.detail}` : ''}${n.durationMs != null ? `\n${n.durationMs}ms` : ''}\n(클릭해서 상세 로그 보기)`}
+                  title={`${n.label}${n.detail ? `\n${n.detail}` : ''}${n.durationMs != null ? `\n${formatNumber(n.durationMs)}ms` : ''}\n(클릭해서 상세 로그 보기)`}
                   aria-label={`${n.label} 단계 상세 로그 ${expandedId === n.id ? '닫기' : '열기'}`}
                   aria-expanded={expandedId === n.id}
                   className={`flex items-center justify-center w-9 h-9 rounded-full border-2 transition duration-300 cursor-pointer hover:brightness-95 ${RING[st]} ${shown ? 'scale-100 opacity-100' : 'scale-90 opacity-40'} ${expandedId === n.id ? 'ring-1 ring-offset-1 ring-offset-card ring-primary/50' : ''}`}
@@ -99,7 +101,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
                   <span className="mt-0.5 text-xs text-center text-muted-foreground line-clamp-2" title={n.detail}>{n.detail}</span>
                 )}
                 {shown && n.durationMs != null && (
-                  <span className="text-xs text-muted-foreground tabular-nums">{n.durationMs}ms</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(n.durationMs)}ms</span>
                 )}
                 {shown && hasLog && (
                   <ChevronDown className={`w-3 h-3 mt-0.5 text-muted-foreground transition-transform ${expandedId === n.id ? 'rotate-180' : ''}`} />
@@ -123,7 +125,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
             </span>
             <span className="text-xs font-semibold">{expanded.label}</span>
             {expanded.durationMs != null && (
-              <span className="text-xs text-muted-foreground tabular-nums ml-auto">{expanded.durationMs}ms</span>
+              <span className="text-xs text-muted-foreground tabular-nums ml-auto">{formatNumber(expanded.durationMs)}ms</span>
             )}
           </div>
           {expanded.detail ? (
@@ -147,8 +149,7 @@ export function ExecutionStepsTimeline({ stepPlan, steps }: Props) {
       )}
 
       <div className="mt-2 text-xs text-muted-foreground">
-        ● 초록=성공 · 빨강=실패 · 노랑=진행 · 회색=대기 — 계측되지 않은 항목은 단계 흐름(설계)만 표시됩니다.
-        아이콘을 클릭하면 그 단계의 상세 로그를 볼 수 있습니다.
+        ● 초록=성공 · 빨강=실패 · 노랑=진행 · 회색=대기 <InfoHint text="계측되지 않은 항목은 단계 흐름(설계)만 표시됩니다. 아이콘을 누르면 그 단계의 상세를 봅니다." />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 """Deep checker 베이스 — 인증서/etcd/CNI/PVC/이미지/audit 공용 추상.
 
 기존 ``app.services.checkers.base.BaseChecker`` 는 Addon + Cluster 를 묶어 동작하지만,
-deep check 는 Addon 과 무관하고 ``DeepCheckDefinition`` 의 thresholds/params 를 받아서
+등록 점검은 Addon 과 무관하고 인스펙터 항목의 기준 값(thresholds/params)을 받아서
 실행되므로 별도 베이스를 둔다. 같은 fail-safe 컨벤션은 그대로 적용한다.
 """
 from __future__ import annotations
@@ -131,15 +131,12 @@ class _TimeoutGuardedApi:
 class DeepCheckContext:
     """체커가 실행될 때 받는 컨텍스트.
 
-    Super Pod runner 가 채워서 넘긴다. Cluster row 가 없는 in-cluster 모드에서도
-    동작해야 하므로 cluster 는 Optional.
+    cluster 가 없으면 PEP 가 떠 있는 클러스터를 본다.
     """
 
     cluster: Optional[Cluster] = None
     thresholds: dict[str, Any] = field(default_factory=dict)
     params: dict[str, Any] = field(default_factory=dict)
-    # in_cluster=True 면 load_incluster_config() 사용, False 면 kubeconfig 사용.
-    in_cluster: bool = False
 
 
 @dataclass
@@ -161,11 +158,11 @@ class DeepCheckOutcome:
     details: dict[str, Any] = field(default_factory=dict)
     duration_ms: int = 0
     steps: list[dict[str, Any]] = field(default_factory=list)  # 실시간 실행 단계(직렬화 dict)
-    # 실제로 대상 클러스터에 나간 명령(kubectl) 기록 — 런북(설계)과 대조하는 실측값.
+    # 실제로 대상 클러스터에 나간 명령(kubectl) 기록 — 실측값.
     commands: list[dict[str, Any]] = field(default_factory=list)
     # 클러스터에 붙지도 못한 "수집 실패" 의 원인 — kubeconfig | tls | connection.
-    # 값이 있으면 status 는 클러스터 상태가 아니라 PEP 쪽 수집 문제를 뜻한다. 점검 매트릭스는
-    # 이걸 보고 셀을 판정하지 않고 "실행 실패" 로 남긴다(이전 값 유지).
+    # 값이 있으면 status 는 클러스터 상태가 아니라 PEP 쪽 수집 문제를 뜻한다. 인스펙터는
+    # 이걸 보고 「수집 실패」로 판정한다.
     collection_error: Optional[str] = None
 
 
@@ -184,24 +181,20 @@ class DeepCheckerBase(ABC):
         """클러스터별로 격리된 ``ApiClient`` 를 만들어 반환한다.
 
         ``config.load_kube_config()``/``load_incluster_config()`` 는 kubernetes-client
-        의 프로세스 전역 default Configuration 을 변경한다 — 수동 실행("지금 점검")과
-        디스패처 fan-out 이 같은 워커 프로세스에서 동시에 서로 다른 클러스터를 점검하면,
+        의 프로세스 전역 default Configuration 을 변경한다 — 여러 클러스터의
+        정기 실행이 같은 워커 프로세스에서 동시에 서로 다른 클러스터를 점검하면,
         한 클러스터의 kubeconfig 로 다른 클러스터에 exec/조회가 나가는 race 가 생길 수
         있다. ``config.new_client_from_config()`` 는 전역 상태를 건드리지 않는 별도
-        ``ApiClient`` 를 반환해 이 문제를 피한다(``core_bundle_checker.py`` 의
-        ``_get_k8s_client`` 와 동일 패턴).
+        ``ApiClient`` 를 반환해 이 문제를 피한다.
 
         반환값은 실제로는 ``_TimeoutGuardedApi`` 로 감싼 ``CoreV1Api`` — 호출자는
         신경 쓸 필요 없이 그냥 ``CoreV1Api`` 처럼 쓰면 된다(모든 메서드가 그대로 위임됨).
         """
-        if ctx.in_cluster:
-            api_client = get_incluster_api_client()
+        kc = ensure_kubeconfig_file(ctx.cluster) if ctx.cluster else None
+        if kc and os.path.exists(kc):
+            api_client = get_api_client_for_path(kc)
         else:
-            kc = ensure_kubeconfig_file(ctx.cluster) if ctx.cluster else None
-            if kc and os.path.exists(kc):
-                api_client = get_api_client_for_path(kc)
-            else:
-                api_client = get_incluster_api_client()
+            api_client = get_incluster_api_client()
         return self._wrap_api(client.CoreV1Api(api_client))
 
     @staticmethod
@@ -212,7 +205,7 @@ class DeepCheckerBase(ABC):
 
     def _kubectl(self, ctx: DeepCheckContext, *args: str, timeout: int = 30) -> subprocess.CompletedProcess:
         cmd = ["kubectl"]
-        if not ctx.in_cluster and ctx.cluster is not None:
+        if ctx.cluster is not None:
             kc = ensure_kubeconfig_file(ctx.cluster)
             if kc and os.path.exists(kc):
                 cmd.extend(["--kubeconfig", kc])
@@ -230,7 +223,7 @@ class DeepCheckerBase(ABC):
         )
         return proc
 
-    # ── 실제 실행된 명령 수집 (런북 "설계" 대비 "실측") ─────────────
+    # ── 실제 실행된 명령 수집 ─────────────
     def _record_command(
         self,
         cmd: list[str],

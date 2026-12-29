@@ -46,11 +46,12 @@ def create_access_token(
     role: str,
     extra: dict | None = None,
     auth_time: int | None = None,
+    sid: str | None = None,
 ) -> str:
     """Issue a JWT for `subject` (username). Encodes role and any extra claims.
 
     클레임: ``iat``(발급 시각) · ``jti``(토큰 고유 id) · ``auth_time``(비밀번호로 로그인한
-    시각, epoch 초). ``auth_time`` 을 넘기지 않으면 지금(=새 로그인)으로 기록하고, refresh 는
+    시각, epoch 초) · ``sid``(로그인 세션 id — 재발급해도 유지). ``auth_time`` 을 넘기지 않으면 지금(=새 로그인)으로 기록하고, refresh 는
     원래 값을 넘겨 유지한다. 만료는 ``min(지금 + TTL, auth_time + SESSION_MAX_HOURS)`` —
     재발급을 이어 가도 로그인 후 상한을 넘지 못한다.
     """
@@ -63,6 +64,7 @@ def create_access_token(
         "iat": now,
         "jti": uuid.uuid4().hex,
         "auth_time": at,
+        "sid": sid or uuid.uuid4().hex,
         "exp": exp,
     }
     if extra:

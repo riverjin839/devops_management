@@ -1,10 +1,11 @@
 // 노드 인스펙터 SSH 접속 정보 — 켜면 이름 해석·시간·스왑·THP·디스크 등 SSH 검사를 노드당 접속 1번으로 묶어 수집한다.
-// 자격증명은 실행 요청에만 실리고 서버에 저장되지 않는다(실행 기록·감사·로그 모두). 클러스터를 바꾸면 화면이 지운다.
+// 계정·비밀번호는 `useSshAccess` 가 자동 입력한다. 실행 기록·감사·로그에는 남지 않는다.
 import { useId } from 'react';
 import { InfoHint, SegTabs, SwitchToggle } from '@/components/common';
 import type { SshAccess } from './sshAccess';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
@@ -21,7 +22,7 @@ export function SshAccessFields({ value, onChange, sshCheckCount }: {
       <legend className="sr-only">SSH 수집</legend>
       <div className="flex items-center gap-1">
         <SwitchToggle checked={value.enabled} onChange={(v) => set({ enabled: v })} label="SSH 수집" />
-        <InfoHint text="노드마다 SSH 로 한 번 접속해 이름 해석·시간 동기·스왑·THP·nofile·디스크·필수 명령 검사를 조회 명령 묶음으로 수집한다. 쓰기·변경 명령은 실행하지 않는다. 접속 정보는 이 실행에만 쓰고 저장하지 않는다. 끄면 SSH 검사는 '해당 없음'." />
+        <InfoHint text="노드마다 SSH 로 한 번 접속해 이름 해석·시간 동기·스왑·THP·nofile·디스크·필수 명령 검사를 조회 명령 묶음으로 수집한다. 쓰기·변경 명령은 실행하지 않는다. 끄면 SSH 검사는 '해당 없음'." />
       </div>
       {value.enabled ? (
         <div className="space-y-2">
@@ -43,7 +44,7 @@ export function SshAccessFields({ value, onChange, sshCheckCount }: {
             <div>
               <label htmlFor={`${id}-pw`} className="mb-1 block text-xs text-foreground font-semibold">비밀번호</label>
               <input id={`${id}-pw`} type="password" value={value.password} onChange={(e) => set({ password: e.target.value })}
-                autoComplete="new-password" className={INPUT} />
+                autoComplete="new-password" title={SSH_KEEP_NOTE} className={INPUT} />
             </div>
           ) : (
             <div>

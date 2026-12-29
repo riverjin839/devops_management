@@ -10,7 +10,7 @@ import { useAllocNodes, useRefreshAllocNode } from '@/hooks/useK8sAllocation';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import type { AllocNodeRow } from '@/types';
 import {
-  calcGridCols, csvCluster, fmtCores, fmtGi, isProblemNode, nodeRisk, ratio, slackCls, slackLabel, today, utilPct,
+  calcGridCols, csvCluster, csvQty, fmtCores, fmtGi, isProblemNode, nodeRisk, ratio, slackCls, slackLabel, today, utilPct,
 } from './format';
 import { fmtMetric, useMetricMode } from './metricMode';
 import type { MetricUnit } from './metricMode';
@@ -20,7 +20,7 @@ import type { SortState } from './tableSort';
 import type { AllocDetailTarget } from './AllocDetailDialog';
 import { allocPhaseText, readAllocPref, writeAllocPref } from './effUtils';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 // 이 수를 넘으면 가상 스크롤(고정 높이 뷰포트)로 전환한다. 작은 클러스터는 종전처럼 전량 렌더.
 const VIRTUALIZE_AT = 48;
@@ -97,7 +97,7 @@ const NodeCard = memo(function NodeCard({ n, onRefresh, refreshing, onOpenDetail
   onOpenDetail: (name: string) => void;
 }) {
   return (
-    <div className="rounded-md border border-border bg-card p-2.5 h-full">
+    <div className="rounded-xl border border-border bg-card p-2.5 h-full">
       <div className="flex items-center justify-between mb-1">
         <button
           type="button"
@@ -128,7 +128,7 @@ const NodeCard = memo(function NodeCard({ n, onRefresh, refreshing, onOpenDetail
       <div className="flex justify-between text-xs mt-1.5 tabular-nums">
         <span className={slackCls(n.cpuSlackM)}>{slackLabel(n.cpuSlackM)} {fmtCores(n.cpuSlackM)}</span>
         <span className={slackCls(n.memSlackB)}>{slackLabel(n.memSlackB)} {fmtGi(n.memSlackB)}</span>
-        <span className="text-muted-foreground">파드 {n.podCount}</span>
+        <span className="text-muted-foreground">파드 {formatNumber(n.podCount)}</span>
       </div>
     </div>
   );
@@ -181,7 +181,7 @@ const NodeRowCells = memo(function NodeRowCells({ n, onRefresh, refreshing, onOp
         <div className={`font-medium ${slackCls(n.memSlackB)}`}>{fmtGi(n.memSlackB)}</div>
         <div className="text-xs text-muted-foreground">/ {fmtGi(n.memAllocB)}</div>
       </td>
-      <td className={`${CELL} text-right tabular-nums`}>{n.podCount}</td>
+      <td className={`${CELL} text-right tabular-nums`}>{formatNumber(n.podCount)}</td>
     </>
   );
 });
@@ -189,7 +189,7 @@ const NodeRowCells = memo(function NodeRowCells({ n, onRefresh, refreshing, onOp
 // ── react-virtuoso 래퍼(모듈 레벨 — 렌더마다 새 컴포넌트를 만들면 Virtuoso 가 리마운트) ───
 const TABLE_COMPONENTS: TableComponents<AllocNodeRow> = {
   Table: ({ style, context: _context, ...props }) => <table {...props} style={style} className="w-full text-xs" />,
-  TableRow: ({ item: _item, context: _context, ...props }) => <tr {...props} className="hover:bg-muted/10" />,
+  TableRow: ({ item: _item, context: _context, ...props }) => <tr {...props} className="hover:bg-row-hover" />,
 };
 interface GridCtx { cols: number }
 const GridList = forwardRef<HTMLDivElement, GridListProps & { context: GridCtx }>(
@@ -221,7 +221,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
     if (id) writeAllocPref('nodeSort', id);
     return s;
   });
-  const [viewStyle, setViewStyleState] = useState<'table' | 'card'>(() => readAllocPref('nodeView', 'card', VIEW_STYLES));
+  const [viewStyle, setViewStyleState] = useState<'table' | 'card'>(() => readAllocPref('nodeView', 'table', VIEW_STYLES));
   const setViewStyle = (v: 'table' | 'card') => { setViewStyleState(v); writeAllocPref('nodeView', v); };
   const [colMode, setColMode] = useState<ColMode>('auto');
   const [q, setQ] = useState('');
@@ -256,9 +256,9 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
     const data2 = rows.map((n) => [
       n.name, n.roles.join(' '), n.unschedulable ? 'Y' : '',
       n.podCount,
-      n.cpuAllocDisplay, n.cpuReqDisplay, n.cpuUsageDisplay ?? '', fmtCores(n.cpuSlackM),
+      csvQty(n.cpuAllocDisplay), csvQty(n.cpuReqDisplay), csvQty(n.cpuUsageDisplay), csvQty(fmtCores(n.cpuSlackM)),
       pct(utilPct(n.cpuUsageM, n.cpuReqM)), pct(utilPct(n.cpuUsageM, n.cpuLimM)),
-      n.memAllocDisplay, n.memReqDisplay, n.memUsageDisplay ?? '', fmtGi(n.memSlackB),
+      n.memAllocDisplay, n.memReqDisplay, n.memUsageDisplay ?? '', csvQty(fmtGi(n.memSlackB)),
       pct(utilPct(n.memUsageB, n.memReqB)), pct(utilPct(n.memUsageB, n.memLimB)),
     ]);
     downloadCsv(`k8s-alloc-nodes-${csvCluster(clusterName)}-${today()}.csv`, buildCsv(headers, data2));
@@ -266,7 +266,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
 
   const virtual = rows.length > VIRTUALIZE_AT;
   const headerRow = (
-    <tr className="bg-muted/20 text-left text-xs text-muted-foreground">
+    <tr>
       <SortableTh label="노드" k="name" sort={sort} onSort={onSort} />
       <SortableTh label="CPU (req)" k="cpuReqM" sort={sort} onSort={onSort} title="CPU 요청량 기준 정렬" />
       <SortableTh label="MEM (req)" k="memReqB" sort={sort} onSort={onSort} title="MEM 요청량 기준 정렬" />
@@ -335,7 +335,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
           <thead>{headerRow}</thead>
           <tbody>
             {rows.map((n) => (
-              <tr key={n.name} className="hover:bg-muted/10">
+              <tr key={n.name} className="hover:bg-row-hover">
                 <NodeRowCells n={n} onRefresh={onRefreshNode} refreshing={refreshingName === n.name} onOpenDetail={openNodeDetail} />
               </tr>
             ))}
@@ -376,9 +376,8 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
         <label className={`flex items-center gap-1 text-xs ${problemCount > 0 ? 'text-foreground' : 'text-muted-foreground'}`}
           title="과할당(여유 음수) · 실사용이 request 105% 초과 · limit 90% 이상 · 스케줄 중지(cordon)">
           <input type="checkbox" checked={problemsOnly} onChange={(e) => onProblemsOnly(e.target.checked)} className="accent-primary" />
-          문제 노드만 <span className="tabular-nums">({problemCount})</span>
+          문제 노드만 <span className="tabular-nums">({formatNumber(problemCount)})</span>
         </label>
-        <span className="text-xs text-muted-foreground">노드명을 클릭하면 그 노드의 리소스 상세가 열립니다</span>
         {viewStyle === 'table' && (
           <span className="text-xs text-muted-foreground inline-flex items-center">
             열 머리글을 클릭해 정렬
@@ -401,11 +400,11 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
                 {COL_OPTIONS.map((o) => <option key={o.label} value={String(o.value)}>{o.label}</option>)}
               </select>
             </label>
-            <span className="text-xs text-muted-foreground">노드 {rows.length}개 · {gridCols}열{virtual ? ' · 가상 스크롤' : ''}</span>
+            <span className="text-xs text-muted-foreground">노드 {formatNumber(rows.length)}개 · {gridCols}열{virtual ? ' · 가상 스크롤' : ''}</span>
           </>
         )}
         {viewStyle === 'table' && virtual && (
-          <span className="text-xs text-muted-foreground">노드 {rows.length}개 · 가상 스크롤</span>
+          <span className="text-xs text-muted-foreground">노드 {formatNumber(rows.length)}개 · 가상 스크롤</span>
         )}
       </div>
       <div className="min-h-40">{body}</div>

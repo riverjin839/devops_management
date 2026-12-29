@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, LoadingState, LogViewer, StatusBadge } from '@/components/common';
 import { useServiceConfigApplyRun, useServiceConfigApplyRuns } from '@/hooks/useServiceConfig';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, formatNumber } from '@/lib/utils';
 import { NodeResultsTable } from './ApplyRunPanel';
 import { RUN_STATUS } from './runStatus';
 import { nameOf } from './versionName';
@@ -45,7 +45,7 @@ export function ApplyHistoryDialog({ open, clusterId, service, serviceLabel, onC
                     <tr key={r.id} className={selected === r.id ? 'bg-primary/5' : ''}>
                       <td className={`${TD} text-xs`}>{r.startedAt ? formatDateTime(r.startedAt) : '—'}</td>
                       <td className={`${TD} tabular-nums`}>{nameOf(r)}</td>
-                      <td className={`${TD} text-xs`}>{r.targetMode === 'nodes' ? `고른 노드 ${r.targets.length}` : `범위 전체 ${r.targets.length}`}</td>
+                      <td className={`${TD} text-xs`}>{r.targetMode === 'nodes' ? `고른 노드 ${formatNumber(r.targets.length)}` : `범위 전체 ${formatNumber(r.targets.length)}`}</td>
                       <td className={TD}><StatusBadge variant={st.variant} label={st.label} /></td>
                       <td className={`${TD} text-xs`}>{r.startedBy ?? '—'}</td>
                       <td className={TD}>

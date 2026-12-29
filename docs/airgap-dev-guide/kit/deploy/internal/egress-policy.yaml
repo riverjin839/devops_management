@@ -1,0 +1,17 @@
+# 파드가 사설 대역 밖으로 나가지 못하게 막는다(방화벽과 별개의 두 번째 방어선).
+# CNI 가 NetworkPolicy 를 지원해야 동작한다. 사내에서 쓰는 공인 IP 대역이 있으면 ipBlock 을 더한다.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: private-egress-only
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {}
+        - namespaceSelector: {}
+        - ipBlock: {cidr: 10.0.0.0/8}
+        - ipBlock: {cidr: 172.16.0.0/12}
+        - ipBlock: {cidr: 192.168.0.0/16}
+        - ipBlock: {cidr: 169.254.0.0/16}  # NodeLocal DNSCache

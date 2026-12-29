@@ -1,15 +1,15 @@
 // DevOps Manager ▸ AI 운영 — 여러 클러스터의 AI 진단 이슈 요약(왼쪽) + 운영 점검 리포트(오른쪽).
 // 이슈 상세·조치 가이드는 클러스터 허브 ▸ 점검 ▸ AI 진단에서 본다. 리포트 「지금 생성」은 SSE 실행 로그와 함께.
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, FileBarChart, Play, Sparkles, Square } from 'lucide-react';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useInvalidateLlmOps, useLlmOpsOverview, useLlmOpsReport, useLlmOpsReports } from '@/hooks/useLlmOps';
 import { llmOpsApi } from '@/services/api';
-import { EmptyState, ErrorState, InfoHint, LoadingState, useToast } from '@/components/common';
+import { EmptyState, ErrorState, InfoHint, LoadingState, RunProgress, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ReportView, StatusText } from '@/components/llm-ops';
 import type { LlmOpsRun } from '@/types';
@@ -74,8 +74,8 @@ export function ManagerAiTab() {
           <ul>
             {clusters.map((c) => (
               <li key={c.clusterId} className="border-b border-border last:border-b-0">
-                <Link to={`${CLUSTER_BASE}/${c.clusterId}/ai-diagnose`}
-                  className="grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 px-3 py-2 text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Link to={clusterHref(c.clusterId, 'ai-diagnose')}
+                  className="grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 px-3 py-2 text-sm hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-foreground">{c.clusterName}</span>
                     <span className="block truncate text-xs text-muted-foreground" title={c.topTitles.join('\n')}>
@@ -83,9 +83,9 @@ export function ManagerAiTab() {
                     </span>
                   </span>
                   <span className="text-xs tabular-nums">
-                    {c.critical > 0 && <span className="text-status-critical">심각 {c.critical}</span>}
+                    {c.critical > 0 && <span className="text-status-critical">심각 {formatNumber(c.critical)}</span>}
                     {c.critical > 0 && c.warning > 0 && <span className="text-muted-foreground"> · </span>}
-                    {c.warning > 0 && <span className="text-status-warning">경고 {c.warning}</span>}
+                    {c.warning > 0 && <span className="text-status-warning">경고 {formatNumber(c.warning)}</span>}
                   </span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
                 </Link>
@@ -112,6 +112,7 @@ export function ManagerAiTab() {
           ) : undefined}
           actions={(
             <span className="flex items-center gap-1.5">
+              {running && <RunProgress />}
               {running ? (
                 <button type="button" className={BTN} onClick={() => abortRef.current?.abort()} title="로그 따라가기 중지 — 서버 쪽 생성은 계속된다">
                   <Square className="h-3.5 w-3.5 fill-current" aria-hidden /> 중지

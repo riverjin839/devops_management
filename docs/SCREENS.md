@@ -18,12 +18,12 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 ## 목차
 
 1. [홈 / 인증 / 시스템](#홈--인증--시스템) — 9화면
-2. [클러스터 — 모니터링 / 리소스 관리](#클러스터--모니터링--리소스-관리) — 16화면
-3. [클러스터 — 운영 점검 / 로그·분석 / 파드 병목](#클러스터--운영-점검--로그분석--파드-병목) — 9화면
+2. [클러스터 — 모니터링 / 리소스 관리](#클러스터--모니터링--리소스-관리) — 17화면
+3. [클러스터 — 운영 점검 / 로그·분석](#클러스터--운영-점검--로그분석) — 7화면
 4. [클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM](#클러스터--관리--버전--실행-콘솔--lake--apm) — 13화면
 5. [서버·인프라 / 네트워크 / 스토리지](#서버인프라--네트워크--스토리지) — 17화면
-6. [DevOps — Playbook / Batch Job / 명령어](#devops--playbook--batch-job--명령어) — 5화면
-7. [업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우](#업무-관리-그룹--업무-관리-게시판--스프린트--워크플로우) — 10화면
+6. [DevOps — Playbook / 스크립트](#devops--playbook--스크립트) — 2화면
+7. [업무 관리 그룹 — 업무 관리 게시판 / 워크플로우](#업무-관리-그룹--업무-관리-게시판--워크플로우) — 8화면
 8. [관리 서비스 (서비스 타입/카테고리 관리)](#관리-서비스-서비스-타입카테고리-관리) — 1화면
 9. [지식 허브](#지식-허브) — 15화면
 
@@ -53,11 +53,12 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
-| K8S MANAGER — 클러스터 현황 | `/manager` | [`manager.md`](screens/manager.md) |
+| K8S 운영 — 지역·클러스터 현황 | `/manager` | [`manager.md`](screens/manager.md) |
 | DevOps 관리 서비스 상세 | `/manager/devops/:kind/:id` | [`manager-devops-detail.md`](screens/manager-devops-detail.md) |
 | 앱 서비스 상세 | `/manager/apps/:appId` | [`manager-apps-detail.md`](screens/manager-apps-detail.md) |
 | 노드 OS 서비스 | `/manager/os/:clusterId` | [`manager-os-legacy.md`](screens/manager-os-legacy.md) |
-| Manager 클러스터 화면 | `/manager/clusters/:clusterId/:view?` · `/k8s` | [`manager-clusters.md`](screens/manager-clusters.md) |
+| K8S 클러스터 화면(운영·점검) | `/manager/clusters/:clusterId/:view?` · `/inspect/clusters/:clusterId/:view?` · `/k8s` | [`manager-clusters.md`](screens/manager-clusters.md) |
+| K8S 구축 — 신규 구축·노드 추가·업그레이드·노드 삭제 | `/build` · `/build/new` · `/build/clusters/:clusterId` | [`build.md`](screens/build.md) |
 | K8s 상세 관리 | `/k8s-manage` · `/k8s-manage/:clusterId` | [`k8s-manage.md`](screens/k8s-manage.md) |
 | K8s 자원 관리 | `/k8s-allocation` · `/k8s-allocation/:clusterId` | [`k8s-allocation.md`](screens/k8s-allocation.md) |
 | 일일 자원 리포트 | `/daily-report` | [`daily-report.md`](screens/daily-report.md) |
@@ -70,25 +71,24 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | Observability 지표 대시보드 | `/observability` · `/observability/:clusterId` | [`observability.md`](screens/observability.md) |
 | 파드 로그 | `/k8s-logs` · `/k8s-logs/:clusterId` | [`k8s-logs.md`](screens/k8s-logs.md) |
 
-## 클러스터 — 운영 점검 / 로그·분석 / 파드 병목
+## 클러스터 — 운영 점검 / 로그·분석
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | 운영 점검 콘솔 | `/ops-checks` · `/ops-checks/:clusterId` | [`ops-checks.md`](screens/ops-checks.md) |
 | 클러스터 상세 | `/clusters` · `/clusters/:clusterId` | [`clusters.md`](screens/clusters.md) |
-| 항목 상세 | `/checks/:itemId` | [`checks.md`](screens/checks.md) |
+| 자동 점검 항목(제거) | `/checks` · `/checks/:itemId` | [`checks.md`](screens/checks.md) |
 | K8s 로그 — AI 장애 분석 | `/incident-analysis` · `/incident-analysis/:clusterId` | [`incident-analysis.md`](screens/incident-analysis.md) |
-| 일일 점검 리뷰 | `/daily-check/review` · `/daily-check/review/:clusterId` | [`daily-check-review.md`](screens/daily-check-review.md) |
-| 점검 히트맵 | `/check-heatmap` | [`check-heatmap.md`](screens/check-heatmap.md) |
-| Deep Check 정의 관리 | `/daily-check/settings` | [`daily-check-settings.md`](screens/daily-check-settings.md) |
-| 파드 병목 진단 | `/pod-bottleneck` | [`pod-bottleneck.md`](screens/pod-bottleneck.md) |
-| 파드 병목 진단 상세 | `/pod-bottleneck/:id` | [`pod-bottleneck-detail.md`](screens/pod-bottleneck-detail.md) |
+| 리소스 추세 | `/daily-check/review` · `/daily-check/review/:clusterId`(클러스터 화면 숨은 뷰) | [`daily-check-review.md`](screens/daily-check-review.md) |
+| K8S 점검 | `/inspect` | [`inspect.md`](screens/inspect.md) |
 
 ## 클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | 노드 | `/manager/clusters/:clusterId/nodes` · `/nodes` | [`manager-clusters-nodes.md`](screens/manager-clusters-nodes.md) |
+| 노드 메트릭 | `/manager/clusters/:clusterId/node-metrics` | [`manager-clusters-node-metrics.md`](screens/manager-clusters-node-metrics.md) |
+| GitLab | `/manager/clusters/:clusterId/gitlab` | [`manager-clusters-gitlab.md`](screens/manager-clusters-gitlab.md) |
 | K8S 노드 라벨 | `/node-labels` | [`node-labels.md`](screens/node-labels.md) |
 | K8S 접근 권한 | `/k8s-rbac` | [`k8s-rbac.md`](screens/k8s-rbac.md) |
 | NS 마이그레이션 | `/ns-migration` | [`ns-migration.md`](screens/ns-migration.md) |
@@ -109,34 +109,29 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | DC 인벤토리 | `/dc-inventory` | [`dc-inventory.md`](screens/dc-inventory.md) |
 | 노드 서버스펙 관리 대장 | `/node-specs` | [`node-specs.md`](screens/node-specs.md) |
 | 서비스 구성 | `/k8s-services` | [`k8s-services.md`](screens/k8s-services.md) |
-| K8S 인스펙터 | `/manager/clusters/:id/inspector` | [`manager-clusters-inspector.md`](screens/manager-clusters-inspector.md) |
+| K8S 인스펙터 | `/inspect/clusters/:id/inspector` | [`manager-clusters-inspector.md`](screens/manager-clusters-inspector.md) |
 | 노드 인스펙터 | `/node-inspector` | [`node-inspector.md`](screens/node-inspector.md) |
 | OS 파라미터 감시 | `/os-param-watch` | [`os-param-watch.md`](screens/os-param-watch.md) |
-| TCPDUMP | `/tcpdump` → `/manager/clusters/:clusterId/tcpdump` | [`manager-clusters-tcpdump.md`](screens/manager-clusters-tcpdump.md) |
+| TCPDUMP | `/tcpdump` → `/inspect/clusters/:clusterId/tcpdump` | [`manager-clusters-tcpdump.md`](screens/manager-clusters-tcpdump.md) |
 | CIDR Calculator | `/cidr` | [`cidr.md`](screens/cidr.md) |
 | 클러스터 주요 링크 | `/links` | [`links.md`](screens/links.md) |
 | mc 클라이언트 콘솔 | `/mc` | [`mc.md`](screens/mc.md) |
 | NFS 모니터링 | `/isilon-nfs` | [`isilon-nfs.md`](screens/isilon-nfs.md) |
 
-## DevOps — Playbook / Batch Job / 명령어
+## DevOps — Playbook / 스크립트
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | Ansible Playbooks | `/playbooks` | [`playbooks.md`](screens/playbooks.md) |
-| Batch Jobs | `/` · `/batch-jobs` | [`batch-jobs.md`](screens/batch-jobs.md) |
-| 주요 명령어 모음 목록 | `/commands` | [`commands.md`](screens/commands.md) |
 | 스크립트 라이브러리 | `/scripts` | [`scripts.md`](screens/scripts.md) |
-| 명령어 등록 / 수정 | `/commands/new` · `/commands/:id/edit` | [`commands-edit.md`](screens/commands-edit.md) |
 
-## 업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우
+## 업무 관리 그룹 — 업무 관리 게시판 / 워크플로우
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | 업무 관리 게시판 | `/tasks-mgmt` | [`tasks-mgmt.md`](screens/tasks-mgmt.md) |
 | 업무 등록 | `/tasks-mgmt/new` | [`tasks-mgmt-new.md`](screens/tasks-mgmt-new.md) |
 | 업무 상세 | `/tasks-mgmt/:id` | [`tasks-mgmt-detail.md`](screens/tasks-mgmt-detail.md) |
-| Work To Do — 오늘의 할일 | `/todo-today` | [`todo-today.md`](screens/todo-today.md) |
-| 스프린트 | `/sprints` | [`sprints.md`](screens/sprints.md) |
 | 멤버별 업무 | `/members` | [`members.md`](screens/members.md) |
 | 워크플로 보드 | `/workflow` | [`workflow.md`](screens/workflow.md) |
 | WBS / 간트 | `/wbs` | [`wbs.md`](screens/wbs.md) |
@@ -146,8 +141,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 ## 관리 서비스 (서비스 타입/카테고리 관리)
 
 > 과거 사이드바 "PEP 서비스"/"APP 서비스" 그룹과 이들이 가리키던 `/services`(서비스 카탈로그·
-> 허브)·`/pep-services`·`/app-services` 화면은 문서 관리 그룹(`/docs`·`/work-guides`·
-> `/ops-notes`)과 기능이 중복되어 완전히 삭제되었다. 아래 Settings 관리 화면은 LAKE 서비스
+> 허브)·`/pep-services`·`/app-services` 화면은 문서 관리 그룹(`/documents`)과 기능이 중복되어 완전히 삭제되었다. 아래 Settings 관리 화면은 LAKE 서비스
 > (`/lake-services`)와 업무 관리 화면의 서비스 아이콘/색상이 참조하는 타입·카테고리 레지스트리로
 > 계속 쓰이므로 남아 있다.
 
@@ -160,21 +154,22 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 ## 지식 허브
 
-> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`,
-> `navConfig.ts`)의 진입점으로 노출된다.
+> 아래 화면들은 사이드바 "지식·문서" 그룹(`navConfig.ts`)의 진입점으로 노출된다.
+> 표준 작업 가이드(`/work-guides`)·DevOps Q&A(`/ops-notes`)·주요 명령어(`/commands`)는 v2 정리에서 지웠다(D-278·D-279·D-280).
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | 지식 허브 | `/docs` · `/documents` | [`docs.md`](screens/docs.md) |
 | LLM 위키 | `/llm-wiki` | [`llm-wiki.md`](screens/llm-wiki.md) |
 | DEVOPS AI ASSISTANT | `/assistant/*` | [`assistant.md`](screens/assistant.md) |
-| DevOps Q&A / 업무 메모 | `/ops-notes` | [`ops-notes.md`](screens/ops-notes.md) |
-| Q&A 상세 / 수정 | `/ops-notes/:id` · `/ops-notes/:id/edit` | [`ops-notes-detail.md`](screens/ops-notes-detail.md) |
-| Q&A 새로 만들기 | `/ops-notes/new` | [`ops-notes-new.md`](screens/ops-notes-new.md) |
 | 시트 목록 | `/sheets` | [`sheets.md`](screens/sheets.md) |
 | 시트 편집 | `/sheets/:id` | [`sheets-edit.md`](screens/sheets-edit.md) |
 | 차트메이커 목록 | `/chart-maker` | [`chart-maker.md`](screens/chart-maker.md) |
 | 차트메이커 편집 | `/chart-maker/new` · `/chart-maker/:id` | [`chart-maker-edit.md`](screens/chart-maker-edit.md) |
 | 문서 관리 | `/documents` | [`documents.md`](screens/documents.md) |
 | 문서 열람 | `/documents/:kind/:id` | [`documents-view.md`](screens/documents-view.md) |
-| 작업 가이드 | `/work-guides` · `/work-guides/new` · `/work-guides/:id` · `/work-guides/:id/edit` | [`work-guides.md`](screens/work-guides.md) |
+| 문서 작성 / 수정 | `/documents/guide/new` · `/documents/guide/:id/edit` | [`documents-edit.md`](screens/documents-edit.md) |
+| 문서 템플릿 | `/documents/templates` | [`documents-templates.md`](screens/documents-templates.md) |
+| 작업·장애 기록 | `/documents/work` | [`documents-work.md`](screens/documents-work.md) |
+| AI 정리 제안 | `/documents/proposals` | [`documents-proposals.md`](screens/documents-proposals.md) |
+| 문서 연동 | `/documents/settings` | [`documents-settings.md`](screens/documents-settings.md) |

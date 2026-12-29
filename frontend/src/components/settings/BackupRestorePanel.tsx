@@ -1,3 +1,5 @@
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -9,16 +11,18 @@ import type { BackupImportResponse } from '@/services/api';
 import { ConfirmDialog, EmptyState, InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, formatNumber } from '@/lib/utils';
 import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useAuthStore, hasRole } from '@/stores/authStore';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type Mode = 'merge' | 'replace';
 
 function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+  if (n < 1024) return `${formatNumber(n)} B`;
+  if (n < 1024 * 1024) return `${formatNumber(n / 1024, 1)} KB`;
+  return `${formatNumber(n / 1024 / 1024, 2)} MB`;
 }
 
 /**
@@ -117,9 +121,9 @@ function BackupRestorePanelBody() {
     });
     if (r.ok) {
       if (r.data.errors.length) {
-        toast.warning(`복구 부분 완료 — 오류 ${r.data.errors.length}건`, summarizeLines(r.data.errors));
+        toast.warning(`복구 부분 완료 — 오류 ${formatNumber(r.data.errors.length)}건`, summarizeLines(r.data.errors));
       } else {
-        toast.success('복구 완료', `추가 ${r.data.inserted} · 갱신 ${r.data.updated} · 삭제 ${r.data.deleted}`);
+        toast.success('복구 완료', `추가 ${formatNumber(r.data.inserted)} · 갱신 ${formatNumber(r.data.updated)} · 삭제 ${formatNumber(r.data.deleted)}`);
       }
       metaQ.refetch();
     } else if (!r.aborted) {
@@ -163,11 +167,11 @@ function BackupRestorePanelBody() {
           </summary>
           <div className="mt-2 max-h-60 overflow-y-auto border border-border rounded-lg">
             <table className="w-full text-sm">
-              <thead className="bg-muted/30 sticky top-0">
-                <tr className="text-left text-xs font-medium text-muted-foreground">
-                  <th className="px-2 py-1">테이블</th>
-                  <th className="px-2 py-1 text-right">Rows</th>
-                  <th className="px-2 py-1">유형</th>
+              <thead className="sticky top-0 bg-card">
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-2')}>테이블</th>
+                  <th className={cn(SHEET_TH, 'px-2 text-right')}>Rows</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>유형</th>
                 </tr>
               </thead>
               <tbody>
@@ -212,7 +216,7 @@ function BackupRestorePanelBody() {
         </div>
 
         <button onClick={handleExport} disabled={exporting}
-          className="flex h-8 items-center gap-2 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+          className={cn(buttonVariants(), 'flex gap-2')}>
           {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
           {exporting ? '내보내는 중…' : '백업 파일 다운로드'}
         </button>
@@ -252,16 +256,8 @@ function BackupRestorePanelBody() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-              {(['merge', 'replace'] as Mode[]).map((m) => (
-                <button key={m} onClick={() => { setMode(m); setPreview(null); }}
-                  className={`px-3 py-1 text-sm font-medium rounded-md ${
-                    mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}>
-                  {m === 'merge' ? '병합 (merge)' : '덮어쓰기 (replace)'}
-                </button>
-              ))}
-            </div>
+            <SegTabs value={mode} onChange={(m) => { setMode(m); setPreview(null); }} label="복원 방식" size="md"
+              options={[['merge', '병합 (merge)'], ['replace', '덮어쓰기 (replace)']] as const} />
             {mode === 'replace' && (
               <span className="text-xs text-status-warning">현재 데이터가 백업에 없으면 사라짐</span>
             )}
@@ -273,7 +269,7 @@ function BackupRestorePanelBody() {
 
             <button onClick={handlePreview}
               disabled={!file || previewing}
-              className="h-7 ml-auto flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-50">
+              className="h-7 ml-auto flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
               {previewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Info className="w-3 h-3" />}
               미리보기 (diff)
             </button>
@@ -282,7 +278,7 @@ function BackupRestorePanelBody() {
           {/* diff preview */}
           {preview && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="px-3 py-2 bg-muted/30 border-b border-border flex items-center gap-2 text-sm">
+              <div className="px-3 py-2 bg-surface-container-high border-b border-border flex items-center gap-2 text-sm">
                 <span className="font-semibold">
                   {preview.diff.version ? `백업 버전 ${preview.diff.version}` : '버전 미상'}
                 </span>
@@ -293,28 +289,28 @@ function BackupRestorePanelBody() {
                 )}
                 <span className="ml-auto flex gap-2">
                   <span className="px-1.5 py-0.5 rounded bg-status-healthy/10 text-status-healthy border border-status-healthy/30 text-xs">
-                    신규 합계 {preview.diff.tables.reduce((s, t) => s + t.insertCount, 0)}
+                    신규 합계 {formatNumber(preview.diff.tables.reduce((s, t) => s + t.insertCount, 0))}
                   </span>
                   <span className="px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-xs">
-                    업데이트 합계 {preview.diff.tables.reduce((s, t) => s + t.updateCount, 0)}
+                    업데이트 합계 {formatNumber(preview.diff.tables.reduce((s, t) => s + t.updateCount, 0))}
                   </span>
                   {mode === 'replace' && (
                     <span className="px-1.5 py-0.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30 text-xs">
-                      삭제 예정 {preview.diff.tables.reduce((s, t) => s + t.deleteCandidates, 0)}
+                      삭제 예정 {formatNumber(preview.diff.tables.reduce((s, t) => s + t.deleteCandidates, 0))}
                     </span>
                   )}
                 </span>
               </div>
               <div className="max-h-64 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30 sticky top-0">
-                    <tr className="text-xs font-medium text-muted-foreground text-left">
-                      <th className="px-2 py-1">테이블</th>
-                      <th className="px-2 py-1 text-right">현재</th>
-                      <th className="px-2 py-1 text-right">백업</th>
-                      <th className="px-2 py-1 text-right">추가</th>
-                      <th className="px-2 py-1 text-right text-status-warning">갱신</th>
-                      <th className="px-2 py-1 text-right text-status-critical">{mode === 'replace' ? '삭제 예정' : '유지'}</th>
+                  <thead className="sticky top-0 bg-card">
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>테이블</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>현재</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>백업</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>추가</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right text-status-warning')}>갱신</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right text-status-critical')}>{mode === 'replace' ? '삭제 예정' : '유지'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -323,11 +319,11 @@ function BackupRestorePanelBody() {
                       .map((t) => (
                       <tr key={t.name} className="border-t border-border">
                         <td className="px-2 py-1 font-mono">{t.name}</td>
-                        <td className="px-2 py-1 text-right font-mono text-muted-foreground">{t.existing}</td>
-                        <td className="px-2 py-1 text-right font-mono">{t.incoming}</td>
-                        <td className="px-2 py-1 text-right font-mono text-status-healthy">{t.insertCount}</td>
-                        <td className="px-2 py-1 text-right font-mono text-status-warning">{t.updateCount}</td>
-                        <td className="px-2 py-1 text-right font-mono text-status-critical">{mode === 'replace' ? t.deleteCandidates : '—'}</td>
+                        <td className="px-2 py-1 text-right font-mono text-muted-foreground">{formatNumber(t.existing)}</td>
+                        <td className="px-2 py-1 text-right font-mono">{formatNumber(t.incoming)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-status-healthy">{formatNumber(t.insertCount)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-status-warning">{formatNumber(t.updateCount)}</td>
+                        <td className="px-2 py-1 text-right font-mono text-status-critical">{mode === 'replace' ? formatNumber(t.deleteCandidates) : '—'}</td>
                       </tr>
                     ))}
                   </tbody>

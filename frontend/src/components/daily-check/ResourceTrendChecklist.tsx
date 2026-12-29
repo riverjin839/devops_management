@@ -6,24 +6,26 @@ import { MacCard } from '@/components/ui/MacCard';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { metricTrendApi } from '@/services/api';
 import type { MetricTrendRow, MetricChecklistItemT, MetricTrendResponse } from '@/types';
-import { parseUTC, cn } from '@/lib/utils';
+import { parseUTC, cn, formatNumber } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { EmptyState, LoadingState } from '@/components/common';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_HEAD } from '@/components/ui/sheet';
+import { buttonVariants } from '@/components/ui/button';
 
 function errMsg(e: unknown): string {
   const ax = e as AxiosError<{ detail?: string }>;
   return ax?.response?.data?.detail || (e as Error)?.message || '오류';
 }
 
-const num = (v: number | null) => (v == null ? '-' : String(v));
+const num = (v: number | null) => (v == null ? '-' : formatNumber(v));
 
 function TrendCell({ row }: { row: MetricTrendRow }) {
   if (row.delta == null) return <span className="text-muted-foreground">—</span>;
   const Icon = row.trend === 'up' ? ArrowUp : row.trend === 'down' ? ArrowDown : Minus;
   const cls = row.trend === 'up' ? 'text-status-warning' : row.trend === 'down' ? 'text-status-info' : 'text-muted-foreground';
-  const sign = row.delta > 0 ? `+${row.delta}` : String(row.delta);
+  const sign = row.delta > 0 ? `+${formatNumber(row.delta)}` : formatNumber(row.delta);
   return (
     <span className={`inline-flex items-center gap-0.5 ${cls}`}>
       <Icon className="w-3.5 h-3.5" />{row.delta === 0 ? '변화없음' : sign}
@@ -31,7 +33,7 @@ function TrendCell({ row }: { row: MetricTrendRow }) {
   );
 }
 
-/** 일일점검 리뷰 — 리소스 수 추세 체크리스트 (오늘/어제/7일/2주/4주 + 추세 + 체크). */
+/** 리소스 수 추세 체크리스트 (오늘/어제/7일/2주/4주 + 추세 + 체크). */
 export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -82,7 +84,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
           ['info', `스냅샷 수집됨 · ${at}`],
           ...snap.items.map((row): RunLogEntry => [
             'info',
-            `${row.label} · 오늘 ${num(row.today)} · 어제 ${num(row.yesterday)}${row.delta != null && row.delta !== 0 ? ` (${row.delta > 0 ? '+' : ''}${row.delta})` : ''}${row.truncated ? ' · 집계 상한 초과(근사)' : ''}`,
+            `${row.label} · 오늘 ${num(row.today)} · 어제 ${num(row.yesterday)}${row.delta != null && row.delta !== 0 ? ` (${row.delta > 0 ? '+' : ''}${formatNumber(row.delta)})` : ''}${row.truncated ? ' · 집계 상한 초과(근사)' : ''}`,
           ]),
           ['info', `항목 ${snap.items.length}개 갱신`],
         ];
@@ -120,7 +122,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
         <>
           <RoleGate allow={['admin', 'operator']}>
             <button onClick={doSnapshot} disabled={snapshotBusy}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-50">
+              className={buttonVariants()}>
               <Camera className="w-3.5 h-3.5" /> {snapshotBusy ? '수집 중…' : '지금 스냅샷'}
             </button>
           </RoleGate>
@@ -146,7 +148,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
         <div className={`px-4 py-2 text-sm ${msg.ok ? 'text-status-healthy bg-status-healthy-soft' : 'text-status-critical bg-status-critical-soft'}`}>{msg.text}</div>
       )}
 
-      <div className={`grid ${COLS} gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30`}>
+      <div className={`grid ${COLS} gap-2 px-4 py-1.5 ${SHEET_HEAD}`}>
         <span>항목</span><span className="text-right">오늘</span><span className="text-right">어제</span>
         <span className="text-right">7일전</span><span className="text-right">2주전</span><span className="text-right">4주전</span>
         <span>추세(어제 대비)</span><span className="text-center">체크</span>
@@ -226,9 +228,9 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-schedule-title" className="bg-card w-full max-w-md rounded-md border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div id="trend-schedule-title" className="px-5 py-3 border-b border-border font-semibold text-sm">자동 스냅샷 동작 주기</div>
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-schedule-title" className="bg-card w-full max-w-md rounded-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div id="trend-schedule-title" className="px-5 py-3 border-b border-border font-semibold text-base">자동 스냅샷 동작 주기</div>
         <div className="p-4 space-y-4 text-sm">
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="w-4 h-4 accent-primary" />
@@ -257,7 +259,7 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
         </div>
         <div className="px-5 py-3 border-t border-border flex justify-end gap-2">
           <button onClick={onClose} className="inline-flex items-center h-8 rounded-xl border border-border px-3 text-sm hover:bg-secondary">닫기</button>
-          <button onClick={save} className="inline-flex items-center h-8 rounded-xl bg-primary text-primary-foreground px-3 text-sm">저장</button>
+          <button onClick={save} className={buttonVariants()}>저장</button>
         </div>
       </div>
     </div>
@@ -301,9 +303,9 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-items-title" className="bg-card w-full max-w-2xl max-h-[80vh] rounded-md border border-border flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div id="trend-items-title" className="px-5 py-3 border-b border-border font-semibold text-sm">추적 항목 관리</div>
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-items-title" className="bg-card w-full max-w-2xl max-h-[80vh] rounded-xl border border-border flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div id="trend-items-title" className="px-5 py-3 border-b border-border font-semibold text-base">추적 항목 관리</div>
         <div className="p-4 space-y-3 overflow-auto">
           {err && <div className="text-sm text-status-critical">{err}</div>}
           <div className="flex items-end gap-2 flex-wrap">
@@ -314,7 +316,7 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
                 {KIND_OPTIONS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>
-            <button onClick={add} className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 text-sm"><Plus className="w-3.5 h-3.5" />추가</button>
+            <button onClick={add} className={cn(buttonVariants(), 'gap-1')}><Plus className="w-3.5 h-3.5" />추가</button>
           </div>
           <div className="rounded-xl border border-border divide-y divide-border/50">
             {(data?.items ?? []).map((it) => (

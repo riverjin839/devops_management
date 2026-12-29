@@ -3,6 +3,7 @@
 원본(각자 그대로 둔다, 여기서는 읽기만):
 - K8S API 노드 목록       : ``routers/k8s_resources._load_nodes_rich`` (목록 캐시 공유)
 - 노드 에이전트 보고       : ``NodeParamAgent`` (상태 판정은 ``services/node_param_watch/service.py`` 와 같은 기준)
+- 노드 메트릭              : ``services/node_metrics`` (표에 보이도록 고른 메트릭)
 - 물리 위치               : ``DcDevice.k8s_node_name`` → 랙 → 열 → 홀 → 사이트
 - 유지보수 창             : ``services/maintenance.py``
 
@@ -84,6 +85,18 @@ def _agent_states(db: Session, cluster_id) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _metrics(db: Session, cluster_id) -> dict[str, Any]:
+    """노드 표에 보일 메트릭 열과 노드별 값(``services/node_metrics``)."""
+    from app.services.node_metrics.service import table_values
+
+    try:
+        return table_values(db, cluster_id)
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        _log.info("node hub: 노드 메트릭 조회 실패 (%s)", e)
+        return {"columns": [], "nodes": {}}
+
+
 def _locations(db: Session, cluster_id) -> dict[str, dict[str, Any]]:
     """K8S 노드 이름 → DC 위치. DC 인벤토리가 비어 있으면 빈 dict."""
     try:
@@ -137,6 +150,9 @@ def build_overview(db: Session, cluster: Cluster, k8s_items: Optional[list[dict[
     now = now or datetime.utcnow()
     agents = _agent_states(db, cluster.id)
     locations = _locations(db, cluster.id)
+    metrics = _metrics(db, cluster.id)
+    # 보고가 끊긴 노드의 옛 값은 지금 값처럼 보이지 않게 비운다
+    cells = {n: v["cells"] for n, v in metrics["nodes"].items() if not v["stale"]}
     windows = M.active_windows(db, cluster.id, now)
 
     k8s_by_name = {i["name"]: i for i in (k8s_items or []) if i.get("name")}
@@ -169,6 +185,7 @@ def build_overview(db: Session, cluster: Cluster, k8s_items: Optional[list[dict[
             "age_seconds": (k8s or {}).get("age_seconds"),
             "ip": (agent or {}).get("host_ip"),
             "agent": agent,
+            "metrics": cells.get(name, []),
             "location": locations.get(name),
             "maintenance": [M.serialize(w, now) for w in node_windows],
             "in_maintenance": bool(node_windows),
@@ -193,5 +210,6 @@ def build_overview(db: Session, cluster: Cluster, k8s_items: Optional[list[dict[
         "k8s_error": k8s_error,
         "summary": summary,
         "items": rows,
+        "metric_columns": metrics["columns"],
         "maintenance": [M.serialize(w, now) for w in windows],
     }

@@ -1,9 +1,10 @@
 // 앱 서비스 등록·편집 — 클러스터 · 네임스페이스 · 이름 · 대상 리소스(라벨 셀렉터 | 직접 고르기) · 정상 기준 · 담당자.
 // 라벨 셀렉터는 입력하는 동안 네임스페이스 리소스와 맞춰 일치 여부를 보여준다(서버가 클라이언트 쪽 판정).
 import { useEffect, useMemo, useState } from 'react';
+import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/common';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { useManagerAppCandidates, useManagerNamespaces, useSaveManagerApp } from '@/hooks/useManager';
 import type { ManagerApp, ManagerAppInput, ManagerCluster, ManagerHealthPolicy, ManagerResourceRef } from '@/types';
 import { BTN, BTN_PRIMARY } from './shared';
@@ -148,7 +149,7 @@ export function ManagerAppDialog({ open, onClose, clusters, clusterId, app, onSa
                     <div className="flex flex-wrap gap-1" aria-label="추천 셀렉터">
                       {cand.suggestions.map((s) => (
                         <button key={s} type="button" onClick={() => { setSelector(s); setSelTouched(true); }}
-                          className={cn('rounded-md border px-1.5 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          className={cn('rounded-xl border px-1.5 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             s === selector.trim() ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground')}>
                           {s}
                         </button>
@@ -157,7 +158,7 @@ export function ManagerAppDialog({ open, onClose, clusters, clusterId, app, onSa
                   )}
                 </>
               )}
-              <div className="max-h-52 overflow-y-auto rounded-md border border-border">
+              <div className="max-h-52 overflow-y-auto rounded-xl border border-border">
                 {!ns ? (
                   <div className="px-3 py-3 text-xs text-muted-foreground">네임스페이스를 고르면 리소스가 보인다.</div>
                 ) : candQ.isError ? (
@@ -199,12 +200,12 @@ export function ManagerAppDialog({ open, onClose, clusters, clusterId, app, onSa
         </div>
         <DialogFooter className="items-center sm:justify-between">
           <span className="text-xs text-muted-foreground" aria-live="polite">
-            {ns ? `일치 리소스 ${matchN}개 · 알람은 이 리소스 이름으로 연결` : ''}
+            {ns ? `일치 리소스 ${formatNumber(matchN)}개 · 알람은 이 리소스 이름으로 연결` : ''}
           </span>
           <div className="flex gap-2">
             <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>
-            <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={!canSave || save.isPending}>
-              {app ? '저장' : '등록'}
+            <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()} disabled={!canSave || save.isPending} aria-busy={save.isPending}>
+              <BusyLabel busy={save.isPending}>{app ? '저장' : '등록'}</BusyLabel>
             </button>
           </div>
         </DialogFooter>

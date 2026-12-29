@@ -7,6 +7,8 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [MAC_LOCAL_TEST_GUIDE.md](MAC_LOCAL_TEST_GUIDE.md) — Apple Silicon Mac 로컬 테스트(kind+Vagrant 클러스터 2대 + PEP 기동)
 - [WIN_LOCAL_TEST_GUIDE.md](WIN_LOCAL_TEST_GUIDE.md) — Windows 로컬 테스트(VirtualBox + AlmaLinux kubeadm VM **2 클러스터** = 폐쇄망 동일 SSH/서버정보 + 멀티클러스터)
 - [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) — 로컬(Docker Compose)·3단계 배포(kind / 폐쇄망 / 프로덕션) + 배포·실험 환경 지도(`labs/` · `scripts/deploy|lab`)
+- [airgap-dev-guide/index.html](airgap-dev-guide/index.html) — **폐쇄망 개발 가이드**(HTML): 사내 코드를 코어와 분리하는 구조, 반입·유출 차단, API 개발, K8S 재배포, 소스를 파일로 복사해 반입하고 외부 릴리스를 병합하는 절차. 전체 API 목록 [`api-reference.html`](airgap-dev-guide/api-reference.html)(생성기 `build_api_reference.py`), 복사해 쓰는 파일 `kit/`
+- [NODE_AGENT_GUIDE.md](NODE_AGENT_GUIDE.md) — **노드 에이전트 설치 가이드**: 수신 토큰(`NODE_PARAM_INGEST_TOKEN`) 만들기·확인, 설치 방식별 이름, 매니페스트에서 고칠 값, 401·503·404 조치
 - [ENVIRONMENT.md](ENVIRONMENT.md) — **환경변수 전수 레퍼런스**(`config.py` Settings 기준, 기본값·설명)
 - [BACKEND_REFERENCE.md](BACKEND_REFERENCE.md) — 백엔드 레퍼런스: Celery Beat 표(전수, CI 검사 대상)·헬스 체크 로직·PromQL 카드·도메인별 모델 지도 (루트·`backend/CLAUDE.md` 에서 이동)
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — 이 환경 고유의 함정(Compose kubeconfig, PromQL offline) (루트 CLAUDE.md 에서 이동)
@@ -14,10 +16,10 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [LLM_CHATBOT_SETUP.md](LLM_CHATBOT_SETUP.md) — Ollama 챗봇 연동 트러블슈팅 + K8s 운영 전용 모델(`pep-k8s-ops`)·챗봇 셋팅 가이드 (구성도 `diagrams/llm-chatbot-flow.drawio`)
 - [AIRGAP_LLM_ARCHITECTURE.md](AIRGAP_LLM_ARCHITECTURE.md) — 폐쇄망 LLM 아키텍처 상세(내부 모델 서빙, K8s 로그 자동 분석·조치 가이드, PEP 지식 RAG)
 - [LLM_AGENT_K8S_OPS.md](LLM_AGENT_K8S_OPS.md) — LLM 에이전트로 K8s 운영하기: GPU 서빙 모델(`ai-serving`) 연결, 용도별 라우팅, 자동화 단계(L0 분석 → L3 제한 자동 실행), 런북 승인·RBAC·보안 체크리스트
+- [MCP_GUIDE.md](MCP_GUIDE.md) — **MCP 가이드**: 로컬 LLM·AI 클라이언트로 PEP 의 점검·모니터링·대응·작업 도구를 쓰는 방법, 도구 목록, 권한, `pep_mcp.py` 사용법
 - [ADMIN_MANUAL.md](ADMIN_MANUAL.md) — 관리자 매뉴얼
 - [BACKUP_RESTORE_GUIDE.md](BACKUP_RESTORE_GUIDE.md) — 데이터 백업·복구(JSON export/import, merge/replace)
-- [DEEP_CHECKER_GUIDE.md](DEEP_CHECKER_GUIDE.md) — Deep Check 점검 프레임워크(체커 16종, in-cluster CronJob) 가이드
-- [CHECK_MATRIX_GUIDE.md](CHECK_MATRIX_GUIDE.md) — **점검 매트릭스 운영 매뉴얼**(홈 ▸ 플랫폼 현황): deep check/addon/수동입력 구현 방식, 셀·클러스터·항목 단위 실행, 수행 로그·런북
+- [DEEP_CHECKER_GUIDE.md](DEEP_CHECKER_GUIDE.md) — K8S 인스펙터 내장 점검(Python 체커) 구조·목록·SSH 스냅샷 경로
 - [manuals/K8S_INSPECTOR_MANUAL.pdf](manuals/K8S_INSPECTOR_MANUAL.pdf) — **K8S 인스펙터 사용 매뉴얼(PDF, 화면 캡처 중심)**: 로그인 → DevOps Manager ▸ 라이프사이클 → 클러스터 ▸ K8S 인스펙터, 점검 종류·항목 선택, 실행 로그, 결과 읽기, 수동 확인, 단계 전환 게이트, 이력, 사용자 정의 점검 종류, 권한, 문제 해결
 - [K8S_ALLOCATION_GUIDE.md](K8S_ALLOCATION_GUIDE.md) — **K8S 자원 관리 운영 매뉴얼**(`/k8s-allocation`): 노드/NS 용량 계획 화면 + 효율화 탭 사용법(추천 적용/롤백, NS 정책 opt-in, ResourceQuota 탄력, 오퍼레이터 CR 어댑터), 트러블슈팅
 - [OBSERVABILITY_7LAYER_PLAN.md](OBSERVABILITY_7LAYER_PLAN.md) — **7계층 관측 검토 계획**(목표·완료 기준·금지선, 1차 계층 시트 → 2차 서비스 매트릭스 → 3차 원인 화면 연결)
@@ -39,6 +41,11 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [branch-tag-strategy.md](branch-tag-strategy.md) — 브랜치·태그·릴리스(SemVer, trunk)
 - [reports/ai-dev-report.html](reports/ai-dev-report.html) — **AI 개발 리포트**(HTML, 매월 자동 갱신 — `scripts/report/`, `.github/workflows/ai-dev-report.yml`). 2026-10 PPT 판은 git 에 두지 않는다 — `node docs/reports/build_ai_dev_report.js` 로 생성(pptxgenjs)
 - [reports/ai-dev-report-script.md](reports/ai-dev-report-script.md) — AI 개발 리포트 **팀 발표 구두 스크립트**(발표 모드 43장 순서, 슬라이드별 멘트·시간 배분·예상 Q&A)
+- [reports/node-metrics-report.pptx](reports/node-metrics-report.pptx) — **LAKE K8S 노드 운영 관리**(PPT 18장, v2.11.0 기준·부하 시험 v2.16.1 다음 릴리스): 수집 항목·동작 방식·CM 비교·상태 판정과 알림, 노드 수별 부하(100~1,000대), 메트릭 사용법(보기·추가·기준·알림·차트). 화면은 시험용 데이터
+- [reports/k8s-operations-report.pptx](reports/k8s-operations-report.pptx) — **K8S 운영 고도화 통합 보고서**(PPT 18장): 일상점검은 K8S 인스펙터(항목 → 그룹 → 노드 수행 → 결과), 모니터링은 K8S METRIC AGENT(15~60초 수집 → 판정 → 알림), 두 도구를 잇는 운영 흐름과 주기표, 지금 되는 것과 다음에 만들 것(예약 실행·보고서 발송). 화면은 시험용 클러스터
+- [reports/k8s-inspector-day3-report.pptx](reports/k8s-inspector-day3-report.pptx) — **K8S 인스펙터 기능 설명**(PPT 22장, 고객 설명용, DAY3 고도화 단계 기준, v2.18.0 다음 릴리스 화면): 사용법 여섯 단계, 내부 구조 해부도(구성·실행 흐름·판정)와 조회 전용 장치, 탭 7개의 뜻과 사용법, 시작 순서. 화면은 시험용 클러스터
+- [reports/k8s-ops-advancement/](reports/k8s-ops-advancement/k8s-ops-advancement.html) — **K8S 운영 고도화 보고서**(Confluence 형식, v2.32.0 다음 릴리스): 점검·모니터링·대응·작업별 가능 여부, 안 되는 것의 설계 6개, MCP 사용법. `*.confluence.xml` 은 소스 편집기용, `.html` 은 복사·보기용, `k8s-ops-item-group-sheet.xlsx` 는 점검 항목·그룹·지표 시트. 화면은 시험용 환경, 「설계안」 그림은 아직 없는 화면
+- [reports/metric/node-metrics-checklist.xlsx](reports/metric/node-metrics-checklist.xlsx) — **노드 메트릭 점검 항목**(엑셀, v2.14.1 코드 기본값 기준): 전체 100개, 경고·위험 기준 17개, 노드 상태 판정 규칙, 읽기 명령
 
 ## 아키텍처 / 로드맵
 - [REFERENCE_PROJECTS.md](REFERENCE_PROJECTS.md) — 문서·에디터·협업 기능 벤치마킹 기준 오픈소스(AppFlowy·AFFiNE) (루트 CLAUDE.md 에서 이동)
@@ -58,8 +65,10 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [observability-agentic-architecture.drawio](observability-agentic-architecture.drawio) — 관측/에이전틱 아키텍처 다이어그램 소스
 
 ## 설계/기획 (내부)
-- `02-design/`, `03-analysis/` — 기능별 설계/분석
+- `02-design/`, `03-analysis/` — 기능별 설계/분석. 큰 기능은 `02-design/<기능>/intent.md`(무엇을 왜)를 설계보다 먼저 쓴다 — 스킬 `capture-intent`
   - [02-design/nic-apply.md](02-design/nic-apply.md) — **NIC 적용(2차) 설계**: ring buffer·채널·offload·본딩 해시/LACP rate/miimon 을 서비스 구성 9번째 서비스 `nic` 으로 버전 관리·드리프트, **SSH 현재 값 수집(에이전트는 선택)**, SSH 적용(하위 인터페이스 순차·LACP 재집계 확인·데드맨 원복)·NetworkManager 영구 기록, 500노드 동시 상한. 2-a(설정 버전·드리프트·SSH 수집)·2-b(적용) 구현
+  - [02-design/cluster-build/README.md](02-design/cluster-build/README.md) — **K8S 구축 관리**(D-345~D-349, Kubespray · GitOps · 설치 전용 Job): 브랜치별 구성, 설치 전후 K8S 인스펙터 점검, 노드 추가·업그레이드·삭제, 시험 결과 — 요청은 [`intent.md`](02-design/cluster-build/intent.md)
+  - [02-design/gitlab-sync/README.md](02-design/gitlab-sync/README.md) — **GitLab 동기화**(D-321): 노드 메트릭 정의·인스펙터 항목·그룹·정기 실행을 클러스터별 브랜치로 관리 — 클러스터별 값 저장, 3방향 비교 → MR → 가져오기 → 버전 롤백, 안전장치, 시험한 것과 못 한 것
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모: 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)
   - [02-design/devops-ai-assistant/README.md](02-design/devops-ai-assistant/README.md) — **DEVOPS AI ASSISTANT 설계**(상단 화면 검색 → 어시스턴트 아이콘, `/assistant` 사이드바: 새 대화·채팅·기능 센터·프로젝트, Claude 도구 호출 루프 + 읽기 전용 K8S/PEP 도구, 기능 센터 스킬 목록·생성·편집기(SKILL.md 호환·버전), 업무 관리 → LLM Wiki ingest/query/lint) (설계만)
   - [02-design/unified-docs/README.md](02-design/unified-docs/README.md) — **통합 문서 계획**(상단바 앱 기능 제거 → 우측 챗봇 아이콘 단일 진입점 — 구현. 문서함·열람·묻기는 `/documents` 로 옮겨 구현(documents-hub), `docs_search` 도구·근거 문서 인용은 남음)

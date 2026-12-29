@@ -1,5 +1,6 @@
 //! PEP 로 보고 전송 — 동기 HTTP(ureq + rustls). 운영자가 지정한 `PEP_API_URL` 로만 나간다.
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
+use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, ServerName, UnixTime};
 use rustls::{ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme};
 use serde_json::Value;
@@ -50,8 +51,12 @@ impl ServerCertVerifier for NoVerify {
     }
 }
 
-/// `PEP_TLS_VERIFY=false` 면 검증을 끈다(기본 켬). `PEP_CA_FILE` 이 있으면 그 사설 CA 만 신뢰한다.
-pub fn build_agent(verify: bool, ca_file: Option<&str>) -> Result<ureq::Agent, String> {
+/// `verify` 가 거짓이면 인증서를 검증하지 않는다. `ca_file` 이 있으면 그 사설 CA 만 신뢰한다.
+pub fn build_agent(
+    verify: bool,
+    ca_file: Option<&str>,
+    timeout: Duration,
+) -> Result<ureq::Agent, String> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let builder = ClientConfig::builder_with_provider(provider.clone())
         .with_safe_default_protocol_versions()
@@ -65,18 +70,18 @@ pub fn build_agent(verify: bool, ca_file: Option<&str>) -> Result<ureq::Agent, S
         let mut roots = RootCertStore::empty();
         match ca_file.filter(|f| !f.is_empty()) {
             Some(path) => {
-                let pem = std::fs::read(path)
-                    .map_err(|e| format!("PEP_CA_FILE {path} 읽기 실패: {e}"))?;
+                let pem =
+                    std::fs::read(path).map_err(|e| format!("CA 파일 {path} 읽기 실패: {e}"))?;
                 let mut n = 0;
-                for cert in rustls_pemfile::certs(&mut pem.as_slice()) {
-                    let cert = cert.map_err(|e| format!("PEP_CA_FILE {path} 해석 실패: {e}"))?;
+                for cert in CertificateDer::pem_slice_iter(&pem) {
+                    let cert = cert.map_err(|e| format!("CA 파일 {path} 해석 실패: {e}"))?;
                     roots
                         .add(cert)
-                        .map_err(|e| format!("PEP_CA_FILE {path} 인증서 오류: {e}"))?;
+                        .map_err(|e| format!("CA 파일 {path} 인증서 오류: {e}"))?;
                     n += 1;
                 }
                 if n == 0 {
-                    return Err(format!("PEP_CA_FILE {path} 에 인증서가 없습니다"));
+                    return Err(format!("CA 파일 {path} 에 인증서가 없습니다"));
                 }
             }
             None => roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned()),
@@ -85,7 +90,7 @@ pub fn build_agent(verify: bool, ca_file: Option<&str>) -> Result<ureq::Agent, S
     };
     Ok(ureq::AgentBuilder::new()
         .tls_config(Arc::new(cfg))
-        .timeout(Duration::from_secs(15))
+        .timeout(timeout)
         .user_agent(&format!("pep-node-param-agent/{AGENT_VERSION}"))
         .build())
 }
@@ -94,12 +99,13 @@ pub fn post_report(
     agent: &ureq::Agent,
     url: &str,
     token: &str,
-    payload: &Value,
+    body: &str,
 ) -> Result<Value, ReportError> {
     let resp = agent
         .post(url)
         .set("Authorization", &format!("Bearer {token}"))
-        .send_json(payload);
+        .set("Content-Type", "application/json")
+        .send_string(body);
     match resp {
         Ok(r) => {
             let body = r

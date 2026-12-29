@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -8,7 +9,7 @@ import { jiraApi } from '@/services/api';
 import type {
   JiraExcelFieldChange, JiraExcelImportResult, JiraExcelRow, JiraExcelSaveItem, JiraExcelSaveResult,
 } from '@/types';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import {
   ConfirmDialog,
   ViewModeBar,
@@ -23,6 +24,8 @@ import { useMyTenants } from '@/hooks/useTenants';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type ImportMode = 'file' | 'paste';
 
@@ -260,7 +263,7 @@ export function JiraExcelImportPage() {
         <PageHeader
           icon={FileSpreadsheet}
           title="Jira Excel 가져오기"
-          description={'Jira 에서 내려받은 이슈 목록(.xlsx, .xls)을 업로드하거나 표를 복사해 붙여넣어 미리보고, "업무 관리에 저장"을 누르면 바뀌는 내용을 먼저 확인한 뒤 고른 행만 업무 관리 게시판에 저장합니다.'}
+          hint={'Jira 에서 내려받은 이슈 목록(.xlsx, .xls)을 업로드하거나 표를 복사해 붙여넣어 미리보고, "업무 관리에 저장"을 누르면 바뀌는 내용을 먼저 확인한 뒤 고른 행만 업무 관리 게시판에 저장합니다.'}
           actions={<>
             <ViewModeBar
               modes={[
@@ -278,7 +281,7 @@ export function JiraExcelImportPage() {
                 disabled={!canOperate || tenantMissing || planning || saving}
                 title={saveTitle}
                 aria-label={saveAria}
-                className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className={cn(buttonVariants(), 'flex')}
               >
                 {planning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 업무 관리에 저장
@@ -294,9 +297,9 @@ export function JiraExcelImportPage() {
           <div role="alert" className="px-4 py-3 rounded-xl border border-status-warning/30 bg-status-warning/10 text-sm text-status-warning flex items-center gap-3 flex-wrap">
             <AlertTriangle className="w-4 h-4 flex-shrink-0" />
             <span>
-              일부 실패 {saveFailed}건 — 생성 {saveResult.imported}건 · 갱신 {saveResult.updated}건
-              {saveResult.skipped > 0 && ` · 건너뜀 ${saveResult.skipped}건`}
-              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ` 외 ${saveResult.errors.length - 3}건` : ''})`}
+              일부 실패 {formatNumber(saveFailed)}건 — 생성 {formatNumber(saveResult.imported)}건 · 갱신 {formatNumber(saveResult.updated)}건
+              {saveResult.skipped > 0 && ` · 건너뜀 ${formatNumber(saveResult.skipped)}건`}
+              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ` 외 ${formatNumber(saveResult.errors.length - 3)}건` : ''})`}
             </span>
             <Link
               to="/tasks-mgmt"
@@ -310,8 +313,8 @@ export function JiraExcelImportPage() {
           <div role="status" className="px-4 py-3 rounded-xl border border-status-healthy/30 bg-status-healthy/10 text-sm text-status-healthy flex items-center gap-3 flex-wrap">
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
             <span>
-              업무 관리 게시판에 저장했습니다 — 생성 {saveResult.imported}건 · 갱신 {saveResult.updated}건
-              {saveResult.skipped > 0 && ` · 건너뜀 ${saveResult.skipped}건`}
+              업무 관리 게시판에 저장했습니다 — 생성 {formatNumber(saveResult.imported)}건 · 갱신 {formatNumber(saveResult.updated)}건
+              {saveResult.skipped > 0 && ` · 건너뜀 ${formatNumber(saveResult.skipped)}건`}
             </span>
             <Link
               to="/tasks-mgmt"
@@ -335,8 +338,8 @@ export function JiraExcelImportPage() {
             icon={ListChecks}
             titleExtra={
               <span className="text-xs text-muted-foreground tabular-nums">
-                생성 {plan.imported} · 갱신 {plan.updated} · 건너뜀 {plan.skipped}
-                {failedCount(plan) > 0 && <span className="text-status-critical"> · 오류 {failedCount(plan)}</span>}
+                생성 {formatNumber(plan.imported)} · 갱신 {formatNumber(plan.updated)} · 건너뜀 {formatNumber(plan.skipped)}
+                {failedCount(plan) > 0 && <span className="text-status-critical"> · 오류 {formatNumber(failedCount(plan))}</span>}
               </span>
             }
             description="아직 저장하지 않았습니다. 적용할 행만 체크한 뒤 선택 적용을 누르세요."
@@ -354,18 +357,18 @@ export function JiraExcelImportPage() {
                 type="button"
                 onClick={() => setConfirmOpen(true)}
                 disabled={!canOperate || saving || applyCount === 0}
-                title={withHint(applyCount === 0 ? '적용할 행을 체크하세요' : `선택한 ${applyCount}행 적용`)}
-                aria-label={ariaWithHint(`선택 적용 (${applyCount}건)`)}
+                title={withHint(applyCount === 0 ? '적용할 행을 체크하세요' : `선택한 ${formatNumber(applyCount)}행 적용`)}
+                aria-label={ariaWithHint(`선택 적용 (${formatNumber(applyCount)}건)`)}
                 className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                선택 적용 ({applyCount})
+                선택 적용 ({formatNumber(applyCount)})
               </button>
             </>}
           >
             {hiddenPlanRows > 0 && (
               <p role="status" className="px-4 py-2 text-xs text-status-warning border-b border-border">
-                표에는 앞 {planItems.length}행만 표시합니다 — 나머지 {hiddenPlanRows}행은 체크된 상태로 적용됩니다.
+                표에는 앞 {formatNumber(planItems.length)}행만 표시합니다 — 나머지 {formatNumber(hiddenPlanRows)}행은 체크된 상태로 적용됩니다.
               </p>
             )}
             {planItems.length === 0 ? (
@@ -374,8 +377,8 @@ export function JiraExcelImportPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] table-fixed text-sm">
                   <thead>
-                    <tr className="bg-secondary/40 border-b border-border text-xs text-muted-foreground">
-                      <th className="w-10 px-3 py-2 text-left font-medium">
+                    <tr>
+                      <th className={cn(SHEET_TH, 'w-10')}>
                         <input
                           type="checkbox"
                           className="w-4 h-4 accent-primary"
@@ -386,10 +389,10 @@ export function JiraExcelImportPage() {
                           title="표시된 행 전체 선택"
                         />
                       </th>
-                      <th className="w-[130px] px-3 py-2 text-left font-medium">키</th>
-                      <th className="w-[90px] px-3 py-2 text-left font-medium">작업</th>
-                      <th className="px-3 py-2 text-left font-medium">변경 필드 (이전 → 이후)</th>
-                      <th className="w-[220px] px-3 py-2 text-left font-medium">사유</th>
+                      <th className={cn(SHEET_TH, 'w-[130px]')}>키</th>
+                      <th className={cn(SHEET_TH, 'w-[90px]')}>작업</th>
+                      <th className={SHEET_TH}>변경 필드 (이전 → 이후)</th>
+                      <th className={cn(SHEET_TH, 'w-[220px]')}>사유</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -452,9 +455,7 @@ export function JiraExcelImportPage() {
           ) : (
             <div>
               <p className="text-xs text-muted-foreground mb-2">
-                Jira 이슈 목록 또는 엑셀 표를 마우스로 드래그해 <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-xs">Ctrl+C</kbd>로
-                복사한 뒤, 아래 칸을 클릭하고 <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-xs">Ctrl+V</kbd>로 붙여넣으세요
-                (헤더 행 포함). <kbd className="px-1 py-0.5 rounded bg-secondary border border-border text-xs">Ctrl+Enter</kbd>로 바로 가져올 수 있습니다.
+                헤더 행 포함 <InfoHint text="Jira 이슈 목록이나 엑셀 표를 끌어 선택해 Ctrl+C 로 복사한 뒤, 아래 칸에 Ctrl+V 로 붙여넣습니다. Ctrl+Enter 로 바로 가져옵니다." />
               </p>
               <textarea
                 value={pasteText}
@@ -498,7 +499,7 @@ export function JiraExcelImportPage() {
           )}
 
           {error && (
-            <div role="alert" className="mt-3 px-3 py-2 rounded-md bg-status-critical/10 border border-status-critical/30 text-sm text-status-critical flex items-start gap-1.5">
+            <div role="alert" className="mt-3 px-3 py-2 rounded-xl bg-status-critical/10 border border-status-critical/30 text-sm text-status-critical flex items-start gap-1.5">
               <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               {error}
             </div>
@@ -509,7 +510,7 @@ export function JiraExcelImportPage() {
         {result && result.rows.length > 0 && (
           <MacCard
             title="미리보기"
-            titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{result.rows.length}건{result.truncated ? ` (총 ${result.total}건 중)` : ''}</span>}
+            titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(result.rows.length)}건{result.truncated ? ` (총 ${formatNumber(result.total)}건 중)` : ''}</span>}
             bodyPadding="p-0"
           >
             {myTenants.length > 0 && (
@@ -529,7 +530,7 @@ export function JiraExcelImportPage() {
             {(dup.count > 0 || result.truncated) && (
               <div role="status" className="px-4 py-2 border-b border-border text-xs text-status-warning space-y-0.5">
                 {result.truncated && (
-                  <p>행 상한을 넘어 앞 {result.rows.length}행만 가져왔습니다 — 나머지는 파일을 나눠 다시 가져오세요.</p>
+                  <p>행 상한을 넘어 앞 {formatNumber(result.rows.length)}행만 가져왔습니다 — 나머지는 파일을 나눠 다시 가져오세요.</p>
                 )}
                 {dup.count > 0 && (
                   <p>
@@ -542,17 +543,17 @@ export function JiraExcelImportPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1360px] table-fixed text-sm">
                 <thead>
-                  <tr className="bg-secondary/40 border-b border-border text-xs text-muted-foreground">
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Key">키</th>
-                    <th className="w-[260px] text-left px-3 py-2 font-medium" title="Summary">요약</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Issue Type">유형</th>
-                    <th className="w-[100px] text-left px-3 py-2 font-medium" title="Status">상태</th>
-                    <th className="w-[140px] text-left px-3 py-2 font-medium" title="Assignee">담당자</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Created">생성일</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Resolved">해결일</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Due Date">마감일</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Environment">환경</th>
-                    <th className="text-left px-3 py-2 font-medium" title="Description">설명</th>
+                  <tr>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Key">키</th>
+                    <th className={cn(SHEET_TH, 'w-[260px]')} title="Summary">요약</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Issue Type">유형</th>
+                    <th className={cn(SHEET_TH, 'w-[100px]')} title="Status">상태</th>
+                    <th className={cn(SHEET_TH, 'w-[140px]')} title="Assignee">담당자</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Created">생성일</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Resolved">해결일</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Due Date">마감일</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Environment">환경</th>
+                    <th className={SHEET_TH} title="Description">설명</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -582,8 +583,8 @@ export function JiraExcelImportPage() {
 
       <ConfirmDialog
         open={confirmOpen}
-        title={applyUpdates > 0 ? `기존 업무 ${applyUpdates}건의 필드를 바꿉니다` : `새 업무 ${applyCreates}건을 만듭니다`}
-        description={`생성 ${applyCreates}건 · 갱신 ${applyUpdates}건을 업무 관리 게시판에 적용합니다.${excluded.size ? ` 체크를 해제한 ${excluded.size}건은 건너뜁니다.` : ''}`}
+        title={applyUpdates > 0 ? `기존 업무 ${formatNumber(applyUpdates)}건의 필드를 바꿉니다` : `새 업무 ${formatNumber(applyCreates)}건을 만듭니다`}
+        description={`생성 ${formatNumber(applyCreates)}건 · 갱신 ${formatNumber(applyUpdates)}건을 업무 관리 게시판에 적용합니다.${excluded.size ? ` 체크를 해제한 ${formatNumber(excluded.size)}건은 건너뜁니다.` : ''}`}
         confirmLabel="적용"
         danger={applyUpdates > 0}
         busy={saving}
@@ -593,7 +594,7 @@ export function JiraExcelImportPage() {
         {updateKeys.length > 0 && (
           <p className="text-xs text-muted-foreground break-words">
             갱신 대상: {updateKeys.slice(0, 10).join(', ')}
-            {(applyUpdates > Math.min(updateKeys.length, 10)) && ` 외 ${applyUpdates - Math.min(updateKeys.length, 10)}건`}
+            {(applyUpdates > Math.min(updateKeys.length, 10)) && ` 외 ${formatNumber(applyUpdates - Math.min(updateKeys.length, 10))}건`}
           </p>
         )}
       </ConfirmDialog>
@@ -607,14 +608,14 @@ function ImportSummaryBadges({ result }: { result: JiraExcelImportResult | null 
   return (
     <>
       <span className="px-2 py-0.5 rounded bg-secondary text-foreground border border-border text-sm">
-        총 {result.total}건
+        총 {formatNumber(result.total)}건
       </span>
       <span className="px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border text-sm">
-        담당자 매칭 {result.matched}건
+        담당자 매칭 {formatNumber(result.matched)}건
       </span>
       {result.total - result.matched > 0 && (
         <span className="px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-sm">
-          미매칭 {result.total - result.matched}건
+          미매칭 {formatNumber(result.total - result.matched)}건
         </span>
       )}
     </>
@@ -639,7 +640,7 @@ function PlanRow({
       ? 'text-status-warning'
       : 'text-foreground';
   return (
-    <tr className="hover:bg-muted/30 transition-colors align-top">
+    <tr className="hover:bg-row-hover transition-colors align-top">
       <td className="px-3 py-2.5">
         <input
           type="checkbox"
@@ -682,7 +683,7 @@ function PlanRow({
 
 function JiraExcelTableRow({ row }: { row: JiraExcelRow }) {
   return (
-    <tr className="hover:bg-muted/30 transition-colors align-top">
+    <tr className="hover:bg-row-hover transition-colors align-top">
       <td className="px-3 py-2.5 font-mono text-xs">
         {row.jiraUrl ? (
           <a

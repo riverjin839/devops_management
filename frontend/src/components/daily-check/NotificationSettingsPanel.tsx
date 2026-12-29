@@ -210,7 +210,7 @@ function ChannelForm({
   };
 
   return (
-    <div className="rounded-md bg-secondary/40 p-3 space-y-3">
+    <div className="rounded-xl bg-secondary/40 p-3 space-y-3">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <input
           value={name}

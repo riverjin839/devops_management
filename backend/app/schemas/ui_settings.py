@@ -1,3 +1,4 @@
+from typing import Annotated
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
@@ -148,3 +149,9 @@ class OperationLevelsResponse(BaseModel):
 
 class OperationLevelsUpdate(BaseModel):
     levels: list[OperationLevelItem]
+
+
+# ── 지역(ZONE) 목록 ────────────────────────────────────────────────────
+class ClusterRegions(BaseModel):
+    """클러스터 지역 목록 — 배열 순서가 화면 순서. ``clusters.region`` 에 이름 그대로 저장된다."""
+    regions: list[Annotated[str, Field(max_length=100)]] = Field(default_factory=list, max_length=200)

@@ -5,7 +5,7 @@ const show = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 
 /** 경로별 이전(−)·이후(+) 줄. 값이 없던 쪽은 줄을 그리지 않는다(추가·제거). */
 export function ChangeDiff({ diff }: { diff: K8sChangeDiff[] }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-border font-mono text-xs leading-relaxed">
+    <div className="overflow-x-auto rounded-xl border border-border font-mono text-xs leading-relaxed">
       {diff.map((d) => (
         <div key={d.path} className="border-b border-border last:border-b-0">
           <div className="bg-secondary/60 px-3 py-0.5 text-muted-foreground">{d.path}</div>

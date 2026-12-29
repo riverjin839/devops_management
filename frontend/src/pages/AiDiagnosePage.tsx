@@ -1,5 +1,5 @@
-// AI 진단 — 클러스터 하나의 최신 점검 결과(매트릭스·심층 점검·노드 인스펙터)를 등록된 LLM 이 이슈로 묶고
-// 원인·조치 가이드를 추천한다. K8s 클러스터 허브 ▸ 점검 ▸ AI 진단(`/manager/clusters/:clusterId/ai-diagnose`).
+// AI 진단 — 클러스터 하나의 최신 점검 결과(K8S 인스펙터·노드)를 등록된 LLM 이 이슈로 묶고
+// 원인·조치 가이드를 추천한다. K8s 클러스터 허브 ▸ 점검 ▸ AI 진단(`/inspect/clusters/:clusterId/ai-diagnose`).
 // 분석 전용 — 가이드의 변경 단계는 실행하지 않고 복사·콘솔 이동만 준다.
 // 배치(DESIGN_SYSTEM §12.6.1): 좌 분석 범위(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그 / 우 하단 이슈.
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +22,7 @@ import {
   SelectClusterEmptyState,
   SwitchToggle,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -29,7 +30,7 @@ import { FindingCard } from '@/components/llm-ops';
 import type { LlmOpsFinding, LlmOpsFindingState, LlmOpsRun, LlmOpsSeverity, LlmOpsSourceKey } from '@/types';
 
 const SOURCES: ReadonlyArray<readonly [LlmOpsSourceKey, string]> = [
-  ['matrix', '점검 매트릭스'], ['deep', '심층 점검'], ['node', '노드 인스펙터'],
+  ['inspector', 'K8S 인스펙터'], ['node', '노드 검사'],
 ];
 const WINDOWS: ReadonlyArray<readonly [string, string]> = [['6', '6시간'], ['24', '24시간'], ['72', '3일'], ['168', '7일']];
 const SEVERITIES: ReadonlyArray<readonly [LlmOpsSeverity, string]> = [['critical', '심각만'], ['warning', '경고 이상'], ['info', '전부']];
@@ -159,8 +160,9 @@ export function AiDiagnosePage() {
                 </div>
                 <div className="border-t border-border p-3 space-y-2">
                   {runError && (
-                    <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">{runError}</div>
+                    <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">{runError}</div>
                   )}
+                  {running && <RunProgress />}
                   {running ? (
                     <button type="button" onClick={() => abortRef.current?.abort()} title="로그 따라가기 중지 — 서버 쪽 분석은 끝까지 진행된다"
                       className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-xl">

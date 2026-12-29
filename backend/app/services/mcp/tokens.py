@@ -19,9 +19,9 @@ def _hash(raw: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def issue(db: Session, user: User, name: str, days: int) -> tuple[McpToken, str]:
+def issue(db: Session, user: User, name: str, days: int, can_write: bool = False) -> tuple[McpToken, str]:
     raw = PREFIX + secrets.token_urlsafe(32)
-    tok = McpToken(name=name, user_id=user.id, token_hash=_hash(raw), prefix=raw[:14],
+    tok = McpToken(name=name, user_id=user.id, token_hash=_hash(raw), prefix=raw[:14], can_write=can_write,
                    expires_at=datetime.utcnow() + timedelta(days=days))
     db.add(tok)
     db.commit()
@@ -49,4 +49,5 @@ def verify(db: Session, raw: str) -> Optional[tuple[McpToken, User]]:
 def row(tok: McpToken, owner: str = "") -> dict[str, Any]:
     iso = lambda d: d.isoformat() + "Z" if d else None  # noqa: E731
     return {"id": str(tok.id), "name": tok.name, "owner": owner, "prefix": tok.prefix,
+            "can_write": tok.can_write,
             "created_at": iso(tok.created_at), "expires_at": iso(tok.expires_at), "last_used_at": iso(tok.last_used_at)}

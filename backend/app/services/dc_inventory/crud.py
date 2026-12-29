@@ -36,6 +36,7 @@ from app.models.dc_inventory import (
 from app.services.dc_inventory import changelog, validation
 from app.services.dc_inventory.changelog import Ctx
 from app.services.dc_inventory.errors import DcConflict, DcInvalid, DcNotFound
+from app.services.number_format import fmt_num
 
 Prepare = Callable[[Session, dict[str, Any], Any, Ctx], None]
 After = Callable[[Session, Any, bool, dict[str, Any], Ctx], None]
@@ -179,7 +180,7 @@ def _guard_device(db, obj):
         .scalar()
     )
     if cabled:
-        raise DcConflict(f"{obj.hostname} 에 케이블 {cabled}개가 연결돼 있어 삭제할 수 없습니다. 케이블을 먼저 지우세요.",
+        raise DcConflict(f"{obj.hostname} 에 케이블 {fmt_num(cabled)}개가 연결돼 있어 삭제할 수 없습니다. 케이블을 먼저 지우세요.",
                          code="has_children")
 
 
@@ -450,7 +451,7 @@ def delete(db: Session, key: str, id_: UUID, ctx: Ctx) -> None:
     for model, fk, label in res.children:
         n = db.query(func.count(model.id)).filter(getattr(model, fk) == obj.id).scalar()
         if n:
-            raise DcConflict(f"{label} {n}개가 남아 있어 {res.label} '{_repr(res, obj)}' 을(를) 삭제할 수 없습니다",
+            raise DcConflict(f"{label} {fmt_num(n)}개가 남아 있어 {res.label} '{_repr(res, obj)}' 을(를) 삭제할 수 없습니다",
                              code="has_children")
     if res.guard_delete:
         res.guard_delete(db, obj)

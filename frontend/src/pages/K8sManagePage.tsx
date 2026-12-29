@@ -18,7 +18,7 @@ import { useNsSelection } from '@/hooks/useNsPrefs';
 import { NamespaceDashboardPanel } from '@/components/k8s-manage/NamespaceDashboardPanel';
 import type { K8sResourceCapability, K8sCrdInfo } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { errMsg, type NavLeaf, NAV, ALL_LEAVES, type DetailTarget, ResourceTablePanel, OverviewPanel, HelmPanel, CrdPanel, DetailDrawer, NodesPanel, PodsPanel } from '@/components/k8s-manage';
 
 // 확인 다이얼로그를 통과해야 하는 위험 동작 (D-022)
@@ -158,7 +158,7 @@ export function K8sManagePage() {
       });
       if (r.ok) {
         flash(r.data.ok ? 'ok' : 'err',
-          `drain: evicted ${r.data.evicted.length} · skipped ${r.data.skipped.length} · errors ${r.data.errors.length}`);
+          `drain: evicted ${formatNumber(r.data.evicted.length)} · skipped ${formatNumber(r.data.skipped.length)} · errors ${formatNumber(r.data.errors.length)}`);
         reloadList();
       } else if (!r.aborted) flash('err', errMsg(r.error));
       return;
@@ -191,7 +191,7 @@ export function K8sManagePage() {
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" as="div" className="flex gap-3">
         {/* 클러스터 선택 레일 */}
-        <div className="sticky top-4 self-start">
+        <div className="sticky top-4 self-start empty:hidden">
           <ClusterSidebar
             clusters={clusters}
             selectedId={clusterId || null}
@@ -249,7 +249,7 @@ export function K8sManagePage() {
                             >
                               <span className="flex-1 text-left truncate">{lf.label}</span>
                               {cnt != null && (
-                                <span className="text-xs tabular-nums rounded bg-secondary px-1.5 py-0.5 text-muted-foreground">{cnt}{more ? '+' : ''}</span>
+                                <span className="text-xs tabular-nums rounded bg-secondary px-1.5 py-0.5 text-muted-foreground">{formatNumber(cnt)}{more ? '+' : ''}</span>
                               )}
                             </button>
                           );
@@ -266,7 +266,7 @@ export function K8sManagePage() {
         {/* 본문 */}
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
-            back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
+            back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'K8S 운영' }}
             icon={Boxes}
             title={<>{cluster ? cluster.name : '클러스터'} — {leaf.label}</>}
             titleExtra={
@@ -428,7 +428,7 @@ export function K8sManagePage() {
           onCancel={() => setPending(null)}
           onConfirm={executePending}
         >
-          <div className="mt-1 rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm font-mono break-all">
+          <div className="mt-1 rounded-xl border border-border bg-secondary/30 px-3 py-2 text-sm font-mono break-all">
             {pending.type === 'drain' ? pending.name : `${pending.kind}/${pending.ns}/${pending.name}`}
           </div>
           {pending.type === 'scale' && (

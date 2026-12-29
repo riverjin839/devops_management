@@ -1,26 +1,33 @@
 // 실행 추적 — "실행" 버튼의 진행 여부와 오류만 다룬다(CLAUDE.md riverjin839 요청, 2026-12-14 변경).
 // 실행 로그 화면(RunLogPanel·「로그 보기」)은 없앴다. 실행 1건(`begin` → `end`) 동안 남긴 error/warn 줄을 모아
-// 끝날 때 토스트 1개로 띄운다 — 오류가 있으면 오류 토스트(사유 앞 3줄 + 외 N건), 경고만 있으면 경고 토스트.
+// 끝날 때 토스트 1개로 띄운다(같은 문장은 한 번만) — 최종 실패는 호출자가 `toast.error` 대신 `run.fail(사유)` 로 끝낸다. 오류가 있으면 오류 토스트(사유 앞 3줄 + 외 N건), 경고만 있으면 경고 토스트.
 // info·cmd 줄은 버린다(성공 알림은 호출자가 띄운다). 노드에 나간 명령은 서버 `services/command_trace.py` 가 계속 기록한다.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToastSafe } from '@/components/common/Toast';
 import { postSse, type SseEvent } from '@/lib/sse';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, formatNumber } from '@/lib/utils';
 import { camelizeKeys, snakeizeKeys } from '@/services/api';
 
 export type RunLogLevel = 'info' | 'warn' | 'error' | 'cmd';
 export type RunStepStatus = 'running' | 'done' | 'failed';
 
+/** 대상별 진행 — 서버가 SSE `progress{done,total}` 를 보내는 실행만 있다. */
+export interface RunProgressCount { done: number; total: number }
+
 /** 실행 1건 전용 기록기 — `begin` 이 돌려준다. `end` 가 이 실행의 오류·경고를 토스트로 띄운다. */
 export interface RunLogHandle {
   log: (level: RunLogLevel, message: string) => void;
   setStep: (name: string, label: string, status: RunStepStatus) => void;
+  setProgress: (p: RunProgressCount) => void;
   end: () => void;
+  /** 실패로 끝낸다 — 서버가 보낸 오류 줄과 사유를 토스트 1개로 띄운다. 화면을 떠난 뒤에도 뜬다(`end` 는 안 뜬다). */
+  fail: (...reasons: string[]) => void;
   claim: () => void;
 }
 
 export interface RunLog {
   running: boolean;
+  progress: RunProgressCount | null;
   /** 실행 시작 — 그 실행 전용 핸들을 돌려준다. */
   begin: (title: string, firstMessage?: string) => RunLogHandle;
   /** 핸들 없이 기록 — 가장 최근에 시작한 실행에 붙는다. */
@@ -51,14 +58,15 @@ export function useRunLog(): RunLog {
   const toastRef = useRef(toast);
   toastRef.current = toast;
   const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState<RunProgressCount | null>(null);
   const active = useRef(new Map<number, ActiveRun>());
   const seq = useRef(0);
   const last = useRef<number | null>(null);
 
   const record = useCallback((r: ActiveRun | undefined, level: RunLogLevel, message: string) => {
     if (!r) return;
-    if (level === 'error') r.errors.push(message);
-    else if (level === 'warn') r.warns.push(message);
+    const lines = level === 'error' ? r.errors : level === 'warn' ? r.warns : null;
+    if (lines && !lines.includes(message)) lines.push(message);
   }, []);
 
   const finish = useCallback((id: number) => {
@@ -68,17 +76,26 @@ export function useRunLog(): RunLog {
     if (r.errors.length) toastRef.current.error(`${r.title} 실패`, summarizeLines(r.errors));
     else if (r.warns.length) toastRef.current.warning(`${r.title} — 경고 ${r.warns.length}건`, summarizeLines(r.warns));
     setRunning(active.current.size > 0);
+    setProgress(null);
   }, []);
 
   const begin = useCallback((title: string): RunLogHandle => {
     const id = ++seq.current;
-    active.current.set(id, { title, errors: [], warns: [] });
+    const r: ActiveRun = { title, errors: [], warns: [] };
+    active.current.set(id, r);
     last.current = id;
     setRunning(true);
+    setProgress(null);
     return {
       log: (level, message) => record(active.current.get(id), level, message),
       setStep: () => {},
+      setProgress: (p) => { if (active.current.has(id)) setProgress(p); },
       end: () => finish(id),
+      fail: (...reasons) => {
+        reasons.forEach((m) => record(r, 'error', m));
+        active.current.set(id, r);
+        finish(id);
+      },
       claim: () => {},
     };
   }, [record, finish]);
@@ -104,7 +121,7 @@ export function useRunLog(): RunLog {
   const setStep = useCallback(() => {}, []);
   const clear = useCallback(() => {}, []);
 
-  return { running, begin, log, setStep, end, clear };
+  return { running, progress, begin, log, setStep, end, clear };
 }
 
 /** 서버 SSE 의 `log`·`step` 이벤트를 실행 로그에 그대로 반영한다(`result`·`error` 는 호출자가 처리).
@@ -139,7 +156,7 @@ export type RunLogEntry = [RunLogLevel, string];
 /** 시작 시각(`performance.now()`)부터의 경과 — "1234ms" / "12.3s". */
 export function elapsed(t0: number): string {
   const ms = Math.round(performance.now() - t0);
-  return ms < 10_000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`;
+  return ms < 10_000 ? `${formatNumber(ms)}ms` : `${(ms / 1000).toFixed(1)}s`;
 }
 
 function isAbortError(e: unknown): boolean {
@@ -248,6 +265,7 @@ export async function streamLogged<T>(
       onEvent?.(evt);
       if (evt.type === 'result') result = camelizeKeys<T>(evt.result);
       else if (evt.type === 'error') streamError = String(evt.message ?? '실행 실패');
+      else if (evt.type === 'progress') run.setProgress({ done: Number(evt.done), total: Number(evt.total) });
       else applyRunEvent(run, evt);
     }, signal, headers);
     if (streamError) throw new Error(streamError);
@@ -286,7 +304,7 @@ export function consoleRunLines(res: ConsoleRunLike | ConsoleRunLike[], label?: 
     const parts = [r.host || label || '결과'];
     if (r.status) parts.push(r.status);
     parts.push(`exit ${r.exitCode ?? '—'}`);
-    if (r.durationMs != null) parts.push(`${r.durationMs}ms`);
+    if (r.durationMs != null) parts.push(`${formatNumber(r.durationMs)}ms`);
     if (bad && firstErr) parts.push(`오류 — ${firstErr.slice(0, 200)}`);
     out.push([bad ? 'error' : 'info', parts.join(' · ')]);
   }

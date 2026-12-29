@@ -6,6 +6,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { LlmProfile } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { GatewayOptionsFields } from '@/components/settings/llm/GatewayOptionsFields';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // ── 프로필 편집 모달 ────────────────────────────────────────────────────
 
@@ -50,9 +51,9 @@ export function ProfileEditModal({
     : form.apiKeyRef.startsWith('env:') ? 'env' : 'none';
 
   return (
-    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label="LLM 프로필 편집">
-      <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label="LLM 프로필 편집">
+      <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+        <h3 className="text-base font-semibold flex items-center gap-2">
           <Bot className="w-4 h-4" /> {isNew ? '프로필 추가' : `프로필 편집 — ${profile.name}`}
         </h3>
 
@@ -206,12 +207,8 @@ export function ProfileEditModal({
                 onChange={(e) => setGatewayOpen(e.target.checked)}
                 className="rounded"
               />
-              HTTPRoute·게이트웨이로 직접 연결
+              HTTPRoute·게이트웨이로 직접 연결 <InfoHint text="LiteLLM·사내 서비스 주소로 붙일 때는 필요 없습니다. Gateway API HTTPRoute 로 직접 붙여 Host 헤더·사내 CA·프록시·인증 헤더를 맞출 때만 켭니다(꺼도 저장된 값은 유지)." />
             </label>
-            <span className="mt-0.5 block text-xs text-faint">
-              LiteLLM·사내 서비스 주소로 붙일 때는 필요 없습니다. 모델 서버를 Gateway API HTTPRoute 로 직접 붙여
-              Host 헤더·사내 CA·프록시·인증 헤더를 맞춰야 할 때만 켭니다(꺼도 저장된 값은 유지).
-            </span>
             {gatewayOpen && (
               <GatewayOptionsFields form={form} setForm={setForm} />
             )}

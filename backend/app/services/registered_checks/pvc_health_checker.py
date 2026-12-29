@@ -25,11 +25,11 @@ class PvcHealthChecker(DeepCheckerBase):
         v1 = self._v1(ctx)
         with self._step("list_pvc", "PVC 전체 조회") as st:
             pvcs = v1.list_persistent_volume_claim_for_all_namespaces(timeout_seconds=15)
-            st.detail = f"{len(pvcs.items)}개"
+            st.detail = f"{len(pvcs.items):,}개"
             st.metrics = {"count": len(pvcs.items)}
         with self._step("list_pv", "PV 전체 조회") as st:
             pvs = v1.list_persistent_volume(timeout_seconds=15)
-            st.detail = f"{len(pvs.items)}개"
+            st.detail = f"{len(pvs.items):,}개"
             st.metrics = {"count": len(pvs.items)}
 
         with self._step("filter", "Pending/Lost PVC · orphan PV 필터") as st:
@@ -51,7 +51,7 @@ class PvcHealthChecker(DeepCheckerBase):
                         key = f"{claim.namespace}/{claim.name}"
                         if key not in bound_pvc_names:
                             orphans.append(pv.metadata.name)
-            st.detail = f"Pending {len(pending)} · Lost {len(lost)} · orphan {len(orphans)}"
+            st.detail = f"Pending {len(pending):,} · Lost {len(lost):,} · orphan {len(orphans):,}"
 
         with self._step("verdict", "임계 비교") as st:
             pending_count = len(pending) + len(lost)
@@ -65,8 +65,8 @@ class PvcHealthChecker(DeepCheckerBase):
         return DeepCheckOutcome(
             status=status,
             message=(
-                f"Pending {len(pending)}건, Lost {len(lost)}건, "
-                f"Released-orphan {len(orphans)}건"
+                f"Pending {len(pending):,}건, Lost {len(lost):,}건, "
+                f"Released-orphan {len(orphans):,}건"
             ),
             details={
                 "pending_pvcs": [f"{p.metadata.namespace}/{p.metadata.name}" for p in pending][:50],

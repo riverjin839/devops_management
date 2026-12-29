@@ -4,13 +4,13 @@
 // 「수집」 하나가 서비스별 수집 방식(K8S API·SSH)으로 갈라 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 // 첫 수집 값은 자동으로 기준 버전(V1 · 가져옴)이 된다. 탭: 설정 / 노드(적용·재시작 — CM Instances 처럼) / 수집 이력(날짜별 diff·원복) / 요약.
 import { useEffect, useMemo, useState } from 'react';
-import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { applyRunEvent, runLogged, summarizeLines, useRunLog } from '@/hooks/useRunLog';
+import { applyRunEvent, runLogged, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { useAuthStore } from '@/stores/authStore';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
@@ -38,9 +38,9 @@ import { RegistryHostsPanel } from '@/components/service-config/RegistryHostsPan
 import { useRegistryDraft } from '@/components/service-config/useRegistryDraft';
 import { RUN_STATUS } from '@/components/service-config/runStatus';
 import { nameOf, versionName } from '@/components/service-config/versionName';
-import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
+import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeadmCertsModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
-import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import type { ServiceConfigApplyRun, ServiceConfigCollectKind, ServiceConfigRow, ServiceConfigRuleResult, ServiceConfigView } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -155,7 +155,7 @@ export function ServiceConfigPage() {
   }, [service, tab]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [modal, setModal] = useState<ServiceConfigCollectKind | null>(null);
+  const [modal, setModal] = useState<ServiceConfigCollectKind | 'kubeadm-certs' | null>(null);
   const [saveOpen, setSaveOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [revertNo, setRevertNo] = useState<number | null>(null);
@@ -286,19 +286,21 @@ export function ServiceConfigPage() {
     } catch (e) {
       failed = formatApiError(e);
     }
-    if (failed) {
-      run.log('error', failed);
-      toast.error(`${verb} 실패`, failed);
-    }
-    run.end();
+    if (failed) run.fail(failed);
     setApplyStreaming(false);
     void invalidate();
     const done = final as ServiceConfigApplyRun | null;
     if (done) {
       const pending = done.nodeResults.filter((r) => r.restartPending).length;
       if (done.status === 'succeeded') toast.success(`${verb}을 마쳤습니다`, `대상 ${done.nodeResults.length}개 모두 성공${pending ? ` · 재시작 필요 ${pending}개(노드 탭)` : ''}`);
-      else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`, summarizeLines(done.nodeResults.filter((n) => n.status === 'failed').map((n) => `${n.node} — ${n.error ?? '실패'}`)) || undefined);
+      else {
+        // 서버 error 줄과 같은 `[노드] 사유` 꼴이라 같은 사유는 한 번만 뜬다.
+        const reasons = done.nodeResults.filter((n) => n.status === 'failed').map((n) => `[${n.node}] ${n.error ?? '실패'}`);
+        if (reasons.length || done.status === 'failed') run.fail(...reasons, `결과: ${RUN_STATUS[done.status].label}`);
+        else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`);
+      }
     }
+    run.end();
   };
 
   // 컨트롤 플레인 정적 파드 — 노드별 플래그(K8S API). 실행 로그는 화면 안 RunLogPanel.
@@ -499,6 +501,13 @@ export function ServiceConfigPage() {
                         <GitCompare /> 비교
                       </Button>
                     )}
+                    {service === 'kube-apiserver' && (
+                      <Button size="sm" variant="outline" disabled={!canOperate} onClick={() => setModal('kubeadm-certs')}
+                        title={withHint('SSH 로 kubeadm certs check-expiration 을 실행해 수집 — 인스펙터 「인증서 만료」 점검이 이 결과를 읽는다')}
+                        aria-label={ariaWithHint('인증서 만료 수집')}>
+                        <ShieldCheck /> 인증서 만료
+                      </Button>
+                    )}
                     <Button size="sm" disabled={!canOperate || collecting || collectKinds.length === 0} onClick={() => { void onCollect(); }}
                       title={withHint(`현재 값 수집 — ${collectPlan || '수집 방식 없음'} (노드 설정은 바꾸지 않는다)`)}
                       aria-label={ariaWithHint('수집')}>
@@ -630,11 +639,11 @@ export function ServiceConfigPage() {
                         ] as const} />
                       {counts && (
                         <span className="text-xs text-muted-foreground">
-                          항목 {counts.items}
-                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {counts.mixed}</span>
-                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {counts.differs}</span>
-                          {' · '}값 없음 {counts.unknown}
-                          {counts.notApplicable ? ` · 이 버전에 없음 ${counts.notApplicable}` : ''}
+                          항목 {formatNumber(counts.items)}
+                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {formatNumber(counts.mixed)}</span>
+                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {formatNumber(counts.differs)}</span>
+                          {' · '}값 없음 {formatNumber(counts.unknown)}
+                          {counts.notApplicable ? ` · 이 버전에 없음 ${formatNumber(counts.notApplicable)}` : ''}
                         </span>
                       )}
                     </div>
@@ -688,6 +697,7 @@ export function ServiceConfigPage() {
       </PageShell>
 
       <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} onClose={closeModal} />
+      <KubeadmCertsModal open={modal === 'kubeadm-certs'} clusterId={clusterId} onClose={closeModal} />
       <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} onClose={closeModal} />
       <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} onClose={closeModal} />
       <NicCollectModal open={modal === 'nic'} clusterId={clusterId} onClose={closeModal} />

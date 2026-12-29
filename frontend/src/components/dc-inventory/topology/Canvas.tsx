@@ -9,6 +9,7 @@ import {
 } from '../topologyLayout';
 import type { ShapeKind } from './Palette';
 import { edgeKey } from './actions';
+import { formatNumber } from '@/lib/utils';
 
 
 function curve(x1: number, y1: number, x2: number, y2: number): string {
@@ -68,7 +69,7 @@ export function Canvas({ topo, layout, selection, expanded, canOperate, linkFrom
     const label = `${fabricById.get(edge.upperId)?.hostname} → ${fabricById.get(edge.lowerId)?.hostname}`;
     return (
       <g key={edgeKey(edge)} className={faded ? 'opacity-30' : ''}>
-        <title>{label}{edge.cableCount ? ` · 케이블 ${edge.cableCount}개` : ' · 화면에서 그은 연결(케이블 미등록)'}</title>
+        <title>{label}{edge.cableCount ? ` · 케이블 ${formatNumber(edge.cableCount)}개` : ' · 화면에서 그은 연결(케이블 미등록)'}</title>
         <path d={d} className="fill-none stroke-transparent cursor-pointer" strokeWidth={12}
           onClick={(e) => h.nodeClick(e, { kind: 'edge', id: edgeKey(edge) })}
           onContextMenu={(e) => h.menu(e, { kind: 'edge', id: edgeKey(edge) })} />

@@ -24,6 +24,7 @@ from app.services.request_id_middleware import RequestIdMiddleware
 from app.services import command_trace
 from app.services.command_trace import CommandTraceMiddleware
 from app.services.memory_watch import MemoryWatchMiddleware
+from app.services.ssh_session import SshSessionMiddleware
 from app.services.dc_inventory.errors import DcError
 from app.services.dc_inventory.importer import FileError as DcFileError
 from app.database import engine, Base, SessionLocal
@@ -32,7 +33,6 @@ from fastapi import Depends
 from app.routers import (
     agent_router,
     clusters_router,
-    core_bundle_router,
     health_router,
     history_router,
     node_labels_router,
@@ -46,16 +46,15 @@ from app.routers import (
     confluence_router,
     servicenow_router,
     projects_router,
-    sprints_router,
     ui_settings_router,
     workflows_router,
     work_guide_router,
-    ops_note_router,
     voc_router,
     notices_router,
     reactions_router,
     sheets_router,
     doc_index_router,
+    doc_hub_router,
     sheets_collab_router,
     chart_maker_router,
     management_server_router,
@@ -63,6 +62,8 @@ from app.routers import (
     infra_nodes_router,
     dc_inventory_router,
     tcpdump_router,
+    tcpdump_session_router,
+    drop_trace_router,
     analyze_router,
     versions_router,
     bulk_exec_router,
@@ -77,8 +78,6 @@ from app.routers import (
     work_item_custom_fields_router,
     backup_router,
     schema_health_router,
-    batch_jobs_router,
-    commands_router,
     ansible_files_router,
     ansible_inventories_router,
     auth_router,
@@ -89,25 +88,26 @@ from app.routers import (
     audit_logs_router,
     system_errors_router,
     system_diagnostics_router,
-    check_results_router,
-    check_ingest_router,
-    check_definitions_router,
     notifications_router,
     lake_services_router,
-    bottleneck_router,
     lake_service_types_router,
     service_categories_router,
-    ops_check_router,
     k8s_resources_router,
     k8s_allocation_router,
     k8s_efficiency_router,
+    node_metrics_router,
     node_param_watch_router,
+    nic_tune_router,
     nic_watch_router,
     node_hub_router,
     manager_router,
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    cluster_build_report_router,
+    cluster_build_router,
+    cluster_build_plan_router,
+    gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
@@ -130,12 +130,9 @@ from app.routers import (
     cluster_items_router,
     cluster_trends_router,
     terminal_appearance_router,
-    k8s_events_router,
-    k8s_events_ingest_router,
     observability_router,
     observability_ingest_router,
     release_notes_router,
-    check_matrix_router,
     llm_settings_router,
     home_prefs_router,
     ns_prefs_router,
@@ -529,22 +526,44 @@ def _run_migrations():
         # 판정기(architecture_docs.exists)가 없어진 기본 항목 — 남겨 두면 실행 때마다 오류로 뜬다.
         _safe_exec("DELETE FROM inspector_items WHERE key = 'pep.arch' AND origin = 'builtin'",
                    label="drop retired inspector item pep.arch")
+    # v2 정리(2026-12-28, D-354) — 모범 사례 감사 삭제.
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'k8s_audit.settings'", label="drop retired k8s_audit.settings")
     # v2 정리(2026-12-19, D-274) — 화면 사용 현황(방문 기록) 삭제.
     _safe_exec("DROP TABLE IF EXISTS screen_visits CASCADE", label="drop retired screen_visits table")
     # v2 정리(2026-12-19, D-275) — 마인드맵 삭제. 노드가 맵을 참조하므로 노드부터.
     for _t in ("mindmap_nodes", "mindmaps"):
         _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    # v2 정리(2026-12-20, D-279·D-280) — DevOps Q&A(운영 노트)·주요 명령어 삭제. 공감(리액션)도 함께 지운다.
+    for _t in ("ops_notes", "command_entries"):
+        _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("reactions"):
+        _safe_exec("DELETE FROM reactions WHERE target_type = 'ops_note'", label="drop retired ops_note reactions")
+    # v2 정리(2026-12-21, D-286) — 파드 병목 진단 삭제.
+    _safe_exec("DROP TABLE IF EXISTS bottleneck_runs CASCADE", label="drop retired bottleneck_runs table")
+    # v2 정리(2026-12-28, D-342) — 배치잡·스프린트·오늘 할 일 삭제. 업무의 스프린트 칸도 지운다.
+    for _t in ("batch_job_runs", "batch_jobs", "sprints"):
+        _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("work_items"):
+        _safe_exec("ALTER TABLE work_items DROP COLUMN IF EXISTS sprint_id", label="drop retired work_items.sprint_id")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
     # 바뀌므로 막는다(routers/tenants.py 가 409 로 사유를 먼저 알려준다).
     from app.services.tenant_scope import TENANT_SCOPED_TABLES
     _existing_tables = set(inspector.get_table_names())
+    if "cluster_builds" in _existing_tables:
+        # K8S 구축 — 실행 클러스터 여러 개(D-351)
+        _safe_add_column("cluster_builds", "runner", "VARCHAR(36)")
+        _safe_add_column("cluster_builds", "forks", "INTEGER")
+        _safe_add_column("cluster_build_runs", "runner", "JSONB")
     if "tenants" in _existing_tables:
         # 멀티테넌시 4단계 — 테넌트별 LLM 라우팅 오버라이드
         _safe_add_column("tenants", "llm_routing", "JSONB")
         # 멀티테넌시 5단계 — 테넌트별 백그라운드 실행 동시성 상한 (NULL = 제한 없음)
         _safe_add_column("tenants", "max_concurrent_runs", "INTEGER")
+    if "mcp_tokens" in _existing_tables:
+        _safe_add_column("mcp_tokens", "can_write", "BOOLEAN NOT NULL DEFAULT false")
     for _t in TENANT_SCOPED_TABLES:
         if _t in _existing_tables:
             _safe_add_column(_t, "tenant_id", "UUID REFERENCES tenants(id) ON DELETE RESTRICT")
@@ -650,22 +669,9 @@ def _run_migrations():
             ("alertmanager_url", "VARCHAR(512)"),
             ("observability_mode", "VARCHAR(16) NOT NULL DEFAULT 'pull'"),
             ("observability_enabled", "BOOLEAN NOT NULL DEFAULT FALSE"),
-            # 점검 매트릭스 — core_bundle 행(DailyChecker 원자 실행) 클러스터별 cron.
-            # check_schedules(구 아침/점심/저녁) 완전 대체.
-            ("check_cron_expr", "VARCHAR(100)"),
-            ("check_cron_enabled", "BOOLEAN NOT NULL DEFAULT TRUE"),
-            ("check_last_run_at", "TIMESTAMP"),
         ]
         for col_name, col_type in new_cluster_cols:
             _safe_add_column("clusters", col_name, col_type)
-
-        # check_cron_expr 백필 — 기존 09/13/18시 하드코딩 스케줄과 동일한 동작을 보존.
-        # cron 이 아직 설정 안 된(NULL) 클러스터에만 적용 — 사용자가 명시적으로 지운 경우는 없음
-        # (지우기=NULL 로 재설정하는 UI 를 제공하지 않을 예정이라 매 부팅 재적용해도 안전).
-        _safe_exec(
-            "UPDATE clusters SET check_cron_expr = '0 9,13,18 * * *' WHERE check_cron_expr IS NULL",
-            label="backfill clusters.check_cron_expr",
-        )
 
         # seq 백필 — 기존 레코드는 created_at 순서대로 1000, 1010, 1020, ...
         # 새 컬럼이 막 추가됐다면 모두 default(1000) 이라 정렬이 안정적이지 않다.
@@ -992,14 +998,8 @@ def _run_migrations():
         _safe_add_column("work_items", "custom_values", "JSONB")
         # 공통업무(파트 회의 등)
         _safe_add_column("work_items", "all_attendees", "BOOLEAN NOT NULL DEFAULT FALSE")
-        # 스프린트(반복) 소속 — sprints 테이블은 create_all 로 생성됨.
-        _safe_add_column("work_items", "sprint_id", "UUID")
         # 유사 WorkItem 검색용 임베딩(제목+본문) — pgvector 확장 필요 (_ensure_pgvector_extension).
         _safe_add_column("work_items", "embedding", f"VECTOR({settings.embedding_dim})")
-        # 스프린트 JIRA 번호 및 Confluence 링크
-        _safe_add_column("sprints", "jira_no", "VARCHAR(100)")
-        _safe_add_column("sprints", "confluence_link", "VARCHAR(500)")
-        _safe_create_index("ix_work_items_sprint_id", "work_items", "(sprint_id)")
         # 등록자(생성자) — 본인이 등록한 work item 을 (담당자가 아니어도) 수정/삭제할 수 있도록.
         _safe_add_column("work_items", "created_by", "VARCHAR(100)")
         _safe_exec(
@@ -1119,6 +1119,18 @@ def _run_migrations():
         _safe_add_column("work_guides", "confluence_owner", "VARCHAR(100)")
         _safe_add_column("work_guides", "confluence_last_editor", "VARCHAR(100)")
         _safe_create_index("ix_work_guides_confluence_page_id", "work_guides", "(confluence_page_id)")
+        # 문서 허브 축(D-287)·공개 범위(D-288)
+        _safe_add_column("work_guides", "doc_type", "VARCHAR(20)")
+        _safe_add_column("work_guides", "service_key", "VARCHAR(64)")
+        _safe_add_column("work_guides", "visibility", "VARCHAR(20) NOT NULL DEFAULT 'shared'")
+        _safe_add_column("work_guides", "show_author", "BOOLEAN NOT NULL DEFAULT TRUE")
+        _safe_add_column("work_guides", "created_by", "VARCHAR(100)")
+        _safe_create_index("ix_work_guides_doc_type", "work_guides", "(doc_type)")
+        _safe_create_index("ix_work_guides_service_key", "work_guides", "(service_key)")
+        _safe_create_index("ix_work_guides_created_by", "work_guides", "(created_by)")
+        # 작업·장애 기록 → 문서(D-292)
+        _safe_add_column("work_guides", "work_item_id", "UUID REFERENCES work_items(id) ON DELETE SET NULL")
+        _safe_create_index("ix_work_guides_work_item_id", "work_guides", "(work_item_id)")
         # 시맨틱 검색용 HNSW 인덱스 — pgvector 미설치 환경이면 로깅만 하고 계속 (fail-open).
         _safe_exec(
             "CREATE INDEX IF NOT EXISTS ix_work_guides_embedding_hnsw "
@@ -1126,30 +1138,21 @@ def _run_migrations():
             label="work_guides embedding hnsw index",
         )
 
-    # ops_notes: RAG(근거 인용) 검색용 임베딩 — 구버전 DB 호환 보강.
-    if "ops_notes" in inspector.get_table_names():
-        _safe_add_column("ops_notes", "embedding", f"VECTOR({settings.embedding_dim})")
-
     # 지식베이스(KnowledgePage) 기능 제거 — 더 이상 사용하지 않는 테이블 정리(데이터 불필요).
     # 구버전 DB 에 남아있을 수 있는 3개 테이블을 안전하게 DROP.
     for _kb_table in ("knowledge_presence", "knowledge_page_versions", "knowledge_pages"):
         if _kb_table in inspector.get_table_names():
             _safe_exec(f"DROP TABLE IF EXISTS {_kb_table} CASCADE", label=f"drop {_kb_table}")
 
-    # confluence_url 컬럼 — 모든 작성형 엔티티 (tasks/issues/ops_notes/work_guides/
-    # command_entries/workflows)에 공통으로 Confluence 문서 링크를 저장.
+    # confluence_url 컬럼 — 모든 작성형 엔티티 (tasks/issues/work_guides/workflows)에
+    # 공통으로 Confluence 문서 링크를 저장.
     # work_items 는 통합 후 명칭. tasks/issues 는 마이그레이션 이전 환경 호환.
     _current_tables = set(inspect(engine).get_table_names())
     for tbl in (
-        "work_items", "tasks", "issues", "ops_notes", "work_guides",
-        "command_entries", "workflows",
+        "work_items", "tasks", "issues", "work_guides", "workflows",
     ):
         if tbl in _current_tables:
             _safe_add_column(tbl, "confluence_url", "TEXT")
-
-    # dl_url 컬럼 — 운영 노트(ops_notes) 전용 DL(Data Lake 등) 참고 링크.
-    if "ops_notes" in _current_tables:
-        _safe_add_column("ops_notes", "dl_url", "TEXT")
 
     # node_server_specs: 자산 대장 신규 필드
     if "node_server_specs" in inspector.get_table_names():
@@ -1162,44 +1165,6 @@ def _run_migrations():
         _safe_exec(
             "ALTER TABLE node_server_specs ALTER COLUMN disk_type TYPE VARCHAR(255)",
             label="node_server_specs.disk_type extend",
-        )
-
-    # daily_check_logs: AI 자동 리뷰 필드 추가 + 구버전 누락 컬럼 방어 보충
-    # 각 ALTER 는 _safe_add_column 으로 IF NOT EXISTS + try/except 처리되어 한 컬럼이
-    # 실패해도 다른 컬럼은 계속 진행, 부팅 자체는 막히지 않는다.
-    if "daily_check_logs" in inspector.get_table_names():
-        for col_name, col_type in [
-            # 모델에 일찍부터 있던 컬럼들 — 일부 오래된 DB 에는 빠져 있을 수 있음
-            ("checked_at", "TIMESTAMP WITHOUT TIME ZONE"),
-            ("check_duration_seconds", "INTEGER"),
-            ("api_server_details", "JSONB"),
-            ("components_status", "JSONB"),
-            ("nodes_status", "JSONB"),
-            ("system_pods_status", "JSONB"),
-            ("resource_summary", "JSONB"),
-            ("error_messages", "JSONB"),
-            ("warning_messages", "JSONB"),
-            # AI 자동 리뷰 (Phase 1)
-            ("ai_summary", "TEXT"),
-            ("ai_remediation", "TEXT"),
-            ("ai_diff", "JSONB"),
-            ("ai_trend", "JSONB"),
-            ("ai_status", "VARCHAR(20)"),
-            ("ai_generated_at", "TIMESTAMP WITHOUT TIME ZONE"),
-        ]:
-            _safe_add_column("daily_check_logs", col_name, col_type)
-        # checked_at 가 방금 추가됐다면 기존 행 backfill — check_date 를 기본값으로 사용.
-        _safe_exec(
-            "UPDATE daily_check_logs SET checked_at = check_date WHERE checked_at IS NULL",
-            label="daily_check_logs.checked_at backfill",
-        )
-        # 인덱스 — daily_check 결과 라우터가 ORDER BY checked_at DESC 를 자주 함.
-        _safe_create_index(
-            "ix_daily_check_logs_checked_at", "daily_check_logs", "(checked_at DESC)"
-        )
-        _safe_create_index(
-            "ix_daily_check_logs_cluster_checked", "daily_check_logs",
-            "(cluster_id, checked_at DESC)",
         )
 
     # check_logs: 구버전 누락 컬럼 방어 보충 (history.py 가 checked_at 으로 ORDER BY)
@@ -1224,71 +1189,6 @@ def _run_migrations():
         # 인덱스 — history.py 가 ORDER BY checked_at DESC 빈번.
         _safe_create_index("ix_check_logs_checked_at", "check_logs", "(checked_at DESC)")
         _safe_create_index("ix_check_logs_cluster_addon", "check_logs", "(cluster_id, addon_id)")
-
-    # deep_check_definitions / deep_check_results — Super Pod 결과 저장.
-    # SQLAlchemy create_all 이 이미 생성하지만, 명시적으로 인덱스/idempotent 보장.
-    if "deep_check_definitions" in inspector.get_table_names():
-        # 정의별 cron 디스패치 anchor (schedule_cron 배선) — 구버전 DB 보강.
-        _safe_add_column("deep_check_definitions", "last_run_at", "TIMESTAMP WITHOUT TIME ZONE")
-        _safe_add_column(
-            "deep_check_definitions", "affects_cluster_status", "BOOLEAN NOT NULL DEFAULT FALSE",
-        )
-        # parent_id — 클러스터 전용 오버라이드가 파생된 원본(글로벌) 정의. 매트릭스 행 전용
-        # 정의(check_matrix_items.definition_id) 계보를 구분해, 같은 check_type 으로 여러 행을
-        # 만들어도 클러스터 오버라이드가 섞이지 않게 한다.
-        _safe_add_column("deep_check_definitions", "parent_id", "UUID")
-        _safe_add_constraint(
-            "deep_check_definitions", "fk_deep_check_definitions_parent",
-            "FOREIGN KEY (parent_id) REFERENCES deep_check_definitions(id) ON DELETE CASCADE",
-            label="deep_check_definitions.parent_id FK",
-        )
-        _safe_create_index("ix_deep_check_definitions_cluster", "deep_check_definitions", "(cluster_id)")
-        _safe_create_index("ix_deep_check_definitions_type", "deep_check_definitions", "(check_type)")
-        _safe_create_index("ix_deep_check_definitions_parent", "deep_check_definitions", "(parent_id)")
-    if "deep_check_results" in inspector.get_table_names():
-        # 구버전 DB 호환 — 테이블이 이미 있으면 create_all 이 컬럼을 추가하지 않으므로
-        # 모델에 새로 생긴 컬럼을 명시적으로 보강한다. (index 생성보다 먼저!)
-        for col_name, col_type in [
-            ("check_type", "VARCHAR(50)"),
-            ("definition_id", "UUID"),
-            ("ai_summary", "TEXT"),
-            ("ai_remediation", "TEXT"),
-            ("duration_ms", "INTEGER"),
-            ("checked_at", "TIMESTAMP WITHOUT TIME ZONE"),
-            # 아래 두 컬럼은 모델 원본 컬럼이지만, 일부 구버전 DB(수동 스키마 초기화 등)에는
-            # 실제로 누락된 사례가 있었다 — 클러스터 삭제 시 ORM 이 연관 deep_check_results
-            # 행을 select 하며 500 ("column deep_check_results.status/.message does not
-            # exist")로 이어짐. 앞으로 이런 개별 누락을 사람이 계속 따라잡지 않도록
-            # _sync_missing_model_columns() 안전망도 함께 추가했다 (아래 참고).
-            ("status", "statusenum NOT NULL DEFAULT 'healthy'"),
-            ("message", "TEXT"),
-            ("details", "JSONB"),
-        ]:
-            _safe_add_column("deep_check_results", col_name, col_type)
-        # check_type 이 방금 추가됐다면 기존 행 backfill (NULL → 'unknown', 모델은 NOT NULL).
-        _safe_exec(
-            "UPDATE deep_check_results SET check_type = 'unknown' WHERE check_type IS NULL",
-            label="deep_check_results.check_type backfill",
-        )
-        # checked_at 이 방금 추가됐다면 기존 행 backfill (NULL → 현재시각).
-        _safe_exec(
-            "UPDATE deep_check_results SET checked_at = NOW() WHERE checked_at IS NULL",
-            label="deep_check_results.checked_at backfill",
-        )
-        # daily_check_log_id: 초기 스키마는 NOT NULL(모든 deep 결과가 일일점검 회차에
-        # 종속)이었으나, 지금은 정의 단독 실행("지금 점검"/매트릭스 셀 실행)이 회차 없이
-        # NULL 로 저장한다 — 모델은 nullable 인데 구버전 DB 에 NOT NULL 이 남아 있으면
-        # 매트릭스 deep_check 실행이 전부 IntegrityError(500) 로 죽는다. create_all 은
-        # 기존 컬럼의 제약을 바꾸지 않으므로 여기서 명시적으로 푼다.
-        _safe_exec(
-            "ALTER TABLE deep_check_results ALTER COLUMN daily_check_log_id DROP NOT NULL",
-            label="deep_check_results.daily_check_log_id nullable",
-        )
-        _safe_create_index("ix_deep_check_results_cluster", "deep_check_results", "(cluster_id)")
-        _safe_create_index("ix_deep_check_results_daily_log", "deep_check_results", "(daily_check_log_id)")
-        _safe_create_index("ix_deep_check_results_checked_at", "deep_check_results", "(checked_at DESC)")
-        # 정의별 실행 이력 조회용 (definitions/{id}/results)
-        _safe_create_index("ix_deep_check_results_definition", "deep_check_results", "(definition_id, checked_at DESC)")
 
     # user_jira_credentials: 인증 방식 컬럼 (PAT | 세션 쿠키). 구버전 DB 는 PAT 전용이라 기본 'pat'.
     if "user_jira_credentials" in inspector.get_table_names():
@@ -1340,57 +1240,6 @@ def _run_migrations():
         _safe_add_column("work_items", "servicenow_synced_at", "TIMESTAMP WITHOUT TIME ZONE")
         _safe_add_column("work_items", "servicenow_register_error", "TEXT")
         _safe_create_index("ix_work_items_servicenow_number", "work_items", "(servicenow_number)")
-
-    # batch_jobs: 저장형 자격증명 컬럼 추가 (스케줄 실행용)
-    if "batch_jobs" in inspector.get_table_names():
-        _safe_add_column("batch_jobs", "encrypted_password", "TEXT")
-        _safe_add_column("batch_jobs", "encrypted_private_key", "TEXT")
-        # 스케줄러 판정 가시화 (왜 스케줄이 안 돌았는지)
-        _safe_add_column("batch_jobs", "last_schedule_check_at", "TIMESTAMP")
-        _safe_add_column("batch_jobs", "last_schedule_note", "VARCHAR(200)")
-
-    # batch_job_runs: 실행 추적성(admin 상세 제어) — 누가 실행했는지 + 그 시점의
-    # 실제 파라미터 스냅샷(dry_run 여부 등).
-    if "batch_job_runs" in inspector.get_table_names():
-        _safe_add_column("batch_job_runs", "triggered_by_user_id", "VARCHAR(36)")
-        _safe_add_column("batch_job_runs", "triggered_by_username", "VARCHAR(64)")
-        _safe_add_column("batch_job_runs", "params_snapshot", "JSONB")
-        # 단계별 실행 trace + 실측 명령 기록 (배치잡 진행 상태 가시화)
-        _safe_add_column("batch_job_runs", "steps", "JSONB")
-        _safe_add_column("batch_job_runs", "commands", "JSONB")
-
-    # batch_jobs: 실행 중지(stop) 기능 — Celery 로 큐잉된(스케줄/일괄) 실행을
-    # revoke(terminate=True) 로 찾아 중단하기 위한 task id 추적.
-    if "batch_jobs" in inspector.get_table_names():
-        _safe_add_column("batch_jobs", "active_task_id", "VARCHAR(64)")
-
-    # batch_jobs/batch_job_runs: 스크립트 라이브러리 연동(Phase 2) — 컬럼만 먼저,
-    # REFERENCES 는 별도 ADD CONSTRAINT 로 분리(대상 테이블 부재 위험 격리, playbooks
-    # FK 컬럼과 동일 패턴).
-    if "batch_jobs" in inspector.get_table_names():
-        _safe_add_column("batch_jobs", "execution_mode", "VARCHAR(20) NOT NULL DEFAULT 'system'")
-        _safe_add_column("batch_jobs", "script_id", "UUID")
-        _safe_add_column("batch_jobs", "script_version_id", "UUID")
-        _safe_add_constraint(
-            "batch_jobs", "batch_jobs_script_id_fkey",
-            "FOREIGN KEY (script_id) REFERENCES executable_scripts(id)",
-            requires_tables=("executable_scripts",),
-            label="batch_jobs.script_id FK",
-        )
-        _safe_add_constraint(
-            "batch_jobs", "batch_jobs_script_version_id_fkey",
-            "FOREIGN KEY (script_version_id) REFERENCES executable_script_versions(id)",
-            requires_tables=("executable_script_versions",),
-            label="batch_jobs.script_version_id FK",
-        )
-    if "batch_job_runs" in inspector.get_table_names():
-        _safe_add_column("batch_job_runs", "script_version_id", "UUID")
-        _safe_add_constraint(
-            "batch_job_runs", "batch_job_runs_script_version_id_fkey",
-            "FOREIGN KEY (script_version_id) REFERENCES executable_script_versions(id)",
-            requires_tables=("executable_script_versions",),
-            label="batch_job_runs.script_version_id FK",
-        )
 
     # users: 강제 비밀번호 변경 플래그 + 레거시 role 정규화 + 에디터 개인 설정
     if "users" in inspector.get_table_names():
@@ -1453,57 +1302,6 @@ def _run_migrations():
         _safe_add_column("audit_logs", "tenant_name", "VARCHAR(100)")
         _safe_create_index("ix_audit_logs_tenant_created", "audit_logs", "(tenant_id, created_at DESC)")
 
-    # ops_check_*: 운영 점검 콘솔 — 테이블은 create_all 이 생성, 폴링/조회용 인덱스만 보강.
-    if "ops_check_runs" in inspector.get_table_names():
-        _safe_create_index("ix_ops_check_runs_cluster_created", "ops_check_runs", "(cluster_id, created_at DESC)")
-    if "ops_check_run_items" in inspector.get_table_names():
-        _safe_create_index("ix_ops_check_run_items_run", "ops_check_run_items", "(run_id)")
-        _safe_create_index("ix_ops_check_run_items_ref", "ops_check_run_items", "(source, item_ref_id)")
-
-    # check_matrix_items: 영역 구분(category) + 커스텀 행 색(color, 차트 토큰 프리셋 키) —
-    # 구버전 DB 보강. 값 backfill 은 _seed_check_matrix_items 의 backfill_item_metadata 가 담당.
-    if "check_matrix_items" in inspector.get_table_names():
-        _safe_add_column("check_matrix_items", "category", "VARCHAR(50)")
-        _safe_add_column("check_matrix_items", "color", "VARCHAR(20)")
-        # definition_id — 이 행 전용 deep_check 정의(커스텀 카드). NULL 이면 기존처럼
-        # check_type 으로 공유 정의를 해석한다(구버전 DB 는 전부 NULL = 동작 변화 없음).
-        _safe_add_column("check_matrix_items", "definition_id", "UUID")
-        _safe_add_constraint(
-            "check_matrix_items", "fk_check_matrix_items_definition",
-            "FOREIGN KEY (definition_id) REFERENCES deep_check_definitions(id) ON DELETE SET NULL",
-            requires_tables=("deep_check_definitions",),
-            label="check_matrix_items.definition_id FK",
-        )
-        _safe_create_index("ix_check_matrix_items_definition", "check_matrix_items", "(definition_id)")
-        # target_key — 실제 점검 대상(예: "etcd") 식별자, D-062 "대상 중복 표시". category 와
-        # 같은 자유 문자열 철학(운영자가 화면에서 편집). backfill 은 backfill_item_metadata 담당.
-        _safe_add_column("check_matrix_items", "target_key", "VARCHAR(80)")
-        # 배치잡·플레이북·수동 입력 행의 클러스터 종합 상태 반영 opt-in (2026-10 상용화 P2).
-        _safe_add_column("check_matrix_items", "affects_cluster_status", "BOOLEAN NOT NULL DEFAULT FALSE")
-
-    # check_matrix_runs: 점검 매트릭스 수행 로그 — 테이블은 create_all 이 생성하고,
-    # 셀별 최근 로그 조회 / 배치 진행률 폴링 / 리텐션 퍼지 스캔용 인덱스만 보강한다.
-    if "check_matrix_runs" in inspector.get_table_names():
-        _safe_create_index(
-            "ix_check_matrix_runs_cell", "check_matrix_runs", "(item_id, cluster_id, queued_at DESC)",
-        )
-        _safe_create_index("ix_check_matrix_runs_queued_at", "check_matrix_runs", "(queued_at DESC)")
-        _safe_create_index("ix_check_matrix_runs_batch", "check_matrix_runs", "(batch_id)")
-
-    # checkmatrixrunstate: 'cancelled' — 대기/실행 중 수행 취소(1.59 후속). 이미 있으면 보내지 않는다.
-    _safe_add_enum_value("checkmatrixrunstate", "cancelled")
-
-    # checkmatrixsourcetype: 'batch_job'/'playbook' 값 추가(D-066) — PostgreSQL enum 은
-    # create_all 이 새로 만들 때만 전체 값을 반영하고, 기존 DB 의 이미 존재하는 enum 타입에는
-    # 값을 추가해주지 않는다. ALTER TYPE ... ADD VALUE 는 트랜잭션 내 다른 DDL 과 묶이면
-    # 실패할 수 있어 단독 커넥션으로 분리한다(statusenum 'pending' 추가와 동일 패턴).
-    for _sourcetype_value in ("batch_job", "playbook"):
-        try:
-            with engine.begin() as conn:
-                conn.execute(text(f"ALTER TYPE checkmatrixsourcetype ADD VALUE IF NOT EXISTS '{_sourcetype_value}'"))
-        except Exception:
-            pass  # 이미 존재하거나 enum 이름이 다를 경우 무시
-
     # os_param_changes: OS 파라미터 변경 이력 — 테이블은 create_all, 조회 인덱스 보강.
     if "os_param_changes" in inspector.get_table_names():
         _safe_create_index("ix_os_param_changes_to_snap", "os_param_changes", "(node, to_snapshot_id)")
@@ -1514,11 +1312,28 @@ def _run_migrations():
     # node_param_agents: 노드 파라미터 에이전트 상태 — 테이블은 create_all, 워치독 조회 인덱스 보강.
     if "node_param_agents" in inspector.get_table_names():
         _safe_create_index("ix_node_param_agents_last_seen", "node_param_agents", "(last_seen_at)")
+        _safe_add_column("node_param_agents", "critical_count", "INTEGER NOT NULL DEFAULT 0")
+        _safe_add_column("node_param_agents", "file_errors", "JSONB")
+    if "node_health_clusters" in inspector.get_table_names():
+        _safe_add_column("node_health_clusters", "deaf_until", "TIMESTAMP")
+    if "node_health_events" in inspector.get_table_names():
+        _safe_add_column("node_health_events", "pending", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_create_index("ix_node_health_events_pending", "node_health_events", "(cluster_id) WHERE pending")
+    # 노드 메트릭 3차 — 메트릭별 알림 여부와 연속으로 기준을 넘은 목록(노드 상태 판정 입력).
+    if "node_metric_defs" in inspector.get_table_names():
+        _safe_add_column("node_metric_defs", "alert", "BOOLEAN NOT NULL DEFAULT TRUE")
+    if "node_metric_states" in inspector.get_table_names():
+        _safe_add_column("node_metric_states", "issues", "JSONB NOT NULL DEFAULT '[]'::jsonb")
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
+        _safe_add_column("node_inspect_runs", "cancel_requested", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_add_column("node_inspect_runs", "heartbeat_at", "TIMESTAMP")
     if "inspector_runs" in inspector.get_table_names():
         _safe_create_index("ix_inspector_runs_cluster_started", "inspector_runs", "(cluster_id, started_at)")
+        _safe_add_column("inspector_runs", "trigger", "VARCHAR(16) NOT NULL DEFAULT 'manual'")
+        _safe_add_column("inspector_runs", "cancel_requested", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_add_column("inspector_runs", "heartbeat_at", "TIMESTAMP")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
     if "llm_ops_runs" in inspector.get_table_names():
         _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
@@ -1541,6 +1356,17 @@ def _run_migrations():
         _safe_add_column("agent_messages", "feedback_note", "TEXT")
         _safe_add_column("agent_messages", "feedback_at", "TIMESTAMP")
     if "inspector_items" in inspector.get_table_names():
+        _safe_add_column("inspector_items", "cluster_ids", "JSONB NOT NULL DEFAULT '[]'::jsonb")
+        # 자동 점검 통합(2026-12) — 판정기 이름이 바뀐 기본 항목. 인증서는 스냅샷까지 읽는 등록 점검으로 바뀌었다.
+        _safe_exec(
+            "UPDATE inspector_items SET spec = jsonb_set(spec, '{builtin}', to_jsonb(CASE spec->>'builtin' "
+            "WHEN 'ops_check.summary' THEN 'inspector.summary' ELSE 'inspector.schedule' END::text)) "
+            "WHERE spec->>'builtin' IN ('ops_check.summary', 'check_matrix.cron')",
+            label="inspector_items rename builtin",
+        )
+        _safe_exec("DELETE FROM inspector_items WHERE spec->>'builtin' = 'checker.cert_expiry'",
+                   label="inspector_items drop old cert item")
+        _safe_exec("DELETE FROM inspector_results WHERE item_key = 'pep.cert'", label="inspector_results drop old cert item")
         # 알람 제거(2026-12) — 알람에 기대던 라이프사이클 판정기 항목(알람 설계·라우팅·미확인 위험 알람).
         _safe_exec(
             "DELETE FROM inspector_items WHERE key IN ('pep.alarm', 'pep.routing', 'pep.critical')",
@@ -1643,7 +1469,7 @@ def _run_migrations():
         _safe_add_column("cluster_items", "result_status", "VARCHAR(20)")
         _safe_create_index("ix_cluster_items_cluster", "cluster_items", "(cluster_id)")
 
-    # k8s_events: kubewatch 웹훅 수신 이벤트 — 테이블은 create_all, 인덱스 보강.
+    # k8s_events: kubewatch 로 받던 옛 이벤트(D-325 — 수신 제거, 기록만 보존) — 인덱스 보강.
     if "k8s_events" in inspector.get_table_names():
         _safe_create_index("ix_k8s_events_received_at", "k8s_events", "(received_at DESC)")
         _safe_create_index("ix_k8s_events_severity", "k8s_events", "(severity)")
@@ -1687,10 +1513,8 @@ def _run_migrations():
         _safe_create_index("ix_lake_services_domain", "lake_services", "(domain)")
 
     # 로그성 테이블 리텐션 purge 쿼리(WHERE <ts> < cutoff)가 seq scan 없이 돌도록
-    # 타임스탬프 컬럼에 인덱스 보강. daily_check_logs/check_logs/user_notifications 는
+    # 타임스탬프 컬럼에 인덱스 보강. check_logs/user_notifications 는
     # 지금까지 purge 대상이 아니었어서 인덱스가 없었다 — purge_logging_tables 추가와 짝.
-    if "daily_check_logs" in inspector.get_table_names():
-        _safe_create_index("ix_daily_check_logs_check_date", "daily_check_logs", "(check_date)")
     if "check_logs" in inspector.get_table_names():
         _safe_create_index("ix_check_logs_checked_at", "check_logs", "(checked_at)")
     if "user_notifications" in inspector.get_table_names():
@@ -1706,6 +1530,9 @@ def _run_migrations():
         # 외부 발송 점유·보류 — 다음 시도 시각(중복 발송 방지 + 보류 건이 배치를 막지 않게).
         _safe_add_column("user_notifications", "external_next_at", "TIMESTAMP")
         _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
+        _safe_add_column("user_notifications", "external_attempts", "INTEGER NOT NULL DEFAULT 0")
+        _safe_add_column("user_notifications", "urgent", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_add_column("user_notification_prefs", "urgent_now", "BOOLEAN NOT NULL DEFAULT TRUE")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
         # (받는 사람, 중복 방지 키) 유일 — 겹친 실행이 남긴 중복은 가장 먼저 만든 행만 남기고 지운 뒤 건다.
@@ -1759,8 +1586,8 @@ def _sync_missing_model_columns() -> None:
 
     위 `_run_migrations()` 는 테이블별로 "새로 생긴 컬럼"을 사람이 직접 나열해 챙기는
     방식인데, 목록에서 하나라도 빠지면 배포 후에는 조용히 있다가 그 컬럼을 건드리는
-    요청에서만 500(UndefinedColumn)으로 드러난다 (예: deep_check_results.status/.message —
-    클러스터 삭제 시 ORM 이 연관 행을 select 하면서 발견됨). 매번 새 에러가 날 때마다
+    요청에서만 500(UndefinedColumn)으로 드러난다 (클러스터 삭제 시 ORM 이
+    연관 행을 select 하면서 발견됨). 매번 새 에러가 날 때마다
     한 컬럼씩 추가하는 대신, 부팅마다 `Base.metadata` 의 전체 테이블/컬럼을 실제 DB와
     비교해 빠진 컬럼을 자동으로 채운다.
 
@@ -2045,58 +1872,6 @@ def _seed_default_playbooks():
         db.close()
 
 
-def _seed_default_deep_check_definitions():
-    """Seed default DeepCheckDefinition rows — registry 에 신규 check_type 이 추가되면
-    같은 check_type 의 글로벌 정의가 없을 때만 자동 등록.
-
-    사용자가 글로벌 정의를 삭제했다면 다음 부팅 시 다시 채워진다.
-    클러스터별 정의 (cluster_id IS NOT NULL) 와 사용자 수정은 영향 없음.
-    """
-    from app.models.check_definitions import DeepCheckDefinition
-    from app.services.registered_checks import REGISTRY
-
-    db = SessionLocal()
-    try:
-        existing = {
-            row[0]
-            for row in db.query(DeepCheckDefinition.check_type)
-            .filter(DeepCheckDefinition.cluster_id.is_(None))
-            .all()
-        }
-        # 정렬 시작점: 기존 최대 sort_order 다음.
-        max_sort = (
-            db.query(DeepCheckDefinition.sort_order)
-            .order_by(DeepCheckDefinition.sort_order.desc())
-            .limit(1)
-            .scalar()
-        ) or 0
-        sort_order = max_sort + 10 if existing else 0
-        added = 0
-        for ct, (_, spec) in REGISTRY.items():
-            if ct in existing:
-                continue
-            # custom_* 같은 템플릿형 타입은 admin 이 인스턴스를 직접 만든다 — 자동 시드 제외.
-            if not getattr(spec, "seed_default", True):
-                continue
-            db.add(DeepCheckDefinition(
-                cluster_id=None,
-                check_type=ct,
-                name=spec.display_name,
-                description=spec.description,
-                enabled=getattr(spec, "default_enabled", True),
-                schedule_cron=None,
-                thresholds=dict(spec.default_thresholds),
-                params=dict(spec.default_params),
-                sort_order=sort_order,
-            ))
-            sort_order += 10
-            added += 1
-        if added:
-            db.commit()
-    finally:
-        db.close()
-
-
 def _seed_default_isilon_commands():
     """Isilon NFS 수집용 기본(builtin) 명령을 글로벌 기본(server_id IS NULL)으로 시드.
 
@@ -2186,6 +1961,17 @@ def _seed_node_param_watch_rules():
         db.close()
 
 
+def _seed_node_metrics():
+    """노드 메트릭 기본 읽기 명령·메트릭 — 없는 것만(화면에서 고친 정의는 건드리지 않는다)."""
+    from app.services.node_metrics.service import seed
+
+    db = SessionLocal()
+    try:
+        seed(db)
+    finally:
+        db.close()
+
+
 def _seed_node_inspector_checks():
     """노드 인스펙터 기본 검사 정의 — 없는 check_id 만(운영자가 고치거나 지운 검사는 건드리지 않는다)."""
     from app.services.node_inspector.seed import seed_default_checks
@@ -2206,6 +1992,47 @@ def _seed_inspector_items():
         seed_defaults(db)
     finally:
         db.close()
+
+
+def _seed_inspector_schedules():
+    """옛 자동 점검 설정을 옮긴 뒤(한 번), 정기 실행이 없던 클러스터에 기본 주기를 넣는다."""
+    from app.services.inspector.migrate_checks import migrate
+    from app.services.inspector.schedule import seed
+
+    db = SessionLocal()
+    try:
+        migrate(db)
+        seed(db)
+    finally:
+        db.close()
+
+
+_CHECK_ENGINE_TABLES = (
+    "check_matrix_result_logs", "check_matrix_results", "check_matrix_runs", "check_matrix_schedules", "check_matrix_items",
+    "deep_check_results", "deep_check_definitions", "ops_check_run_items", "ops_check_runs", "daily_check_logs",
+)
+
+
+def _drop_check_engine():
+    """옛 자동 점검 표 삭제(D-319) — 설정을 인스펙터로 옮긴 표식이 있을 때만(옮기기 전에 지우면 기준값을 잃는다)."""
+    from app.models.app_setting import AppSetting
+    from app.services.inspector.migrate_checks import DONE_KEY
+
+    db = SessionLocal()
+    try:
+        if not db.query(AppSetting.id).filter(AppSetting.key == DONE_KEY).first():
+            return
+        db.query(AppSetting).filter(AppSetting.key.in_(("check_matrix.settings", "check_matrix.schedule_seed_state"))).delete(synchronize_session=False)
+        db.commit()
+    finally:
+        db.close()
+    for table in _CHECK_ENGINE_TABLES:
+        if _relation_exists(table):
+            _safe_exec(f"DROP TABLE IF EXISTS {table} CASCADE", label=f"drop retired {table} table")
+    # 열은 남기고 값만 비운다 — 롤링 배포 중인 옛 파드가 clusters 를 읽을 때 이 열을 SELECT 한다.
+    if "check_cron_expr" in {c["name"] for c in inspect(engine).get_columns("clusters")}:
+        _safe_exec("UPDATE clusters SET check_cron_expr = NULL, check_last_run_at = NULL WHERE check_cron_expr IS NOT NULL",
+                   label="clear retired clusters.check_cron_expr")
 
 
 def _seed_assistant_skills():
@@ -2643,36 +2470,6 @@ def _migrate_home_prefs_layout():
         db.close()
 
 
-def _seed_check_matrix_items():
-    """점검 매트릭스 기본 행 시드 — 테이블이 비어있을 때만(사용자 삭제/추가는 보존)."""
-    from app.services import check_matrix_service as cms
-
-    db = SessionLocal()
-    try:
-        added = cms.seed_default_items(db)
-        if added:
-            _log.info("seeded %d check matrix items", added)
-        # 단위/영역/기본색 도입 이전에 시드된 설치본 보강 — 빈 값만 채운다(idempotent).
-        filled = cms.backfill_item_metadata(db)
-        if filled:
-            _log.info("backfilled metadata for %d check matrix items", filled)
-    finally:
-        db.close()
-
-
-def _seed_check_matrix_schedules():
-    """시드된 deep_check 행 중 REGISTRY.default_enabled 인 것만 클러스터별 기본 cron 부여."""
-    from app.services import check_matrix_service as cms
-
-    db = SessionLocal()
-    try:
-        added = cms.seed_default_schedules(db)
-        if added:
-            _log.info("seeded %d check matrix schedules", added)
-    finally:
-        db.close()
-
-
 def _seed_initial_admin():
     """Create the bootstrap admin if no users exist yet. Idempotent."""
     db = SessionLocal()
@@ -2807,14 +2604,14 @@ async def lifespan(app: FastAPI):
             ("seed_metric_cards", _seed_default_metric_cards),
             ("seed_cluster_items", _seed_cluster_items),
             ("seed_playbooks", _seed_default_playbooks),
-            ("seed_deep_check_definitions", _seed_default_deep_check_definitions),
             ("seed_isilon_commands", _seed_default_isilon_commands),
-            ("seed_check_matrix_items", _seed_check_matrix_items),
-            ("seed_check_matrix_schedules", _seed_check_matrix_schedules),
             ("seed_metric_checklist_items", _seed_default_metric_checklist_items),
             ("seed_node_param_watch_rules", _seed_node_param_watch_rules),
+            ("seed_node_metrics", _seed_node_metrics),
             ("seed_node_inspector_checks", _seed_node_inspector_checks),
             ("seed_inspector_items", _seed_inspector_items),
+            ("seed_inspector_schedules", _seed_inspector_schedules),
+            ("drop_check_engine", _drop_check_engine),
             ("seed_service_config_catalog", _seed_service_config_catalog),
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),
@@ -2867,7 +2664,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.1.0",
+    version="2.55.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2891,6 +2688,8 @@ if extra_origins:
 app.add_middleware(RequestIdMiddleware)
 # 실행 명령 추적 — 관리자 요청에서 노드·클러스터에 나간 명령을 X-PEP-Commands 헤더로 돌려준다(services/command_trace.py).
 app.add_middleware(CommandTraceMiddleware)
+# 세션에 보관한 SSH 계정(services/ssh_session.py) — 요청 모델 검증 때 지금 세션을 찾을 수 있게 scope 를 걸어 둔다.
+app.add_middleware(SshSessionMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
@@ -2948,7 +2747,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 # 워커 메모리 진단 — 가장 바깥에 둬 스트리밍 응답의 본문 전송이 끝난 시점까지 잰다(services/memory_watch.py).
 app.add_middleware(MemoryWatchMiddleware, delta_mb=settings.mem_watch_delta_mb, rss_mb=settings.mem_watch_rss_mb)
 
-# Public routers (no auth) — login + liveness/readiness probes.
+# Public routers (no auth) — login. 프로브(/health·/health/live·/health/ready)는 아래에서 앱에 직접 건다.
 app.include_router(auth_router, prefix="/api/v1")
 # 사내 IdP SSO(OIDC) — 로그인 진입점이라 public. 설정 조회·수정·연결 확인은 엔드포인트가 require_admin.
 app.include_router(auth_oidc_router, prefix="/api/v1")
@@ -2958,9 +2757,6 @@ app.include_router(auth_token_sso_router, prefix="/api/v1")
 app.include_router(auth_ldap_router, prefix="/api/v1")
 # 로그인 화면 가입 신청 — 신청 접수·공개 설정만 public, 설정·목록·승인·거절은 엔드포인트가 require_admin.
 app.include_router(auth_signup_router, prefix="/api/v1")
-app.include_router(health_router, prefix="/api/v1")
-# Super pod ingest 는 bearer 토큰만 자체 검증 — JWT 의존성 없음.
-app.include_router(check_ingest_router, prefix="/api/v1")
 
 # Protected routers — every endpoint below requires a valid JWT.
 # enforce_feature_access: Settings "접근 제어" 규칙을 화면 전용 API 에도 서버 측에서 강제한다
@@ -2970,9 +2766,8 @@ _auth = [Depends(get_current_user), Depends(enforce_feature_access)]
 # 요구한다 (services/cluster_access.py). 바인딩 없는 클러스터는 기존처럼 열려 있다.
 _cluster_scoped = _auth + [Depends(enforce_cluster_access)]
 app.include_router(clusters_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(health_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(history_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(core_bundle_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(check_matrix_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(playbooks_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(ansible_console_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(agent_router, prefix="/api/v1", dependencies=_auth)
@@ -2983,19 +2778,18 @@ app.include_router(jira_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(confluence_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(servicenow_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(projects_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(sprints_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ui_settings_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_labels_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(k8s_rbac_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_images_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(workflows_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(work_guide_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(ops_note_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(doc_hub_router, prefix="/api/v1", dependencies=_auth)
 # 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).
 app.include_router(sheets_collab_router, prefix="/api/v1")
 app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
@@ -3003,6 +2797,7 @@ app.include_router(management_server_router, prefix="/api/v1", dependencies=_aut
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(infra_nodes_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(tcpdump_router, prefix="/api/v1", dependencies=_cluster_scoped)  # 본문 cluster_id·host 는 엔드포인트가 operate 판정(D-169)
+app.include_router(drop_trace_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(analyze_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(versions_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(bulk_exec_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -3019,27 +2814,18 @@ app.include_router(cluster_custom_fields_router, prefix="/api/v1", dependencies=
 app.include_router(work_item_custom_fields_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(backup_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(schema_health_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(batch_jobs_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(commands_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ansible_files_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ansible_inventories_router, prefix="/api/v1", dependencies=_auth)
-# Deep check 결과 조회/관리/이력 — JWT 보호.
-app.include_router(check_results_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(check_definitions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notifications_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(audit_logs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(system_errors_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(system_diagnostics_router, prefix="/api/v1", dependencies=_auth)
 # lake-service-monitoring (신규 PDCA) — LAKE OSS 서비스 모니터링.
 app.include_router(lake_services_router, prefix="/api/v1", dependencies=_auth)
-# pod-bottleneck-analyzer (신규 PDCA) — pod-to-pod 병목 진단 (4-Probe Strategy).
-app.include_router(bottleneck_router, prefix="/api/v1", dependencies=_auth)
 # lake-service-type-management (신규 PDCA) — DB-driven service_type 카탈로그.
 app.include_router(lake_service_types_router, prefix="/api/v1", dependencies=_auth)
 # PEP/APP 서비스 상위 카테고리 카탈로그 (Runtime/Catalog/Workflow/JupyterLab 등, Settings 관리).
 app.include_router(service_categories_router, prefix="/api/v1", dependencies=_auth)
-# ops-checks (운영 점검 통합 콘솔) — 여러 점검 소스를 골라 일괄/개별 실행.
-app.include_router(ops_check_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # k8s-resources (Lens 식 상세 관리) — 리소스 탐색 + 쓰기 액션(require_operator) + RBAC/CRD.
 app.include_router(k8s_resources_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # k8s-allocation (자원 관리) — 노드/NS/워크로드/파드 단위 request vs 사용량(slack) 가시화(읽기 전용).
@@ -3049,14 +2835,22 @@ app.include_router(k8s_efficiency_router, prefix="/api/v1", dependencies=_cluste
 # 먼저 include 해 같은 prefix 의 무인증 경로가 우선 매칭되게 하고, 나머지(규칙·상태·매니페스트)는 JWT.
 app.include_router(node_param_ingest_router, prefix="/api/v1")
 app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(node_metrics_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# NIC 튜닝 창 — 노드 1대에 명령 1줄씩(operator, 위험 명령은 확인 뒤 실행).
+app.include_router(nic_tune_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
 app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# 설치 Job 의 보고 — 로그인 대신 설치 1건에만 쓰는 토큰을 엔드포인트가 확인한다.
+app.include_router(cluster_build_report_router, prefix="/api/v1")
+app.include_router(cluster_build_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(cluster_build_plan_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
@@ -3089,15 +2883,14 @@ app.include_router(k9s_ssh_router, prefix="/api/v1")
 # 개별 노드 SSH 터미널(WebSocket) — 위와 동일. REST 인 /node-ssh/test 는 엔드포인트에서
 # require_operator 를 직접 건다.
 app.include_router(node_ssh_router, prefix="/api/v1")
+# TCPDUMP 캡처 세션(WebSocket) — 위와 동일.
+app.include_router(tcpdump_session_router, prefix="/api/v1")
 # metric-trend — 일일점검 리뷰: 리소스 수 추세 체크리스트(자동/수동 스냅샷 + 체크 + 항목 CRUD).
 app.include_router(metric_trend_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # service-topology — 서비스 동작 플로우 가시화(자동 그래프 + 수동 연계 + 실트래픽).
 app.include_router(cluster_items_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # terminal-appearance — 모든 로그 화면(LogViewer) 공유 글꼴/색상 테마(개인화 + admin 공용 배포).
 app.include_router(terminal_appearance_router, prefix="/api/v1", dependencies=_auth)
-# k8s_events — kubewatch 웹훅 수신(토큰 인증) + 이벤트 조회(JWT)
-app.include_router(k8s_events_ingest_router, prefix="/api/v1")
-app.include_router(k8s_events_router, prefix="/api/v1", dependencies=_auth)
 # observability — 관측 스택 지표 대시보드(JWT) + 스냅샷 수신(Bearer 토큰 자체 검증).
 # ingest 라우터를 먼저 include 해야 같은 prefix 에서 무인증 경로가 우선 매칭된다.
 app.include_router(observability_ingest_router, prefix="/api/v1")
@@ -3115,7 +2908,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.1.0",
+        "version": "2.55.0",
         "status": "running"
     }
 

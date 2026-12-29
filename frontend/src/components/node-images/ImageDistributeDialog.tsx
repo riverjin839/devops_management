@@ -1,3 +1,6 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -24,9 +27,13 @@ import {
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { pickPrimaryName } from './utils';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface ClusterOption {
   id: string;
@@ -114,10 +121,9 @@ export function ImageDistributeDialog({
   const [runtime, setRuntime] = useState<'auto' | 'crictl' | 'nerdctl' | 'ctr'>('crictl');
   const [namespace, setNamespace] = useState('k8s.io');
   const [useSudo, setUseSudo] = useState(false);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [parallelism, setParallelism] = useState(5);
   const [execTimeout, setExecTimeout] = useState(600);
@@ -211,14 +217,14 @@ export function ImageDistributeDialog({
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby={f('title')}>
-      <div className="absolute inset-0 bg-black/60" onClick={() => !runMut.isPending && onClose()} />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 max-h-[92vh] overflow-hidden flex flex-col">
+      <div className="absolute inset-0 bg-black/50" onClick={() => !runMut.isPending && onClose()} />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[92vh] overflow-hidden flex flex-col">
         {/* 헤더 */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <div className="flex-1 min-w-0">
-            <h2 id={f('title')} className="text-sm font-semibold flex items-center gap-1.5">
+            <h2 id={f('title')} className="text-base font-semibold flex items-center gap-1.5">
               <Send className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden />
-              이미지 배포 (다른 노드로 prepull)
+              이미지 배포 (다른 노드로 prepull) <InfoHint text="대상 노드에 SSH 로 접속해 컨테이너 런타임(crictl/nerdctl/ctr)으로 이미지를 pull 합니다. 대상 노드가 이미지 레지스트리에 닿아야 합니다." />
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5 font-mono break-all">{image}</p>
           </div>
@@ -229,10 +235,6 @@ export function ImageDistributeDialog({
         </div>
 
         <div className="px-5 py-4 overflow-y-auto space-y-4">
-          <p className="text-xs text-muted-foreground">
-            대상 노드에 SSH 접속 후 컨테이너 런타임(crictl/nerdctl/ctr)으로 이미지를 레지스트리에서
-            pull 합니다. 대상 노드가 이미지 레지스트리에 도달 가능해야 합니다.
-          </p>
 
           {/* 대상 클러스터 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -324,18 +326,8 @@ export function ImageDistributeDialog({
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px" role="group" aria-label="SSH 인증 방식">
-                {(['password', 'key'] as const).map((m) => (
-                  <button key={m} type="button" onClick={() => setAuthMode(m)}
-                    aria-pressed={authMode === m}
-                    className={`px-2 py-0.5 text-xs font-medium rounded-md ${
-                      authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}>
-                    {m === 'password' ? '비밀번호' : '개인키'}
-                  </button>
-                ))}
-              </div>
-              <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
+              <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
+              <span className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</span>
             </div>
             {authMode === 'password' ? (
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -357,9 +349,9 @@ export function ImageDistributeDialog({
           <div>
             <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
               <label className="text-xs text-foreground font-semibold">
-                대상 노드 ({selected.size} / {nodes.length} 선택)
+                대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)} 선택)
                 {!coverageComputing && (
-                  <span className="ml-1 text-muted-foreground">· 보유 {havingNodes.size} · 미보유 {Math.max(0, nodes.length - havingNodes.size)}</span>
+                  <span className="ml-1 text-muted-foreground">· 보유 {formatNumber(havingNodes.size)} · 미보유 {formatNumber(Math.max(0, nodes.length - havingNodes.size))}</span>
                 )}
               </label>
               <div className="flex gap-2">
@@ -430,29 +422,25 @@ export function ImageDistributeDialog({
           {/* 결과 */}
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border flex-wrap">
-                <span className="text-sm font-semibold">배포 결과</span>
-                <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {result.okCount}</span>
+              <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border flex-wrap">
+                <span className="text-sm font-semibold">배포 결과 <InfoHint text="성공의 verified present 는 노드에서 실제 적재를 확인한 것입니다. 이미지 목록의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다." /></span>
+                <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {formatNumber(result.okCount)}</span>
                 {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
                 <span className={`text-xs px-2 py-0.5 rounded border ${
                   result.errorCount > 0
                     ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
                     : 'bg-secondary text-muted-foreground border-border'
-                }`}>실패 {result.errorCount}</span>
-                <span className="text-xs text-muted-foreground">총 {result.totalDurationMs}ms</span>
+                }`}>실패 {formatNumber(result.errorCount)}</span>
+                <span className="text-xs text-muted-foreground">총 {formatNumber(result.totalDurationMs)}ms</span>
               </div>
-              <p className="px-3 py-1.5 text-xs text-muted-foreground bg-muted/10 border-b border-border">
-                성공 결과의 <span className="font-mono">verified present</span> 는 노드에서 실제 적재를 확인한 것입니다.
-                노드 이미지 목록(K8S API)의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다.
-              </p>
               <DoubleScrollX>
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/20">
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="px-2 py-1 w-6"><span className="sr-only">펼치기</span></th>
-                      <th className="px-2 py-1">노드</th>
-                      <th className="px-2 py-1">상태</th>
-                      <th className="px-2 py-1">exit · 소요</th>
+                  <thead>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2 w-6')}><span className="sr-only">펼치기</span></th>
+                      <th className={cn(SHEET_TH, 'px-2')}>노드</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>상태</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>exit · 소요</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -469,7 +457,7 @@ export function ImageDistributeDialog({
         {/* 푸터 */}
         <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <p className="text-xs text-muted-foreground">
-            {selectedTargets.length}개 노드 → <span className="font-mono">{targetClusterName}</span>
+            {formatNumber(selectedTargets.length)}개 노드 → <span className="font-mono">{targetClusterName}</span>
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} disabled={runMut.isPending}
@@ -478,15 +466,15 @@ export function ImageDistributeDialog({
             </button>
             {runMut.isPending ? (
               <button type="button" onClick={runMut.abort}
-                className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-xl hover:bg-status-critical/90">
+                className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}>
                 <Loader2 className="w-3 h-3 animate-spin" /> 중지
               </button>
             ) : (
               <button type="button" onClick={() => setConfirmOpen(true)} disabled={!canRun}
                 title={runTitle}
-                aria-label={access.ariaWithHint(`배포 실행 (${selectedTargets.length})`)}
+                aria-label={access.ariaWithHint(`배포 실행 (${formatNumber(selectedTargets.length)})`)}
                 className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
-                <Play className="w-3 h-3" /> 배포 실행 ({selectedTargets.length})
+                <Play className="w-3 h-3" /> 배포 실행 ({formatNumber(selectedTargets.length)})
               </button>
             )}
           </div>
@@ -497,23 +485,23 @@ export function ImageDistributeDialog({
         open={confirmOpen}
         title="이미지를 배포할까요?"
         description="선택한 노드에 SSH 로 접속해 레지스트리에서 이미지를 pull 합니다. 노드 디스크와 레지스트리 대역폭을 씁니다."
-        confirmLabel={`배포 실행 (${selectedTargets.length})`}
+        confirmLabel={`배포 실행 (${formatNumber(selectedTargets.length)})`}
         onConfirm={() => { void handleRun(); }}
         onCancel={() => setConfirmOpen(false)}
       >
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mb-2">
-          <dt className="text-muted-foreground">이미지</dt>
-          <dd className="font-mono break-all">{image}</dd>
-          <dt className="text-muted-foreground">대상 클러스터</dt>
-          <dd className="font-medium">{targetClusterName}</dd>
-          <dt className="text-muted-foreground">런타임</dt>
+        <dl className="detail-section mb-2">
+          <dt>이미지</dt>
+          <dd className="font-mono">{image}</dd>
+          <dt>대상 클러스터</dt>
+          <dd>{targetClusterName}</dd>
+          <dt>런타임</dt>
           <dd className="font-mono">{runtime === 'crictl' ? 'crictl' : `${runtime} (ns ${namespace})`}{useSudo ? ' · sudo' : ''}</dd>
-          <dt className="text-muted-foreground">노드</dt>
-          <dd>{selectedTargets.length}대 · 동시 {parallelism} · 노드당 {execTimeout}초</dd>
+          <dt>노드</dt>
+          <dd>{formatNumber(selectedTargets.length)}대 · 동시 {parallelism} · 노드당 {execTimeout}초</dd>
         </dl>
         <ul className="font-mono text-xs space-y-0.5 max-h-32 overflow-y-auto">
           {selectedTargets.slice(0, 20).map((t) => <li key={t.name}>{t.name} ({t.host})</li>)}
-          {selectedTargets.length > 20 && <li className="text-muted-foreground">외 {selectedTargets.length - 20}대</li>}
+          {selectedTargets.length > 20 && <li className="text-muted-foreground">외 {formatNumber(selectedTargets.length - 20)}대</li>}
         </ul>
       </ConfirmDialog>
     </div>
@@ -526,9 +514,9 @@ function ResultRow({ r }: { r: BulkExecResultItem }) {
   const Icon = meta.icon;
   return (
     <>
-      <tr className="border-t border-border align-top hover:bg-muted/10">
+      <tr className="border-t border-border align-top hover:bg-row-hover">
         <td className="px-2 py-1.5">
-          <button type="button" onClick={() => setOpen((v) => !v)} className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
+          <button type="button" onClick={() => setOpen((v) => !v)} className="p-0.5 rounded-xl text-muted-foreground hover:text-foreground"
             aria-expanded={open} aria-label={`${r.name || r.host} 출력 ${open ? '접기' : '펼치기'}`}>
             {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           </button>
@@ -545,7 +533,7 @@ function ResultRow({ r }: { r: BulkExecResultItem }) {
           </span>
         </td>
         <td className="px-2 py-1.5 font-mono text-xs text-muted-foreground">
-          {r.exitCode ?? '—'} · {r.durationMs}ms
+          {r.exitCode ?? '—'} · {formatNumber(r.durationMs)}ms
         </td>
       </tr>
       {open && (

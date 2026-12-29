@@ -3,6 +3,7 @@
 // 클러스터마다 그 클러스터의 Prometheus 로 질의한다. Grafana 공유 패널 차트(홈 「+ 차트 추가」에서 만든다)는
 // 여기서 제목·단위·최대·순서·삭제만 바꾼다 — 패널 정보는 그대로 보낸다.
 import { useEffect, useState } from 'react';
+import { BusyLabel } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -68,7 +69,7 @@ export function ManagerChartSettingsDialog({ open, onClose, scope: initial = 'cl
         </div>
         <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-5 py-1">
           {(rows ?? []).map((r, i) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1fr)_72px_72px_32px] gap-2 rounded-md border border-border p-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_72px_72px_32px] gap-2 rounded-xl border border-border p-2">
               <input className={INPUT} value={r.title} onChange={(e) => patch(i, { title: e.target.value })} placeholder="제목" aria-label={`차트 ${i + 1} 제목`} />
               <input className={INPUT} value={r.unit} onChange={(e) => patch(i, { unit: e.target.value })} placeholder="단위" aria-label={`차트 ${i + 1} 단위`} />
               <input className={INPUT} value={r.max ?? ''} inputMode="decimal" placeholder="최대"
@@ -101,7 +102,7 @@ export function ManagerChartSettingsDialog({ open, onClose, scope: initial = 'cl
           <div className="flex gap-2">
             <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>
             <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()}
-              disabled={save.isPending || Object.values(edits).some((l) => (l ?? []).some((r) => !r.title.trim() || (r.source !== 'grafana' && !(r.promql ?? '').trim())))}>저장</button>
+              disabled={save.isPending || Object.values(edits).some((l) => (l ?? []).some((r) => !r.title.trim() || (r.source !== 'grafana' && !(r.promql ?? '').trim())))} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
           </div>
         </DialogFooter>
       </DialogContent>

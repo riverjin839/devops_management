@@ -1,14 +1,7 @@
 """로그성 테이블 리텐션 정리 — 무한 증가 방지.
 
-``check_matrix_result_logs``/``deep_check_results`` 는 이미 각자 도메인 서비스
-(``check_matrix_service.purge_expired_logs`` / ``check_definition_runner.purge_expired_results``)
-에 청크 삭제 purge 가 있다. 이 모듈은 그 패턴을 나머지 로그성 테이블에도 동일하게
-적용한다 — ``daily_check_logs``/``check_logs``/``k8s_events``/``user_notifications`` 는 지금까지 purge 대상이 아니어서 무기한 증가했고, ``audit_logs`` 는
-감사 추적 목적상 더 긴 기간을 둔다.
-
-보관 일수는 테이블 성격에 따라 하드코딩한다(운영자가 조정하려면 이 상수만 바꾸면
-됨) — check_matrix/deep_check 의 사용자 설정 가능한 ``retention_days`` 와는 별개다
-(그쪽은 "점검 이력 조회 기간"이라는 다른 목적의 UI 설정).
+``check_logs``·``k8s_events``·``user_notifications``·실행 이력처럼 계속 쌓이는 테이블을 청크 단위로 지운다.
+보관 일수는 테이블 성격에 따라 ``RETENTION_DAYS`` 상수로 둔다(``audit_logs`` 는 감사 추적 목적상 더 길다).
 """
 from __future__ import annotations
 
@@ -19,7 +12,6 @@ from sqlalchemy.orm import Session
 
 from app.models.audit_log import AuditLog
 from app.models.check_log import CheckLog
-from app.models.core_bundle_snapshot import DailyCheckLog
 from app.models.incident_analysis import IncidentAnalysis
 from app.models.agent_conversation import AgentConversation, AgentMessage
 from app.models.k8s_event import K8sEvent
@@ -27,19 +19,20 @@ from app.models.user_notification import UserNotification, WorkAlarmDismissal
 from app.models.k8s_efficiency import K8sEfficiencyRun, K8sNamespaceSample, K8sWorkloadSample
 from app.models.ns_migration import NsMigrationRun
 from app.models.node_nic_daily import NodeNicDailySnapshot
+from app.models.node_health import NodeHealthEvent, NodeHealthSpan
 from app.models.node_inspector import NodeInspectRun
 from app.models.inspector import InspectorRun
+from app.models.drop_trace import DropTraceRun
 from app.models.llm_ops import LlmOpsReport, LlmOpsRun
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigChange
 from app.models.ansible_adhoc import AnsibleAdhocRun
 from app.models.common_service import CommonServiceChange, CommonServiceRun, CommonServiceSnapshot
 from app.models.system_error_log import SystemErrorLog
 
-# daily_check_logs/check_logs 는 점검 이력 조회 UX 를 감안해 90일, k8s_events 는
+# check_logs 는 점검 이력 조회 UX 를 감안해 90일, k8s_events 는
 # 변경 이벤트라 회전이 빨라 21일, audit_logs 는 감사 추적 목적상 1년,
 # user_notifications 는 알림 배지 성격이라 90일이면 충분하다.
 RETENTION_DAYS: dict[str, int] = {
-    "daily_check_logs": 90,
     "check_logs": 90,
     "k8s_events": 21,
     "audit_logs": 365,
@@ -66,6 +59,11 @@ RETENTION_DAYS: dict[str, int] = {
     "service_config_changes": 400,
     # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용이라 90일.
     "node_nic_daily_snapshots": 90,
+    # 드롭 추적 실행(명령 출력 원본 포함) — 장애 회고용 90일.
+    "drop_trace_runs": 90,
+    # 노드 상태 판정 — 화면은 30일까지 보이고 `pep health` 는 90일까지 집계한다.
+    "node_health_events": 90,
+    "node_health_spans": 90,
     # 노드 인스펙터 실행 이력 — 업그레이드·노드 추가 전 점검 근거(경고 확인자 포함)라 1년.
     "node_inspect_runs": 365,
     # 라이프사이클·K8S 인스펙터 실행 이력 — 단계 전환 근거라 1년.
@@ -90,8 +88,7 @@ _BATCH_SIZE = 5000
 
 
 def _purge_simple(db: Session, model, ts_column, retention_days: int) -> int:
-    """자식 FK 참조가 없는 테이블용 — 청크 단위 삭제 + 배치 상한
-    (check_matrix_service.purge_expired_logs 와 동일 패턴)."""
+    """자식 FK 참조가 없는 테이블용 — 청크 단위 삭제 + 배치 상한."""
     cutoff = datetime.utcnow() - timedelta(days=retention_days)
     total_deleted = 0
     for _ in range(_MAX_BATCHES):
@@ -109,42 +106,6 @@ def _purge_simple(db: Session, model, ts_column, retention_days: int) -> int:
     return total_deleted
 
 
-def _purge_daily_check_logs(db: Session, retention_days: int) -> int:
-    """``daily_check_logs`` 청크 삭제.
-
-    ``deep_check_results.daily_check_log_id`` / ``notification_logs.daily_check_log_id``
-    가 이 테이블을 참조하지만(FK, ondelete 없음, nullable) 각자 별도 리텐션을 가지므로,
-    삭제 대상 배치의 참조만 먼저 NULL 처리해 FK 위반 없이 안전하게 지운다(참조하는
-    행 자체는 보존 — 그쪽은 자기 리텐션에 따라 별도로 정리된다).
-    """
-    from app.models.check_definitions import DeepCheckResult, NotificationLog
-
-    cutoff = datetime.utcnow() - timedelta(days=retention_days)
-    total_deleted = 0
-    for _ in range(_MAX_BATCHES):
-        ids = [
-            row[0]
-            for row in db.query(DailyCheckLog.id)
-            .filter(DailyCheckLog.check_date < cutoff)
-            .limit(_BATCH_SIZE)
-            .all()
-        ]
-        if not ids:
-            break
-        db.query(DeepCheckResult).filter(DeepCheckResult.daily_check_log_id.in_(ids)).update(
-            {"daily_check_log_id": None}, synchronize_session=False,
-        )
-        db.query(NotificationLog).filter(NotificationLog.daily_check_log_id.in_(ids)).update(
-            {"daily_check_log_id": None}, synchronize_session=False,
-        )
-        db.query(DailyCheckLog).filter(DailyCheckLog.id.in_(ids)).delete(synchronize_session=False)
-        db.commit()
-        total_deleted += len(ids)
-        if len(ids) < _BATCH_SIZE:
-            break
-    return total_deleted
-
-
 def purge_all(db: Session) -> dict[str, Any]:
     """모든 로그성 테이블을 순회하며 개별 try/except 로 격리 정리.
 
@@ -152,15 +113,6 @@ def purge_all(db: Session) -> dict[str, Any]:
     (backup_service 의 per-table 격리 컨벤션과 동일).
     """
     results: dict[str, Any] = {}
-
-    try:
-        deleted = _purge_daily_check_logs(db, RETENTION_DAYS["daily_check_logs"])
-        results["daily_check_logs"] = {
-            "deleted": deleted, "retention_days": RETENTION_DAYS["daily_check_logs"],
-        }
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        results["daily_check_logs"] = {"error": str(e)[:200]}
 
     simple_targets = [
         ("check_logs", CheckLog, CheckLog.checked_at),
@@ -180,12 +132,23 @@ def purge_all(db: Session) -> dict[str, Any]:
         ("common_service_snapshots", CommonServiceSnapshot, CommonServiceSnapshot.collected_at),
         ("system_error_logs", SystemErrorLog, SystemErrorLog.created_at),
         ("node_nic_daily_snapshots", NodeNicDailySnapshot, NodeNicDailySnapshot.created_at),
+        ("node_health_events", NodeHealthEvent, NodeHealthEvent.at),
+        # 지금 이어지는 구간은 ended_at 이 비어 있어 걸리지 않는다
+        ("node_health_spans", NodeHealthSpan, NodeHealthSpan.ended_at),
         ("node_inspect_runs", NodeInspectRun, NodeInspectRun.started_at),
         ("inspector_runs", InspectorRun, InspectorRun.started_at),
+        ("drop_trace_runs", DropTraceRun, DropTraceRun.started_at),
         ("llm_ops_runs", LlmOpsRun, LlmOpsRun.started_at),
         ("llm_ops_reports", LlmOpsReport, LlmOpsReport.created_at),
         ("ansible_adhoc_runs", AnsibleAdhocRun, AnsibleAdhocRun.started_at),
     ]
+    try:
+        from app.services.cluster_build import runs as cluster_build_runs
+
+        results["cluster_build_logs"] = {"deleted": cluster_build_runs.purge_logs(db)}
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        results["cluster_build_logs"] = {"error": str(e)[:200]}
     try:
         results["user_notifications"] = _purge_user_notifications(db)
     except Exception as e:  # noqa: BLE001

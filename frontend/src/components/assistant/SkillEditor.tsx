@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Download, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, InfoHint, PageHeader, PageShell, SwitchToggle, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -15,8 +16,9 @@ import {
   ASSISTANT_BASE, BTN, BTN_PRIMARY, EFFORT_HINT, REF_KINDS, REF_KIND_LABEL, SCOPE_HINT, SCOPE_LABEL, SHEET_TD, SHEET_TH, VARS,
   emptySkill, errorText, renderSkillMd, toInput, validateSkill, writeVerbs,
 } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
-const FIELD = 'h-8 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground disabled:opacity-60';
+const FIELD = cn(fieldClass, 'h-8 w-full px-2.5');
 const AREA = 'w-full rounded-xl border border-border bg-background px-2 py-1.5 font-mono text-xs text-foreground disabled:opacity-60';
 const LABEL = 'mb-1 flex items-center gap-1 text-xs text-muted-foreground';
 
@@ -144,15 +146,15 @@ export function SkillEditor() {
                 <Trash2 className="h-4 w-4" />삭제
               </button>
             )}
-            <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!canEdit || save.isPending} title={saveHint ?? '저장'}>
-              저장
+            <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!canEdit || save.isPending} title={saveHint ?? '저장'} aria-busy={save.isPending}>
+              <BusyLabel busy={save.isPending}>저장</BusyLabel>
             </button>
           </>
         )}
       />
 
       {(tried && errors.length > 0) || serverError ? (
-        <div role="alert" className="rounded-md border border-status-critical/40 px-3 py-2 text-sm text-status-critical">
+        <div role="alert" className="rounded-xl border border-status-critical/40 px-3 py-2 text-sm text-status-critical">
           {serverError ?? errors.join(' · ')}
         </div>
       ) : null}
@@ -267,7 +269,7 @@ export function SkillEditor() {
                   {tools.map((t) => {
                     const on = form.tools.includes(t.name);
                     return (
-                      <tr key={t.name} className="hover:bg-secondary/40">
+                      <tr key={t.name} className="hover:bg-row-hover">
                         <td className={SHEET_TD}>
                           <input type="checkbox" checked={on} aria-label={t.name}
                             onChange={() => set('tools', on ? form.tools.filter((x) => x !== t.name) : [...form.tools, t.name])} />
@@ -365,7 +367,7 @@ export function SkillEditor() {
                   </thead>
                   <tbody>
                     {versions.map((v) => (
-                      <tr key={v.version} className="hover:bg-secondary/40">
+                      <tr key={v.version} className="hover:bg-row-hover">
                         <td className={cn(SHEET_TD, 'tabular-nums')}>v{v.version}</td>
                         <td className={cn(SHEET_TD, 'text-muted-foreground')}>{v.savedAt ? new Date(v.savedAt).toLocaleString('ko-KR') : ''}</td>
                         <td className={cn(SHEET_TD, 'text-muted-foreground')}>{v.savedBy}</td>

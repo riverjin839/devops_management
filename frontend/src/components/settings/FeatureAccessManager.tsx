@@ -8,11 +8,12 @@ import { InfoHint, ScreenCatalogList, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError } from '@/lib/utils';
 import type { FeatureAccessMap, FeatureAccessRule } from '@/types';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 
 /** 화면별 노출 토글 대상에서 제외 — 자기 자신이거나 이미 다른 방식(RequireAdmin)으로
  *  admin 전용인 화면. 여기 포함해도 동작엔 영향 없지만(admin 전용은 어차피 non-admin 이
  *  못 들어감) 토글해도 아무 효과가 없어 혼란만 준다. */
-const SCREEN_ACCESS_EXCLUDED = new Set(['/', '/settings', '/daily-check/settings']);
+const SCREEN_ACCESS_EXCLUDED = new Set(['/', '/settings']);
 
 /** 세부 역할/사용자 제한(고급)을 걸 수 있는 기능 목록 (확장 가능). */
 const FEATURES: { key: string; label: string; path: string }[] = [
@@ -159,7 +160,7 @@ export function FeatureAccessManager() {
                       key={r.v}
                       type="button"
                       onClick={() => toggleRole(f.key, r.v)}
-                      className={`inline-flex items-center h-7 px-2.5 text-sm rounded-lg border transition-colors ${
+                      className={`inline-flex items-center h-7 px-2.5 text-sm rounded-xl border transition-colors ${
                         rule.roles.includes(r.v)
                           ? 'bg-primary/10 text-primary border-primary/30'
                           : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
@@ -187,7 +188,7 @@ export function FeatureAccessManager() {
                           type="button"
                           onClick={() => toggleUser(f.key, u.username)}
                           title={`${u.username} · ${u.role}`}
-                          className={`inline-flex items-center h-7 px-2.5 text-sm rounded-lg border transition-colors ${
+                          className={`inline-flex items-center h-7 px-2.5 text-sm rounded-xl border transition-colors ${
                             on
                               ? 'bg-primary/10 text-primary border-primary/30'
                               : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
@@ -210,9 +211,10 @@ export function FeatureAccessManager() {
           type="button"
           onClick={save}
           disabled={update.isPending}
-          className="h-8 inline-flex items-center gap-1.5 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50"
+          className={buttonVariants()}
+          aria-busy={update.isPending}
         >
-          <Save className="w-4 h-4" /> 저장
+          <BusyLabel busy={update.isPending}><Save className="w-4 h-4" /> 저장</BusyLabel>
         </button>
       </div>
     </div>

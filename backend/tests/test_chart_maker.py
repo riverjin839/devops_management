@@ -134,7 +134,7 @@ def test_guides_to_docs_links_and_text():
     assert by[str(a)]["links"] == [str(b), str(b)]      # 반복 = 참조 횟수, 없는 문서·자기 자신은 빼고
     assert by[str(b)]["links"] == [str(a)]               # Markdown 링크도
     assert by[str(c)]["links"] == [] and by[str(c)]["category"] == "기타"
-    assert "<" not in by[str(a)]["text"] and by[str(a)]["url"] == f"/work-guides/{a}"
+    assert "<" not in by[str(a)]["text"] and by[str(a)]["url"] == f"/documents/guide/{a}"
 
 
 # ── API ─────────────────────────────────────────────────────────────────────

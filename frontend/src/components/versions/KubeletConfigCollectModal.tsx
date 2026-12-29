@@ -1,3 +1,6 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { X, Cpu, Play, Loader2, FileText } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
@@ -6,13 +9,16 @@ import type { KubeletConfigCollectRequest, KubeletConfigCollectResponse } from '
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useToast, DoubleScrollX } from '@/components/common';
+import { DoubleScrollX, RunProgress, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
-import { formatApiError, cn } from '@/lib/utils';
+import { streamCollect, toastCollected } from './collectRunLog';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 interface Props {
   open: boolean;
@@ -36,10 +42,9 @@ const DEFAULT_FALLBACKS = [
 export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
 
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin({ open });
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [useSudo, setUseSudo] = useState(true);
 
@@ -99,17 +104,8 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
       }),
     onSuccess: (d) => {
       setResult(d);
-      const found = d.hosts.filter((h) => h.configFile).length;
-      if (d.changed > 0) {
-        toast.success(
-          'kubelet config 수집됨',
-          `${d.changed}개 노드 변경 감지 · 경로 식별 ${found}/${d.hosts.length}`,
-        );
-      } else if (found > 0) {
-        toast.info('kubelet config 수집됨', `변경 없음 · 경로 식별 ${found}/${d.hosts.length}`);
-      } else {
-        toast.warning('config 파일을 찾지 못함', 'ps/-eo args 에서 --config 가 없고 fallback 경로도 모두 실패');
-      }
+      const hosts = d.hosts.map((h) => (h.configFile || h.error ? h : { ...h, error: 'config 파일 경로를 찾지 못함' }));
+      toastCollected(toast, 'kubelet 설정', { ...d, hosts }, `변경 ${formatNumber(d.changed)}`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));
@@ -126,13 +122,13 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={() => !collectMut.isPending && onClose()} />
+      <div className="absolute inset-0 bg-black/50" onClick={() => !collectMut.isPending && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Cpu className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">kubelet config 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">kubelet config 수집</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               SSH 로 <span className="font-mono">ps -eo args | grep kubelet</span> →
               <span className="font-mono"> --config</span> 인자 추출 → 그 파일을 그대로 읽어 저장.
@@ -176,17 +172,8 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-                {(['password', 'key'] as const).map((m) => (
-                  <button key={m} onClick={() => setAuthMode(m)} aria-pressed={authMode === m}
-                    className={`px-2 py-0.5 text-xs font-medium rounded-md ${
-                      authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}>
-                    {m === 'password' ? '비밀번호' : '개인키'}
-                  </button>
-                ))}
-              </div>
-              <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
+              <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
+              <span className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</span>
             </div>
             {authMode === 'password' ? (
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -214,7 +201,7 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({formatNumber(selected.size)} / {formatNumber(nodes.length)})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>
@@ -230,7 +217,7 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
                       <span className="block text-status-critical">노드 목록을 불러오지 못했습니다.</span>
                       <span className="block text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</span>
                       <button onClick={() => nodeQ.refetch()}
-                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
                         다시 시도
                       </button>
                     </span>
@@ -262,25 +249,25 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border">
+              <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border">
                 {result.changed > 0
                   ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
                   : <CIRCLE_ICON.neutral className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
                   {result.changed > 0
-                    ? `${result.changed}개 노드 변경 감지 · 히스토리 누적됨`
+                    ? `${formatNumber(result.changed)}개 노드 변경 감지 · 히스토리 누적됨`
                     : '변경 없음 (이전 스냅샷과 동일)'}
                 </span>
               </div>
               <DoubleScrollX>
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30">
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="px-2 py-1">Host</th>
-                      <th className="px-2 py-1">config 경로</th>
-                      <th className="px-2 py-1">출처</th>
-                      <th className="px-2 py-1">저장</th>
-                      <th className="px-2 py-1">출력</th>
+                  <thead>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>Host</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>config 경로</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>출처</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>저장</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>출력</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -315,19 +302,20 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
+          {collectMut.isPending && <RunProgress progress={runLog.progress} className="mr-auto min-w-40 self-center" />}
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기
           </button>
           {collectMut.isPending ? (
             <button onClick={collectMut.abort}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical">
+              className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}>
               <Loader2 className="w-3 h-3 animate-spin" /> 중지
             </button>
           ) : (
             <button onClick={handleRun}
               disabled={!canRun}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+              className={cn(buttonVariants(), 'flex')}>
               <Play className="w-3 h-3" /> 수집 실행
             </button>
           )}

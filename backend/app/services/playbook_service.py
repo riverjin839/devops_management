@@ -1,8 +1,7 @@
 """Playbook 실행 서비스 — DB 의 Playbook 행과 ``playbook_executor`` 를 잇는다.
 
-라우터(``routers/playbooks.py``)의 수동 "실행" 버튼과 점검 매트릭스(``check_matrix_service``)의
-자동(cron)/수동 셀 실행이 모두 이 모듈의 ``execute_playbook_run()`` 하나를 거친다 — 실행 로직이
-두 곳에 중복되지 않게 하고, 어느 경로로 실행되든 예외 없이 ``PlaybookRun`` 이력에 남게 하기
+라우터(``routers/playbooks.py``)의 실행은 모두 이 모듈의
+``execute_playbook_run()`` 하나를 거친다 — 어느 경로로 실행되든 예외 없이 ``PlaybookRun`` 이력에 남게 하기
 위해서다(D-066 — 이전에는 ``Playbook.last_result`` 1행 덮어쓰기만 있어 실행할 때마다 이전
 기록이 사라졌다).
 """
@@ -17,12 +16,13 @@ from typing import Any, Callable, Optional
 from kubernetes import client as k8s_client
 from sqlalchemy.orm import Session
 
-from app.services import command_trace
+from app.services import command_trace, ssh_session
 from app.config import settings
 from app.models import Cluster, Playbook, PlaybookRun
 from app.services.kubeconfig import ensure_kubeconfig_file
 from app.services.playbook_executor import PlaybookResult, run_playbook
 from app.services.k8s_client_pool import get_api_client_for_path
+from app.services.ssh_runner import SSHTarget, test_connection
 
 logger = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ class RunLogBuffer:
     def snapshot(self) -> list[list[Any]]:
         with self._lock:
             self.dirty = False
-            head = [[self._lines[0][0], "warn", f"앞부분 {self._dropped}줄 생략(상한 {self._limit}줄)"]] if self._dropped and self._lines else []
+            head = [[self._lines[0][0], "warn", f"앞부분 {self._dropped:,}줄 생략(상한 {self._limit:,}줄)"]] if self._dropped and self._lines else []
             return head + [list(x) for x in self._lines]
 
 
@@ -146,7 +146,7 @@ def merged_extra_vars(
     if ssh_username:
         merged_vars["ansible_user"] = ssh_username
     if ssh_password:
-        merged_vars["ansible_ssh_pass"] = ssh_password
+        merged_vars["ansible_ssh_pass"] = ssh_session.reveal(ssh_password, ssh_username, None)
     if ssh_port:
         merged_vars["ansible_port"] = ssh_port
     if become is not None:
@@ -154,6 +154,16 @@ def merged_extra_vars(
     if become_password:
         merged_vars["ansible_become_pass"] = become_password
     return merged_vars
+
+
+def keep_ssh_login(hosts: Optional[list[str]], creds: dict[str, Any]) -> None:
+    """성공한 Ansible 실행의 직접 입력 비밀번호를 세션에 보관한다. 플레이북 성공만으로는 비밀번호가 맞는지 알 수 없어
+    (``connection: local`` 등) 노드 한 대에 접속해 확인한다 — 보관은 접속 성공 시 ``ssh_runner`` 가 한다."""
+    password = creds.get("ssh_password")
+    if not hosts or not creds.get("ssh_username") or not isinstance(password, ssh_session.EnteredPassword):
+        return
+    test_connection(SSHTarget(host=hosts[0], port=creds.get("ssh_port") or 22,
+                              username=creds["ssh_username"], password=password))
 
 
 def begin_playbook_run(
@@ -203,7 +213,7 @@ def perform_playbook_run(
 
     ``limit``·``tags``·``check_mode`` 는 이번 실행에만 쓰는 덮어쓰기(클러스터 콘솔 ▸ Ansible)다.
     하나라도 주면 부분 실행이라 플레이북 판정(``status``·``last_result``)을 바꾸지 않는다 — 점검 모드나
-    일부 노드 결과가 점검 매트릭스·대시보드의 플레이북 상태를 덮으면 안 된다. 이력(``PlaybookRun``)에는 남는다.
+    일부 노드 결과가 대시보드의 플레이북 상태를 덮으면 안 된다. 이력(``PlaybookRun``)에는 남는다.
     """
     partial = bool(limit or tags or check_mode)
     buf = RunLogBuffer()
@@ -220,7 +230,7 @@ def perform_playbook_run(
         buf.add("info", "인벤토리가 없어 클러스터 노드 목록으로 동적 인벤토리를 만든다")
         inventory_hosts = cluster_node_hosts(playbook.cluster) or None
         buf.add("info" if inventory_hosts else "warn",
-                f"동적 인벤토리 호스트 {len(inventory_hosts or [])}개" if inventory_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 인벤토리로 실행")
+                f"동적 인벤토리 호스트 {len(inventory_hosts or []):,}개" if inventory_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 인벤토리로 실행")
     else:
         buf.add("info", f"인벤토리: {playbook.inventory.name if playbook.inventory else playbook.inventory_path}")
     if partial:
@@ -244,6 +254,8 @@ def perform_playbook_run(
             on_event=buf.add,
             should_cancel=should_cancel,
         )
+    if result.status == "healthy":
+        keep_ssh_login(inventory_hosts, creds)
     finished_at = datetime.utcnow()
     buf.add(
         "warn" if result.status in ("warning", "cancelled") else "error" if result.status == "critical" else "info",
@@ -292,7 +304,7 @@ def execute_playbook_run(
     become_password: Optional[str] = None,
 ) -> tuple[PlaybookRun, PlaybookResult]:
     """Playbook 1회 동기 실행 — 결과를 ``PlaybookRun`` 이력으로 남기고 ``Playbook.last_result``
-    (기존 UI ``PlaybookLogDialog`` 가 읽는 최신 스냅샷)도 함께 갱신한다. 점검 매트릭스·운영 점검과
+    (기존 UI ``PlaybookLogDialog`` 가 읽는 최신 스냅샷)도 함께 갱신한다.
     구 ``POST /playbooks/{id}/run`` 이 쓴다(화면의 실행 버튼은 ``playbook_run_jobs`` 의 백그라운드 실행).
 
     SSH 자격증명은 DB 에 저장하지 않는다(휘발성) — 요청 시에만 ``extra_vars`` 로 합쳐

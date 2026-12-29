@@ -34,7 +34,7 @@ class Ctx:
     def add(self, component: str, data: Any, meta: Optional[dict[str, Any]] = None) -> int:
         flat = F.flatten(data)
         self.components[component] = {"flat": flat, "meta": meta or {}}
-        self.log("info", f"{component}: 설정 {len(flat)}개")
+        self.log("info", f"{component}: 설정 {len(flat):,}개")
         return len(flat)
 
     # ── K8S ──
@@ -358,7 +358,7 @@ def collect_ldap(ctx: Ctx) -> None:
         base = (ctx.params.get("base_dn") or "").strip() or str(root.get("defaultNamingContext") or "")
         attrs = ctx.params.get("attributes") or []
         if base and attrs:
-            ctx.log("info", f"도메인 객체 {base} 속성 {len(attrs)}개 조회")
+            ctx.log("info", f"도메인 객체 {base} 속성 {len(attrs):,}개 조회")
             conn.search(base, "(objectClass=*)", search_scope=ldap3.BASE, attributes=attrs)
             dom = conn.entries[0].entry_attributes_as_dict if conn.entries else {}
             ctx.add("ldap:domain", {k: (v[0] if isinstance(v, list) and len(v) == 1 else (v or None)) for k, v in dom.items()})
@@ -368,9 +368,39 @@ def collect_ldap(ctx: Ctx) -> None:
         conn.unbind()
 
 
+def collect_aistor(ctx: Ctx) -> None:
+    """mc 조회 명령만 — 버킷 목록(이름) + admin info(서버 버전·상태). 용량은 매번 바뀌므로 변경 감시에서 뺀다."""
+    from app.services import aistor_mc as M
+
+    cred = ctx.creds.get("app_api") or {}
+    common = dict(endpoint=ctx.base_url(), access_key=cred.get("username") or "", secret_key=cred.get("secret") or "",
+                  mc_path=ctx.params.get("mc_path") or "mc", tls_verify=bool(ctx.inst.tls_verify),
+                  timeout=int(ctx.params.get("timeout_sec") or 30))
+    try:
+        res = M.run(action="buckets", **common)
+    except M.McError as exc:
+        raise CollectError(str(exc)) from exc
+    ctx.log("info", f"mc $ {res.command}")
+    if res.status != "ok":
+        raise CollectError(f"버킷 목록 실패: {res.error}")
+    ctx.add("buckets", {name: True for name in M.bucket_names(res.rows)})
+    info = M.run(action="info", **common)
+    ctx.log("info", f"mc $ {info.command}")
+    if info.status != "ok":
+        ctx.log("warn", f"admin info 를 읽지 못해 서버 정보는 건너뜁니다(키에 admin:ServerInfo 권한 필요): {info.error}")
+        return
+    data = (info.rows[0] if info.rows else {}).get("info") or {}
+    ctx.add("server", {
+        "mode": data.get("mode"), "region": data.get("region"), "deploymentID": data.get("deploymentID"),
+        "servers": {s.get("endpoint", f"#{i}"): {"version": s.get("version"), "state": s.get("state"),
+                                                  "drives": len(s.get("drives") or [])}
+                    for i, s in enumerate(data.get("servers") or [])},
+    })
+
+
 APP_COLLECTORS: dict[str, Callable[..., None]] = {
     "keycloak": collect_keycloak, "jenkins": collect_jenkins, "argocd": collect_argocd,
-    "nexus": collect_nexus, "ldap_ad": collect_ldap,
+    "nexus": collect_nexus, "ldap_ad": collect_ldap, "aistor": collect_aistor,
 }
 APP_LABELS = {"keycloak": "Keycloak realm 설정", "jenkins": "Jenkins 시스템·플러그인", "argocd": "ArgoCD 설정",
-              "nexus": "Nexus 저장소·보안 설정", "ldap_ad": "AD rootDSE·도메인 정책"}
+              "nexus": "Nexus 저장소·보안 설정", "ldap_ad": "AD rootDSE·도메인 정책", "aistor": "AIStor 버킷·서버 정보"}

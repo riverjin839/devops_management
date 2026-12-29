@@ -1,8 +1,9 @@
 // 검사 시험 실행 — 검사 1개를 노드 1대(노드 간 검사는 비교할 노드 전부)에 돌려 본다. 저장하지 않는다.
 // 저장 전 편집 내용(draft)으로 시험할 수 있다. 결과는 아래 표, 오류는 토스트.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useRef, useState } from 'react';
 import { FlaskConical, Square } from 'lucide-react';
-import { InfoHint } from '@/components/common';
+import { InfoHint, RunProgress } from '@/components/common';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { nodeInspectorApi } from '@/services/api';
 import type { NodeInspectCheckInput, NodeInspectCheckTestResult } from '@/types';
@@ -74,6 +75,7 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
         </p>
       )}
       {isSsh && <SshAccessFields value={ssh} onChange={onSshChange} sshCheckCount={1} />}
+      {running && <RunProgress />}
       {running ? (
         <button type="button" onClick={() => abortRef.current?.abort()}
           className="h-8 flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 text-sm font-medium text-foreground hover:bg-secondary/80">
@@ -97,9 +99,9 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
           {result.finding.rule && <p className="text-xs text-muted-foreground">기준: {result.finding.rule}</p>}
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1 pr-2 font-normal">노드</th>
-                <th scope="col" className="py-1 font-normal">읽은 값</th>
+              <tr>
+                <th scope="col" className={cn(SHEET_TH, 'pl-0 pr-2')}>노드</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-0')}>읽은 값</th>
               </tr>
             </thead>
             <tbody>
@@ -121,7 +123,7 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
               <p className="mb-1 text-xs text-muted-foreground">
                 {r.node} 원래 출력 · 종료 코드 {r.rc ?? '없음(끝나지 않음)'}
               </p>
-              <code className="block max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-secondary px-2 py-1.5 font-mono text-xs text-foreground">
+              <code className="block max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-secondary px-2 py-1.5 font-mono text-xs text-foreground">
                 {r.out || '(출력 없음)'}{r.stderr ? `\n— stderr —\n${r.stderr}` : ''}
               </code>
             </div>

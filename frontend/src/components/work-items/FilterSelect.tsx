@@ -58,7 +58,7 @@ export function FilterSelect({ label, value, onChange, options, allLabel = 'ì „ì
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner sideOffset={6} align="start" alignItemWithTrigger={false} className="z-50">
-          <Select.Popup className="mi-pop max-h-72 min-w-[180px] overflow-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-card outline-none">
+          <Select.Popup className="mi-pop max-h-72 min-w-[180px] overflow-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-card outline-none">
             <Select.List>
               <FilterItem value={ALL} label={allLabel} />
               {options.map((o) => (
@@ -76,7 +76,7 @@ function FilterItem({ value, label, leading }: { value: string; label: string; l
   return (
     <Select.Item
       value={value}
-      className="flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-[highlighted]:bg-secondary data-[selected]:text-primary"
+      className="flex cursor-default items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm outline-none data-[highlighted]:bg-secondary data-[selected]:text-primary"
     >
       {leading}
       <Select.ItemText>{label}</Select.ItemText>

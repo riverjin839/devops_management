@@ -7,14 +7,14 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 
 # 공감(리액션) 대상 타입 — 작성자(담당자)가 남긴 "글" 성격의 surface 들.
-REACTION_TARGET_TYPES = ("ops_note", "work_item_comment", "work_guide", "work_item", "voc_post")
+REACTION_TARGET_TYPES = ("work_item_comment", "work_guide", "work_item", "voc_post")
 
 # 허용 이모지 (Slack/GitHub 스타일 고정 팔레트). 프런트(ReactionBar)와 동일하게 유지.
 REACTION_EMOJIS = ("👍", "❤️", "🎉", "✅", "👀", "🙏", "🔥", "😄")
 
 
 class Reaction(Base):
-    """범용 이모지 공감(리액션) — 여러 surface(ops_note / work_item_comment / work_guide)에서
+    """범용 이모지 공감(리액션) — 여러 surface(work_item_comment / work_guide 등)에서
     재사용한다. (target_type, target_id, emoji, username) 조합당 1건(중복 방지 → 토글).
 
     target_id 는 대상 PK 를 문자열로 보관(uuid/str 혼재 대응)."""

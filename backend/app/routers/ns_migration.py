@@ -22,6 +22,7 @@ from app.models import Cluster
 from app.models.ns_migration import NsMigrationProfile, NsMigrationRun
 from app.models.user import User
 from app.schemas.ns_migration import MigrationSpec, ProfileBody, RunCreate
+from app.services import command_trace
 from app.services import audit_logger
 from app.services.cluster_access import has_cluster_access, require_cluster_access
 from app.services.ns_migration import engine
@@ -68,7 +69,7 @@ def _run_dict(r: NsMigrationRun, *, full: bool = True) -> dict[str, Any]:
         "duration_ms": r.duration_ms or 0,
     }
     if full:
-        d.update(spec=r.spec or {}, log_lines=r.log_lines or "", items=r.items or {"resources": [], "skipped": []})
+        d.update(spec=r.spec or {}, log_lines=command_trace.visible_text(r.log_lines or ""), items=r.items or {"resources": [], "skipped": []})
     return d
 
 
@@ -113,7 +114,7 @@ def export_bundle(payload: MigrationSpec, request: Request, db: Session = Depend
         raise HTTPException(status_code=502, detail=f"소스 수집 실패: {engine._err(e)}")
     header = (f"# PEP NS 마이그레이션 번들 — {src.name}/{payload.source_namespace} → "
               f"{dst.name}/{payload.target_namespace}\n# 생성: {datetime.utcnow().isoformat()}Z · "
-              f"리소스 {len(desired)}개 · 제외 {len(skipped)}개\n# 적용: kubectl apply --server-side "
+              f"리소스 {len(desired):,}개 · 제외 {len(skipped):,}개\n# 적용: kubectl apply --server-side "
               f"--field-manager={engine.FIELD_MANAGER} -f <file>")
     if payload.include_secrets:
         header += "\n# 주의: Secret 원문이 포함돼 있다 — 저장소에 그대로 커밋하지 말 것."

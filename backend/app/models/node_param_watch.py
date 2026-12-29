@@ -1,6 +1,6 @@
 """노드 OS(커널) 파라미터 감시 — 감시 규칙 + 노드 에이전트 상태.
 
-노드마다 떠 있는 에이전트(DaemonSet, ``python -m app.node_param_agent``)가 ``/proc/sys`` 의 런타임 값과
+노드마다 떠 있는 에이전트(DaemonSet, ``agent-rs/``)가 ``/proc/sys`` 의 런타임 값과
 ``/etc/sysctl.d`` 등 영구 설정 값을 주기적으로 보고하면, 백엔드가 아래 규칙으로 판정한다. 값 자체의 이력은
 ``cluster_config_snapshots``(component ``node_params:{node}``)와 ``os_param_changes`` 가 들고 있다.
 
@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
 
@@ -53,7 +53,9 @@ class NodeParamAgent(Base):
     last_seen_at = Column(DateTime, nullable=True)
     param_count = Column(Integer, nullable=False, default=0)
     violation_count = Column(Integer, nullable=False, default=0)
+    critical_count = Column(Integer, nullable=False, default=0)   # 위반 중 심각도 critical
     mismatch_count = Column(Integer, nullable=False, default=0)
     last_change_at = Column(DateTime, nullable=True)      # 마지막으로 값 변경을 감지한 시각
     last_error = Column(Text, nullable=True)              # 에이전트가 보고한 읽기 오류 요약
+    file_errors = Column(JSONB(none_as_null=True), nullable=True)   # {containerd|kubelet: 설정 파일을 읽거나 해석하지 못한 사유}
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

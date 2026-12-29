@@ -10,6 +10,8 @@ import { ServiceTypeIcon } from './ServiceTypeIcon';
 import type { LakeServiceType } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface AddLakeServiceModalProps {
   open: boolean;
@@ -89,10 +91,10 @@ export function AddLakeServiceModal({
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="LAKE 서비스 등록">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/30">
-          <h2 className="text-sm font-semibold">LAKE 서비스 등록</h2>
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-container-high">
+          <h2 className="text-base font-semibold">LAKE 서비스 등록</h2>
           <button
             type="button"
             onClick={onClose}
@@ -201,7 +203,7 @@ export function AddLakeServiceModal({
               aria-label="TLS 인증서 검증"
               className="w-4 h-4"
             />
-            <span className="text-sm">TLS 인증서 검증 (폐쇄망 자체 인증서면 끄세요 — 기본 off)</span>
+            <span className="text-sm">TLS 인증서 검증 <InfoHint text="폐쇄망 자체 인증서면 끕니다. 기본은 꺼짐입니다." /></span>
           </label>
 
           {error && (
@@ -224,7 +226,7 @@ export function AddLakeServiceModal({
             onClick={handleSubmit}
             disabled={create.isPending}
             autoFocus
-            className="inline-flex items-center h-8 px-4 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className={buttonVariants()}
           >
             {create.isPending ? '등록 중…' : '등록'}
           </button>

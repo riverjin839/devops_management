@@ -18,13 +18,13 @@ export function useNicWatch(clusterId: string, query: NicViewQuery = {}, enabled
   });
 }
 
-/** K8S MANAGER ▸ NIC 탭 — `live` 면 1분마다 다시 읽는다. 「변경」은 가장 최근 일 스냅샷 대비. */
-export function useNicInventory(clusterId: string, live: boolean) {
+/** K8S MANAGER ▸ NIC 탭 — 「변경」은 가장 최근 일 스냅샷 대비. */
+export function useNicInventory(clusterId: string) {
   return useQuery({
     queryKey: ['nic-watch', 'inventory', clusterId],
     queryFn: async () => (await nicWatchApi.inventory(clusterId)).data,
     enabled: !!clusterId,
-    refetchInterval: live ? REFETCH_MS : false,
+    refetchInterval: REFETCH_MS,
     placeholderData: keepPreviousData,
   });
 }

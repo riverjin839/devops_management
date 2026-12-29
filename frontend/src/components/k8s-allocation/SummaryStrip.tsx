@@ -13,7 +13,9 @@ import { useAllocNamespaces, usePodsSummary } from '@/hooks/useK8sAllocation';
 import { fmtCores, fmtGi, fmtN, ratio } from './format';
 import { fmtMetric, useMetricMode } from './metricMode';
 import type { ProblemPodKind } from './ProblemPodsDialog';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { formatNumber } from '@/lib/utils';
 
 /** 눌러서 원인 목록을 여는 문제 버튼 — 아이콘 + 글자 + 숫자(색 단독 금지). */
 function TodoButton({ label, value, tone, title, onClick }: {
@@ -22,7 +24,7 @@ function TodoButton({ label, value, tone, title, onClick }: {
   const tc = tone === 'critical' ? 'text-status-critical' : 'text-status-warning';
   return (
     <button type="button" onClick={onClick} title={title} aria-label={`${label} ${value} — ${title}`}
-      className="inline-flex items-center gap-1.5 px-1.5 py-px text-xs rounded-md border border-border bg-card hover:bg-secondary">
+      className="inline-flex items-center gap-1.5 px-1.5 py-px text-xs rounded-xl border border-border bg-card hover:bg-secondary">
       {tone === 'critical' ? <CIRCLE_ICON.critical className="w-3 h-3" /> : <CIRCLE_ICON.warning className="w-3 h-3" />}
       {label}
       <b className={`tabular-nums ${tc}`}>{value}</b>
@@ -31,7 +33,7 @@ function TodoButton({ label, value, tone, title, onClick }: {
   );
 }
 
-const TH = 'border border-border bg-secondary px-2 py-px font-semibold text-right';
+const TH = `border px-2 py-px ${SHEET_HEAD}`;
 const TD = 'border border-border px-2 py-px text-right tabular-nums';
 
 export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes, onShowProblemPods }: {
@@ -93,7 +95,7 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
                   파드 <b className="text-foreground tabular-nums">{cap ? `${fmtN(s.podCount)} / ${fmtN(cap.allocatablePods)}` : fmtN(s.podCount)}</b>
                 </span>
                 {cap && (
-                  <span title={`Ready·비cordon 노드(${cap.nodesSchedulable}/${cap.nodesTotal})의 남은 파드 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
+                  <span title={`Ready·비cordon 노드(${formatNumber(cap.nodesSchedulable)}/${formatNumber(cap.nodesTotal)})의 남은 파드 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
                     <b className="text-foreground tabular-nums">{fmtN(cap.schedulableFreeSlots)}개</b> 파드 스케줄 가능
                   </span>
                 )}
@@ -102,9 +104,9 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
               <table className="text-xs border-collapse w-fit">
                 <thead>
                   <tr>
-                    <th className={`${TH} text-left`}><span className="sr-only">구분</span></th>
-                    <th className={TH}>CPU</th>
-                    <th className={TH}>MEM</th>
+                    <th className={TH}><span className="sr-only">구분</span></th>
+                    <th className={`${TH} text-right`}>CPU</th>
+                    <th className={`${TH} text-right`}>MEM</th>
                   </tr>
                 </thead>
                 <tbody>

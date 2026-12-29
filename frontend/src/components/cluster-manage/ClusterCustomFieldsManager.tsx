@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useState } from 'react';
 import { X, Plus, Trash2, Save, Loader2, GripVertical, Settings2, ChevronUp, ChevronDown } from 'lucide-react';
 import type {
@@ -12,6 +13,7 @@ import {
   sortedFields,
 } from '@/hooks/useClusterCustomFields';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -153,12 +155,12 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <Settings2 className="w-5 h-5 text-primary" />
-          <h2 id={titleId} className="text-sm font-semibold">클러스터 커스텀 컬럼 관리</h2>
+          <h2 id={titleId} className="text-base font-semibold">클러스터 커스텀 컬럼 관리 <InfoHint text="여기서 추가한 컬럼은 모든 클러스터 테이블에 공통으로 표시됩니다. 클러스터별 값은 해당 행의 셀에서 직접 수정할 수 있습니다." /></h2>
           <button onClick={onClose} title="닫기" aria-label="닫기"
             className="ml-auto p-1 rounded-xl hover:bg-secondary text-muted-foreground">
             <X className="w-4 h-4" />
@@ -166,22 +168,18 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
-          <p className="text-xs text-muted-foreground">
-            여기서 추가한 컬럼은 모든 클러스터 테이블에 공통으로 표시됩니다.
-            클러스터별 값은 해당 행의 셀에서 직접 수정할 수 있습니다.
-          </p>
 
           {/* 기존 필드 목록 */}
           <div className="border border-border rounded-xl overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-muted/30 text-left">
-                <tr className="text-xs text-muted-foreground">
-                  <th className="px-2 py-1.5 w-6"><span className="sr-only">순서</span></th>
-                  <th className="px-2 py-1.5">라벨</th>
-                  <th className="px-2 py-1.5">키</th>
-                  <th className="px-2 py-1.5">타입</th>
-                  <th className="px-2 py-1.5">옵션</th>
-                  <th className="px-2 py-1.5 w-20"><span className="sr-only">작업</span></th>
+              <thead>
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-2 w-6')}><span className="sr-only">순서</span></th>
+                  <th className={cn(SHEET_TH, 'px-2')}>라벨</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>키</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>타입</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>옵션</th>
+                  <th className={cn(SHEET_TH, 'px-2 w-20')}><span className="sr-only">작업</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -332,7 +330,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
           </div>
 
           {err && (
-            <div className="px-3 py-2 rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30 text-sm">
+            <div className="px-3 py-2 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 text-sm">
               {err}
             </div>
           )}

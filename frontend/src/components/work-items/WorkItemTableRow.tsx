@@ -231,8 +231,6 @@ interface WorkItemTableRowProps {
   columns: WorkItemColumnKey[];
   /** projectId → 프로젝트명 매핑 (읽기전용 표시용). */
   projectNameById: Map<string, string>;
-  /** sprintId → 스프린트명 매핑 (읽기전용 표시용). */
-  sprintNameById?: Map<string, string>;
   isDragDisabled: boolean;
   onEdit: (item: WorkItem) => void;
   onDelete: (item: WorkItem) => void;
@@ -257,7 +255,7 @@ interface WorkItemTableRowProps {
 }
 
 export function WorkItemTableRow({
-  item, clusters, columns, projectNameById, sprintNameById, isDragDisabled,
+  item, clusters, columns, projectNameById, isDragDisabled,
   onEdit, onDelete, onAddSubItem, onOpenDetail, onJiraRefresh, onJiraPush, onJiraProvision, onJiraLink,
   onServiceNowRegister, jiraBusy = false, onConfluenceSync, confluenceBusy = false,
 }: WorkItemTableRowProps) {
@@ -288,15 +286,6 @@ export function WorkItemTableRow({
           <td key="project" data-col="project" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
             {item.projectId
               ? (projectNameById.get(item.projectId) ?? '—')
-              : <span className="text-muted-foreground">—</span>}
-          </td>
-        );
-
-      case 'sprint':
-        return (
-          <td key="sprint" data-col="sprint" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
-            {item.sprintId
-              ? (sprintNameById?.get(item.sprintId) ?? '—')
               : <span className="text-muted-foreground">—</span>}
           </td>
         );
@@ -446,7 +435,7 @@ export function WorkItemTableRow({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onOpenDetail(item); }}
-              className="text-left w-full min-w-0 text-foreground/90 hover:text-primary transition-colors"
+              className="block text-left w-full min-w-0 text-foreground hover:text-primary transition-colors"
               title="클릭하여 상세 보기"
               aria-label={`${item.title?.trim() || stripHtml(item.content) || '업무'} — 클릭하여 상세 보기`}
             >
@@ -498,7 +487,7 @@ export function WorkItemTableRow({
 
       case 'startedAt':
         return (
-          <EditableCell key="startedAt" dataCol="startedAt" isEditing={editing === 'startedAt'} onEnter={() => setEditing('startedAt')} className="text-muted-foreground whitespace-nowrap font-mono text-sm">
+          <EditableCell key="startedAt" dataCol="startedAt" isEditing={editing === 'startedAt'} onEnter={() => setEditing('startedAt')} className="text-muted-foreground whitespace-nowrap tabular-nums text-sm">
             {editing === 'startedAt' ? (
               <input
                 autoFocus
@@ -542,7 +531,7 @@ export function WorkItemTableRow({
           && toDateInput(item.dueDate) < todayDateInput();
         return (
           <EditableCell key="dueDate" dataCol="dueDate" isEditing={editing === 'dueDate'} onEnter={() => setEditing('dueDate')}
-            className={`whitespace-nowrap font-mono text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
+            className={`whitespace-nowrap tabular-nums text-sm ${overdue ? 'text-status-critical' : 'text-muted-foreground'}`}>
             {editing === 'dueDate' ? (
               <input
                 autoFocus
@@ -708,7 +697,7 @@ export function WorkItemTableRow({
   };
 
   return (
-    <tr ref={setNodeRef} style={style} className="border-b border-border last:border-b-0 hover:bg-muted/20 transition-colors">
+    <tr ref={setNodeRef} style={style} className="border-b border-border last:border-b-0 hover:bg-row-hover transition-colors">
       <td className="px-2 py-1.5 w-7">
         {!isDragDisabled && (
           <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-faint hover:text-muted-foreground p-0.5 rounded">

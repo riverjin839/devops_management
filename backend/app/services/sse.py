@@ -3,6 +3,7 @@
 이벤트 규약(프론트 `lib/sse.ts` `postSse` + `hooks/useRunLog.ts` `applyRunEvent` 가 소비):
   - ``log``    {level: info|warn|error|cmd, ts, message}   ← cmd = 실제로 나간 명령(관리자에게만, command_trace)
   - ``step``   {name, label, status: running|done|failed}
+  - ``progress`` {done, total}                                 ← 대상별 진행 수(화면의 「n/m」)
   - ``result`` {result: <동기 엔드포인트와 같은 응답 본문>}   ← 마지막 이벤트(성공)
   - ``error``  {message}                                       ← 마지막 이벤트(실패, 빈 500 금지)
 본문 JSON 은 snake_case 원문이다(axios 인터셉터를 거치지 않는다 — 프론트가 camelizeKeys).
@@ -10,7 +11,7 @@
 규칙:
   - 검증 실패(404/403/422)는 스트림을 열기 **전에** 일반 HTTP 오류로 낸다.
   - FastAPI 0.106+ 는 yield 의존성(get_db)을 스트리밍 전에 닫으므로 작업은 자기 세션을 연다.
-  - 클라이언트가 끊어도 작업은 끝까지 돈다(DB·감사 로그 정합성).
+  - 클라이언트가 끊어도 작업은 끝까지 돈다(DB·감사 로그 정합성). 멈추려면 따로 요청한다(``services/run_control.py``).
 """
 from __future__ import annotations
 
@@ -65,6 +66,10 @@ def log_evt(emit: Emit, level: str, message: str) -> None:
 
 def step_evt(emit: Emit, name: str, label: str, status_: str) -> None:
     emit({"type": "step", "name": name, "label": label, "status": status_})
+
+
+def progress_evt(emit: Emit, done: int, total: int) -> None:
+    emit({"type": "progress", "done": done, "total": total})
 
 
 def _result_payload(result: Any) -> Any:

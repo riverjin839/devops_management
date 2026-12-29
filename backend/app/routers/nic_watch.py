@@ -47,6 +47,8 @@ class SettingsUpdate(BaseModel):
     include_kinds: Optional[list[str]] = Field(default=None, max_length=10)
     include_names: Optional[list[str]] = Field(default=None, max_length=50)
     exclude_names: Optional[list[str]] = Field(default=None, max_length=50)
+    teamdctl_path: Optional[str] = Field(default=None, max_length=200)
+    ovs_appctl_path: Optional[str] = Field(default=None, max_length=200)
     target_mode: Optional[str] = Field(default=None, pattern="^(bond_members|glob)$")
     target_glob: Optional[list[str]] = Field(default=None, max_length=50)
     expected_bond_mode: Optional[str] = Field(default=None, max_length=32)

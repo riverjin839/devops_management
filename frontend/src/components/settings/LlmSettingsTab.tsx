@@ -1,3 +1,5 @@
+import { BusyLabel } from '@/components/ui/button';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bot, Plus, Trash2, Pencil, Loader2, PlugZap, KeyRound, RefreshCw,
@@ -8,7 +10,7 @@ import { LlmOpsSettingsSection } from './LlmOpsSettingsSection';
 import { useToast, ConfirmDialog, InfoHint } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { llmApi } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { useRunLog, streamLogged } from '@/hooks/useRunLog';
 import {
   useLlmSettings, useUpdateLlmSettings, useLlmHealth, useLlmUsage,
@@ -22,14 +24,13 @@ import { fieldClass } from '@/components/ui/input';
 import {
   PURPOSE_LABELS, RAG_MODE_LABELS, DEFAULT_RAG, stableJson, ANALYZER_LABELS, EMPTY_PROFILE,
 } from '@/components/settings/llm/constants';
-import { AnalysisScopePanel } from '@/components/settings/llm/AnalysisScopePanel';
 import { RouteModelInput } from '@/components/settings/llm/RouteModelInput';
 import { ProfileEditModal } from '@/components/settings/llm/ProfileEditModal';
 
 /**
  * Settings → AI/LLM 탭 — 폐쇄망 LLM 이중 운용(사내 LLM + 인클러스터 Ollama)의
  * 운영자 편집 화면. 프로필(엔드포인트) CRUD, 용도별 라우팅, 분석기 선택,
- * API 키(암호화 저장) 관리, K8S 이벤트 자동 분석 범위, health/사용량 가시화를 담당한다.
+ * API 키(암호화 저장) 관리, health/사용량 가시화를 담당한다.
  */
 export function LlmSettingsTab() {
   const toast = useToast();
@@ -181,7 +182,7 @@ export function LlmSettingsTab() {
       const res = await llmApi.testProfile(name);
       setTestResult({ profile: name, result: res.data });
       if (res.data.status === 'ok') {
-        toast.success('연결 확인됨', `${name}: ${res.data.latencyMs}ms`);
+        toast.success('연결 확인됨', `${name}: ${formatNumber(res.data.latencyMs)}ms`);
       } else {
         toast.error('연결 실패', `${name}: ${res.data.error ?? res.data.status}`);
       }
@@ -270,7 +271,7 @@ export function LlmSettingsTab() {
       );
     }
     if (h.status === 'online') {
-      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">온라인 · {h.latencyMs}ms</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">온라인 · {formatNumber(h.latencyMs)}ms</span>;
     }
     return <span className="px-2 py-0.5 text-xs rounded bg-status-critical/15 text-status-critical" title={h.detail}>오프라인</span>;
   };
@@ -305,7 +306,7 @@ export function LlmSettingsTab() {
                   {statusPill(p.name, p.enabled)}
                 </div>
                 <p className="text-xs text-muted-foreground truncate">
-                  {p.baseUrl} · 기본 모델 {p.model || '(없음 — 라우팅에서 용도별 지정)'} · 동시 {p.maxConcurrency} · {p.timeoutSeconds}s
+                  {p.baseUrl} · 기본 모델 {p.model || '(없음 — 라우팅에서 용도별 지정)'} · 동시 {p.maxConcurrency} · {formatNumber(p.timeoutSeconds)}s
                   {p.apiKeyRef ? ` · 키 ${p.apiKeyRef}` : ''}
                 </p>
               </div>
@@ -357,7 +358,7 @@ export function LlmSettingsTab() {
             <span className="font-medium">{testResult.profile}</span>{' '}
             {testResult.result.status === 'ok' ? (
               <span className="text-status-healthy">
-                응답 {testResult.result.latencyMs}ms — “{testResult.result.answerPreview}”
+                응답 {formatNumber(testResult.result.latencyMs)}ms — “{testResult.result.answerPreview}”
               </span>
             ) : (
               <span className="text-status-critical">
@@ -378,10 +379,10 @@ export function LlmSettingsTab() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-xs text-muted-foreground border-b border-border">
-                <th className="text-left px-4 py-2 font-medium">용도</th>
-                <th className="text-left px-4 py-2 font-medium">Primary</th>
-                <th className="text-left px-4 py-2 font-medium">Fallback</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'px-4')}>용도</th>
+                <th className={cn(SHEET_TH, 'px-4')}>1순위</th>
+                <th className={cn(SHEET_TH, 'px-4')}>2순위</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -459,7 +460,7 @@ export function LlmSettingsTab() {
           <div className="px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-1">
               <p className="text-sm">장애 분석 백엔드</p>
-              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석(수동 + K8S 이벤트 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
+              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
             </div>
             <select
               value={draft.analyzerBackend}
@@ -552,9 +553,6 @@ export function LlmSettingsTab() {
         {saveBar('일반 설정 저장')}
       </MacCard>
 
-      {/* ── K8S 이벤트 자동 분석 범위 ── */}
-      <AnalysisScopePanel />
-
       {/* ── LLM OPS (AI 진단·운영 점검 리포트·위키 환류) ── */}
       <LlmOpsSettingsSection />
 
@@ -619,13 +617,13 @@ export function LlmSettingsTab() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-muted-foreground border-b border-border">
-                  <th className="text-left px-4 py-2 font-medium">프로필</th>
-                  <th className="text-left px-4 py-2 font-medium">용도</th>
-                  <th className="text-right px-4 py-2 font-medium">호출</th>
-                  <th className="text-right px-4 py-2 font-medium">오류</th>
-                  <th className="text-right px-4 py-2 font-medium">평균 지연</th>
-                  <th className="text-right px-4 py-2 font-medium">토큰</th>
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-4')}>프로필</th>
+                  <th className={cn(SHEET_TH, 'px-4')}>용도</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>호출</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>오류</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>평균 지연</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>토큰</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -660,9 +658,9 @@ export function LlmSettingsTab() {
 
       {/* ── 자격증명 등록 모달 ── */}
       {credModalOpen && (
-        <div ref={credModalRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label="API 키 등록">
-          <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-md p-5 space-y-4">
-            <h3 className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4" /> API 키 등록</h3>
+        <div ref={credModalRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label="API 키 등록">
+          <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-md p-5 space-y-4">
+            <h3 className="text-base font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4" /> API 키 등록</h3>
             <div className="space-y-3">
               <label className="block text-xs text-foreground font-semibold">
                 이름 (프로필에서 credential:이름 으로 참조)
@@ -705,8 +703,9 @@ export function LlmSettingsTab() {
                   }
                 }}
                 className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                aria-busy={createCredMut.isPending}
               >
-                저장
+                <BusyLabel busy={createCredMut.isPending}>저장</BusyLabel>
               </button>
             </div>
           </div>

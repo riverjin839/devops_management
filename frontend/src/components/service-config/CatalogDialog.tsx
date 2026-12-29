@@ -11,6 +11,7 @@ import { useSaveServiceConfigCatalogItem, useServiceConfigCatalog } from '@/hook
 import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigCatalogItem, ServiceConfigVersionRule } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm disabled:opacity-60');
 const MONO = `${INPUT} font-mono`;
@@ -97,9 +98,8 @@ function buildVersions(f: Form): ServiceConfigVersionRule {
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
     <label className="block text-xs">
-      <span className="text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground">{label}{help && <InfoHint text={help} />}</span>
       <div className="mt-1">{children}</div>
-      {help && <span className="block mt-1 text-muted-foreground">{help}</span>}
     </label>
   );
 }
@@ -185,7 +185,7 @@ export function CatalogDialog({ open, isAdmin, service, serviceLabel, detectedVe
                 <ExpandButton variant="outline" icon={<Plus />} label="새 항목" disabled={readOnly} onClick={() => setSelected('new')}
                   title={readOnly ? '관리자만 항목을 추가할 수 있습니다' : '새 항목'} />
               </div>
-              <ul className="flex-1 overflow-y-auto border border-border rounded-md divide-y divide-border">
+              <ul className="flex-1 overflow-y-auto border border-border rounded-xl divide-y divide-border">
                 {shown.map((i) => (
                   <li key={i.id}>
                     <button type="button" onClick={() => setSelected(i.id)} aria-current={selected === i.id}
@@ -267,7 +267,7 @@ export function CatalogDialog({ open, isAdmin, service, serviceLabel, detectedVe
                   {!isNew && (
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" disabled={readOnly} checked={form.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
-                      관리 대상(끄면 화면·적용에서 빠진다)
+                      관리 대상 <InfoHint text="끄면 화면·적용에서 빠진다." />
                     </label>
                   )}
                 </>

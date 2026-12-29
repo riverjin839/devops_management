@@ -27,6 +27,7 @@ from app.services.service_config import apply as A
 from app.services.service_config import history as H
 from app.services.service_config import nodes as N
 from app.services.service_config import view as V
+from app.services.ssh_session import SshPassword
 
 router = APIRouter(prefix="/service-config", tags=["Service Config"])
 
@@ -438,7 +439,7 @@ def apply_plan(
 class ApplySsh(BaseModel):
     username: str = Field(default="root", min_length=1, max_length=64)
     port: int = Field(default=22, ge=1, le=65535)
-    password: Optional[str] = Field(default=None, max_length=4096)
+    password: Optional[SshPassword] = Field(default=None, max_length=4096)
     private_key: Optional[str] = Field(default=None, max_length=20000)
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)

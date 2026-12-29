@@ -3,7 +3,7 @@
 // 이 클러스터 것만 한 화면에 모은다. 맨 위 = 지금 문제. 새 API 없이 첫 화면 집계(`useManagerOverview`)를 이 클러스터로 거르고,
 // 차트는 같은 차트 정의를 이 클러스터 선만 읽는다. 옛 노드 OS 화면(`/manager/os/:id`)은 `ManagerOsCard`(#os)로 들어왔다.
 // 조회만 한다 — 실행 버튼이 없어 로그 패널이 없다(앱 서비스 등록은 기존 대화상자).
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ChevronRight, ListChecks, Package, Plus, ShipWheel } from 'lucide-react';
@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ChartPanel, ManagerAppDialog } from '@/components/manager';
 import { LevelSr } from '@/components/manager/badges';
-import { cn } from '@/lib/utils';
+import { cn, parseUTC, formatNumber } from '@/lib/utils';
 import { AppLine, OkFold, ServiceLine } from '@/components/manager/ManagerLines';
 import { ManagerOsCard } from '@/components/manager/ManagerOsCard';
 import { collectIssues, LEVEL_TEXT } from '@/components/manager/shared';
@@ -22,7 +22,7 @@ import { useAuthStore } from '@/stores/authStore';
 import type { ManagerCluster } from '@/types';
 
 const COUNT = 'text-xs tabular-nums text-muted-foreground';
-const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-secondary/60';
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-row-hover';
 const MORE = 'flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** 지금 문제 — 클러스터 문제 판정(`collectIssues`)을 이 클러스터만. */
@@ -32,7 +32,7 @@ function IssuesCard({ c }: { c: ManagerCluster }) {
     <MacCard title="지금 문제" titleExtra={rows.length ? <span className={COUNT}>{rows.length}</span> : undefined} bodyPadding="p-0">
       {rows.length === 0 ? (
         <div className="px-3 py-2.5 text-sm text-muted-foreground">
-          {['문제 없음', `K8S 서비스 ${c.k8s.services.length}`, `앱 서비스 ${c.apps.items.length}`, c.nodeCount != null && `노드 ${c.nodeCount}`].filter(Boolean).join(' · ')}
+          {['문제 없음', `K8S 서비스 ${c.k8s.services.length}`, `앱 서비스 ${c.apps.items.length}`, c.nodeCount != null && `노드 ${formatNumber(c.nodeCount)}`].filter(Boolean).join(' · ')}
         </div>
       ) : rows.map((r, i) => (
         <div key={i} className={ROW}>
@@ -89,16 +89,16 @@ function AppsCard({ c, clusters }: { c: ManagerCluster; clusters: ManagerCluster
 function ChecksCard({ c }: { c: ManagerCluster }) {
   const probs = c.checks.problems;
   return (
-    <MacCard title="점검" titleExtra={c.checks.total ? <span className={COUNT}>{c.checks.total}</span> : undefined} bodyPadding="p-0">
+    <MacCard title="점검" titleExtra={c.checks.total ? <span className={COUNT}>{formatNumber(c.checks.total)}</span> : undefined} bodyPadding="p-0">
       {probs.length === 0 ? (
         <div className="px-3 py-2.5 text-sm text-muted-foreground">{c.checks.total ? '문제 없음' : '점검 결과 없음'}</div>
       ) : probs.map((p) => (
         <div key={p.name} className={ROW}>
           <span className={cn('truncate', p.status === 'critical' ? 'text-status-critical' : 'text-status-warning')} title={p.message ?? p.name}>{p.name}</span>
-          <span className={COUNT}>{p.lastRunAt ? new Date(p.lastRunAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span>
+          <span className={COUNT}>{p.checkedAt ? parseUTC(p.checkedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span>
         </div>
       ))}
-      <Link to={`${CLUSTER_BASE}/${c.id}/checks`} className={MORE}><ListChecks className="h-3.5 w-3.5" aria-hidden="true" />점검 항목<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+      <Link to={clusterHref(c.id, 'inspector')} className={MORE}><ListChecks className="h-3.5 w-3.5" aria-hidden="true" />점검 항목<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
     </MacCard>
   );
 }
@@ -123,7 +123,7 @@ export function ManagerClusterStatusPage() {
   }, [c, location.hash]);
 
   if (overview.isError && !c) return <ErrorState error={overview.error} onRetry={() => { void overview.refetch(); }} />;
-  if (!c) return <div className="h-64 animate-pulse rounded-md bg-secondary" />;
+  if (!c) return <div className="h-64 animate-pulse rounded-xl bg-secondary" />;
 
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(320px,440px)]">

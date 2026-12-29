@@ -22,7 +22,6 @@ os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0"
 from app.database import SessionLocal, Base, engine
 from app.main import _ensure_pgvector_extension, _run_migrations
 from app.models.audit_log import AuditLog
-from app.models.ops_note import OpsNote
 from app.models.project import Project
 from app.models.tenant import Tenant, TenantMember
 from app.models.user import User
@@ -67,8 +66,6 @@ def world(db):
 
     rows = {
         "project": private_project,
-        "note_private": OpsNote(id=str(uuid.uuid4()), service="k8s", title=f"n-private-{tag}", tenant_id=tenant.id),
-        "note_shared": OpsNote(id=str(uuid.uuid4()), service="k8s", title=f"n-shared-{tag}"),
         "guide_private": WorkGuide(title=f"guide-private-{tag}", content="secret runbook", tenant_id=tenant.id),
         "guide_shared": WorkGuide(title=f"guide-shared-{tag}", content="public runbook"),
         "item_private": _item(f"item-private-{tag}", tenant_id=tenant.id),
@@ -86,7 +83,6 @@ def world(db):
     db.query(WorkItemComment).filter(WorkItemComment.work_item_id.in_(item_ids)).delete(synchronize_session=False)
     db.query(WorkItem).filter(WorkItem.title.like(f"%{tag}%")).delete(synchronize_session=False)
     db.query(WorkGuide).filter(WorkGuide.title.like(f"%{tag}%")).delete(synchronize_session=False)
-    db.query(OpsNote).filter(OpsNote.title.like(f"%{tag}%")).delete(synchronize_session=False)
     db.query(Project).filter(Project.name.like(f"%{tag}%")).delete(synchronize_session=False)
     uids = [u.id for u in users.values()]
     db.query(AuditLog).filter(AuditLog.actor_user_id.in_(uids)).delete(synchronize_session=False)
@@ -112,40 +108,20 @@ def client_as():
         app.dependency_overrides.pop(get_current_user, None)
 
 
-# ── 운영 노트 ────────────────────────────────────────────────────────────────
-
-def test_ops_notes_list_and_detail(client_as, world):
-    def titles(user):
-        r = client_as(user).get("/api/v1/ops-notes")
-        assert r.status_code == 200
-        return {n["title"] for n in r.json()["data"]}
-
-    tag = world["tag"]
-    assert f"n-private-{tag}" not in titles(world["outsider"])
-    assert f"n-shared-{tag}" in titles(world["outsider"])
-    assert f"n-private-{tag}" in titles(world["member"])
-    assert f"n-private-{tag}" in titles(world["admin"])
-    nid = world["note_private"].id
-    assert client_as(world["outsider"]).get(f"/api/v1/ops-notes/{nid}").status_code == 404
-    assert client_as(world["outsider"]).put(f"/api/v1/ops-notes/{nid}", json={"title": "x"}).status_code == 404
-    assert client_as(world["outsider"]).delete(f"/api/v1/ops-notes/{nid}").status_code == 404
-    assert client_as(world["member"]).get(f"/api/v1/ops-notes/{nid}").status_code == 200
-
-
 def test_create_with_foreign_tenant_is_forbidden(client_as, world):
     tid = str(world["tenant"].id)
-    body = {"service": "k8s", "title": f"n-new-{world['tag']}", "tenant_id": tid}
-    assert client_as(world["outsider"]).post("/api/v1/ops-notes", json=body).status_code == 403
-    r = client_as(world["member"]).post("/api/v1/ops-notes", json=body)
+    body = {"title": f"guide-new-{world['tag']}", "tenant_id": tid}
+    assert client_as(world["outsider"]).post("/api/v1/work-guides", json=body).status_code == 403
+    r = client_as(world["member"]).post("/api/v1/work-guides", json=body)
     assert r.status_code == 201
     assert r.json()["tenant_id"] == tid
 
 
-def test_member_can_make_private_note_shared(client_as, world):
-    nid = world["note_private"].id
-    r = client_as(world["member"]).put(f"/api/v1/ops-notes/{nid}", json={"tenant_id": None})
+def test_member_can_make_private_guide_shared(client_as, world):
+    gid = world["guide_private"].id
+    r = client_as(world["member"]).put(f"/api/v1/work-guides/{gid}", json={"tenant_id": None})
     assert r.status_code == 200
-    assert client_as(world["outsider"]).get(f"/api/v1/ops-notes/{nid}").status_code == 200
+    assert client_as(world["outsider"]).get(f"/api/v1/work-guides/{gid}").status_code == 200
 
 
 # ── 업무 가이드 ──────────────────────────────────────────────────────────────
@@ -212,7 +188,7 @@ def test_deleting_private_project_keeps_items_private(client_as, world, db):
 def test_tenant_delete_blocked_while_data_exists(client_as, world):
     r = client_as(world["admin"]).delete(f"/api/v1/tenants/{world['tenant'].id}")
     assert r.status_code == 409
-    assert "ops_notes" in r.json()["detail"]
+    assert "work_guides" in r.json()["detail"]
 
 
 def test_my_tenants(client_as, world):

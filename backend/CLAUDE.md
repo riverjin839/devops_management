@@ -27,9 +27,8 @@
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `10` / `20` | replica 합계 × (pool+overflow) ≤ Postgres `max_connections` 이 되게 배포별 오버라이드 |
 | `OLLAMA_URL` / `OLLAMA_MODEL` | `http://ollama:11434` / `llama3` | 폐쇄망 overlay 는 `qwen2.5-coder:7b` |
 | `PROMETHEUS_URL` | `http://prometheus-k8s.monitoring.svc:9090` | 미도달 시 카드가 offline 표시 |
-| `KUBEWATCH_TOKEN` · `SUPERPOD_INGEST_TOKEN` · `ALERT_INGEST_TOKEN` | *(empty)* | **fail-closed** — 미설정 시 웹훅 수신을 503 으로 거부 |
+| `ALERT_INGEST_TOKEN` | *(empty)* | **fail-closed** — 미설정 시 관측 스냅샷 수신을 503 으로 거부 |
 | `ALERTMANAGER_URL` | `http://alertmanager-operated.monitoring.svc:9093` | Observability 대시보드용. 클러스터별 `clusters.alertmanager_url` 이 우선 |
-| `SUPERPOD_MODE` | `centralized` | `in_cluster` \| `centralized` — deep check 실행 모드 |
 
 ⚠️ `ANALYZER_BACKEND`(`services/analyzers/factory.py`) 와 `ALLOWED_ORIGINS`(`main.py`) 는
 `Settings` 가 아니라 `os.getenv` 로 직접 읽는다 — `config.py` 에서 찾으면 안 나온다.
@@ -98,12 +97,12 @@ All routers are imported from `app/routers/__init__.py` and mounted under `/api/
 확인하거나 해당 라우터 파일을 읽는다. 마운트 목록은 `backend/app/routers/__init__.py`.
 
 대부분의 라우터는 JWT 인증(`_auth` dependency)이 걸려 있고, **비인증 마운트 예외는
-`auth`, `auth_oidc`, `auth_token_sso`, `auth_ldap`, `auth_signup`, `health`, `check_ingest`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `k8s_events_ingest`,
+`auth`, `auth_oidc`, `auth_token_sso`, `auth_ldap`, `auth_signup`, `check_ingest`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `tcpdump_session`,
 `observability_ingest`, `node_param_ingest`, `daily_report_public`, `external_services_public`, `sheets_collab`, `mcp`** 다
 (`*_public` 은 로그인 없는 공개 화면 `/daily-report`·`/external-services` 용 읽기 전용 `/public/...` — 테넌트 바인딩 없는 클러스터만 노출, 화면 설정 공개 방식이 `link` 면 만료 기한 있는 공유 링크 토큰 `?t=` 필요(거절은 403), 판정 `services/public_pages.py`)
 (`auth_oidc`·`auth_token_sso` 는 SSO 진입·콜백·교환과 공개 설정만 비인증이고 `/auth/oidc/settings*`·`/auth/token-sso/settings*` 는 엔드포인트에 `require_admin` 을 직접 건다. `auth_ldap` 은 설정 엔드포인트뿐이며 전부 `require_admin` 을 직접 건다. `auth_signup` 은 신청 접수·공개 설정만 비인증이고 설정·목록·승인·거절은 `require_admin` 을 직접 건다)
 (`mcp` 는 `POST /mcp` 가 Bearer MCP 토큰을 직접 확인하고 `/mcp/settings`·`/mcp/tokens` 는 엔드포인트에 `get_current_user`·`require_admin` 을 직접 건다)
-(`k8s_exec`/`k9s_ssh`/`node_ssh`/`sheets_collab` 은 WebSocket 이라 핸들러가 query token 을 직접 검증하고,
+(`k8s_exec`/`k9s_ssh`/`node_ssh`/`tcpdump_session`/`sheets_collab` 은 WebSocket 이라 핸들러가 query token 을 직접 검증하고,
 `node_ssh` 의 REST `POST /node-ssh/test` 는 엔드포인트에 `require_operator` 를 직접 건다).
 앱 헬스 프로브만 `/api/v1` 접두사가 없다 — `GET /health` · `/health/live` · `/health/ready`(DB 확인).
 
@@ -114,11 +113,10 @@ All routers are imported from `app/routers/__init__.py` and mounted under `/api/
 
 ### Core (원조 모니터링)
 
-`clusters`(UUID PK, `status` = healthy/warning/critical) → `daily_check_logs`(점검 1회 = 1행,
-서브 결과는 JSONB) · `check_schedules`(구 아침/점심/저녁 — 현재 스케줄링은 check-matrix cron 이
-담당) · `addons`(클러스터별 애드온 상태, 환경차는 `config` JSONB) · `metric_cards`(PromQL 카드) ·
+`clusters`(UUID PK, `status` = healthy/warning/critical) → `inspector_runs`(점검 실행 1회 = 1행) ·
+`inspector_results`(클러스터 × 항목 최신 판정) · `inspector_schedules`(그룹별 정기 실행, D-319) · `addons`(클러스터별 애드온 상태, 환경차는 `config` JSONB) · `metric_cards`(PromQL 카드) ·
 `playbooks`(Ansible 실행 정의 + `last_result` JSONB 는 최신 스냅샷, 전체 이력은
-`playbook_runs`(D-066, `BatchJobRun` 과 동일 철학의 append-only 실행 로그)).
+`playbook_runs`(D-066, append-only 실행 로그)).
 
 ### Additional Model Families
 

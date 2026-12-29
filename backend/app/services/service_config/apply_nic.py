@@ -29,8 +29,9 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigApplyRun
-from app.node_param_agent.nic import parse_proc_bonding
 from app.services import ssh_runner
+from app.services.nic_watch.ssh_collect import parse_proc_bonding
+from app.services.number_format import fmt_num
 from app.services.ssh_runner import SSHTarget
 from app.services.service_config import version_label as VL
 
@@ -60,7 +61,7 @@ def _want_num(spec: Any, cur: Optional[int], mx: Optional[int]) -> tuple[Optiona
     if n <= 0:
         return None, f"0 이하: {n}"
     if mx and n > mx:
-        return None, f"{n} > 최대 {mx}"
+        return None, f"{n:,} > 최대 {mx:,}"
     return n, None
 
 
@@ -68,7 +69,7 @@ def bond_redundant(bond: dict[str, Any]) -> tuple[bool, str]:
     """하위 2개 이상이 MII up 이고 (802.3ad 면) 모두 활성 Aggregator 에 속하는가."""
     slaves = list(bond.get("slaves") or [])
     if len(slaves) < 2:
-        return False, f"하위 인터페이스 {len(slaves)}개"
+        return False, f"하위 인터페이스 {len(slaves):,}개"
     st = bond.get("slave_state") or {}
     down = [s for s in slaves if (st.get(s) or {}).get("mii_status") not in (None, "up")]
     if down:
@@ -286,7 +287,8 @@ class _Ssh:
 def _collect(ssh: _Ssh, cfg: dict[str, Any], nic_cfg: dict[str, Any], label: str) -> list[dict[str, Any]]:
     from app.services.nic_watch import ssh_collect as NS
 
-    out = ssh.run(NS.build_script(nic_cfg["exclude_names"], cfg.get("nic_ethtool") or "ethtool"), label,
+    out = ssh.run(NS.build_script(nic_cfg["exclude_names"], cfg.get("nic_ethtool") or "ethtool",
+                                  teamdctl=nic_cfg["teamdctl_path"], ovs_appctl=nic_cfg["ovs_appctl_path"]), label,
                   exec_timeout=60, big=True)
     parsed = NS.parse_output(out.stdout or "", nic_cfg)
     for w in parsed["errors"]:
@@ -384,7 +386,7 @@ def nic_node(node: str, host: str, values: dict[str, Any], cfg: dict[str, Any], 
         if r.status == "ok":
             L("warn", "원복 스크립트 실행 완료(이전 값)")
         else:
-            L("error", f"원복 접속 실패 — 노드 타이머가 {timer}초 안에 원복한다({r.error or r.status})")
+            L("error", f"원복 접속 실패 — 노드 타이머가 {timer:,}초 안에 원복한다({r.error or r.status})")
 
     try:
         log.step(node, node, "running")
@@ -424,7 +426,7 @@ def nic_node(node: str, host: str, values: dict[str, Any], cfg: dict[str, Any], 
             ssh.run(f"systemctl stop {ROLLBACK_UNIT}.timer 2>/dev/null; systemctl reset-failed {ROLLBACK_UNIT}.timer {ROLLBACK_UNIT}.service 2>/dev/null; "
                     f"systemd-run --unit={ROLLBACK_UNIT} --on-active={timer}s /bin/sh {ROLLBACK_SCRIPT}", "원복 타이머")
             armed = True
-            L("info", f"데드맨 원복 타이머 {timer}초 — 확인 전 연결이 끊기면 노드가 스스로 이전 값으로 돌아간다")
+            L("info", f"데드맨 원복 타이머 {timer:,}초 — 확인 전 연결이 끊기면 노드가 스스로 이전 값으로 돌아간다")
         else:
             L("info", "런타임 변경 없음")
         # 끊김 없는 키 — 본딩 sysfs
@@ -458,10 +460,10 @@ def nic_node(node: str, host: str, values: dict[str, Any], cfg: dict[str, Any], 
                         break
                     time.sleep(2)
                 if not ok:
-                    raise RuntimeError(f"{m['name']} 가 {rejoin}초 안에 본딩 {m['bond']} 에 다시 들어오지 않음({why})")
+                    raise RuntimeError(f"{m['name']} 가 {rejoin:,}초 안에 본딩 {m['bond']} 에 다시 들어오지 않음({why})")
                 L("info", f"{m['name']} 재합류 — {why}")
             if idx + 1 < len(todo) and member_wait:
-                L("info", f"다음 하위 전 대기 {member_wait}초")
+                L("info", f"다음 하위 전 대기 {member_wait:,}초")
                 time.sleep(member_wait)
         # 확인 — 새 SSH 세션으로 다시 읽기
         after_ifaces = _collect(ssh, cfg, nic_cfg, "적용 후 다시 읽기") if applied_any else ifaces
@@ -526,9 +528,9 @@ async def run_nic(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pla
     targets = plan["targets"]
     batch = max(1, min(int(opts.get("batch_size") or 1), 20))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
-    log.log("info", f"시작 — NIC {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
-                    f" · 대기 {pause}초 · 실패 시 {'중단' if opts.get('stop_on_failure', True) else '계속'}"
-                    f" · 원복 타이머 {opts.get('rollback_timer_sec') or cfg['nic_rollback_timer_sec']}초"
+    log.log("info", f"시작 — NIC {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets):,}개 · {batch:,}대씩"
+                    f" · 대기 {pause:,}초 · 실패 시 {'중단' if opts.get('stop_on_failure', True) else '계속'}"
+                    f" · 원복 타이머 {fmt_num(opts.get('rollback_timer_sec') or cfg['nic_rollback_timer_sec'])}초"
                     f" · {'NM 영구 기록' if opts.get('persist', True) else '런타임만'}")
     results: list[dict[str, Any]] = []
     loop = asyncio.get_running_loop()
@@ -543,7 +545,7 @@ async def run_nic(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pla
                 results.append({"node": t["node"], "host": t["host"], "status": "skipped", "before": {}, "after": {},
                                 "error": "중지" if stopped else "앞 노드 실패로 중단", "duration_ms": 0})
             if not stopped:
-                log.log("warn", f"앞 배치에서 실패 — 남은 {len(targets) - i}개 노드는 건너뜁니다.")
+                log.log("warn", f"앞 배치에서 실패 — 남은 {len(targets) - i:,}개 노드는 건너뜁니다.")
             break
         chunk = targets[i:i + batch]
         done = await asyncio.gather(*[
@@ -563,7 +565,7 @@ async def run_nic(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pla
         _flush(db, run, log, results)
         will_stop = opts.get("stop_on_failure", True) and any(r["status"] == "failed" for r in results)
         if i + batch < len(targets) and pause and not will_stop:
-            log.log("info", f"대기 {pause}초 (배치 사이)")
+            log.log("info", f"대기 {pause:,}초 (배치 사이)")
             await asyncio.sleep(pause)
     nic_svc.invalidate(cluster.id)
     return _finish(db, cluster, run, log, results, stopped)

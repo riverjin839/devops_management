@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, ExternalLink, FileText, StickyNote, Library, FileCode } from 'lucide-react';
+import { BookOpen, ExternalLink, FileText, Library, FileCode } from 'lucide-react';
 import { InfoHint } from '@/components/common/InfoHint';
 import type { RagCitation } from '@/types';
 
 const SOURCE_META: Record<RagCitation['sourceType'], { label: string; icon: typeof BookOpen }> = {
   work_guide: { label: '작업 가이드', icon: BookOpen },
   work_item: { label: '업무 이력', icon: FileText },
-  ops_note: { label: '운영 노트', icon: StickyNote },
   wiki_page: { label: 'LLM 위키', icon: Library },
   wiki_chunk: { label: '내부 문서', icon: FileCode },
 };

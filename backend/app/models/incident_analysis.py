@@ -1,8 +1,6 @@
-"""IncidentAnalysis — K8s 이벤트/수동 트리거로 실행된 AI 장애 분석 결과.
+"""IncidentAnalysis — 알람·K8s 이벤트를 자동 분석하던 때의 AI 장애 분석 결과.
 
-K8s 이벤트(`k8s_events`, kubewatch 수신) 수신 시 분석 범위 규칙(AppSetting
-``llm_analysis_scope``)에 매칭되면 전용 Celery ``llm`` 큐에서 비동기로 분석해 이
-테이블에 남긴다. ``alert_event_id`` 는 알람 제거(2026-12) 전 이력에만 남아 있다.
+자동 분석은 없앴고(D-325) 새 행을 만드는 코드는 없다. 이미 쌓인 행만 남는다.
 로그성(무한 증가) 테이블 — backup ``LOG_TABLES`` + retention purge(90일) 대상.
 LLM 은 분석 전용이다: 이 결과에는 실행 가능한 필드가 없고, ``suggested_actions``
 는 사람이 읽는 조치 가이드 문자열 배열이다.

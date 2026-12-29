@@ -85,7 +85,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
           <div className="fixed inset-0 z-[60]" onClick={() => setOpen(false)} aria-hidden />
           <div
             style={{ top: pos.top, left: pos.left, width: PANEL_W, maxHeight: pos.maxHeight }}
-            className="fixed z-[61] rounded-md border border-border bg-card shadow-lg py-1 flex flex-col"
+            className="fixed z-[61] rounded-xl border border-border bg-card shadow-lg py-1 flex flex-col"
           >
             <div className="px-2 pb-1">
               <div className="relative">
@@ -96,7 +96,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
             </div>
             <div>
               <button onClick={() => onChange(new Set())}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary/60">
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary">
                 <span className={`w-3.5 h-3.5 flex items-center justify-center ${selected.size === 0 ? 'text-primary' : 'text-transparent'}`}><Check className="w-3 h-3" /></span>
                 전체 네임스페이스
               </button>
@@ -109,7 +109,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
                   fixedItemHeight={ROW_H}
                   itemContent={(_i, ns) => (
                     <button onClick={() => toggle(ns)}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary/60">
+                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-secondary">
                       <span className={`w-3.5 h-3.5 flex items-center justify-center ${selected.has(ns) ? 'text-primary' : 'text-transparent'}`}>{selected.has(ns) && <Check className="w-3 h-3" />}</span>
                       <span className="truncate">{ns}</span>
                     </button>

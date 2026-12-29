@@ -4,7 +4,7 @@ import { AlertTriangle, Cpu } from 'lucide-react';
 import { useAllocNodes } from '@/hooks/useK8sAllocation';
 import { fmtN } from './format';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
   const { data, isError } = useAllocNodes(clusterId);
@@ -69,25 +69,25 @@ export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
             {result.per.length > 0 && (
               <div data-export-ignore
                 className="hidden group-hover:block group-focus-within:block absolute left-0 top-full mt-1 z-50 w-72 max-h-72 overflow-auto
-                  rounded-md border border-border bg-card shadow-lg p-2 text-xs">
+                  rounded-xl border border-border bg-card shadow-lg p-2 text-xs">
                 <div className="text-muted-foreground mb-1">배치 가능 노드 (alloc−req · max-pods 기준)</div>
                 {result.per.slice(0, 30).map((p) => (
                   <div key={p.name} className="flex items-center justify-between gap-2 py-0.5">
                     <span className="font-mono truncate" title={p.name}>{p.name}</span>
                     <span className="shrink-0 tabular-nums">
-                      <b className="text-status-info">{p.fit}</b>
+                      <b className="text-status-info">{formatNumber(p.fit)}</b>
                       <span className="ml-1 text-muted-foreground">제약:{LIMIT_LABEL[p.limit]}</span>
                     </span>
                   </div>
                 ))}
                 {result.per.length > 30 && (
-                  <div className="text-muted-foreground pt-1">+{result.per.length - 30}개 노드 더…</div>
+                  <div className="text-muted-foreground pt-1">+{formatNumber(result.per.length - 30)}개 노드 더…</div>
                 )}
               </div>
             )}
           </span>
           <span className="text-xs text-muted-foreground">
-            (배치 가능 노드 {result.per.length} / schedulable {result.nodeCount} · CPU/MEM/max-pods 반영 · 마우스오버로 노드별 보기)
+            (배치 가능 노드 {formatNumber(result.per.length)} / schedulable {formatNumber(result.nodeCount)} · CPU/MEM/max-pods 반영 · 마우스오버로 노드별 보기)
           </span>
         </>
       ) : (

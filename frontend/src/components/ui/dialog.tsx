@@ -62,7 +62,7 @@ const DialogContent = React.forwardRef<
     <BaseDialog.Popup
       ref={ref}
       className={cn(
-        'mi-pop fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2',
+        'modal-content mi-pop fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2',
         'bg-card border border-border rounded-lg shadow-card max-h-[92vh] overflow-y-auto',
         className
       )}

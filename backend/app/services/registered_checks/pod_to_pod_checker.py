@@ -199,7 +199,7 @@ class PodToPodChecker(DeepCheckerBase):
 
         return DeepCheckOutcome(
             status=status,
-            message=f"{total}개 타깃 중 성공 {succ} / 실패 {fail} (실패율 {fail_pct}%)",
+            message=f"{total:,}개 타깃 중 성공 {succ:,} / 실패 {fail:,} (실패율 {fail_pct}%)",
             details={
                 "total": total,
                 "success": succ,

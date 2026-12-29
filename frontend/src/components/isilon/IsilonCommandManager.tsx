@@ -12,6 +12,8 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
@@ -97,20 +99,20 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card rounded-md border border-border shadow-card w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col"
+        className="bg-card rounded-xl border border-border shadow-card w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <div>
-            <h3 id={titleId} className="text-sm font-semibold">isi 명령 관리</h3>
+            <h3 id={titleId} className="text-base font-semibold">isi 명령 관리</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {serverId ? '글로벌 기본 + 이 서버 전용 명령' : '글로벌 기본 명령'} · 읽기 전용 조회 명령만 등록됩니다
+              {serverId ? '글로벌 기본 + 이 서버 전용 명령' : '글로벌 기본 명령'}
             </p>
           </div>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="닫기">
@@ -125,7 +127,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
               <span className="text-xs font-semibold text-muted-foreground">등록된 명령</span>
               <button onClick={startNew} disabled={!canOperate}
                 title={withHint('새 명령')} aria-label={ariaWithHint('새 명령')}
-                className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed">
+                className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-xl border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed">
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" /> 새 명령
               </button>
             </div>
@@ -160,7 +162,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
           <div className="space-y-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck className="w-3.5 h-3.5 text-muted-foreground" />
-              변경·위험 동사, 셸 메타문자(;|`), --repeat 등은 저장이 거부됩니다.
+              읽기 전용 조회 명령만 저장 <InfoHint text="변경·위험 동사, 셸 메타문자(;|`), --repeat 등은 저장이 거부됩니다." />
             </div>
             <Field label="key (식별자) *">
               <input className={INP} value={form.key} disabled={!!editing}
@@ -214,7 +216,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
               ) : <span className="text-xs text-muted-foreground">{editing?.isBuiltin ? '기본 명령은 삭제 불가(비활성만)' : ''}</span>}
               <button onClick={save} disabled={!canOperate || createMut.isPending || updateMut.isPending}
                 title={withHint(editing ? '수정 저장' : '추가')} aria-label={ariaWithHint(editing ? '수정 저장' : '추가')}
-                className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
+                className={buttonVariants()}>
                 {(createMut.isPending || updateMut.isPending) && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editing ? '수정 저장' : '추가'}
               </button>

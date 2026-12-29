@@ -2,7 +2,7 @@
 않으면 dispatcher 가 계속 새 태스크를 얹어 Celery 워커를 그 클러스터 하나로 독점시키는 문제
 (300노드급 실측: 워커 pod 풀가동 + 온디맨드 집계 지연)를 막는다.
 
-Redis `SET NX EX` — `services/login_rate_limiter.py`/`services/observability/analysis_hook.py`
+Redis `SET NX EX` — `services/login_rate_limiter.py`
 의 디바운스와 동일한 fail-open 패턴. Redis 는 이미 Celery 브로커라 새 인프라 의존성이 없고,
 Redis 가 죽어도 락 없이 그냥 통과시킨다(현재 동작과 동일 — 새로운 장애점을 만들지 않는다).
 """

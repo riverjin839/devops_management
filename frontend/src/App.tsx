@@ -9,8 +9,6 @@ import { WorkItemDetailPage } from '@/pages/WorkItemDetailPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { JiraExcelImportPage } from '@/pages/JiraExcelImportPage';
 import { WeeklyReportPage } from '@/pages/WeeklyReportPage';
-import { TodoTodayPage } from '@/pages/TodoTodayPage';
-import { SprintsPage } from '@/pages/SprintsPage';
 import { MemberBoardPage } from '@/pages/MemberBoardPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { ClusterLinksPage } from '@/pages/ClusterLinksPage';
@@ -22,17 +20,16 @@ import { BulkExecPage } from '@/pages/BulkExecPage';
 import { McClientPage } from '@/pages/McClientPage';
 import { IsilonNfsPage } from '@/pages/IsilonNfsPage';
 import { WorkflowBoardPage } from '@/pages/WorkflowBoardPage';
-import { WorkGuidePage } from '@/pages/WorkGuidePage';
+import { GuideEditPage } from '@/pages/GuideEditPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
+import { DocTemplatesPage } from '@/pages/DocTemplatesPage';
+import { DocWorkPage } from '@/pages/DocWorkPage';
+import { DocProposalsPage } from '@/pages/DocProposalsPage';
+import { DocHubSettingsPage } from '@/pages/DocHubSettingsPage';
 import { DocumentReaderPage } from '@/pages/DocumentReaderPage';
-import { CommandsPage } from '@/pages/CommandsPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
-import { CommandFormPage } from '@/pages/CommandFormPage';
-import { OpsNotesPage } from '@/pages/OpsNotesPage';
 import { LlmWikiPage } from '@/pages/LlmWikiPage';
 import AssistantPage from '@/pages/AssistantPage';
-import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
-import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
 import { SheetsPage } from '@/pages/SheetsPage';
 import { SheetEditorPage } from '@/pages/SheetEditorPage';
 import { ChartMakerPage } from '@/pages/ChartMakerPage';
@@ -40,22 +37,23 @@ import { ChartMakerEditorPage } from '@/pages/ChartMakerEditorPage';
 import { WbsFlowPage } from '@/pages/WbsFlowPage';
 import { NodeSpecPage } from '@/pages/NodeSpecPage';
 import { DcInventoryPage } from '@/pages/DcInventoryPage';
-import { DeepCheckSettingsPage } from '@/pages/DeepCheckSettings';
-import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
-import { CheckHeatmapPage } from '@/pages/CheckHeatmapPage';
 import { K9sPopupPage } from '@/pages/K9sPopupPage';
 import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
+import { NicTuneGroupPage } from '@/pages/NicTuneGroupPage';
+import { NicTunePopupPage } from '@/pages/NicTunePopupPage';
 import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
-import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
+import { BuildClusterPage } from '@/pages/BuildClusterPage';
+import { BuildNewPage } from '@/pages/BuildNewPage';
+import { BuildPage } from '@/pages/BuildPage';
+import { InspectPage } from '@/pages/InspectPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
 import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
-import { BatchJobsPage } from '@/pages/BatchJobsPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { ProfileSetupDialog } from '@/components/layout/ProfileSetupDialog';
 import { ManualPage } from '@/pages/ManualPage';
@@ -72,7 +70,7 @@ import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { useRecentPathsStore } from '@/stores/recentPathsStore';
 import { useClusters } from '@/hooks/useCluster';
 import { NAV_MAP } from '@/components/layout/navConfig';
-import { CLUSTER_BASE, clusterHref } from '@/lib/clusterHref';
+import { CLUSTER_BASE, BUILD_BASE, BUILD_HOME, INSPECT_BASE, MODE_HOME, clusterHref, viewMode } from '@/lib/clusterHref';
 
 function RedirectWithId({ to, suffix = '' }: { to: string; suffix?: string }) {
   const { id } = useParams<{ id: string }>();
@@ -99,7 +97,7 @@ function RedirectToHub({ view }: { view: string }) {
   if (clusterId) return <Navigate to={clusterHref(clusterId, view, rest)} replace />;
   if (isLoading && !clusters) return <LoadingState />;
   const first = clusters?.[0]?.id;
-  return <Navigate to={first ? clusterHref(first, view, rest) : '/manager'} replace />;
+  return <Navigate to={first ? clusterHref(first, view, rest) : MODE_HOME[viewMode(view)]} replace />;
 }
 
 /**
@@ -131,10 +129,8 @@ function RequireAdmin({ children }: { children: React.ReactNode }) {
  * 지켜보다가 현재 경로에 해당하는 NAV_MAP 항목이 막혀 있으면 홈으로 돌려보낸다.
  *
  * NAV_MAP 키 중 현재 경로와 정확히 같거나 그 하위 경로(`/base/...`)인 것 중 **가장 긴 것**을
- * 매치로 쓴다 — `/daily-check/review` 와 `/daily-check/settings` 처럼 접두어를 공유하는
- * 경로끼리 서로 잘못 매치되지 않도록. RequireAdmin 이 이미 막는 admin 전용 라우트
- * (`/settings`, `/daily-check/settings`)는 feature_access 규칙이 없으면 그대로 통과되므로
- * 서로 간섭하지 않는다.
+ * 매치로 쓴다 — 접두어를 공유하는 경로끼리 서로 잘못 매치되지 않도록. RequireAdmin 이 이미
+ * 막는 `/settings` 는 feature_access 규칙이 없으면 그대로 통과되므로 서로 간섭하지 않는다.
  */
 function RouteAccessGate() {
   const location = useLocation();
@@ -195,10 +191,10 @@ function AppShell() {
               {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
                   /k8s-logs·/incident-analysis·/daily-check/review, 2단계: /k8s-rbac·/node-images·/etcdctl)은
-                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
-                  D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
+                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
+                  D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. 터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
-              {/* K8S MANAGER — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
+              {/* K8S 운영 — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
                   클러스터 화면(옛 K8S 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
               <Route path="/manager" element={<ManagerPage />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
@@ -206,6 +202,15 @@ function AppShell() {
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
               <Route path={CLUSTER_BASE} element={<Navigate to="/manager" replace />} />
               <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
+              {/* K8S 점검 — 바로 K8S 인스펙터를 연다(D-313). 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-305). */}
+              <Route path="/inspect" element={<InspectPage />} />
+              <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
+              <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
+              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
+              <Route path="/build" element={<BuildPage />} />
+              <Route path="/build/new" element={<BuildNewPage />} />
+              <Route path={BUILD_BASE} element={<Navigate to={BUILD_HOME} replace />} />
+              <Route path={`${BUILD_BASE}/:clusterId`} element={<BuildClusterPage />} />
               <Route path="/k8s" element={<RedirectLegacyK8s />} />
               <Route path="/k8s/:clusterId/:view?" element={<RedirectLegacyK8s />} />
               <Route path="/playbooks" element={<PlaybooksPage />} />
@@ -216,9 +221,6 @@ function AppShell() {
               {/* 공통 서비스 — 여러 클러스터가 함께 쓰는 LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS 설정·변경 감지 */}
               <Route path="/common-services" element={<CommonServicesPage />} />
 
-              {/* Pod-to-pod bottleneck analyzer (pod-bottleneck-analyzer PDCA) */}
-              <Route path="/pod-bottleneck" element={<RedirectToHub view="bottleneck" />} />
-              <Route path="/pod-bottleneck/:id" element={<PodBottleneckDetailPage />} />
 
               <Route path="/tasks-mgmt" element={<WorkItemBoardPage />} />
               <Route path="/tasks-mgmt/new" element={<WorkItemFormPage />} />
@@ -234,8 +236,6 @@ function AppShell() {
               <Route path="/work-items/:id/edit" element={<RedirectWithId to="/tasks-mgmt" suffix="?edit=1" />} />
               <Route path="/issues" element={<Navigate to="/tasks-mgmt" replace />} />
               <Route path="/tasks" element={<Navigate to="/tasks-mgmt" replace />} />
-              <Route path="/todo-today" element={<TodoTodayPage />} />
-              <Route path="/sprints" element={<SprintsPage />} />
               <Route path="/members" element={<MemberBoardPage />} />
               <Route path="/jira-import" element={<JiraExcelImportPage />} />
               <Route path="/weekly-report" element={<WeeklyReportPage />} />
@@ -251,10 +251,6 @@ function AppShell() {
               <Route path="/versions/:clusterId/graph" element={<RedirectToHub view="services" />} />
               <Route path="/bulk-exec" element={<BulkExecPage />} />
               <Route path="/etcdctl" element={<RedirectToHub view="etcdctl" />} />
-              {/* 홈 화면 "플랫폼 현황" 탭의 배치잡 서브탭으로 병합됨 — 기존 링크/북마크가 홈 첫 탭이 아니라
-                  배치잡 서브탭에 바로 떨어지도록 쿼리로 탭/서브뷰를 넘긴다(HomePage 가 읽고 지움, D-129). */}
-              {/* 홈(Main UI)을 비우면서 "플랫폼 현황 ▸ 배치잡" 서브탭이 사라져 배치잡 화면을 직접 연다. */}
-              <Route path="/batch-jobs" element={<BatchJobsPage />} />
               <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
               <Route path="/nodes" element={<RedirectToHub view="nodes" />} />
@@ -266,21 +262,16 @@ function AppShell() {
               <Route path="/settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
               <Route path="/workflow" element={<WorkflowBoardPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/documents/templates" element={<DocTemplatesPage />} />
+              <Route path="/documents/work" element={<DocWorkPage />} />
+              <Route path="/documents/proposals" element={<DocProposalsPage />} />
+              <Route path="/documents/settings" element={<DocHubSettingsPage />} />
+              <Route path="/documents/guide/new" element={<GuideEditPage />} />
+              <Route path="/documents/guide/:id/edit" element={<GuideEditPage />} />
               <Route path="/documents/:kind/:id" element={<DocumentReaderPage />} />
-              <Route path="/work-guides" element={<WorkGuidePage />} />
-              <Route path="/work-guides/new" element={<WorkGuidePage />} />
-              <Route path="/work-guides/:id" element={<WorkGuidePage />} />
-              <Route path="/work-guides/:id/edit" element={<WorkGuidePage />} />
-              <Route path="/commands" element={<CommandsPage />} />
-              <Route path="/commands/new" element={<CommandFormPage />} />
-              <Route path="/commands/:id/edit" element={<CommandFormPage />} />
               <Route path="/scripts" element={<ScriptsPage />} />
-              <Route path="/ops-notes" element={<OpsNotesPage />} />
               <Route path="/llm-wiki" element={<LlmWikiPage />} />
               <Route path="/assistant/*" element={<AssistantPage />} />
-              <Route path="/ops-notes/new" element={<OpsNoteFormPage />} />
-              <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
-              <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
               <Route path="/sheets" element={<SheetsPage />} />
               <Route path="/sheets/:id" element={<SheetEditorPage />} />
               <Route path="/chart-maker" element={<ChartMakerPage />} />
@@ -296,17 +287,15 @@ function AppShell() {
               {/* 실시간 이벤트·관측 지표·클러스터 추이 화면은 지웠다(2026-12-15) — 옛 주소는 상태 탭으로 */}
               <Route path="/observability/:clusterId" element={<RedirectToHub view="status" />} />
               <Route path="/observability" element={<RedirectToHub view="status" />} />
-              <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="review" />} />
-              <Route path="/daily-check/review" element={<RedirectToHub view="review" />} />
-              <Route path="/daily-check/settings" element={<RequireAdmin><DeepCheckSettingsPage /></RequireAdmin>} />
+              <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="resource-trend" />} />
+              <Route path="/daily-check/review" element={<RedirectToHub view="resource-trend" />} />
               {/* 옛 클러스터 상세 — 허브 개요 탭은 2026-12-02 에 지웠다. 옛 링크는 허브 기본 뷰(리소스 ▸ 노드)로. */}
               <Route path="/clusters/:clusterId" element={<RedirectToHub view="nodes" />} />
               <Route path="/clusters" element={<RedirectToHub view="nodes" />} />
-              {/* 항목 상세(R-4 6차 라운드 4단계) — 정의·테스트·적용·실행방식·로그·히스토리.
-                  매트릭스 항목명 클릭이 여기로. /daily-check/settings 는 전 항목 검색/일괄 관리용으로 별도 유지. */}
-              <Route path="/checks/:itemId" element={<CheckItemDetailPage />} />
-              {/* 점검 히트맵 — 점검 매트릭스 결과를 클러스터 × 항목 정사각형 셀로(데스크톱 전용). */}
-              <Route path="/check-heatmap" element={<CheckHeatmapPage />} />
+              {/* 옛 자동 점검·히트맵 화면은 지웠다(D-313·D-319) — 옛 주소는 K8S 점검으로. */}
+              <Route path="/checks/:itemId?" element={<Navigate to="/inspect" replace />} />
+              <Route path="/daily-check/settings" element={<Navigate to="/inspect" replace />} />
+              <Route path="/check-heatmap" element={<Navigate to="/inspect" replace />} />
               {/* 운영 점검 통합 콘솔(레거시) — 같은 패널을 종합 상태까지 보여 주는 허브 개요 뷰로 redirect(D-240 3단계).
                   페이지 컴포넌트는 아일랜드 패널 호환으로 남는다. */}
               <Route path="/ops-checks/:clusterId" element={<RedirectToHub view="inspector" />} />
@@ -332,6 +321,11 @@ function AppShell() {
               <Route path="/cluster-trends/:clusterId" element={<RedirectToHub view="status" />} />
               <Route path="/cluster-trends" element={<RedirectToHub view="status" />} />
               <Route path="/docs" element={<Navigate to="/documents" replace />} />
+              {/* 표준 작업 가이드 화면을 지웠다 — 본문 안 옛 링크(`/work-guides/<id>`)는 문서 열람·편집으로 보낸다. */}
+              <Route path="/work-guides" element={<Navigate to="/documents" replace />} />
+              <Route path="/work-guides/new" element={<Navigate to="/documents/guide/new" replace />} />
+              <Route path="/work-guides/:id" element={<RedirectWithId to="/documents/guide" />} />
+              <Route path="/work-guides/:id/edit" element={<RedirectWithId to="/documents/guide" suffix="/edit" />} />
               {/* 사용자 관리(로그인 계정)는 Settings ▸ 시스템 담당자 ▸ 로그인 계정 서브탭으로 통합됨 */}
               <Route path="/settings/users" element={<Navigate to="/settings?tab=assignee" replace />} />
               <Route path="/me/change-password" element={<ChangePasswordPage />} />
@@ -347,13 +341,15 @@ function AppShell() {
   );
 }
 
-/** 인증 후 최상위 — 터미널 팝업 라우트(`/k9s/popup`, `/node-ssh/popup`)는 사이드바/네비
+/** 인증 후 최상위 — 터미널 팝업 라우트(`/k9s/popup`, `/node-ssh/popup`, `/nic-tune/popup`)는 사이드바/네비
  *  없는 전체창(별도 브라우저 창)으로 분기하고, 그 외에는 메인 셸(AppShell)을 그대로
  *  렌더한다. AppShell 을 Route 로 감싸지 않아 기존 라우팅 컨텍스트에 영향이 없다. */
 function AuthedRoot() {
   const location = useLocation();
   if (location.pathname === '/k9s/popup') return <K9sPopupPage />;
   if (location.pathname === '/node-ssh/popup') return <NodeSshPopupPage />;
+  if (location.pathname === '/nic-tune/popup') return <NicTunePopupPage />;
+  if (location.pathname === '/nic-tune/group') return <NicTuneGroupPage />;
   return (
     <>
       <AppShell />

@@ -5,6 +5,7 @@
  * 한 행을 펼치면 스택(LogViewer)과, 같은 요청이 남긴 감사 기록을 함께 보여준다.
  * 파드 로그는 재시작하면 사라지므로, 어디서 왜 실패했는지는 여기가 원천이다(보존 30일).
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, RefreshCw, Search } from 'lucide-react';
@@ -14,9 +15,11 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LogViewer } from '@/components/common/LogViewer';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { systemErrorsApi } from '@/services/api';
-import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import type { SystemErrorLog } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const PAGE_SIZE = 50;
 
@@ -49,6 +52,7 @@ export function SystemErrorManager() {
   return (
     <MacCard
       title="서버 오류"
+      titleExtra={<InfoHint text="처리 안 된 예외와 5xx 응답을 요청 ID 와 함께 30일 보관한다. 오류 메시지의 요청 ID 로 찾으면 스택·파드·버전과 감사 기록이 나오고, 서버 로그에는 [req=…] 로 찍힌다." />}
       actions={(
         <button
           type="button"
@@ -61,10 +65,6 @@ export function SystemErrorManager() {
         </button>
       )}
     >
-      <p className="text-sm text-muted-foreground mb-3">
-        처리 안 된 예외와 5xx 응답을 요청 ID 와 함께 30일 보관한다. 화면 오류 메시지의 &quot;요청 ID&quot; 를 넣으면 그 요청의 스택·파드·버전과
-        같은 요청이 남긴 감사 기록을 볼 수 있다. 서버 로그에서도 같은 ID 가 <code className="font-mono">[req=…]</code> 로 찍힌다.
-      </p>
       <form
         className="flex flex-wrap items-end gap-2 mb-3"
         onSubmit={(e) => { e.preventDefault(); search(); }}
@@ -85,13 +85,13 @@ export function SystemErrorManager() {
             id={`${f}-path`}
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            placeholder="/api/v1/check-matrix"
+            placeholder="/api/v1/inspector"
             className={cn(fieldClass, 'h-8 px-2 text-sm w-[240px] font-mono')}
           />
         </div>
         <button
           type="submit"
-          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm"
+          className={buttonVariants()}
         >
           <Search className="w-4 h-4" aria-hidden="true" />찾기
         </button>
@@ -110,15 +110,15 @@ export function SystemErrorManager() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-foreground text-left font-semibold">
-              <tr className="border-b border-border">
-                <th className="py-1.5 pr-2 w-6" aria-label="펼치기" />
-                <th className="py-1.5 pr-2">시각</th>
-                <th className="py-1.5 pr-2">상태</th>
-                <th className="py-1.5 pr-2">요청</th>
-                <th className="py-1.5 pr-2">오류</th>
-                <th className="py-1.5 pr-2">사용자</th>
-                <th className="py-1.5 pr-2">파드·버전</th>
+            <thead>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2 w-6')} aria-label="펼치기" />
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>시각</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>상태</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>요청</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>오류</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>사용자</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>파드·버전</th>
               </tr>
             </thead>
             <tbody>
@@ -153,7 +153,7 @@ export function SystemErrorManager() {
         <div className="flex items-center justify-end gap-2 mt-3 text-sm">
           <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}
             className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">이전</button>
-          <span className="text-muted-foreground tabular-nums">{page} / {totalPages}</span>
+          <span className="text-muted-foreground tabular-nums">{formatNumber(page)} / {formatNumber(totalPages)}</span>
           <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
             className="inline-flex items-center h-7 px-2 rounded-xl border border-border disabled:opacity-50">다음</button>
         </div>
@@ -166,7 +166,7 @@ function ErrorRow({ row, open, onToggle }: { row: SystemErrorLog; open: boolean;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <>
-      <tr className="border-b border-border align-top hover:bg-secondary/40 cursor-pointer" onClick={onToggle}>
+      <tr className="border-b border-border align-top hover:bg-row-hover cursor-pointer" onClick={onToggle}>
         <td className="py-1.5 pr-2">
           <button type="button" aria-expanded={open} aria-label={open ? '접기' : '펼치기'} title={open ? '접기' : '펼치기'}
             onClick={(e) => { e.stopPropagation(); onToggle(); }}>
@@ -186,7 +186,7 @@ function ErrorRow({ row, open, onToggle }: { row: SystemErrorLog; open: boolean;
         <td className="py-1.5 pr-2">{row.username ?? '—'}</td>
         <td className="py-1.5 pr-2 font-mono text-xs">
           {row.pod ?? '—'}
-          <div className="text-muted-foreground">v{row.appVersion ?? '?'}{row.durationMs != null ? ` · ${row.durationMs}ms` : ''}</div>
+          <div className="text-muted-foreground">v{row.appVersion ?? '?'}{row.durationMs != null ? ` · ${formatNumber(row.durationMs)}ms` : ''}</div>
         </td>
       </tr>
       {open && (

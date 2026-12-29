@@ -27,7 +27,7 @@ def _n(key: str, stage: str, mode: str, title: str, hint: str, probe: str, *, re
             "params": params or {}}
 
 
-_NI = "/manager/clusters/{cid}/inspector?scope=node"
+_NI = "/inspect/clusters/{cid}/inspector?scope=node"
 
 DEFAULT_CHECKS: list[dict[str, Any]] = [
     # ── Day 0 설계 ──
@@ -39,7 +39,7 @@ DEFAULT_CHECKS: list[dict[str, Any]] = [
        "tenants.binding", link="/manager/clusters/{cid}/rbac"),
     _c("runbook", "day0", "운영 가이드(런북)",
        "클러스터 이름이 태그로 달린 업무 가이드가 있으면 통과.",
-       "work_guide.tagged", required=False, link="/work-guides"),
+       "work_guide.tagged", required=False, link="/documents"),
     _c("dr", "day0", "DR·백업 정책 수립",
        "자동 판정할 기능이 아직 없다. 담당자가 정책 문서를 확인하고 확인 표시한다.", None),
     # ── Day 1 구축 ──
@@ -59,15 +59,12 @@ DEFAULT_CHECKS: list[dict[str, Any]] = [
        "DevOps Manager 에 이 클러스터의 앱 서비스가 1개 이상 등록돼 있으면 통과.",
        "manager.apps", required=False, link="/manager"),
     _c("opscheck", "day1", "오픈 전 운영 점검",
-       "운영 점검 최근 결과에 위험이 없으면 통과, 경고는 확인 필요, 결과 없으면 대기.",
-       "ops_check.summary", link="/manager/clusters/{cid}/checks"),
+       "정기 실행 그룹의 최근 결과에 실패가 없으면 통과, 경고는 확인 필요, 결과 없으면 대기.",
+       "inspector.summary", link="/inspect/clusters/{cid}/inspector"),
     # ── Day 2 운영 ──
     _c("schedule", "day2", "정기 점검 스케줄",
-       "코어 점검 cron 또는 점검 매트릭스 스케줄이 설정돼 있으면 통과.",
-       "check_matrix.cron", link="/daily-check/settings"),
-    _c("cert", "day2", "인증서 만료 여유",
-       "인증서 만료 체커 마지막 결과 — 경고 기준일 미만이면 경고, 실패 기준일 미만이면 실패.",
-       "checker.cert_expiry", link="/manager/clusters/{cid}/checks", params={"warn_days": 30, "fail_days": 7}),
+       "K8S 인스펙터에 켜진 정기 실행이 1개 이상 있으면 통과.",
+       "inspector.schedule", link="/inspect/clusters/{cid}/inspector?scope=schedule"),
     _c("drift", "day2", "구성 드리프트 0",
        "서비스 구성 기준 버전과 다른 노드가 없으면 통과.",
        "service_config.drift", required=False, link="/manager?tab=config"),

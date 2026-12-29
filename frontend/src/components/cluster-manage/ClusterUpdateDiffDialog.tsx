@@ -36,10 +36,10 @@ export function ClusterUpdateDiffDialog({
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label={`재수집 미리보기 — ${clusterName}`}>
-      <div className="absolute inset-0 bg-black/60" onClick={() => !applying && onCancel()} />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 overflow-hidden">
+      <div className="absolute inset-0 bg-black/50" onClick={() => !applying && onCancel()} />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-3 border-b border-border">
-          <h2 className="text-sm font-semibold">재수집 미리보기 — {clusterName}</h2>
+          <h2 className="text-base font-semibold">재수집 미리보기 — {clusterName}</h2>
           <span className="text-xs tabular-nums text-muted-foreground">변경 {changed.length}</span>
           <InfoHint text="적용하면 서버가 한 번 더 수집해 반영한다. 미리보기와 달라진 값은 결과 알림에 따로 표시된다." />
           <span className="flex-1" />
@@ -75,7 +75,7 @@ export function ClusterUpdateDiffDialog({
                   <th scope="col" className={cn(SHEET_TH, 'pl-5')}>필드</th>
                   <th scope="col" className={SHEET_TH}>지금</th>
                   <th scope="col" className={SHEET_TH}><span className="sr-only">변경 방향</span></th>
-                  <th scope="col" className={cn(SHEET_TH, 'pr-5')}>수집값</th>
+                  <th scope="col" className={cn(SHEET_TH, 'pl-0 pr-5')}>수집값</th>
                 </tr>
               </thead>
               <tbody>

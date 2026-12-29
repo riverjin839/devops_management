@@ -1,8 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, Plug } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, Plug, Bell } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { BackupRestorePanel } from '@/components/settings/BackupRestorePanel';
+import { NotificationSettingsPanel } from '@/components/daily-check';
 import { TenantManager } from '@/components/settings/TenantManager';
 import { ClusterAccessManager } from '@/components/settings/ClusterAccessManager';
 import { SchemaHealthPanel } from '@/components/settings/SchemaHealthPanel';
@@ -12,9 +13,11 @@ import { ClusterEndpointAllowlistSetting } from '@/components/settings/ClusterEn
 import { OidcSettingsPanel } from '@/components/settings/OidcSettingsPanel';
 import { TokenSsoSettingsPanel } from '@/components/settings/TokenSsoSettingsPanel';
 import { AccountLockoutSettings } from '@/components/settings/AccountLockoutSettings';
+import { ClientIpSettings } from '@/components/settings/ClientIpSettings';
 import { LdapSettingsPanel } from '@/components/settings/LdapSettingsPanel';
 import { JiraIntegrationPanel } from '@/components/settings/JiraIntegrationPanel';
 import { ServiceNowIntegrationPanel } from '@/components/settings/ServiceNowIntegrationPanel';
+import { ClusterRegionsManager } from '@/components/settings/ClusterRegionsManager';
 import { OperationLevelsManager } from '@/components/settings/OperationLevelsManager';
 import { LakeServiceTypeManager } from '@/components/settings/LakeServiceTypeManager';
 import { ServiceCategoryManager } from '@/components/settings/ServiceCategoryManager';
@@ -38,7 +41,7 @@ import { managementServersApi } from '@/services/api';
 import { useClusterStore } from '@/stores/clusterStore';
 import { AddClusterModal, KubeconfigEditModal } from '@/components/dashboard';
 import { Cluster, ManagementServer, ManagementServerCreate, ServiceDomain } from '@/types';
-import { formatDateTime, formatApiError, cn } from '@/lib/utils';
+import { formatDateTime, formatApiError, cn, formatNumber } from '@/lib/utils';
 import { StatusDot, statusToVariant } from '@/components/common/StatusBadge';
 import {
   useToast,
@@ -48,6 +51,7 @@ import {
   InfoHint,
   PageHeader,
   PageShell,
+  RegionSelect,
 } from '@/components/common';
 import { verifyClusterLogged } from '@/components/cluster-manage';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
@@ -57,6 +61,7 @@ import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 // ── Edit Cluster Modal ──────────────────────────────────────────────────────
 
@@ -71,6 +76,7 @@ function EditClusterModal({
 }) {
   const [name, setName] = useState('');
   const [apiEndpoint, setApiEndpoint] = useState('');
+  const [region, setRegion] = useState('');
   const [kubeconfigPath, setKubeconfigPath] = useState('');
   const [error, setError] = useState('');
 
@@ -83,6 +89,7 @@ function EditClusterModal({
     if (cluster) {
       setName(cluster.name);
       setApiEndpoint(cluster.apiEndpoint);
+      setRegion(cluster.region ?? '');
       setKubeconfigPath(cluster.kubeconfigPath ?? '');
     }
     setError('');
@@ -105,6 +112,7 @@ function EditClusterModal({
         data: {
           name: name.trim(),
           apiEndpoint: apiEndpoint.trim(),
+          region: region || null,
           kubeconfigPath: kubeconfigPath.trim() || undefined,
         },
       });
@@ -119,11 +127,11 @@ function EditClusterModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-1 mb-6">
           <h2 id={f('title')} className="text-base font-semibold">클러스터 수정</h2>
-          <InfoHint label="클러스터 수정" text="이름·API Endpoint·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
+          <InfoHint label="클러스터 수정" text="이름·API Endpoint·지역·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
         </div>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
@@ -151,6 +159,10 @@ function EditClusterModal({
             />
           </div>
           <div>
+            <label htmlFor={f('region')} className="block text-sm font-medium text-muted-foreground mb-1.5">지역</label>
+            <RegionSelect id={f('region')} value={region} onChange={setRegion} disabled={updateCluster.isPending} className={inputClass} />
+          </div>
+          <div>
             <div className="flex items-center gap-1 mb-1.5">
               <label htmlFor={f('kubeconfig')} className="block text-sm font-medium text-muted-foreground">Kubeconfig 파일 경로</label>
               <InfoHint label="Kubeconfig 파일 경로" text="내용 변경은 클러스터 행의 Kubeconfig 버튼으로 한다" />
@@ -176,14 +188,14 @@ function EditClusterModal({
               type="button"
               onClick={onClose}
               disabled={updateCluster.isPending}
-              className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40"
+              className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={updateCluster.isPending}
-              className="px-5 py-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+              className={cn(buttonVariants(), 'flex gap-2')}
             >
               {updateCluster.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               저장
@@ -289,8 +301,8 @@ function ManagementServerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-1 mb-6">
           <h2 id={f('title')} className="text-base font-semibold">{server ? '관리서버 수정' : '관리서버 추가'}</h2>
           <InfoHint label="관리서버" text="SSH 접속 정보와 라벨·카테고리만 등록한다. 비밀번호·키는 DB 에 저장하지 않는다." />
@@ -344,8 +356,8 @@ function ManagementServerModal({
             </div>
           )}
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40">취소</button>
-            <button type="submit" disabled={saving} className="px-5 py-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50">
+            <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-40">취소</button>
+            <button type="submit" disabled={saving} className={cn(buttonVariants(), 'flex gap-2')}>
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장
             </button>
@@ -407,7 +419,7 @@ function ClusterIconButton({ cluster, onClick }: { cluster: Cluster; onClick: (e
 // 탭 id 는 외부 딥링크(`/settings?tab=…` — App.tsx `/settings/users`→assignee,
 // ClusterManagePage → cluster)가 쓰므로 바꾸지 않는다. 그룹·순서·라벨만 여기서 정한다.
 
-type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm' | 'mcp';
+type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm' | 'mcp' | 'notify';
 
 const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: LucideIcon }[] }[] = [
   {
@@ -415,7 +427,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
     tabs: [
       { id: 'cluster', label: '클러스터', icon: Server },
       { id: 'server', label: '관리서버', icon: MonitorDot },
-      { id: 'operations', label: '운영레벨', icon: Layers },
+      { id: 'operations', label: '운영레벨·지역', icon: Layers },
       { id: 'mgmt-service', label: '관리 서비스', icon: Boxes },
     ],
   },
@@ -436,6 +448,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
       { id: 'servicenow', label: 'ServiceNow 연동', icon: Ticket },
       { id: 'ai-llm', label: 'AI·LLM', icon: Bot },
       { id: 'mcp', label: 'MCP', icon: Plug },
+      { id: 'notify', label: '알림 채널', icon: Bell },
     ],
   },
   {
@@ -506,7 +519,7 @@ export function SettingsPage() {
   const renderHomeIconPreview = (iconStr?: string | null) => {
     const resolved = resolveClusterIcon(iconStr);
     if (resolved?.kind === 'lucide') { const IconC = resolved.Component; return <IconC className="w-5 h-5" />; }
-    if (resolved?.kind === 'image') return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded-sm" />;
+    if (resolved?.kind === 'image') return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded" />;
     if (resolved?.kind === 'text') return <span className="text-base leading-none">{resolved.value}</span>;
     return <Home className="w-5 h-5" />;
   };
@@ -540,7 +553,7 @@ export function SettingsPage() {
     if (
       !confirm(
         `클러스터 "${cluster.name}"을(를) 삭제하시겠습니까?\n` +
-          '점검 결과·이벤트·스냅샷·Addon·Playbook·배치잡 등 이 클러스터에 속한 데이터가 모두 삭제됩니다.\n' +
+          '점검 결과·이벤트·스냅샷·Addon·Playbook 등 이 클러스터에 속한 데이터가 모두 삭제됩니다.\n' +
           '업무(Work Item)와 서비스 카탈로그는 삭제되지 않고 클러스터 연결만 해제됩니다.'
       )
     )
@@ -608,7 +621,7 @@ export function SettingsPage() {
         const d = r.data;
         const latency = latencyOf(d);
         const rawDetail = detailOf(d.detail);
-        const detail = latency != null ? `${latency}ms — ${rawDetail}` : rawDetail;
+        const detail = latency != null ? `${formatNumber(latency)}ms — ${rawDetail}` : rawDetail;
         setPingResults((prev) => ({ ...prev, [server.id]: { ok: d.ok, detail } }));
         await refetchServers();
       } else {
@@ -725,7 +738,7 @@ export function SettingsPage() {
               className="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-lg border border-border bg-secondary hover:bg-secondary/70 transition-colors"
               title="클릭하여 아이콘 변경"
             >
-              <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0">
+              <span className="w-7 h-7 rounded-xl bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0">
                 {renderHomeIconPreview(uiSettings?.homeIcons?.work)}
               </span>
               <span className="text-sm text-muted-foreground">변경</span>
@@ -765,9 +778,10 @@ export function SettingsPage() {
           />
         )}
 
-        {/* 운영레벨 관리 — 별도 탭 */}
+        {/* 운영레벨·지역 관리 — 별도 탭 */}
         {activeTab === 'operations' && (
-          <div className="mb-8">
+          <div className="mb-8 space-y-4">
+            <ClusterRegionsManager />
             <OperationLevelsManager />
           </div>
         )}
@@ -893,7 +907,7 @@ export function SettingsPage() {
                       const headline = vr.ok
                         ? '연결 정상'
                         : vr.status === 'warning'
-                          ? '부분 이상 — API 는 도달하지만 kubeconfig 기반 기능(배치잡/점검)이 실패할 상태'
+                          ? '부분 이상 — API 는 도달하지만 kubeconfig 기반 기능(점검)이 실패할 상태'
                           : '연결 이상';
                       const HeadIcon = vr.ok ? CIRCLE_ICON.healthy : vr.status === 'warning' ? CIRCLE_ICON.warning : CIRCLE_ICON.critical;
                       const CHECK_LABEL: Record<string, string> = {
@@ -924,7 +938,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleVerify(cluster)}
                       disabled={verifyingId === cluster.id}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
                       title="연결 확인"
                       aria-label="연결 확인"
                     >
@@ -936,7 +950,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => setKubeconfigCluster(cluster)}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="Kubeconfig 확인/수정"
                       aria-label="Kubeconfig 확인/수정"
                     >
@@ -944,7 +958,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => setEditCluster(cluster)}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="수정"
                       aria-label="수정"
                     >
@@ -953,7 +967,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleDelete(cluster)}
                       disabled={deletingId === cluster.id}
-                      className="p-2 hover:bg-status-critical/10 rounded-md transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
+                      className="p-2 hover:bg-status-critical/10 rounded-xl transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
                       title="삭제"
                       aria-label="삭제"
                     >
@@ -1077,7 +1091,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handlePing(server)}
                       disabled={pingingId === server.id}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
                       title="연결 확인 (Ping)"
                       aria-label="연결 확인 (Ping)"
                     >
@@ -1085,7 +1099,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => { setEditServer(server); setShowServerModal(true); }}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="수정"
                       aria-label="수정"
                     >
@@ -1094,7 +1108,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleDeleteServer(server)}
                       disabled={deleteServerMutation.isPending}
-                      className="p-2 hover:bg-status-critical/10 rounded-md transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
+                      className="p-2 hover:bg-status-critical/10 rounded-xl transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
                       title="삭제"
                       aria-label="삭제"
                     >
@@ -1120,7 +1134,7 @@ export function SettingsPage() {
             icon={Bug}
             bodyPadding="p-5"
             className="space-y-5"
-            description={<span className="tabular-nums">버퍼 {debugEventsCount}개 이벤트</span>}
+            description={<span className="tabular-nums">버퍼 {formatNumber(debugEventsCount)}개 이벤트</span>}
             titleExtra={
               <InfoHint
                 label="디버그 모드"
@@ -1169,6 +1183,7 @@ export function SettingsPage() {
             <ClusterViewerMaskSetting />
             <ClusterEndpointAllowlistSetting />
             <AccountLockoutSettings />
+            <ClientIpSettings />
             <OidcSettingsPanel />
             <TokenSsoSettingsPanel />
             <LdapSettingsPanel />
@@ -1187,6 +1202,7 @@ export function SettingsPage() {
 
         {activeTab === 'audit-log' && <AuditLogManager />}
         {activeTab === 'server-errors' && <SystemErrorManager />}
+        {activeTab === 'notify' && <NotificationSettingsPanel />}
         {activeTab === 'diagnostics' && <SystemDiagnosticsPanel />}
         </div>
         </div>

@@ -58,7 +58,7 @@ class PlaybookResult:
 def _truncate(text: str, limit: int = 5000) -> str:
     if len(text) <= limit:
         return text
-    return f"{text[:limit]}\n...<truncated {len(text) - limit} chars>"
+    return f"{text[:limit]}\n...<truncated {len(text) - limit:,} chars>"
 
 
 def _build_raw_output(stdout: str, stderr: str) -> str:
@@ -156,6 +156,7 @@ def _run_streaming(
     timeout: int,
     on_event: Optional[EventSink],
     should_cancel: Optional[Callable[[], bool]],
+    cwd: Optional[str] = None,
 ) -> tuple[subprocess.CompletedProcess, str]:
     """ansible-playbook 을 띄우고 stdout(사람이 읽는 출력)·stderr(진행 이벤트+경고)를 동시에 비운다.
 
@@ -165,7 +166,7 @@ def _run_streaming(
     """
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
-        bufsize=1, start_new_session=True,
+        bufsize=1, start_new_session=True, cwd=cwd,
     )
     out_chunks: list[str] = []
     err_lines: list[str] = []
@@ -321,7 +322,7 @@ def run_playbook(
             cmd.append("--check")
 
         try:
-            _emit(on_event, "info", f"ansible-playbook 시작 · 제한 {effective_timeout}초{' · --check' if check_mode else ''}")
+            _emit(on_event, "info", f"ansible-playbook 시작 · 제한 {effective_timeout:,}초{' · --check' if check_mode else ''}")
             result, outcome = _run_streaming(cmd, env, effective_timeout, on_event, should_cancel)
             elapsed = int((datetime.utcnow() - start).total_seconds() * 1000)
             if outcome == "cancelled":
@@ -334,7 +335,7 @@ def run_playbook(
             if outcome == "timeout":
                 return PlaybookResult(
                     status="critical",
-                    message=f"Playbook timed out after {effective_timeout}s",
+                    message=f"Playbook timed out after {effective_timeout:,}s",
                     duration_ms=elapsed,
                     raw_output=_build_raw_output(result.stdout or "", result.stderr or ""),
                 )
@@ -454,18 +455,18 @@ def _parse_result(result: subprocess.CompletedProcess, elapsed: int) -> Playbook
         status = "critical"
         first = failed_tasks[0] if failed_tasks else None
         tail = f" First failure: [{first['host']}] {first['task']} ({first['play']}) - {first['msg'][:140]}" if first else ""
-        message = f"Failed: {total_failures} task(s) failed across {len(stats)} host(s).{tail}"
+        message = f"Failed: {total_failures:,} task(s) failed across {len(stats):,} host(s).{tail}"
     elif total_unreachable > 0:
         status = "warning"
         first = unreachable_tasks[0] if unreachable_tasks else None
         tail = f" First unreachable: [{first['host']}] {first['task']} ({first['play']}) - {first['msg'][:140]}" if first else ""
-        message = f"Warning: {total_unreachable} host(s) unreachable.{tail}"
+        message = f"Warning: {total_unreachable:,} host(s) unreachable.{tail}"
     elif total_changed > 0:
         status = "warning"
-        message = f"Changed: {total_changed} task(s) changed across {len(stats)} host(s)"
+        message = f"Changed: {total_changed:,} task(s) changed across {len(stats):,} host(s)"
     else:
         status = "healthy"
-        message = f"OK: All {total_ok} task(s) passed across {len(stats)} host(s)"
+        message = f"OK: All {total_ok:,} task(s) passed across {len(stats):,} host(s)"
 
     summary_stats = {
         "hosts": host_details,

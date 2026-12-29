@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { clustersApi, healthApi } from '@/services/api';
 import { useClusterStore } from '@/stores/clusterStore';
 import { Cluster, ClusterManageUpdate } from '@/types';
@@ -47,6 +47,13 @@ export function useCluster(id: string) {
   });
 }
 
+/** 클러스터 목록과, 클러스터 이름·지역·운영 레벨을 싣는 집계(K8S 운영·점검·지역 목록)를 함께 다시 읽는다. */
+export function invalidateClusterViews(qc: QueryClient) {
+  for (const queryKey of [queryKeys.clusters, ['manager'], ['lifecycle', 'overview'], ['ui-settings', 'cluster-regions']]) {
+    void qc.invalidateQueries({ queryKey });
+  }
+}
+
 // Create Cluster
 export function useCreateCluster() {
   const queryClient = useQueryClient();
@@ -55,7 +62,7 @@ export function useCreateCluster() {
     mutationFn: (data: Partial<Cluster> & { kubeconfigContent?: string; skipConnectivityCheck?: boolean }) =>
       clustersApi.create(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clusters });
+      invalidateClusterViews(queryClient);
     },
   });
 }
@@ -98,7 +105,7 @@ export function useUpdateCluster() {
       clustersApi.update(id, data),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cluster(id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.clusters });
+      invalidateClusterViews(queryClient);
     },
   });
 }
@@ -110,7 +117,7 @@ export function useDeleteCluster() {
   return useMutation({
     mutationFn: (id: string) => clustersApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.clusters });
+      invalidateClusterViews(queryClient);
     },
   });
 }

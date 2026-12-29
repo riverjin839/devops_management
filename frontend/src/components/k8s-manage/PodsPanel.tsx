@@ -13,11 +13,12 @@ import { ColumnToggle } from '@/components/k8s/ColumnToggle';
 import { useColumnPrefs } from '@/hooks/useColumnPrefs';
 import type { K8sResourceCapability, K8sPodRichRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { CELL_BG, STATUS_TEXT, CELL_LABEL, age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── Pods 패널 (Lens 식 컬럼 + 색표현) ─────────────────────────────────────────
 export interface PodsPanelProps {
@@ -124,7 +125,7 @@ export function PodsPanel(p: PodsPanelProps) {
     >
       <div className="overflow-x-auto">
       <div className="min-w-[900px]">
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={gridStyle}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={gridStyle}>
         <span>이름</span>
         {visibleCols.map((c) => <span key={c.key} className={c.key === 'age' ? 'text-right' : ''}>{c.label}</span>)}
         <span>상태</span><span className="text-right pr-2">동작</span>
@@ -143,7 +144,7 @@ export function PodsPanel(p: PodsPanelProps) {
           itemContent={(_i, r) => {
             const ns = r.namespace || '-';
             return (
-              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={gridStyle}>
+              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-row-hover items-center" style={gridStyle}>
                 <button onClick={() => p.onOpenDetail(r)} className="truncate font-medium text-left hover:text-primary">{r.name}</button>
                 {!isHidden('namespace') && <span className="truncate text-muted-foreground">{r.namespace ?? '—'}</span>}
                 {!isHidden('containers') && (
@@ -153,13 +154,13 @@ export function PodsPanel(p: PodsPanelProps) {
                         key={j}
                         role="img"
                         aria-label={`${c.name}: ${CELL_LABEL[c.color]}${c.reason ? ` (${c.reason})` : ''}`}
-                        className={`w-2.5 h-2.5 rounded-sm ${CELL_BG[c.color]}`}
+                        className={`w-2.5 h-2.5 rounded ${CELL_BG[c.color]}`}
                       />
                     ))}
                     <span className="ml-1 text-xs text-muted-foreground tabular-nums">{r.ready}</span>
                   </span>
                 )}
-                {!isHidden('restarts') && <span className={`tabular-nums ${r.restarts > 0 ? 'text-status-warning font-medium' : 'text-muted-foreground'}`}>{r.restarts}</span>}
+                {!isHidden('restarts') && <span className={`tabular-nums ${r.restarts > 0 ? 'text-status-warning font-medium' : 'text-muted-foreground'}`}>{formatNumber(r.restarts)}</span>}
                 {!isHidden('cpu') && <span className="truncate text-muted-foreground tabular-nums">{r.cpuUsage ?? '—'}</span>}
                 {!isHidden('mem') && <span className="truncate text-muted-foreground tabular-nums">{r.memUsage ?? '—'}</span>}
                 {!isHidden('controlledBy') && <span className="truncate text-muted-foreground" title={r.controlledBy ?? ''}>{r.controlledBy ?? '—'}</span>}
@@ -171,7 +172,7 @@ export function PodsPanel(p: PodsPanelProps) {
                 </span>
                 <div className="flex items-center justify-end gap-1">
                   {(r.warningCount ?? 0) > 0 && (
-                    <span title={`Warning 이벤트 ${r.warningCount}건${r.warningReason ? ` · 최신: ${r.warningReason}` : ''}`}>
+                    <span title={`Warning 이벤트 ${formatNumber(r.warningCount)}건${r.warningReason ? ` · 최신: ${r.warningReason}` : ''}`}>
                       <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
                     </span>
                   )}
@@ -196,7 +197,7 @@ export function PodsPanel(p: PodsPanelProps) {
       </div>
       </div>
       <div className="px-4 py-1.5 text-xs text-muted-foreground border-t border-border">
-        {filtered.length}개 표시 · 불러온 파드 {allItems.length}개{estimatedTotal != null ? ` / 전체 약 ${estimatedTotal}개` : ''}
+        {formatNumber(filtered.length)}개 표시 · 불러온 파드 {formatNumber(allItems.length)}개{estimatedTotal != null ? ` / 전체 약 ${formatNumber(estimatedTotal)}개` : ''}
         {hasNextPage && (
           <>
             {' · '}

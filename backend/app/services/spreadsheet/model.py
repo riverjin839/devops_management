@@ -34,6 +34,8 @@ MAX_TABS = 50
 MAX_CELLS_PER_TAB = 1_000_000
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_VERSIONS = 50
+# 틀 고정 한도(행·열 각각 0 <= n < MAX_FREEZE) — 화면 frontend/src/components/sheets/store.ts MAX_FREEZE 와 같다.
+MAX_FREEZE = 1000
 
 _STYLE_KEYS = {
     "bold", "italic", "underline", "strike", "color", "size", "font", "fill",
@@ -163,8 +165,8 @@ def normalize_tab(raw: Any, index: int) -> dict:
 
     fr = raw.get("freeze") or {}
     freeze = {
-        "rows": fr.get("rows") if isinstance(fr.get("rows"), int) and 0 <= fr.get("rows") < 1000 else 0,
-        "cols": fr.get("cols") if isinstance(fr.get("cols"), int) and 0 <= fr.get("cols") < 1000 else 0,
+        "rows": fr.get("rows") if isinstance(fr.get("rows"), int) and 0 <= fr.get("rows") < MAX_FREEZE else 0,
+        "cols": fr.get("cols") if isinstance(fr.get("cols"), int) and 0 <= fr.get("cols") < MAX_FREEZE else 0,
     }
     return {
         "name": name,
@@ -232,7 +234,7 @@ def normalize_extras(raw: Any, name: str = "Sheet") -> dict:
                 rule[k] = col
         conds.append(rule)
     if len(conds) > MAX_CONDS:
-        raise SheetFormatError(f"[{name}] 조건부 서식 {len(conds)}개 — 시트당 {MAX_CONDS}개까지")
+        raise SheetFormatError(f"[{name}] 조건부 서식 {len(conds):,}개 — 시트당 {MAX_CONDS}개까지")
     if conds:
         out["conds"] = conds
 
@@ -250,7 +252,7 @@ def normalize_extras(raw: Any, name: str = "Sheet") -> dict:
             rule["source"] = src
         checks.append(rule)
     if len(checks) > MAX_CHECKS:
-        raise SheetFormatError(f"[{name}] 데이터 유효성 {len(checks)}개 — 시트당 {MAX_CHECKS}개까지")
+        raise SheetFormatError(f"[{name}] 데이터 유효성 {len(checks):,}개 — 시트당 {MAX_CHECKS}개까지")
     if checks:
         out["checks"] = checks
 
@@ -267,7 +269,7 @@ def normalize_extras(raw: Any, name: str = "Sheet") -> dict:
         notes.append({"r": r, "c": c, "text": _str(n.get("text"), 4000), "author": _str(n.get("author"), 100),
                       "at": _str(n.get("at"), 40)})
     if len(notes) > MAX_NOTES:
-        raise SheetFormatError(f"[{name}] 메모 {len(notes)}개 — 시트당 {MAX_NOTES}개까지")
+        raise SheetFormatError(f"[{name}] 메모 {len(notes):,}개 — 시트당 {MAX_NOTES:,}개까지")
     if notes:
         out["notes"] = notes
 
@@ -312,7 +314,7 @@ def normalize_extras(raw: Any, name: str = "Sheet") -> dict:
             chart["original"] = True
         charts.append(chart)
     if len(charts) > MAX_CHARTS:
-        raise SheetFormatError(f"[{name}] 차트 {len(charts)}개 — 시트당 {MAX_CHARTS}개까지")
+        raise SheetFormatError(f"[{name}] 차트 {len(charts):,}개 — 시트당 {MAX_CHARTS}개까지")
     if charts:
         out["charts"] = charts
     return out
@@ -340,7 +342,7 @@ def normalize_names(raw: Any) -> list[dict]:
         seen.add(nm.lower())
         out.append({"name": nm, "ref": ref.lstrip("=")})
     if len(out) > MAX_NAMES:
-        raise SheetFormatError(f"이름 정의 {len(out)}개 — 문서당 {MAX_NAMES}개까지")
+        raise SheetFormatError(f"이름 정의 {len(out):,}개 — 문서당 {MAX_NAMES}개까지")
     return out
 
 
@@ -348,7 +350,7 @@ def normalize_tabs(raw_tabs: Any) -> list[dict]:
     if not isinstance(raw_tabs, list) or not raw_tabs:
         raise SheetFormatError("시트가 하나 이상 있어야 합니다")
     if len(raw_tabs) > MAX_TABS:
-        raise SheetFormatError(f"시트 {len(raw_tabs)}개 — 문서당 한도 {MAX_TABS}개를 넘습니다")
+        raise SheetFormatError(f"시트 {len(raw_tabs):,}개 — 문서당 한도 {MAX_TABS}개를 넘습니다")
     tabs = [normalize_tab(t, i) for i, t in enumerate(raw_tabs)]
     names = [t["name"].lower() for t in tabs]
     dup = next((n for n in names if names.count(n) > 1), None)

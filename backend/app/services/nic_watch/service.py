@@ -23,7 +23,9 @@ from app.models.cluster import Cluster
 from app.models.node_nic import NodeNicState
 from app.models.node_param_watch import NodeParamAgent
 from app.services.nic_watch import analyze as A
+from app.services.nic_watch import lag as LG
 from app.services.nic_watch.settings import get_cluster_settings
+from app.services.node_param_watch.settings import version_tuple
 
 MIN_AGENT_VERSION = "1.2.0"
 HISTORY_SPACING = timedelta(minutes=5)
@@ -84,6 +86,8 @@ def _clean_iface(raw: dict[str, Any]) -> Optional[dict[str, Any]]:
     it["counters"] = _clean_counters(raw.get("counters"))
     lacp = raw.get("lacp")
     it["lacp"] = _clean_slave_state(lacp) if isinstance(lacp, dict) else None
+    if isinstance(raw.get("lag"), dict):
+        it["lag"] = LG.clean(raw["lag"])
     bond = raw.get("bond")
     if isinstance(bond, dict):
         active = bond.get("active") if isinstance(bond.get("active"), dict) else {}
@@ -128,6 +132,16 @@ def ingest(db: Session, cluster: Cluster, node: str, host_ip: Optional[str], age
     if collected > now + timedelta(minutes=5):  # 노드 시계가 크게 앞서면 받은 시각을 쓴다
         collected = now
     row = db.query(NodeNicState).filter(NodeNicState.cluster_id == cluster.id, NodeNicState.node == node).first()
+    for it in ifaces:
+        if it.get("lag"):
+            it["lag"]["at"] = now.isoformat()
+    if source == "agent" and row is not None:
+        # 에이전트는 team·OVS 데몬에 물을 수 없다 — SSH 로 읽어 둔 값을 상위가 그대로인 동안 유지한다
+        prev = {p.get("name"): p for p in (row.interfaces or []) if isinstance(p, dict)}
+        for it in ifaces:
+            p = prev.get(it["name"]) or {}
+            if p.get("lag") and p.get("master") == it["master"]:
+                it["lag"] = p["lag"]
     if row is None:
         row = NodeNicState(cluster_id=cluster.id, node=node, history=[])
         db.add(row)
@@ -167,13 +181,6 @@ def ingest(db: Session, cluster: Cluster, node: str, host_ip: Optional[str], age
 def _state_of(ifaces: Any) -> list[Any]:
     """카운터를 뺀 인터페이스 상태 — 전체 저장이 필요한지 비교용."""
     return [{k: v for k, v in i.items() if k != "counters"} for i in (ifaces or []) if isinstance(i, dict)]
-
-
-def _ver_tuple(v: Optional[str]) -> tuple[int, ...]:
-    try:
-        return tuple(int(x) for x in str(v or "0").split(".")[:3])
-    except ValueError:
-        return (0,)
 
 
 def _with_version(db: Session, cluster: Cluster, cfg: dict[str, Any]) -> dict[str, Any]:
@@ -226,7 +233,7 @@ def _analysis(db: Session, cluster: Cluster, now: Optional[datetime] = None) -> 
     out["pending_agents"] = sorted(
         ({"node": a.node, "agent_version": a.agent_version,
           "reason": (f"에이전트 {a.agent_version or '?'} — NIC 상태는 {MIN_AGENT_VERSION} 이상이 보고한다(DaemonSet 재배포)"
-                     if _ver_tuple(a.agent_version) < _ver_tuple(MIN_AGENT_VERSION)
+                     if version_tuple(a.agent_version) < version_tuple(MIN_AGENT_VERSION)
                      else ("NIC 수집이 꺼져 있다(설정)" if not cfg["enabled"] else "다음 보고를 기다리는 중"))}
          for a in agents if a.node not in reported), key=lambda x: x["node"])
     out["agent_count"] = len(agents)

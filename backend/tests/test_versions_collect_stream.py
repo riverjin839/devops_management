@@ -102,6 +102,7 @@ def test_kubeadm_certs_stream_reports_each_host_then_result(client, world, db):
     assert any(BAD_HOST in m and "connection refused" in m for m in logs)
     steps = {(e["name"], e["status"]) for e in evts if e["type"] == "step"}
     assert {(OK_HOST, "running"), (OK_HOST, "done"), (BAD_HOST, "failed")} <= steps
+    assert [(e["done"], e["total"]) for e in evts if e["type"] == "progress"] == [(0, 2), (1, 2), (2, 2)]
     # 자격증명은 어떤 이벤트에도 실리지 않는다
     assert '"pw"' not in res.text
 
@@ -166,3 +167,23 @@ def test_sync_collect_shares_validation(client, world, kind):
     assert r.status_code == 404 and r.json()["detail"] == "Cluster not found"
     r = client.post(f"/api/v1/clusters/{cid}/{kind}", json=_body(password=None))
     assert r.status_code == 422 and r.json()["detail"] == "password 또는 private_key 중 하나는 필수입니다."
+
+
+def test_nic_collect_keeps_previous_report_when_nothing_read(client, world, db, monkeypatch):
+    from app.models.node_nic import NodeNicState
+
+    out = {"text": "@@IF ens1f0\noperstate=up\ndevice=1\n"}
+    monkeypatch.setattr(versions, "_exec_ssh", lambda target, cmd, **_kw: SSHResult(
+        host=target.host, status="ok", exit_code=0, stdout=out["text"], stderr="", duration_ms=5, error=None))
+    url = f"/api/v1/clusters/{world['cluster'].id}/collect-nic/stream"
+    body = {"hosts": [OK_HOST], "host_names": {OK_HOST: "w1"}, "username": "root", "password": "pw"}
+
+    first = _events(client.post(url, json=body).text)[-1]["result"]
+    assert first["changed"] == 1 and first["hosts"][0]["stored"] is True
+
+    out["text"] = ""
+    second = _events(client.post(url, json=body).text)[-1]["result"]
+    assert second["changed"] == 0
+    assert second["hosts"][0]["status"] == "error" and "인터페이스 없음" in second["hosts"][0]["error"]
+    row = db.query(NodeNicState).filter(NodeNicState.cluster_id == world["cluster"].id).one()
+    assert row.node == "w1" and [i["name"] for i in row.interfaces] == ["ens1f0"]

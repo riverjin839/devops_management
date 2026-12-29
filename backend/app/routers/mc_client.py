@@ -33,6 +33,7 @@ from app.services import audit_logger
 from app.services.cluster_access import arequire_hosts_scope
 from app.services.command_mask import audit_command, audit_error, mask_command
 from app.services.ssh_runner import SSHTarget, run_bulk
+from app.services.ssh_session import SshPassword
 from app.services.user_settings import get_user_setting, set_user_setting
 
 router = APIRouter(tags=["mc"])
@@ -63,7 +64,7 @@ class McRequest(BaseModel):
     host: str = Field(..., description="mc 가 설치된 호스트 (master 혹은 bastion)")
     port: int = 22
     username: str = "root"
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
 
     args: str = Field(..., description="mc 에 붙일 인자. {alias} placeholder 사용 가능.")

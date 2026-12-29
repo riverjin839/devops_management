@@ -1,4 +1,5 @@
 import { GitFork, Trash2, Check, X, ChevronRight, Pencil } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { EmptyState, LoadingState, ErrorState } from '@/components/common';
 import { cn } from '@/lib/utils';
 import type { Workflow } from '@/types';
@@ -43,7 +44,7 @@ export function WorkflowSidebar({
     <aside className="w-64 flex-shrink-0 border-r border-border flex flex-col bg-card">
 
       {showCreateWf && canOperate && (
-        <div className="px-3 py-3 border-b border-border bg-secondary/30 space-y-2">
+        <div className="px-3 py-3 border-b border-border bg-surface-container-high space-y-2">
           <input
             type="text"
             value={newWfTitle}
@@ -78,8 +79,9 @@ export function WorkflowSidebar({
               })}
               disabled={!newWfTitle.trim() || createWorkflow.isPending}
               className="flex-1 px-2 py-1 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90 disabled:opacity-50"
+              aria-busy={createWorkflow.isPending}
             >
-              생성
+              <BusyLabel busy={createWorkflow.isPending}>생성</BusyLabel>
             </button>
             <button
               onClick={() => { setShowCreateWf(false); setNewWfTitle(''); setNewWfConfluence(''); }}
@@ -152,10 +154,10 @@ export function WorkflowSidebar({
                     >
                       <ChevronRight
                         aria-hidden
-                        className={`w-3 h-3 mt-1 flex-shrink-0 transition-transform ${isSelected ? 'rotate-90 text-primary' : 'text-muted-foreground'}`}
+                        className={`w-3 h-3 mt-1 flex-shrink-0 transition-transform ${isSelected ? 'rotate-90 text-foreground' : 'text-muted-foreground'}`}
                       />
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-medium truncate ${isSelected ? 'text-primary' : ''}`}>{wf.title}</p>
+                        <p className="text-sm font-medium truncate">{wf.title}</p>
                         <p className="text-sm text-muted-foreground">{total}단계 · {doneCount}/{total} 완료</p>
                         {total > 0 && (
                           <div className="mt-1 h-1 bg-secondary rounded-full overflow-hidden">

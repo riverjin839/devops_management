@@ -6,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import type { NodeHubRow } from '@/types';
 import { NodeFlags, NodeStatusBadge } from './NodeTable';
 import { agentLabel, locationLabel, roleLabel, shortTime } from './nodeHubShared';
+import { formatNumber } from '@/lib/utils';
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="m-0 min-w-0 break-words text-foreground">{children}</dd>
+    <div className="contents">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -42,7 +43,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
           {node.reasons.length > 0 && <p className="text-xs text-muted-foreground">판정 근거: {node.reasons.join(' · ')}</p>}
         </div>
 
-        <dl className="m-0 space-y-1.5">
+        <dl className="detail-section">
           <Row label="역할">{roleLabel(node)}</Row>
           <Row label="IP">{node.ip ?? '—'}</Row>
           <Row label="kubelet">{node.kubeletVersion ?? '—'}</Row>
@@ -54,13 +55,13 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
           <Row label="에이전트">
             <span className={agent.tone === 'warn' ? 'font-semibold text-status-warning' : undefined}>{agent.text}</span>
             {node.agent && (node.agent.violationCount + node.agent.mismatchCount > 0) && (
-              <span className="ml-1 text-xs text-status-warning">· OS 파라미터 위반 {node.agent.violationCount} · 불일치 {node.agent.mismatchCount}</span>
+              <span className="ml-1 text-xs text-status-warning">· OS 파라미터 위반 {formatNumber(node.agent.violationCount)} · 불일치 {formatNumber(node.agent.mismatchCount)}</span>
             )}
           </Row>
         </dl>
 
         {node.maintenance.length > 0 && (
-          <div className="space-y-2 rounded-md border border-border p-3">
+          <div className="space-y-2 rounded-xl border border-border p-3">
             <div className="text-xs font-semibold text-muted-foreground">진행 중인 유지보수</div>
             {node.maintenance.map((w) => (
               <div key={w.id} className="flex flex-wrap items-start justify-between gap-2 text-sm">
@@ -85,6 +86,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
             onClick={() => onStartMaintenance(node.name)}>
             유지보수 시작…
           </Button>
+          <Link to={`${CLUSTER_BASE}/${clusterId}/node-metrics?node=${encodeURIComponent(node.name)}`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">메트릭</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/node-ssh`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">SSH</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/node-labels`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">라벨</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/manage`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary" title="cordon · drain 은 K8S 상세 관리 ▸ 노드에서">cordon · drain</Link>

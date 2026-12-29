@@ -4,6 +4,7 @@ import { ExecutionStepsTimeline } from '@/components/daily-check';
 import type { FetchFileResponse } from '@/services/api';
 import { SMALL_INPUT } from './bulkExecStyles';
 import type { KnownNode } from './types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 /** SCP "다른 노드에서 불러오기" — 원본 노드의 텍스트 파일을 업로드 내용으로 가져온다. */
 export function RemoteFetchPanel({
@@ -22,7 +23,7 @@ export function RemoteFetchPanel({
   fetchTrace: FetchFileResponse | null;
 }) {
   return (
-    <div className="mt-2 p-2.5 bg-secondary/30 border border-border rounded-md space-y-2">
+    <div className="mt-2 p-2.5 bg-secondary/30 border border-border rounded-xl space-y-2">
       <div>
         <label htmlFor={f('fetchSrc')} className="block text-xs text-foreground mb-1 font-semibold">원본 노드</label>
         <select
@@ -38,7 +39,7 @@ export function RemoteFetchPanel({
         </select>
       </div>
       <div>
-        <label htmlFor={f('fetchPath')} className="block text-xs text-foreground mb-1 font-semibold">원격 파일 경로</label>
+        <label htmlFor={f('fetchPath')} className="block text-xs text-foreground mb-1 font-semibold">원격 파일 경로 <InfoHint text="위 인증 정보(사용자/포트/비밀번호|키)로 텍스트 파일을 읽어옵니다. 조회 전용이라 확인 없이 실행됩니다." /></label>
         <input
           id={f('fetchPath')}
           type="text"
@@ -48,9 +49,6 @@ export function RemoteFetchPanel({
           className={`${SMALL_INPUT} font-mono`}
         />
       </div>
-      <p className="text-xs text-muted-foreground">
-        위 인증 정보(사용자/포트/비밀번호|키)를 그대로 사용해 텍스트 파일을 읽어옵니다. 조회 전용이라 확인 없이 실행됩니다.
-      </p>
       {fetchFileMutation.isPending ? (
         <button
           type="button"

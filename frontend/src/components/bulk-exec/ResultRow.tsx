@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
 import { ExecOutputTabs } from '@/components/common';
 import type { BulkExecResultItem } from '@/services/api';
 import { STATUS_META } from './bulkExecStyles';
+import { formatNumber } from '@/lib/utils';
 
 export function ResultRow({ result, globalFilter }: { result: BulkExecResultItem; globalFilter: string }) {
   const [expanded, setExpanded] = useState(result.status !== 'ok');
@@ -15,12 +16,12 @@ export function ResultRow({ result, globalFilter }: { result: BulkExecResultItem
 
   return (
     <>
-      <tr className="border-b border-border hover:bg-muted/20 transition-colors">
+      <tr className="border-b border-border hover:bg-row-hover transition-colors">
         <td className="px-3 py-2 w-7">
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
+            className="p-0.5 rounded-xl text-muted-foreground hover:text-foreground"
             aria-expanded={expanded}
             aria-label={`${primary} 출력 ${expanded ? '접기' : '펼치기'}`}
           >
@@ -45,7 +46,7 @@ export function ResultRow({ result, globalFilter }: { result: BulkExecResultItem
         <td className="px-3 py-2 text-sm font-mono text-muted-foreground">
           {result.exitCode === null || result.exitCode === undefined ? '—' : result.exitCode}
         </td>
-        <td className="px-3 py-2 text-sm font-mono text-muted-foreground">{result.durationMs}ms</td>
+        <td className="px-3 py-2 text-sm font-mono text-muted-foreground">{formatNumber(result.durationMs)}ms</td>
         <td className="px-3 py-2 text-sm text-muted-foreground max-w-[320px] truncate" title={result.error ?? ''}>
           {result.error ?? (result.stdout.split('\n')[0].slice(0, 80) || '—')}
         </td>

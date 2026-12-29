@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, User, Search, X, ClipboardList, ListTodo, Mail, Hash, ChevronDown, ChevronUp, Copy } from 'lucide-react';
@@ -8,7 +9,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { useAuthStore } from '@/stores/authStore';
 import type { WorkItem, Assignee } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 
 // ── 상태 스타일 ──────────────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ function MoreToggle({ total, expanded, onToggle, noun }: {
       >
         {expanded
           ? <><ChevronUp className="w-3 h-3" aria-hidden="true" />접기</>
-          : <><ChevronDown className="w-3 h-3" aria-hidden="true" />{noun} {total - PREVIEW_LIMIT}개 더 보기</>}
+          : <><ChevronDown className="w-3 h-3" aria-hidden="true" />{noun} {formatNumber(total - PREVIEW_LIMIT)}개 더 보기</>}
       </button>
     </li>
   );
@@ -168,10 +169,10 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
       actions={
         <>
           <span className="text-sm px-2 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/30">
-            작업 {bucket.tasks.length} (진행 {bucket.openTasks} / 완료 {bucket.doneTasks})
+            작업 {formatNumber(bucket.tasks.length)} (진행 {formatNumber(bucket.openTasks)} / 완료 {formatNumber(bucket.doneTasks)})
           </span>
           <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
-            이슈 {bucket.issues.length} (미조치 {bucket.unresolvedIssues} / 완료 {bucket.resolvedIssues})
+            이슈 {formatNumber(bucket.issues.length)} (미조치 {formatNumber(bucket.unresolvedIssues)} / 완료 {formatNumber(bucket.resolvedIssues)})
           </span>
           <button
             onClick={() => setExpanded((v) => !v)}
@@ -273,7 +274,7 @@ function buildCopyText(buckets: MemberBucket[], periodLabel: string, rangeLabel:
   lines.push(`[멤버별 업무] ${periodLabel}${rangeLabel ? ` (${rangeLabel})` : ''}`);
   lines.push('');
   for (const b of buckets) {
-    lines.push(`■ ${b.assignee} — 작업 ${b.tasks.length} (진행 ${b.openTasks} / 완료 ${b.doneTasks}) · 이슈 ${b.issues.length} (미조치 ${b.unresolvedIssues} / 완료 ${b.resolvedIssues})`);
+    lines.push(`■ ${b.assignee} — 작업 ${formatNumber(b.tasks.length)} (진행 ${formatNumber(b.openTasks)} / 완료 ${formatNumber(b.doneTasks)}) · 이슈 ${formatNumber(b.issues.length)} (미조치 ${formatNumber(b.unresolvedIssues)} / 완료 ${formatNumber(b.resolvedIssues)})`);
     if (b.tasks.length) {
       lines.push('  [작업]');
       for (const t of b.tasks) {
@@ -421,7 +422,7 @@ export function MemberBoardPage() {
     const itemCount = filtered.reduce((n, b) => n + b.tasks.length + b.issues.length, 0);
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('클립보드에 복사됨', `멤버 ${filtered.length}명 · ${itemCount}건`);
+      toast.success('클립보드에 복사됨', `멤버 ${filtered.length}명 · ${formatNumber(itemCount)}건`);
     } catch {
       toast.error('복사 실패', '브라우저 클립보드 권한을 확인하세요.');
     }
@@ -440,7 +441,7 @@ export function MemberBoardPage() {
             </span>
             {totalOpen > 0 && (
               <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
-                진행중 합계 {totalOpen}
+                진행중 합계 {formatNumber(totalOpen)}
               </span>
             )}
           </>}
@@ -479,44 +480,18 @@ export function MemberBoardPage() {
               className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>
-          <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-            {(['all', 'active', 'withOpen'] as MemberFilter[]).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                  filter === f
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {f === 'all' ? '전체 멤버' : f === 'active' ? '업무 있음' : '미완료 있음'}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={filter} onChange={setFilter} label="멤버 필터" size="md"
+            options={[['all', '전체 멤버'], ['active', '업무 있음'], ['withOpen', '미완료 있음']] as const} />
           {/* 기간 필터 — 그 주에 진행/완료된 업무만 */}
-          <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-            {(['all', 'thisWeek', 'lastWeek'] as Period[]).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                  period === p
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {PERIOD_LABEL[p]}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={period} onChange={setPeriod} label="기간" size="md"
+            options={(['all', 'thisWeek', 'lastWeek'] as const).map((p) => [p, PERIOD_LABEL[p]] as const)} />
           {range && (
             <span className="text-xs font-mono text-muted-foreground">{fmtRange(range)}</span>
           )}
           <button
             onClick={handleCopy}
             title="현재 목록을 텍스트로 클립보드에 복사"
-            className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
+            className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded-xl border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
           >
             <Copy className="w-3.5 h-3.5" /> 텍스트 복사
           </button>

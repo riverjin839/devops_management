@@ -4,7 +4,7 @@
 
 - K8S 서비스 = 서비스 구성 상태(``service_config.status.service_status``) — 드리프트·적용 실패·무응답 노드.
 - 노드 OS = 서비스 구성의 LINUX(OS)·NIC 상태 + 최근 노드 인스펙터 실행 판정.
-- 점검 = 운영 점검 요약(``OpsCheckService.summarize``).
+- 점검 = 인스펙터 정기 실행의 최신 결과(``inspector.health``).
 
 한 클러스터·한 서비스가 실패해도 나머지는 돌려준다(그 칸은 ``unknown`` + 사유). 결과는 클러스터별로
 잠깐(``_TTL``) 기억해 화면 여러 개가 같은 집계를 반복하지 않게 한다.
@@ -25,6 +25,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
+from app.services.number_format import fmt_num
 
 _log = logging.getLogger(__name__)
 
@@ -105,21 +106,12 @@ def _inspector(db: Session, cluster: Cluster) -> Optional[dict[str, Any]]:
 
 
 def _checks(db: Session, cluster: Cluster) -> dict[str, Any]:
-    from app.services.ops_check_service import OpsCheckService
+    from app.services.inspector.health import check_summary
 
-    try:
-        s = OpsCheckService(db).summarize(cluster.id)
-    except Exception as exc:  # noqa: BLE001
-        db.rollback()
-        return {"level": "ok", "status": "none", "critical": 0, "warning": 0, "total": 0, "problems": [],
-                "error": str(exc)[:160]}
-    counts = s.get("counts") or {}
+    s = check_summary(db, cluster.id)
     return {
-        "level": _check_level(s.get("status") or "none"), "status": s.get("status") or "none",
-        "critical": int(counts.get("critical") or 0), "warning": int(counts.get("warning") or 0),
-        "total": int(s.get("total") or 0),
-        "problems": [{"name": p.get("name"), "status": p.get("status"), "message": p.get("message"),
-                      "last_run_at": p.get("last_run_at")} for p in (s.get("problems") or [])[:10]],
+        "level": _check_level(s["status"]), "status": s["status"], "critical": s["counts"]["critical"],
+        "warning": s["counts"]["warning"], "total": s["total"], "problems": s["problems"][:10],
     }
 
 
@@ -136,7 +128,7 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
     os_extra = A.os_summary(db, cluster, node_list)
     os_reasons = list(os_extra["reasons"]) + [r for row in os_rows if row["level"] != "ok" for r in row["reasons"]]
     if insp and insp["level"] != "ok":
-        os_reasons.append(f"노드 인스펙터 #{insp['seq']} 실패 {insp['fail']} · 경고 {insp['warn']}")
+        os_reasons.append(f"노드 검사 #{insp['seq']} 실패 {fmt_num(insp['fail'])} · 경고 {fmt_num(insp['warn'])}")
     os_level = worst([r["level"] for r in os_rows] + ([insp["level"]] if insp else []) + [os_extra["level"]])
     app_rows = apps or []
     apps_level = worst([a["level"] for a in app_rows])
@@ -149,6 +141,7 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
     return {
         "id": str(cluster.id), "name": cluster.name,
         "operation_level": (cluster.operation_level or "").strip() or None,
+        "region": (cluster.region or "").strip() or None,
         "k8s_version": cluster.k8s_version, "cilium_version": cluster.cilium_version,
         "node_count": cluster.node_count, "has_kubeconfig": has_kubeconfig,
         "prometheus_enabled": bool(getattr(cluster, "prometheus_enabled", False)),
@@ -165,10 +158,11 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
 def overview(db: Session, visible) -> dict[str, Any]:
     """볼 수 있는 클러스터 전부 — ``visible(cluster_id) -> bool``."""
     from app.services import manager_apps as A
+    from app.services.cluster_build import live_clusters
 
     now = time.monotonic()
     out: list[dict[str, Any]] = []
-    clusters = [c for c in db.query(Cluster).order_by(Cluster.seq.asc(), Cluster.name.asc()).all() if visible(c.id)]
+    clusters = sorted((c for c in live_clusters(db) if visible(c.id)), key=lambda c: (c.seq, c.name))
     with _cache_lock:
         hits = {str(c.id): _cache[str(c.id)][1] for c in clusters if str(c.id) in _cache and _cache[str(c.id)][0] > now}
     misses = [c for c in clusters if str(c.id) not in hits]
@@ -185,7 +179,8 @@ def overview(db: Session, visible) -> dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             db.rollback()
             _log.warning("manager overview 실패 cluster=%s: %s", c.id, exc)
-            row = {"id": key, "name": c.name, "operation_level": c.operation_level, "k8s_version": c.k8s_version,
+            row = {"id": key, "name": c.name, "operation_level": c.operation_level,
+                   "region": (c.region or "").strip() or None, "k8s_version": c.k8s_version,
                    "cilium_version": c.cilium_version, "node_count": c.node_count, "has_kubeconfig": False,
                    "prometheus_enabled": False, "level": "unknown", "problems": [f"집계 실패: {str(exc)[:160]}"],
                    "k8s": {"level": "unknown", "services": []},

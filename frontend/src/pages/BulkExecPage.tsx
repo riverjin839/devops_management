@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
@@ -15,6 +16,7 @@ import {
   EmptyState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { MacCard } from '@/components/ui/MacCard';
@@ -36,9 +38,11 @@ import {
 } from '@/components/bulk-exec';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { bulkExecApi, type BulkExecResponse, type FetchFileResponse } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 /** 권한 부족(403)만 토스트로 알린다 — 그 밖의 실패는 실행 로그의 error 줄과 실행 바의 알림 한 곳으로 모은다(§12.6.1). */
 function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error: unknown) {
@@ -141,10 +145,9 @@ export function BulkExecPage() {
 
   // 실행 구성
   const [action, setAction] = useState<Action>('ssh');
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [command, setCommand] = useState('');
   const [language, setLanguage] = useState<ScriptLanguage>('bash');
@@ -379,10 +382,10 @@ export function BulkExecPage() {
 
   const authLabel = authMode === 'password' ? '비밀번호' : '개인키';
   const targetSummary = selectedHosts.length > 0
-    ? `${username}@노드 ${selectedHosts.length}개:${port} · ${authLabel}`
+    ? `${username}@노드 ${formatNumber(selectedHosts.length)}개:${port} · ${authLabel}`
     : '노드 미선택';
   const advancedSummary = `${mode === 'parallel' ? `병렬 ${parallelism}` : '순차'} · 연결 ${connectTimeout}s · 실행 ${execTimeout}s · 묶음 ${chunkSize}`;
-  const runLabel = action === 'ssh' ? `실행 (${selectedHosts.length} 노드)` : `업로드 (${selectedHosts.length} 노드)`;
+  const runLabel = action === 'ssh' ? `실행 (${formatNumber(selectedHosts.length)} 노드)` : `업로드 (${formatNumber(selectedHosts.length)} 노드)`;
 
   return (
     <div className="app-min-h-screen bg-background">
@@ -408,7 +411,7 @@ export function BulkExecPage() {
           title="노드 일괄 실행 (SSH / SCP)"
           titleExtra={clusterIds.length > 0 ? (
             <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
-              클러스터 {clusterIds.length} · 노드 {selected.size} / {totalNodesShown}
+              클러스터 {clusterIds.length} · 노드 {formatNumber(selected.size)} / {formatNumber(totalNodesShown)}
             </span>
           ) : undefined}
           actions={
@@ -494,22 +497,8 @@ export function BulkExecPage() {
                       <label htmlFor={f('cmd')} className="text-sm text-muted-foreground flex items-center gap-1">
                         <Terminal className="w-3 h-3" aria-hidden /> 명령 / 스크립트
                       </label>
-                      <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-label="스크립트 언어">
-                        {(['bash', 'python'] as const).map((l) => (
-                          <button
-                            key={l}
-                            type="button"
-                            onClick={() => setLanguage(l)}
-                            aria-pressed={language === l}
-                            className={`px-2 py-0.5 text-xs font-medium rounded-md transition-colors ${
-                              language === l ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                            title={l === 'python' ? '원격 python3 인터프리터로 실행됩니다' : '원격 기본 셸로 그대로 실행됩니다'}
-                          >
-                            {l}
-                          </button>
-                        ))}
-                      </div>
+                      <SegTabs value={language} onChange={setLanguage} label="스크립트 언어"
+                        options={[['bash', 'bash', '원격 기본 셸로 그대로 실행됩니다'], ['python', 'python', '원격 python3 인터프리터로 실행됩니다']] as const} />
                     </div>
                     <textarea
                       id={f('cmd')}
@@ -651,11 +640,11 @@ export function BulkExecPage() {
 
                 {/* 대규모 실행 예상 시간 힌트 */}
                 {selected.size >= 50 && (
-                  <div className="px-3 py-2 text-xs rounded-md bg-status-warning/10 border border-status-warning/30 text-status-warning flex items-start gap-2">
+                  <div className="px-3 py-2 text-xs rounded-xl bg-status-warning/10 border border-status-warning/30 text-status-warning flex items-start gap-2">
                     <Clock className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden />
                     <div>
-                      선택 {selected.size}개 호스트 · 동시성 {parallelism} / 묶음 {chunkSize}개 ·
-                      예상 소요 시간 <strong className="font-mono">최소 {Math.ceil(selected.size / chunkSize) * Math.ceil(execTimeout / 10)}초 ~ 최대 {Math.ceil(selected.size / chunkSize) * (execTimeout + connectTimeout)}초</strong>.
+                      선택 {formatNumber(selected.size)}개 호스트 · 동시성 {parallelism} / 묶음 {chunkSize}개 ·
+                      예상 소요 시간 <strong className="font-mono">최소 {formatNumber(Math.ceil(selected.size / chunkSize) * Math.ceil(execTimeout / 10))}초 ~ 최대 {formatNumber(Math.ceil(selected.size / chunkSize) * (execTimeout + connectTimeout))}초</strong>.
                       실행 중 버튼이 "중지"로 바뀌며 언제든 취소할 수 있습니다.
                     </div>
                   </div>
@@ -666,10 +655,11 @@ export function BulkExecPage() {
             {/* 실행 바 — 스크롤과 무관하게 항상 보인다. */}
             <div className="border-t border-border p-3 space-y-2">
               {alertMessage && (
-                <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+                <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">
                   {alertMessage}
                 </div>
               )}
+              {runMutation.isPending && <RunProgress />}
               {runMutation.isPending ? (
                 <button
                   type="button"
@@ -688,7 +678,7 @@ export function BulkExecPage() {
                     ? (verdict.readOnly ? '선택한 노드에 바로 실행(조회 명령)' : '확인 후 선택한 노드에 실행')
                     : '노드·인증 정보·명령(또는 원격 경로)을 입력하세요')}
                   aria-label={runDeniedHint ? `${runLabel} — ${runDeniedHint}` : runLabel}
-                  className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(buttonVariants(), 'w-full flex gap-2')}
                 >
                   {action === 'ssh' ? <Play className="w-4 h-4" aria-hidden /> : <Upload className="w-4 h-4" aria-hidden />}
                   {runLabel}
@@ -705,7 +695,7 @@ export function BulkExecPage() {
 
             <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
               {!runResponse ? (
-                <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">
+                <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
                   <EmptyState
                     compact
                     icon={action === 'ssh' ? Terminal : Upload}
@@ -738,8 +728,8 @@ export function BulkExecPage() {
         open={confirmOpen}
         title={action === 'ssh' ? '변경 명령 일괄 실행 확인' : '노드 일괄 SCP 업로드 확인'}
         description={action === 'ssh'
-          ? `${clusterIds.length}개 클러스터의 ${selectedHosts.length}개 노드에 ${mode === 'parallel' ? '병렬' : '순차'}로 실행합니다. 조회 명령으로 판정되지 않아 노드 상태를 되돌릴 수 없게 바꿀 수 있습니다.`
-          : `${selectedHosts.length}개 노드의 ${scpRemotePath} 에 업로드합니다. 같은 경로에 파일이 있으면 덮어씁니다.`}
+          ? `${clusterIds.length}개 클러스터의 ${formatNumber(selectedHosts.length)}개 노드에 ${mode === 'parallel' ? '병렬' : '순차'}로 실행합니다. 조회 명령으로 판정되지 않아 노드 상태를 되돌릴 수 없게 바꿀 수 있습니다.`
+          : `${formatNumber(selectedHosts.length)}개 노드의 ${scpRemotePath} 에 업로드합니다. 같은 경로에 파일이 있으면 덮어씁니다.`}
         confirmLabel={action === 'ssh' ? '실행' : '덮어쓰기 업로드'}
         danger
         onCancel={() => setConfirmOpen(false)}

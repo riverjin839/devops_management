@@ -1,6 +1,6 @@
 """DB 저장·버전관리되는 실행 스크립트 자산 (Python/Ansible Playbook/Shell).
 
-Batch Jobs·점검 매트릭스의 실행 로직이 파이썬 파일에 하드코딩돼 있어 UI 편집·
+Batch Jobs 의 실행 로직이 파이썬 파일에 하드코딩돼 있어 UI 편집·
 재사용·버전관리가 불가능하던 것을 해소하기 위한 신규 모델 — 설계 배경은
 ``docs/02-design/features/batch-jobs-execution-redesign.design.md`` §3 참고.
 

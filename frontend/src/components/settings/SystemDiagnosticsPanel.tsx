@@ -6,6 +6,7 @@
  * 섹션마다 따로 수집되고 실패한 섹션은 "수집 실패" 로만 보인다(나머지는 계속 보인다).
  * 판정 근거(임계값)는 서버 응답의 `thresholds` 를 그대로 보여 준다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -14,9 +15,10 @@ import { RefreshCw } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { systemDiagnosticsApi } from '@/services/api';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn, formatNumber } from '@/lib/utils';
 import { serverErrorsPath } from '@/lib/requestId';
 import type { DiagStatus, SystemDiagnostics } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const STATUS_META: Record<DiagStatus, { label: string; cls: string }> = {
   // 정상은 중립색 — 상태색은 비정상에만(DESIGN_SYSTEM §12.12).
@@ -28,7 +30,7 @@ const STATUS_META: Record<DiagStatus, { label: string; cls: string }> = {
 
 function StatusChip({ status }: { status: DiagStatus }) {
   const m = STATUS_META[status] ?? STATUS_META.offline;
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-medium ${m.cls}`}>{m.label}</span>;
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-xl border text-xs font-medium ${m.cls}`}>{m.label}</span>;
 }
 
 function SectionCard({
@@ -97,11 +99,8 @@ export function SystemDiagnosticsPanel() {
 
   return (
     <div className="space-y-4">
-      <MacCard title="시스템 진단" actions={header}>
-        <p className="text-sm text-muted-foreground">
-          backend 파드·부팅 마이그레이션·Celery·DB·점검 수행·서버 오류를 한 번에 본다. 문제가 있는 섹션만 색이 붙고,
-          수집하지 못한 섹션은 &quot;수집 실패&quot; 로 사유를 보여 준다. 오류 한 건을 끝까지 추적하려면 서버 오류 탭에서 요청 ID 로 찾는다.
-        </p>
+      <MacCard title="시스템 진단" actions={header}
+        titleExtra={<InfoHint text="문제가 있는 섹션만 색이 붙고, 수집하지 못한 섹션은 「수집 실패」로 사유를 보여 준다. 오류 한 건을 끝까지 추적하려면 서버 오류 탭에서 요청 ID 로 찾는다." />}>
         <Problems data={data} />
       </MacCard>
       <PodsCard data={data} />
@@ -127,7 +126,7 @@ function Problems({ data }: { data: SystemDiagnostics }) {
   add('Celery', data.celery);
   add('DB', data.database);
   add('점검 수행', data.runs);
-  if ((data.errors.last1h ?? 0) > 0) rows.push({ area: '서버 오류', text: `최근 1시간 ${data.errors.last1h}건`, status: data.errors.status });
+  if ((data.errors.last1h ?? 0) > 0) rows.push({ area: '서버 오류', text: `최근 1시간 ${formatNumber(data.errors.last1h)}건`, status: data.errors.status });
   if (data.respondingPod.version && data.respondingPod.version !== __APP_VERSION__) {
     rows.push({ area: '버전', text: `화면 v${__APP_VERSION__} · 응답한 backend v${data.respondingPod.version} — 배포 중이거나 브라우저 캐시`, status: 'warning' });
   }
@@ -152,16 +151,16 @@ function PodsCard({ data }: { data: SystemDiagnostics }) {
     <SectionCard title="backend 파드" section={data.pods}>
       <p className="text-sm mb-2">
         응답한 파드 <span className="font-mono">{rp.pod ?? '—'}</span> · v{rp.version ?? '?'} · 기동 {fmtAge(rp.uptimeSeconds)} 전
-        {rp.rssMb != null && ` · 메모리 ${rp.rssMb}MiB`} · 화면 v{__APP_VERSION__}
+        {rp.rssMb != null && ` · 메모리 ${formatNumber(rp.rssMb)}MiB`} · 화면 v{__APP_VERSION__}
       </p>
       {pods.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-foreground text-left font-semibold">
-              <tr className="border-b border-border">
-                <th className="py-1 pr-2">파드</th><th className="py-1 pr-2">버전</th><th className="py-1 pr-2">기동</th>
-                <th className="py-1 pr-2">부팅 소요</th><th className="py-1 pr-2">메모리</th><th className="py-1 pr-2">부팅 문제</th>
-                <th className="py-1 pr-2">마지막 신호</th>
+            <thead>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>파드</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>버전</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>기동</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>부팅 소요</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>메모리</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>부팅 문제</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>마지막 신호</th>
               </tr>
             </thead>
             <tbody>
@@ -171,7 +170,7 @@ function PodsCard({ data }: { data: SystemDiagnostics }) {
                   <td className="py-1 pr-2 tabular-nums">{p.version ?? '—'}</td>
                   <td className="py-1 pr-2 whitespace-nowrap">{fmtTime(p.processStartedAt)}</td>
                   <td className="py-1 pr-2 tabular-nums">{p.bootDurationMs != null ? `${(p.bootDurationMs / 1000).toFixed(1)}초` : '부팅 중'}</td>
-                  <td className="py-1 pr-2 tabular-nums">{p.rssMb != null ? `${p.rssMb}MiB` : '—'}</td>
+                  <td className="py-1 pr-2 tabular-nums">{p.rssMb != null ? `${formatNumber(p.rssMb)}MiB` : '—'}</td>
                   <td className="py-1 pr-2 break-all">
                     {[...p.failedSteps.map((s) => `실패 ${s}`), ...p.pendingDdl.map((d) => `미룬 DDL ${d}`)].join(' · ') || '—'}
                   </td>
@@ -215,8 +214,8 @@ function CeleryCard({ data }: { data: SystemDiagnostics }) {
     <SectionCard title="Celery 워커·큐" section={c}>
       {c.queues && (
         <p className="text-sm mb-2">
-          대기열: {Object.entries(c.queues).map(([q, n]) => `${q} ${n}건`).join(' · ')}
-          {` (경고 기준 ${data.thresholds.queueLengthWarning ?? '—'}건)`}
+          대기열: {Object.entries(c.queues).map(([q, n]) => `${q} ${formatNumber(n)}건`).join(' · ')}
+          {` (경고 기준 ${formatNumber(data.thresholds.queueLengthWarning)}건)`}
         </p>
       )}
       {(c.workers?.length ?? 0) > 0 ? (
@@ -236,7 +235,7 @@ function DatabaseCard({ data }: { data: SystemDiagnostics }) {
     <SectionCard title="데이터베이스" section={d}>
       {d.connections && (
         <p className="text-sm mb-2">
-          연결 {d.connections.total}/{d.connections.max} ({Math.round(d.connections.usage * 100)}%)
+          연결 {formatNumber(d.connections.total)}/{formatNumber(d.connections.max)} ({Math.round(d.connections.usage * 100)}%)
           {d.pool && ` · 이 파드 풀 사용 ${d.pool.checkedOut ?? '—'}/${d.pool.size ?? '—'} (+초과 ${d.pool.overflow ?? '—'})`}
         </p>
       )}
@@ -277,7 +276,7 @@ function RunsCard({ data }: { data: SystemDiagnostics }) {
     <SectionCard title="점검 수행" section={r}>
       {r.status !== 'offline' && (
         <p className="text-sm">
-          대기 {r.queued ?? 0} · 실행 중 {r.running ?? 0} · 오래 대기 {r.staleQueued ?? 0} · 오래 실행 {r.staleRunning ?? 0}
+          대기 {formatNumber(r.queued ?? 0)} · 실행 중 {formatNumber(r.running ?? 0)} · 오래 대기 {formatNumber(r.staleQueued ?? 0)} · 오래 실행 {formatNumber(r.staleRunning ?? 0)}
           <span className="text-muted-foreground">
             {` (기준 대기 ${data.thresholds.staleQueuedMinutes ?? '—'}분 · 실행 ${data.thresholds.staleRunningMinutes ?? '—'}분)`}
           </span>
@@ -294,12 +293,12 @@ function ErrorsCard({ data }: { data: SystemDiagnostics }) {
       {e.status !== 'offline' && (
         <>
           <p className="text-sm mb-2">
-            최근 1시간 {e.last1h ?? 0}건 · 24시간 {e.last24h ?? 0}건
+            최근 1시간 {formatNumber(e.last1h ?? 0)}건 · 24시간 {formatNumber(e.last24h ?? 0)}건
             {' · '}<Link to="/settings?tab=server-errors" className="underline hover:no-underline">서버 오류 탭에서 전체 보기</Link>
           </p>
           {(e.topPaths?.length ?? 0) > 0 && (
             <p className="text-xs text-muted-foreground mb-2 break-all">
-              많이 난 경로(24시간): {e.topPaths!.map((p) => `${p.path ?? '—'} ${p.count}건`).join(' · ')}
+              많이 난 경로(24시간): {e.topPaths!.map((p) => `${p.path ?? '—'} ${formatNumber(p.count)}건`).join(' · ')}
             </p>
           )}
           {(e.latest?.length ?? 0) > 0 ? (

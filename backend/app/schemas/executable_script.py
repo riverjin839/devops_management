@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.services.ssh_session import SshPassword
+
 ScriptKind = Literal["python", "ansible_playbook", "shell"]
 
 
@@ -52,22 +54,6 @@ class ExecutableScriptUpdate(BaseModel):
     tags: Optional[list[str]] = None
 
 
-class ScriptUsageRef(BaseModel):
-    """이 스크립트를 참조하는 배치잡 1건 — 저장·롤백 확인 문구와 "어디서 쓰이나" 표용(D-146).
-
-    ``pinned=False`` 면 "항상 최신"(``script_version_id`` null) 참조라 저장·롤백이 다음 실행부터
-    곧바로 반영된다. ``pinned=True`` 면 ``pinned_version`` 에 고정돼 영향받지 않는다.
-    """
-    job_id: UUID
-    name: str
-    cluster_id: UUID
-    cluster_name: Optional[str] = None
-    pinned: bool = False
-    pinned_version: Optional[int] = None
-    enabled: bool = True
-    cron: Optional[str] = None
-
-
 class ExecutableScriptResponse(ExecutableScriptBase):
     id: UUID
     is_system: bool
@@ -77,10 +63,6 @@ class ExecutableScriptResponse(ExecutableScriptBase):
     updated_at: datetime
     # 목록/상세 모두 현재 버전 내용을 바로 쓸 수 있도록 embed — 별도 조회 왕복 없앰.
     current_version: Optional[ExecutableScriptVersionResponse] = None
-    # "어디서 쓰이나" 역참조 개수 — Phase 2(BatchJob 연결)부터 0 이상이 된다.
-    used_by_count: int = 0
-    # 참조 잡 목록(이름·고정 여부) — used_by_count 와 같은 집합(D-146).
-    used_by: list[ScriptUsageRef] = Field(default_factory=list)
 
     class Config:
         from_attributes = True
@@ -97,7 +79,7 @@ class ScriptTestRunTarget(BaseModel):
     port: int = 22
     username: str = "root"
     # 절대 저장되지 않음 — 요청 처리 중에만 사용(기존 SSH 수집 모달들과 동일 원칙).
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     cluster_id: Optional[UUID] = None
 

@@ -48,7 +48,7 @@ export const KANBAN_COLUMNS: KanbanColumnConfig[] = [
     label: 'To Do',
     headerCls: 'border-[hsl(var(--chart-1)/0.4)] bg-[hsl(var(--chart-1)/0.05)]',
     dotCls: 'bg-[hsl(var(--chart-1))]',
-    emptyText: '이번 스프린트에 할 업무를 추가하세요',
+    emptyText: '할 업무를 추가하세요',
   },
   {
     key: 'in_progress',

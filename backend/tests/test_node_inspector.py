@@ -529,7 +529,7 @@ def test_parsers():
     assert P.etc_hosts(hosts + "entry 10.9.9.9\n", {})["display"].endswith("(노드 IP 아님)")
     assert P.etc_hosts(hosts + "entry 10.0.0.1\n", {})["value"] == "ok"
     pr = P.peer_resolve("a 10.0.0.1 3\nb - 5\nc 10.0.0.3 2500\n", {"slow_ms": 2000})
-    assert pr["value"] == "bad" and "못 풂 1: b" in pr["display"] and "c(2500ms)" in pr["display"]
+    assert pr["value"] == "bad" and "못 풂 1: b" in pr["display"] and "c(2,500ms)" in pr["display"]
     assert P.peer_resolve("a 10.0.0.1 3\n", {})["value"] == "ok"
     assert P.nofile("containerd infinity", {})["value"] == str(P.INFINITY)
     assert P.nofile("shell 1024", {}) == {"value": "1024", "display": "ulimit -Hn = 1024"}
@@ -633,7 +633,7 @@ def fake_ssh(monkeypatch, fake_sources):
     }
     seen = {"scripts": [], "creds": []}
 
-    def fake_node(node, host, creds, script_text, *, connect_timeout, exec_timeout, want_clock):
+    def fake_node(node, host, creds, script_text, *, connect_timeout, exec_timeout, want_clock, watch=None):
         from app.services import command_trace
 
         seen["scripts"].append(script_text)
@@ -854,7 +854,7 @@ def test_check_test_run_streams_result_without_saving(db, cluster, client_for, f
     assert v["command_reasons"]
 
 
-# ── PR 5: 점검 매트릭스 체커·점검 항목 카탈로그 연동 ──────────────────────────────
+# ── 인스펙터 항목 check.node_inspector 연동 ──────────────────────────────
 
 def test_checker_verdict_mapping():
     from app.models import StatusEnum
@@ -867,18 +867,14 @@ def test_checker_verdict_mapping():
     assert verdict({"pass": 9, "skip": 2}) == StatusEnum.healthy
 
 
-def test_checker_registered_with_runbook_steps_and_cell_value():
-    from app.services.check_matrix_runbook import _deep_check_commands as build_runbook_commands
+def test_checker_registered_with_steps():
     from app.services.registered_checks import REGISTRY
-    from app.services.registered_checks.registry import extract_cell_value, get_step_plan
+    from app.services.registered_checks.registry import get_step_plan
 
     cls, spec = REGISTRY["node_inspector"]
-    assert spec.category == "os" and spec.default_params["mode"] == "regular"
+    assert spec.default_params["mode"] == "regular"
     assert all(f.help for f in spec.param_fields + spec.threshold_fields)
     assert get_step_plan("node_inspector")
-    assert extract_cell_value("node_inspector", {"problem_count": 3}) == 3.0
-    cmds = build_runbook_commands("node_inspector", {"node_glob": "wk-*"})
-    assert any("wk-*" in c["description"] for c in cmds) and not any("ssh" in c["kind"] for c in cmds)
 
 
 def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fake_sources):
@@ -895,7 +891,7 @@ def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fak
     assert any(p["check_id"] == "ver.runtime" for p in d["problems"])
     db.expire_all()
     run = db.get(NodeInspectRun, uuid.UUID(d["run_id"]))
-    assert run.source == "matrix" and run.status == "done" and run.requested_by == "점검 매트릭스"
+    assert run.source == "matrix" and run.status == "done" and run.requested_by == "인스펙터"
     # SSH 검사는 접속 정보가 없으므로 해당 없음
     ssh_rows = [f for f in run.findings if "ssh" in (next((c for c in run.checks_snapshot if c["check_id"] == f["check_id"]),
                                                            {}).get("sources") or [])]
@@ -905,31 +901,6 @@ def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fak
     fake_sources["facts"] = {}
     bad = NodeInspectorChecker().run(DeepCheckContext(cluster=cluster, params={}))
     assert bad.status == StatusEnum.critical and "실패" in bad.message
-
-
-def test_ops_catalog_row_follows_latest_inspector_run(db, cluster, client_for, fake_sources):
-    from app.models import DeepCheckDefinition
-    from app.services.ops_check_service import OpsCheckService
-
-    d = DeepCheckDefinition(name="노드 인스펙터 (테스트)", check_type="node_inspector", cluster_id=cluster.id,
-                            enabled=True, thresholds={}, params={})
-    db.add(d)
-    db.commit()
-    try:
-        row = next(c for c in OpsCheckService(db).build_catalog(cluster.id) if c["item_ref_id"] == str(d.id))
-        assert row["view"] == "inspector?scope=node" and row["last_status"] is None
-        # 인스펙터 탭에서 직접 실행한 결과가 카탈로그·클러스터 상태에 반영된다
-        r = client_for("operator").post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={})
-        assert r.status_code == 200
-        row = next(c for c in OpsCheckService(db).build_catalog(cluster.id) if c["item_ref_id"] == str(d.id))
-        assert row["last_status"] in ("warning", "critical") and row["last_run_at"]
-        summary = OpsCheckService(db).summarize(cluster.id)
-        assert summary["status"] in ("warning", "critical")
-        assert any(p["item_ref_id"] == str(d.id) for p in summary["problems"])
-    finally:
-        db.rollback()
-        db.query(DeepCheckDefinition).filter(DeepCheckDefinition.id == d.id).delete(synchronize_session=False)
-        db.commit()
 
 
 # ── PR 6: 노드 추가 전 마법사·게이트·쌍 검사 표본화 ─────────────────────────────
@@ -1078,3 +1049,45 @@ def test_preupgrade_gate_uses_latest_run_and_age(db, cluster, client_for, fake_s
     op.post(f"{base}/runs/stream", json={"mode": "preupgrade"})
     g = op.get(f"{base}/gate", params={"mode": "preupgrade"}).json()
     assert g["state"] in ("blocked", "needs_ack") and g["seq"]
+
+
+def test_cancel_node_inspection_and_close_dead_run(db, cluster, client_for, fake_ssh, monkeypatch):
+    import threading
+    from datetime import datetime, timedelta
+
+    from app.models.node_inspector import NodeInspectRun
+    from app.services.node_inspector import ssh_collect as SSHC
+
+    db.add(NodeInspectRun(cluster_id=cluster.id, seq=1, status="running", started_at=datetime.utcnow() - timedelta(minutes=5)))
+    db.commit()
+    started, closed = threading.Event(), threading.Event()
+
+    class Conn:
+        close = staticmethod(closed.set)
+
+    def hang(node, host, creds, script_text, watch=None, **kw):
+        watch.attach(Conn)
+        started.set()
+        assert closed.wait(20), "중지해도 접속이 끊기지 않음"
+        return {"node": node, "ok": False, "error": "연결 끊김"}
+
+    monkeypatch.setattr(SSHC, "collect_node", hang)
+    op = client_for("operator")
+    base = f"/api/v1/node-inspector/clusters/{cluster.id}"
+    codes = []
+
+    def stop():
+        started.wait(20)
+        run_id = db.query(NodeInspectRun.id).filter_by(cluster_id=cluster.id, status="running").scalar()
+        codes.append(op.post(f"{base}/runs/{run_id}/cancel").status_code)
+
+    t = threading.Thread(target=stop)
+    t.start()
+    evts = _sse(op.post(f"{base}/runs/stream", json={"ssh": {"username": "ops", "password": "pw"}}))
+    t.join()
+    run = evts[-1]["result"]["run"]
+    assert codes == [200] and run["status"] == "cancelled" and run["error"] is None and run["seq"] == 2
+    assert not any(s["status"] in ("running", "failed") for s in run["steps"])
+    db.expire_all()
+    dead = db.query(NodeInspectRun).filter_by(cluster_id=cluster.id, seq=1).one()
+    assert dead.status == "failed" and dead.error and dead.finished_at

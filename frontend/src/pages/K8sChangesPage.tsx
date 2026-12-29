@@ -2,6 +2,7 @@
 // 변경은 Celery 주기 수집(services/k8s_changes)이 남긴 기록을 읽기만 한다 — 화면에서 클러스터를 바꾸지 않는다.
 import { useMemo, useState } from 'react';
 import { RefreshCw, Settings2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, SegTabs, SwitchToggle, useToast } from '@/components/common';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { ACTION_LABEL, ChangeDiff, ChangeSettingsPanel, kindLabel, shortTime } from '@/components/k8s-changes';
@@ -13,7 +14,7 @@ import { useCollectK8sChanges, useK8sChanges, useK8sChangeSettings } from '@/hoo
 import { useNsSelection } from '@/hooks/useNsPrefs';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useK8sHub } from '@/lib/k8sHub';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { K8sChange, K8sWarningEvent } from '@/types';
 
@@ -93,8 +94,8 @@ export function K8sChangesPage() {
           </div>
           <div className="flex gap-2">
             <button type="button" className={BTN} onClick={runCollect} disabled={!op.canOperate || collect.isPending}
-              title={op.withHint('지금 수집')} aria-label={op.ariaWithHint('지금 수집')}>
-              <RefreshCw className="h-3.5 w-3.5" /> 수집
+              title={op.withHint('지금 수집')} aria-label={op.ariaWithHint('지금 수집')} aria-busy={collect.isPending}>
+              <BusyLabel busy={collect.isPending}><RefreshCw className="h-3.5 w-3.5" /> 수집</BusyLabel>
             </button>
             <button type="button" className={BTN} onClick={() => setShowSettings((v) => !v)} aria-expanded={showSettings}
               disabled={!isAdmin} title={isAdmin ? '변경 기록 설정' : '관리자만 바꿀 수 있습니다'}>
@@ -105,7 +106,7 @@ export function K8sChangesPage() {
         </div>
       </aside>
 
-      <MacCard title="변경" titleExtra={q.data && <span className="text-xs text-muted-foreground tabular-nums">{rows.length}{q.data.truncated ? '+' : ''}</span>}>
+      <MacCard title="변경" titleExtra={q.data && <span className="text-xs text-muted-foreground tabular-nums">{formatNumber(rows.length)}{q.data.truncated ? '+' : ''}</span>}>
         {q.isLoading ? <LoadingState />
           : q.isError ? <ErrorState error={q.error} onRetry={() => { void q.refetch(); }} />
           : !q.data?.watching && rows.length === 0 ? (
@@ -149,7 +150,7 @@ export function K8sChangesPage() {
                               <td className={SHEET_TD} title={r.e.namespace || undefined}>
                                 <span className="mr-1.5 text-xs text-muted-foreground">{r.e.kind}</span>{r.e.name}
                               </td>
-                              <td className={cn(SHEET_TD, 'text-status-warning')} title={r.e.message}>{r.e.reason}{r.e.count > 1 ? ` ×${r.e.count}` : ''}</td>
+                              <td className={cn(SHEET_TD, 'text-status-warning')} title={r.e.message}>{r.e.reason}{r.e.count > 1 ? ` ×${formatNumber(r.e.count)}` : ''}</td>
                             </>
                           )}
                         </tr>

@@ -23,7 +23,7 @@ from app.database import SessionLocal
 from app.models import AnsibleAdhocRun, AnsibleInventory, AppSetting, Cluster
 from app.services import command_trace
 from app.services.playbook_executor import PlaybookResult, run_playbook
-from app.services.playbook_service import RunLogBuffer, STALE_GRACE_SECONDS, cluster_node_hosts, merged_extra_vars, progress_pump
+from app.services.playbook_service import RunLogBuffer, STALE_GRACE_SECONDS, cluster_node_hosts, keep_ssh_login, merged_extra_vars, progress_pump
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +172,7 @@ def perform_run(
         buf.add("info", f"인벤토리: {inv_name}")
     else:
         buf.add("info" if inv_hosts else "warn",
-                f"동적 인벤토리 호스트 {len(inv_hosts)}개" if inv_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 inventory 로 실행")
+                f"동적 인벤토리 호스트 {len(inv_hosts):,}개" if inv_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 inventory 로 실행")
     timeout = int(load_settings(db).get("timeout_seconds") or DEFAULT_TIMEOUT_SECONDS)
 
     with command_trace.bind_log(buf.add):
@@ -189,6 +189,8 @@ def perform_run(
             on_event=buf.add,
             should_cancel=should_cancel,
         )
+    if result.status == "healthy":
+        keep_ssh_login(inv_hosts, creds)
     buf.add(
         "warn" if result.status in ("warning", "cancelled") else "error" if result.status == "critical" else "info",
         f"종료 · {result.status} · {result.message}",

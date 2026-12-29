@@ -103,6 +103,10 @@ jobs:
       - name: Sheet constants check
         run: python3 ../scripts/ui/check_sheets.py
 
+      # D-311 — 머리글·머리 줄·행 hover 색은 기본 화면 패턴의 공용 토큰으로만.
+      - name: Page pattern check
+        run: python3 ../scripts/ui/check_page_pattern.py
+
       - name: Build
         run: npm run build
 
@@ -138,12 +142,16 @@ jobs:
             frontend/playwright-report/
           retention-days: 7
 
-  # 노드 에이전트(Rust) — 포맷·린트·테스트 + 이미지 빌드 검증(푸시 없음, musl 정적 빌드가 깨지지 않는지)
+  # Rust 실행 파일(노드 에이전트·K8S 구축 보고기) — 포맷·린트·테스트 + 이미지 빌드 검증(푸시 없음, musl 정적 빌드가 깨지지 않는지)
   agent-rs:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [agent-rs, build-reporter-rs]
     defaults:
       run:
-        working-directory: ./agent-rs
+        working-directory: ./${{ matrix.crate }}
     steps:
       - uses: actions/checkout@v4
 
@@ -157,7 +165,7 @@ jobs:
         run: cargo test --locked
 
       - name: Image build (no push)
-        run: docker build -t pep-node-agent:ci .
+        run: docker build -t ${{ matrix.crate }}:ci .
 
   # Backend 테스트
   backend:

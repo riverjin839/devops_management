@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MessageSquarePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, InfoHint, PageHeader, PageShell, SwitchToggle, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,10 +10,11 @@ import {
   useAssistantConversations, useAssistantProjects, useAssistantSkills, useDeleteAssistantProject, useSaveAssistantProject,
 } from '@/hooks/useAssistant';
 import type { AssistantProject, AssistantProjectInput } from '@/types';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { ASSISTANT_BASE, BTN, BTN_PRIMARY, REF_KINDS, REF_KIND_LABEL, SHEET_TD, SHEET_TH, errorText, shortTime } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
-const FIELD = 'h-8 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground';
+const FIELD = cn(fieldClass, 'h-8 w-full px-2.5');
 const AREA = 'w-full rounded-xl border border-border bg-background px-2 py-1.5 text-sm text-foreground';
 const LABEL = 'mb-1 flex items-center gap-1 text-xs text-muted-foreground';
 const PROJECTS_HINT = '프로젝트 = 지침 + 지식 + 기본 범위. 프로젝트에서 시작한 대화는 이 지침과 지식을 먼저 봅니다.';
@@ -56,14 +58,14 @@ function ProjectList() {
             </thead>
             <tbody>
               {projects.map((p) => (
-                <tr key={p.id} className="hover:bg-secondary/40">
+                <tr key={p.id} className="hover:bg-row-hover">
                   <td className={SHEET_TD}>
                     <Link to={`${ASSISTANT_BASE}/projects/${p.id}`} className="text-primary hover:underline" title={p.instructions.slice(0, 200)}>{p.name}</Link>
                   </td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{scopeText(p)}</td>
                   <td className={cn(SHEET_TD, 'font-mono text-xs text-muted-foreground')}>{p.defaultSkill ? `/${p.defaultSkill}` : ''}</td>
-                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{p.sources.length}</td>
-                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{p.conversations}</td>
+                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(p.sources.length)}</td>
+                  <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(p.conversations)}</td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')} title={p.owner ?? ''}>{p.shared ? '공유' : '나'}</td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{shortTime(p.updatedAt)}</td>
                 </tr>
@@ -158,7 +160,7 @@ function ProjectDetail({ id }: { id: string }) {
             </thead>
             <tbody>
               {p.sources.map((s, i) => (
-                <tr key={i} className="hover:bg-secondary/40">
+                <tr key={i} className="hover:bg-row-hover">
                   <td className={SHEET_TD}>{s.title}</td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{REF_KIND_LABEL[s.kind] ?? s.kind}</td>
                   <td className={cn(SHEET_TD, 'truncate text-muted-foreground')}>{s.ref}</td>
@@ -182,7 +184,7 @@ function ProjectDetail({ id }: { id: string }) {
             </thead>
             <tbody>
               {convs.map((c) => (
-                <tr key={c.id} className="hover:bg-secondary/40">
+                <tr key={c.id} className="hover:bg-row-hover">
                   <td className={SHEET_TD}>
                     <Link to={`${ASSISTANT_BASE}/c/${c.id}`} className="text-primary hover:underline">{c.title || '제목 없음'}</Link>
                   </td>
@@ -305,7 +307,7 @@ function ProjectDialog({ project, onClose }: { project: AssistantProject | null;
         </div>
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>
-          <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={save.isPending}>저장</button>
+          <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={save.isPending} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

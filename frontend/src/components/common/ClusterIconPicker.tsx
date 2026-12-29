@@ -17,7 +17,9 @@ import { useThemeStore } from '@/stores/themeStore';
 import type { ClusterIconConfig } from '@/types';
 import { useModalHistory } from './useModalHistory';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 /** 빌더 탭에 프리필할 클러스터 속성 — 전달되면 "빌더" 탭이 노출된다. */
 export interface IconBuilderContext {
@@ -203,14 +205,14 @@ export function ClusterIconPicker({
   return createPortal(
     <>
       {!anchorRect && (
-        <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm" aria-hidden />
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" aria-hidden />
       )}
       <div
         ref={containerRef}
         role="dialog"
         aria-label={title ?? '아이콘 선택'}
         style={{ width: POPOVER_WIDTH, maxHeight: POPOVER_MAX_HEIGHT, ...positionStyle }}
-        className="fixed z-[60] bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
+        className="fixed z-[60] bg-card border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-border">
@@ -281,7 +283,7 @@ export function ClusterIconPicker({
                         onClick={() => handleSelectLucide(name)}
                         title={name}
                         aria-label={name}
-                        className={`flex items-center justify-center aspect-square rounded-md transition-colors ${
+                        className={`flex items-center justify-center aspect-square rounded-xl transition-colors ${
                           isActive
                             ? 'bg-primary/15 text-primary ring-1 ring-primary/40'
                             : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -310,7 +312,7 @@ export function ClusterIconPicker({
                 <button
                   onClick={handleEmojiSubmit}
                   disabled={!emojiInput.trim()}
-                  className="inline-flex items-center h-8 px-3 text-sm bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-40"
+                  className={buttonVariants()}
                 >
                   적용
                 </button>
@@ -333,7 +335,7 @@ export function ClusterIconPicker({
                           key={e}
                           onClick={() => handleSelectEmoji(e)}
                           title={e}
-                          className={`flex items-center justify-center aspect-square rounded-md text-lg leading-none transition-colors ${
+                          className={`flex items-center justify-center aspect-square rounded-xl text-lg leading-none transition-colors ${
                             isActive
                               ? 'bg-primary/15 ring-1 ring-primary/40'
                               : 'hover:bg-secondary'
@@ -350,18 +352,14 @@ export function ClusterIconPicker({
           )}
           {tab === 'upload' && (
             <div className="space-y-3 px-1">
-              <p className="text-xs text-muted-foreground">
-                이미지 파일을 업로드하면 64×64 정사각형으로 자동 크롭/축소돼 저장됩니다.
-                보통 PNG (투명 보존) 로 저장되며, 너무 크면 JPEG 로 변환됩니다.
-              </p>
 
               {currentImage && (
                 <div className="rounded-lg border border-border bg-muted/20 p-2 flex items-center gap-2">
-                  <img src={currentImage} alt="현재 아이콘" className="w-10 h-10 rounded-md object-cover border border-border" />
+                  <img src={currentImage} alt="현재 아이콘" className="w-10 h-10 rounded-xl object-cover border border-border" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium">현재 업로드된 이미지</p>
                     <p className="text-xs text-muted-foreground truncate">
-                      {Math.round(currentImage.length * 0.75 / 1024)} KB (base64)
+                      {formatNumber(Math.round(currentImage.length * 0.75 / 1024))} KB (base64)
                     </p>
                   </div>
                 </div>
@@ -389,9 +387,7 @@ export function ClusterIconPicker({
               )}
 
               <p className="text-xs text-muted-foreground leading-relaxed">
-                • 권장 사이즈: 정사각형 (예: 256×256)<br />
-                • 최대 5MB · 자동 64×64 축소<br />
-                • 저장 후 사이드바/카드/카탈로그 어디든 표시됩니다
+                정사각형 권장 · 최대 5MB <InfoHint text="64×64 정사각형으로 자동 크롭·축소합니다. 보통 PNG(투명 보존)로 저장하고, 너무 크면 JPEG 로 바꿉니다." />
               </p>
             </div>
           )}
@@ -441,17 +437,13 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
 
   return (
     <div className="space-y-3 px-1">
-      <p className="text-xs text-muted-foreground">
-        업무명을 크게, 속성 · 지역을 그 아래 한 줄로 얹은 타일 아이콘을 만듭니다. 바탕과 글자색은
-        현재 화면 테마를 그대로 따르고, 운영타입은 하단의 얇은 색 바로만 구분합니다.
-      </p>
 
-      <p className="text-xs px-2 py-1.5 rounded-md bg-secondary/50 text-muted-foreground">
+      <p className="text-xs px-2 py-1.5 rounded-xl bg-secondary/50 text-muted-foreground">
         {colorMode === 'custom'
-          ? '커스텀 색상 적용됨 — 앞으로 UI 테마가 바뀌어도 이 색을 계속 사용합니다.'
+          ? '커스텀 색상'
           : themeSeedHex
-            ? `현재 테마(${activeTheme})에 동기화됩니다 — UI 테마를 바꾸면 아이콘 색도 함께 바뀝니다.`
-            : '현재 테마는 배색 패턴이 없어 운영타입 색상을 사용합니다 — 배색 패턴이 있는 테마를 쓰면 자동으로 그 색에 동기화됩니다.'}
+            ? `테마 색 · ${activeTheme}`
+            : '운영타입 색상'} <InfoHint text="배색 패턴을 고르면 이 아이콘에만 그 색이 고정되고, 고르지 않으면 보는 사람의 테마 색을 따라갑니다. 배색 패턴이 없는 테마에서는 운영타입 색(설정 ▸ 운영등급)을 씁니다." />
       </p>
 
       {/* 미리보기 — 실제 크기(40px)와 확대(64px) 나란히 */}
@@ -558,7 +550,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
       </div>
 
       <div className="flex items-center gap-4 text-xs">
-        <div className="inline-flex rounded-md border border-border overflow-hidden">
+        <div className="inline-flex rounded-xl border border-border overflow-hidden">
           <button
             type="button"
             onClick={() => setShape('square')}
@@ -586,13 +578,6 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
         이 아이콘 적용
       </button>
 
-      <p className="text-xs text-muted-foreground leading-relaxed">
-        • SVG 로 저장되어 어느 크기에서도 선명합니다<br />
-        • 우상단은 상태 표시(dot) 자리라 비워둡니다<br />
-        • 운영타입별 기본 색은 Settings ▸ 운영등급에서 바꿀 수 있습니다<br />
-        • 배색 패턴을 고르면 이 아이콘 1개에만 커스텀 색이 고정되고, 이후 테마를 바꿔도 유지됩니다<br />
-        • 패턴을 고르지 않으면 이 아이콘은 모든 뷰어의 활성 테마를 계속 따라갑니다
-      </p>
     </div>
   );
 }

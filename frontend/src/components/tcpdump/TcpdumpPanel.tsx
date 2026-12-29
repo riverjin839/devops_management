@@ -1,3 +1,6 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
@@ -10,10 +13,13 @@ import { ConfirmDialog, LogViewer, DoubleScrollX, EmptyState, ErrorState } from 
 import { MacCard } from '@/components/ui/MacCard';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 interface Props {
   clusterId: string;
@@ -64,20 +70,20 @@ function PacketTable({ rows }: { rows: TcpdumpPacketRow[] }) {
   return (
     <DoubleScrollX>
       <table className="w-full text-sm">
-        <thead className="bg-muted/30 text-left sticky top-0">
+        <thead className="sticky top-0 bg-card">
           <tr>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">시각</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">프로토콜</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">출발지</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">목적지</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">플래그</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">길이</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">요약</th>
+            <th className={cn(SHEET_TH, 'px-2')}>시각</th>
+            <th className={cn(SHEET_TH, 'px-2')}>프로토콜</th>
+            <th className={cn(SHEET_TH, 'px-2')}>출발지</th>
+            <th className={cn(SHEET_TH, 'px-2')}>목적지</th>
+            <th className={cn(SHEET_TH, 'px-2')}>플래그</th>
+            <th className={cn(SHEET_TH, 'px-2')}>길이</th>
+            <th className={cn(SHEET_TH, 'px-2')}>요약</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-border hover:bg-muted/20">
+            <tr key={i} className="border-b border-border hover:bg-row-hover">
               <td className="px-2 py-1 font-mono text-xs text-muted-foreground whitespace-nowrap">
                 {r.timestamp.split(' ')[1] ?? r.timestamp}
               </td>
@@ -117,10 +123,9 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
   const nodes: NodeSummary[] = nodeQ.data ?? [];
 
   // ── 자격증명 (세션에만) ─────────────────────────────────────────────────
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
 
   const fid = useId();
@@ -275,18 +280,8 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
 
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <div role="group" aria-label="SSH 인증 방식" className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
-              {(['password', 'key'] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setAuthMode(m)}
-                  aria-pressed={authMode === m}
-                  className={`px-2 py-0.5 text-xs font-medium rounded-xl ${
-                    authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}>
-                  {m === 'password' ? '비밀번호' : '개인키'}
-                </button>
-              ))}
-            </div>
-            <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
+            <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
+            <span className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</span>
           </div>
           {authMode === 'password' ? (
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -369,14 +364,14 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
 
         <div className="flex items-center justify-end gap-2">
           {runError && (
-            <div role="alert" className="flex-1 px-3 py-1.5 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+            <div role="alert" className="flex-1 px-3 py-1.5 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">
               {formatApiError(runError)}
             </div>
           )}
           {runMut.isPending ? (
             <button
               onClick={runMut.abort}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
+              className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}
             >
               <Square className="w-4 h-4 fill-current" aria-hidden />
               중지
@@ -405,7 +400,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             <span className="flex items-center gap-2 flex-wrap min-w-0">
               <StatusBadge status={result.status} />
               <span className="text-sm font-mono">{result.host}</span>
-              <span className="text-sm text-muted-foreground tabular-nums">· 패킷 {result.packets.length}개 · {result.durationMs}ms</span>
+              <span className="text-sm text-muted-foreground tabular-nums">· 패킷 {formatNumber(result.packets.length)}개 · {formatNumber(result.durationMs)}ms</span>
               {result.exitCode != null && (
                 <span className="text-xs text-muted-foreground font-mono">exit {result.exitCode}</span>
               )}
@@ -462,7 +457,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => { setConfirmOpen(false); void doCapture(); }}
       >
-        <dl className="space-y-1 text-xs">
+        <dl className="detail-section">
           {([
             ['대상', `${selectedNode ? `${selectedNode} · ` : ''}${username}@${host}:${port}`],
             ['인터페이스', iface],
@@ -470,9 +465,9 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             ['캡처', `${duration}초 · 최대 ${count}패킷`],
             ['sudo', useSudo ? '사용' : '미사용'],
           ] as const).map(([k, v]) => (
-            <div key={k} className="flex gap-2">
-              <dt className="w-20 flex-shrink-0 text-muted-foreground">{k}</dt>
-              <dd className="font-mono break-all">{v}</dd>
+            <div key={k} className="contents">
+              <dt>{k}</dt>
+              <dd className="font-mono">{v}</dd>
             </div>
           ))}
         </dl>

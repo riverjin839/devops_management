@@ -1,4 +1,4 @@
-// 적용 — 버전·변경 요약 / 대상(범위 전체·노드 선택) / 방식(서비스별) / 영향 / 실행될 명령 / SSH(노드 서비스, 저장하지 않음) → 적용 시작.
+// 적용 — 버전·변경 요약 / 대상(범위 전체·노드 선택) / 방식(서비스별) / 영향 / 실행될 명령 / SSH(노드 서비스) → 적용 시작.
 // 적용은 노드 설정을 실제로 바꾸는 실행이다: 시작 버튼은 위험 색이고, 실행 로그를 실시간으로 남긴다(로그 보기 선택).
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -10,8 +10,11 @@ import type { ServiceConfigDriftRow } from '@/types';
 import { versionName } from './versionName';
 
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 
 const IMPACT: Record<string, string> = {
@@ -99,10 +102,10 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
   const [memberWait, setMemberWait] = useState(10);
   const [rejoin, setRejoin] = useState(60);
   const [rollbackTimer, setRollbackTimer] = useState(120);
-  const [user, setUser] = useState('root');
+  const { username: user, setUsername: setUser, password, setPassword, resetPassword, account } = useSshLogin();
   const [port, setPort] = useState(22);
-  const [auth, setAuth] = useState<'password' | 'key'>('key');
-  const [password, setPassword] = useState('');
+  const [authChoice, setAuth] = useState<'password' | 'key' | null>(null);
+  const auth = authChoice ?? (account ? 'password' : 'key');
   const [key, setKey] = useState('');
   const [sudo, setSudo] = useState(false);
 
@@ -110,10 +113,10 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
     if (!open) return;
     setMode(initialNodes?.length ? 'nodes' : 'scope');
     setPicked(new Set(initialNodes ?? []));
-    setPassword('');
+    resetPassword();
     setKey('');
     setRestart(true);
-  }, [open, initialNodes]);
+  }, [open, initialNodes, resetPassword]);
   useEffect(() => {  // 대기 시간 기본값은 적용 설정을 따른다(실행마다 바꿀 수 있다)
     const st = settingsQ.data;
     if (!open || !st) return;
@@ -159,7 +162,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
           <DialogTitle>
             적용: {serviceLabel}{plan ? ` · ${plan.group.name}` : ''}{plan ? ` ${plan.baselineVersionNo ? `${versionName(plan.baselineVersionNo, plan.baselineVersionLabel)} → ` : ''}${versionName(plan.versionNo, plan.versionLabel)}` : ''}
           </DialogTitle>
-          <DialogDescription>저장된 설정 버전을 노드에 실제로 반영합니다. 실행 로그가 실시간으로 남고, 중간에 중지할 수 있습니다.</DialogDescription>
+          <DialogDescription>저장된 설정 버전을 노드에 실제로 반영합니다. 중간에 중지할 수 있고, 실행 로그는 적용 이력에 남습니다.</DialogDescription>
         </DialogHeader>
         <div className="max-h-[62vh] overflow-y-auto px-5">
           {planQ.isLoading ? <LoadingState /> : planQ.isError ? <ErrorState error={planQ.error} title="적용 계획을 만들지 못했습니다" /> : plan ? (
@@ -219,11 +222,11 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                   <>
                     <label className="flex items-center gap-2">
                       <input type="radio" name="apply-target" checked={mode === 'scope'} onChange={() => setMode('scope')} />
-                      {plan.group.name} 노드 전체 ({plan.targets.length})
+                      {plan.group.name} 노드 전체 ({formatNumber(plan.targets.length)})
                     </label>
                     <label className="flex items-center gap-2">
                       <input type="radio" name="apply-target" checked={mode === 'nodes'} onChange={() => setMode('nodes')} />
-                      {`${unit} 선택`} <span className="text-xs text-muted-foreground">— 일부에 먼저 적용해 보고 넓힐 때. 버전은 &lsquo;저장됨·미적용&rsquo; 으로 남는다</span>
+                      {`${unit} 선택`} <InfoHint text="일부에 먼저 적용해 보고 넓힐 때 고른다. 버전은 「저장됨·미적용」으로 남는다." />
                     </label>
                     {mode === 'nodes' && (
                       <div className="flex flex-wrap gap-1.5 pl-6">
@@ -270,13 +273,12 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                     )}
                     {isNic && (
                       <>
-                        <p className="text-xs text-muted-foreground">노드 안에서는 하위 인터페이스를 항상 하나씩 바꾼다. 노드 500대면 그룹으로 나누거나 동시 노드 수를 올린다.</p>
                         <div className="flex flex-wrap items-center gap-2">
-                          <label className="flex items-center gap-1.5">하위 사이 대기 <input type="number" min={0} max={300} value={memberWait} onChange={(e) => setMemberWait(Number(e.target.value) || 0)} className={`${INPUT} w-20`} aria-label="하위 인터페이스 사이 대기(초)" /> 초</label>
+                          <label className="flex items-center gap-1.5"><span>하위 사이 대기 <InfoHint text="노드 안에서는 하위 인터페이스를 항상 하나씩 바꾼다. 노드 500대면 그룹으로 나누거나 동시 노드 수를 올린다." /></span> <input type="number" min={0} max={300} value={memberWait} onChange={(e) => setMemberWait(Number(e.target.value) || 0)} className={`${INPUT} w-20`} aria-label="하위 인터페이스 사이 대기(초)" /> 초</label>
                           <label className="flex items-center gap-1.5">재합류 대기 <input type="number" min={10} max={600} value={rejoin} onChange={(e) => setRejoin(Number(e.target.value) || 60)} className={`${INPUT} w-20`} aria-label="링크·LACP 재합류 대기 제한(초)" /> 초</label>
                           <label className="flex items-center gap-1.5">원복 타이머 <input type="number" min={30} max={900} value={rollbackTimer} onChange={(e) => setRollbackTimer(Number(e.target.value) || 120)} className={`${INPUT} w-20`} aria-label="데드맨 원복 타이머(초)" /> 초</label>
                         </div>
-                        <label className="flex items-center gap-2"><input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} /> NetworkManager 연결 설정에도 기록(재부팅 뒤 유지 — 연결을 다시 올리지는 않는다. NM 이 관리하지 않는 인터페이스는 런타임만)</label>
+                        <label className="flex items-center gap-2"><input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} /> NetworkManager 연결 설정에도 기록(재부팅 뒤 유지) <InfoHint text="연결을 다시 올리지는 않는다. NM 이 관리하지 않는 인터페이스는 런타임만 바꾼다." /></label>
                       </>
                     )}
                     {(isKubelet || isCtd) && (
@@ -294,7 +296,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                     {isCtd && restart && (
                       <>
                         <label className="flex items-center gap-2"><input type="checkbox" checked={cordon} onChange={(e) => setCordon(e.target.checked)} /> 재시작 전 cordon(새 파드 배치 막기), 노드 Ready 확인 뒤 uncordon</label>
-                        <label className="flex items-center gap-2"><input type="checkbox" checked={drain} disabled={!cordon} onChange={(e) => setDrain(e.target.checked)} /> drain — DaemonSet·미러 파드를 뺀 파드를 내보냄(PDB 를 지킨다)</label>
+                        <label className="flex items-center gap-2"><input type="checkbox" checked={drain} disabled={!cordon} onChange={(e) => setDrain(e.target.checked)} /> drain <InfoHint text="DaemonSet·미러 파드를 뺀 파드를 내보낸다. PDB 를 지킨다." /></label>
                         <div className="flex flex-wrap items-center gap-2">
                           {drain && cordon && <label className="flex items-center gap-1.5">drain 제한 <input type="number" min={30} max={1800} value={drainTimeout} onChange={(e) => setDrainTimeout(Number(e.target.value) || 300)} className={`${INPUT} w-24`} aria-label="drain 제한 시간(초)" /> 초</label>}
                           <label className="flex items-center gap-1.5">Ready 대기 <input type="number" min={30} max={1800} value={readyTimeout} onChange={(e) => setReadyTimeout(Number(e.target.value) || 300)} className={`${INPUT} w-24`} aria-label="노드 Ready 대기 제한 시간(초)" /> 초</label>
@@ -324,7 +326,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
               {(plan.commands ?? []).length > 0 && (
                 <Row label="명령">
                   <details>
-                    <summary className="cursor-pointer text-sm text-muted-foreground">실행될 명령 {plan.commands.length}개 보기 — 경로·명령은 적용 설정에서 바꾼다</summary>
+                    <summary className="cursor-pointer text-sm text-muted-foreground">실행될 명령 {formatNumber(plan.commands.length)}개 보기 — 경로·명령은 적용 설정에서 바꾼다</summary>
                     <ol className="mt-2 space-y-1 list-decimal pl-5">
                       {plan.commands.map((c, i) => <li key={i} className="font-mono text-xs break-all">{c}</li>)}
                     </ol>
@@ -345,7 +347,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                   ) : (
                     <textarea value={key} onChange={(e) => setKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" aria-label="SSH 개인 키" rows={3} className={cn(INPUT, 'h-auto py-1.5', 'w-full font-mono text-xs')} />
                   )}
-                  <p className="text-xs text-muted-foreground">자격증명은 이번 적용에만 쓰고 저장하지 않습니다(실행 이력·감사 로그에도 남지 않습니다).</p>
+                  <p className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
                 </Row>
               )}
               {!plan.supported && <p className="py-3 text-sm text-status-warning">{serviceLabel} 은(는) 적용을 지원하지 않습니다.</p>}

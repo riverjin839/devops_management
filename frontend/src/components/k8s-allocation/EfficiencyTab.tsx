@@ -2,6 +2,7 @@
 // 실시간 로그(EfficiencyRunLog)를 띄운다("로그 보기" 토글로 접기 가능).
 import { useCallback, useMemo, useState } from 'react';
 import { Play, RefreshCcw, Settings2, TrendingDown } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -18,6 +19,7 @@ import { LowEfficiencyRankingChart } from './LowEfficiencyRankingChart';
 import { MetricToggle, NsTrendChart, RangeToggle } from './NsTrendChart';
 import { PolicyDialog } from './PolicyDialog';
 import { RecommendationTable } from './RecommendationTable';
+import { formatNumber } from '@/lib/utils';
 
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const selectionKey = (ids: Iterable<string>) => [...ids].sort().join(',');
@@ -63,7 +65,7 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
     try {
       for (const id of ids) await m.dismiss.mutateAsync(id);
       setSelected((s) => { const n = new Set(s); ids.forEach((id) => n.delete(id)); return n; });
-      toast.show({ variant: 'success', title: ids.length > 1 ? `추천 ${ids.length}건 무시됨` : '추천 무시됨' });
+      toast.show({ variant: 'success', title: ids.length > 1 ? `추천 ${formatNumber(ids.length)}건 무시됨` : '추천 무시됨' });
     }
     catch (e) { toast.error('무시 실패', effErrMsg(e)); }
   };
@@ -82,13 +84,13 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
         actions={
           <div className="flex items-center gap-2" data-export-ignore>
             <button type="button" className={BTN} onClick={() => setCollectConfirm(true)} disabled={m.collect.isPending || !canOperate}
-              title={withHint('지금 샘플을 한 번 수집(전수 순회 → 추천 → 자동화 평가)')} aria-label={ariaWithHint('지금 수집')}>
-              <Play className="w-3.5 h-3.5" aria-hidden="true" /> 지금 수집
+              title={withHint('지금 샘플을 한 번 수집(전수 순회 → 추천 → 자동화 평가)')} aria-label={ariaWithHint('지금 수집')} aria-busy={m.collect.isPending}>
+              <BusyLabel busy={m.collect.isPending}><Play className="w-3.5 h-3.5" aria-hidden="true" /> 지금 수집</BusyLabel>
             </button>
             <button type="button" className={BTN} onClick={() => void runGuard(() => m.generate.mutateAsync(), '추천 재생성 시작')}
               disabled={m.generate.isPending || !canOperate}
-              title={withHint('수집 없이 현재 샘플로 추천만 다시 계산')} aria-label={ariaWithHint('추천 재생성')}>
-              <RefreshCcw className="w-3.5 h-3.5" aria-hidden="true" /> 추천 재생성
+              title={withHint('수집 없이 현재 샘플로 추천만 다시 계산')} aria-label={ariaWithHint('추천 재생성')} aria-busy={m.generate.isPending}>
+              <BusyLabel busy={m.generate.isPending}><RefreshCcw className="w-3.5 h-3.5" aria-hidden="true" /> 추천 재생성</BusyLabel>
             </button>
             <button type="button" className={BTN} onClick={() => setPolicyOpen(true)} title="전역 기본값 · NS 정책 · 수집 스케줄">
               <Settings2 className="w-3.5 h-3.5" aria-hidden="true" /> 정책 설정
@@ -173,7 +175,7 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
         description="클러스터 전수 순회(노드/파드) → ResourceQuota/워크로드 메타 → 사용률 → 샘플 저장 → 추천 생성 → 자동화 평가 순으로 Celery 워커가 실행합니다. 대형 클러스터는 수 분 걸릴 수 있습니다."
         onCancel={() => setCollectConfirm(false)}
         onConfirm={() => { setCollectConfirm(false); void runGuard(() => m.collect.mutateAsync(), '수집 시작'); }} />
-      <ConfirmDialog open={dismissConfirm} title={`추천 ${selected.size}건 무시`} confirmLabel="무시"
+      <ConfirmDialog open={dismissConfirm} title={`추천 ${formatNumber(selected.size)}건 무시`} confirmLabel="무시"
         description="선택한 추천을 목록에서 내립니다. 클러스터는 바뀌지 않으며, 다음 추천 생성 때 조건이 맞으면 다시 나타날 수 있습니다."
         busy={m.dismiss.isPending}
         onCancel={() => setDismissConfirm(false)}

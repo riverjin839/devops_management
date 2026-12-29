@@ -1,3 +1,5 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
@@ -19,17 +21,22 @@ import {
   ErrorState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import {
   etcdctlApi, type EtcdPreset, type EtcdMasterCandidate, type EtcdCtlRunResponse,
 } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CIRCLE_ICON.healthy },
@@ -52,7 +59,7 @@ type Tab = 'run' | 'logs';
 function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: Tab }) {
   if (!result) {
     return (
-      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">
+      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
         <EmptyState
           compact
           icon={tab === 'run' ? Terminal : ScrollText}
@@ -77,7 +84,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
           {result.exitCode !== null && result.exitCode !== undefined && (
             <span className="text-sm font-mono text-muted-foreground">exit {result.exitCode}</span>
           )}
-          <span className="text-sm text-muted-foreground tabular-nums">{result.durationMs}ms</span>
+          <span className="text-sm text-muted-foreground tabular-nums">{formatNumber(result.durationMs)}ms</span>
         </span>
       }
       actions={result.error ? (
@@ -89,7 +96,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
     >
       <div>
         <p className="text-xs font-medium text-muted-foreground mb-1">실행된 명령</p>
-        <pre className="text-xs font-mono bg-background border border-border rounded-md p-2 overflow-auto whitespace-pre-wrap break-all text-foreground/80">
+        <pre className="text-xs font-mono bg-background border border-border rounded-xl p-2 overflow-auto whitespace-pre-wrap break-all text-foreground/80">
           {maskCommand(result.executedCommand) || '(서버가 실행 명령을 돌려주지 않았습니다)'}
         </pre>
       </div>
@@ -149,9 +156,8 @@ export function EtcdCtlPage() {
 
   // SSH 인증
   const [port, setPort] = useState(22);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword, resetPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [targetOpen, setTargetOpen] = useState(true);
 
@@ -272,7 +278,7 @@ export function EtcdCtlPage() {
           onSelect={(id) => {
             // D-174 ③ — 클러스터를 바꾸면 이전 클러스터의 host 직접 입력·자격증명을 지운다(mc·k9s·노드 SSH 와 동일).
             setClusterId(id ?? ''); setResults({ run: null, logs: null }); setSelectedMasterName('');
-            setCustomHost(''); setPassword(''); setPrivateKey('');
+            setCustomHost(''); resetPassword(); setPrivateKey('');
           }}
           iconOnly
         />
@@ -330,10 +336,10 @@ export function EtcdCtlPage() {
                   onClick={() => setTargetOpen((v) => !v)}
                   aria-expanded={targetOpen}
                   aria-controls={f('target')}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-secondary/50"
+                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-row-hover"
                 >
                   {targetOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
-                  대상·인증
+                  <span className="shrink-0">대상·인증</span>
                   <span className="ml-auto text-xs font-mono font-normal text-muted-foreground truncate">
                     {effectiveHost ? `${target} · ${authMode === 'password' ? '비밀번호' : '개인키'}` : '대상 미선택'}
                   </span>
@@ -366,7 +372,7 @@ export function EtcdCtlPage() {
                       )}
                     </div>
                     <div>
-                      <label htmlFor={f('customHost')} className={LABEL}>호스트 직접 입력</label>
+                      <label htmlFor={f('customHost')} className={LABEL}>호스트 직접 입력 <InfoHint text="비우면 위 노드를 사용합니다." /></label>
                       <input
                         id={f('customHost')}
                         type="text"
@@ -375,7 +381,6 @@ export function EtcdCtlPage() {
                         placeholder="예: 192.168.10.11"
                         className={`${INPUT} font-mono`}
                       />
-                      <p className="mt-1 text-xs text-muted-foreground">비우면 위 노드를 사용합니다.</p>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
@@ -389,21 +394,7 @@ export function EtcdCtlPage() {
                     </div>
                     <div>
                       <p id={f('authLabel')} className={LABEL}>인증 방식</p>
-                      <div role="group" aria-labelledby={f('authLabel')} className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
-                        {(['password', 'key'] as const).map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            aria-pressed={authMode === m}
-                            onClick={() => setAuthMode(m)}
-                            className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                              authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                          >
-                            {m === 'password' ? '비밀번호' : '개인키'}
-                          </button>
-                        ))}
-                      </div>
+                      <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} labelledBy={f('authLabel')} size="md" fill />
                     </div>
                     {authMode === 'password' ? (
                       <div>
@@ -414,12 +405,12 @@ export function EtcdCtlPage() {
                           autoComplete="off"
                           className={INPUT}
                         />
-                        <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
                       </div>
                     ) : (
                       <div>
                         <label htmlFor={f('pkey')} className={`${LABEL} flex items-center gap-1`}>
-                          <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM)
+                          <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM) <InfoHint text="이 실행에만 쓰이며 저장되지 않습니다." />
                         </label>
                         <textarea
                           id={f('pkey')}
@@ -427,7 +418,6 @@ export function EtcdCtlPage() {
                           placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" rows={4}
                           className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                         />
-                        <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                       </div>
                     )}
                   </div>
@@ -546,7 +536,7 @@ export function EtcdCtlPage() {
                     <label htmlFor={f('grep')} className={LABEL}>grep 필터 (대소문자 무시)</label>
                     <input id={f('grep')} type="text" value={grep} onChange={(e) => setGrep(e.target.value)} placeholder="예: error 또는 leader" className={`${INPUT} font-mono`} />
                   </div>
-                  <p className="text-xs text-muted-foreground">조회 전용 — 확인 없이 바로 실행됩니다.</p>
+                  <p className="text-xs text-muted-foreground">조회 전용 <InfoHint text="확인 없이 바로 실행됩니다." /></p>
                 </div>
               )}
             </div>
@@ -554,10 +544,11 @@ export function EtcdCtlPage() {
             {/* 실행 바 — 스크롤과 무관하게 항상 보인다. */}
             <div className="border-t border-border p-3 space-y-2">
               {runError && (
-                <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+                <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">
                   {formatApiError(runError)}
                 </div>
               )}
+              {activeMut.isPending && <RunProgress />}
               {activeMut.isPending ? (
                 <button
                   type="button"
@@ -574,7 +565,7 @@ export function EtcdCtlPage() {
                   disabled={!canOperate || !(tab === 'run' ? canRunEtcdctl : canRunLogs)}
                   title={withHint(tab === 'run' ? 'etcdctl 실행' : '로그 가져오기')}
                   aria-label={ariaWithHint(tab === 'run' ? 'etcdctl 실행' : '로그 가져오기')}
-                  className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(buttonVariants(), 'w-full flex gap-2')}
                 >
                   {tab === 'run' ? <Play className="w-4 h-4" /> : <ScrollText className="w-4 h-4" />}
                   {tab === 'run' ? 'etcdctl 실행' : '로그 가져오기'}
@@ -628,7 +619,7 @@ export function EtcdCtlPage() {
           </div>
           <div>
             <p className="text-xs font-medium text-muted-foreground mb-1">실행</p>
-            <pre className="text-xs font-mono bg-background border border-border rounded-md p-2 max-h-32 overflow-auto whitespace-pre-wrap break-all">
+            <pre className="text-xs font-mono bg-background border border-border rounded-xl p-2 max-h-32 overflow-auto whitespace-pre-wrap break-all">
               {runCommandMasked}
             </pre>
             {runVerdict.reason && (

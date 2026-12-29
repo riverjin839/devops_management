@@ -16,6 +16,9 @@ ARG HUBBLE_VERSION="v1.16.3"
 ARG HUBBLE_MIRROR_URL=""
 ARG HELM_VERSION="v3.16.4"
 ARG HELM_MIRROR_URL=""
+# mc(MinIO/AIStor client) — 대화창 도구 aistor_mc·공통 서비스 AIStor 수집이 조회 명령(ls·du·stat·admin info)에 쓴다.
+# 폐쇄망이면 MC_DOWNLOAD_URL 을 Nexus raw 저장소의 mc 바이너리로. 받기 실패는 빌드를 막지 않는다(optional 의존).
+ARG MC_DOWNLOAD_URL=""
 ARG TARGETARCH="amd64"
 
 # Alpine apk 미러를 Nexus 프록시로 변경 (폐쇄망)
@@ -38,6 +41,14 @@ RUN set -eux; \
         "${BASE}/${KUBECTL_VERSION}/bin/linux/${TARGETARCH}/kubectl"; \
     chmod +x /usr/local/bin/kubectl; \
     kubectl version --client --output=yaml || true
+
+# mc 설치 (optional) — 없으면 aistor_mc 도구가 "mc 를 찾을 수 없습니다" 로 응답한다
+RUN URL="${MC_DOWNLOAD_URL:-https://dl.min.io/aistor/mc/release/linux-${TARGETARCH}/mc}"; \
+    if curl -fsSL -o /usr/local/bin/mc "${URL}"; then \
+        chmod +x /usr/local/bin/mc; mc --version || true; \
+    else \
+        rm -f /usr/local/bin/mc; echo "WARN: mc 다운로드 실패(${URL}) — AIStor 조회 비활성"; \
+    fi
 
 # hubble CLI 설치 — Cilium Hubble Relay 로부터 flow 조회용
 # 폐쇄망이면 HUBBLE_MIRROR_URL 로 Nexus raw 저장소를 가리키게 함

@@ -1,6 +1,7 @@
 // 효율화 탭 공용 상수/헬퍼 — 컴포넌트가 아닌 export 는 react-refresh 규칙상 별도 파일.
 import type { RunLogEntry } from '@/hooks/useRunLog';
 import type { AllocNamespacesResponse, EffRun } from '@/types';
+import { formatNumber } from '@/lib/utils';
 
 export type EffRange = '24h' | '7d' | '30d';
 export const RANGE_OPTIONS: EffRange[] = ['24h', '7d', '30d'];
@@ -56,7 +57,7 @@ export function allocRunLines(s: AllocNamespacesResponse, prev?: AllocNamespaces
   }
   if (s.status === 'error') { out.push(['error', '집계 실패 — 클러스터 연결(kubeconfig)·apiserver 상태를 확인하세요']); return out; }
   const sm = s.summary;
-  if (sm) out.push(['info', `완료 — 노드 ${sm.nodeCount} · 네임스페이스 ${sm.namespaceCount} · 파드 ${sm.podCount}`]);
+  if (sm) out.push(['info', `완료 — 노드 ${formatNumber(sm.nodeCount)} · 네임스페이스 ${formatNumber(sm.namespaceCount)} · 파드 ${formatNumber(sm.podCount)}`]);
   if (s.podUsageSkipped) out.push(['warn', 'metrics-server 미가용 — 실사용량 없이 request 만 집계']);
   const failed = s.failedNamespaces ?? [];
   if (failed.length) out.push(['warn', `수집 실패·절단된 네임스페이스 ${failed.length}개 — ${failed.slice(0, 10).join(', ')}${failed.length > 10 ? ` 외 ${failed.length - 10}개` : ''}`]);

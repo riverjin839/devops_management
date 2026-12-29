@@ -35,12 +35,12 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md w-full max-w-4xl mx-4 shadow-2xl flex flex-col max-h-[80vh]">
+        className="relative bg-card border border-border rounded-xl w-full max-w-4xl mx-4 shadow-2xl flex flex-col max-h-[80vh]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-shrink-0">
           <div>
-            <h2 id={titleId} className="text-sm font-semibold">Cilium 설정 — {cluster.name}</h2>
+            <h2 id={titleId} className="text-base font-semibold">Cilium 설정 — {cluster.name}</h2>
             {data && (
               <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                 <span title={data.source === 'live' ? 'kubectl 로 cilium-config 를 바로 읽음' : data.source === 'stored' ? '마지막으로 저장된 설정' : undefined}>
@@ -98,7 +98,7 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
               </thead>
               <tbody>
                 {shown.map((r) => (
-                  <tr key={r.key} className="hover:bg-secondary/40">
+                  <tr key={r.key} className="hover:bg-row-hover">
                     <td className={cn(SHEET_TD, 'font-mono text-muted-foreground')}>{r.key}</td>
                     <td className={cn(SHEET_TD, 'break-all font-mono text-foreground')}>{r.value || '—'}</td>
                   </tr>

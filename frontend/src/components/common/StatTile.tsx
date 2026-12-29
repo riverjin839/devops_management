@@ -40,7 +40,7 @@ function isZero(v: ReactNode): boolean {
 /**
  * 요약 수치 타일 표준 (DESIGN_SYSTEM.md §12.12-2, D-118).
  * 14개 화면이 각자 "아이콘 타일 + 큰 숫자" 를 손으로 그려(3곳은 바이트 동일 복붙) 랜딩 페이지 문법이 됐다.
- * 여기서는 라벨 `text-xs`, 값 `text-xl tabular-nums`, 카드 `rounded-md` 로 고정하고 색은 비정상에만 준다.
+ * 여기서는 라벨 `text-xs`, 값 `text-xl tabular-nums`, 카드 `rounded-xl` 로 고정하고 색은 비정상에만 준다.
  * 한 줄에 4개 이하. 페이지 상단 KPI 행 자체는 두지 않는 것이 원칙이다.
  */
 export function StatTile({ label, value, hint, icon: Icon, tone, onClick, active, children, className }: StatTileProps) {
@@ -58,20 +58,42 @@ export function StatTile({ label, value, hint, icon: Icon, tone, onClick, active
       {children}
     </>
   );
-  const base = cn('rounded-md border bg-card px-4 py-3 text-left min-w-0', toned ? TONE_BORDER[tone] ?? 'border-border' : 'border-border', className);
+  const base = cn('rounded-xl border bg-card px-4 py-3 text-left min-w-0', toned ? TONE_BORDER[tone] ?? 'border-border' : 'border-border', className);
   if (onClick) {
     return (
       <button
         type="button"
         onClick={onClick}
         aria-pressed={active}
-        className={cn(base, 'w-full hover:bg-secondary/50 transition-colors', active && 'ring-1 ring-primary/40')}
+        className={cn(base, 'w-full hover:bg-row-hover transition-colors', active && 'ring-1 ring-primary/40')}
       >
         {body}
       </button>
     );
   }
   return <div className={base}>{body}</div>;
+}
+
+interface StatLineItem {
+  label: string;
+  value: number | string;
+  tone?: StatTone;
+}
+
+/** 목록·간트 위 요약 수치 한 줄 — 본문을 밀어내지 않게 타일 대신 쓴다(D-336). 색 규칙은 `StatTile` 과 같다. */
+export function StatLine({ items, className }: { items: StatLineItem[]; className?: string }) {
+  return (
+    <dl className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums', className)}>
+      {items.map(({ label, value, tone }) => (
+        <div key={label} className="flex items-center gap-1">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className={cn('font-semibold', tone && !isZero(value) ? TONE_TEXT[tone] : 'text-foreground')}>
+            {typeof value === 'number' ? <CountUp value={value} /> : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 /** StatTile 묶음 — 2열(모바일)/4열 격자. 타일은 4개 이하로 둔다. */

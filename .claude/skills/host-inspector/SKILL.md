@@ -53,4 +53,4 @@ description: Cloudera Manager 의 Host Inspector 와 Ambari 의 Host Checks(호�
 ## 관련 스킬
 
 - 유지보수 중 노드 제외·업그레이드 사전 점검과의 연결 → `km-patterns`(04·05)
-- 검사를 점검 매트릭스 cron 에 태우기 → `add-deep-checker` · 모델/라우터 → `backend-feature` · 화면 → `frontend-page`
+- 검사를 정기 실행에 넣기 → K8S 인스펙터 「정기 실행」(D-319), 새 내장 점검은 `add-deep-checker` · 모델/라우터 → `backend-feature` · 화면 → `frontend-page`

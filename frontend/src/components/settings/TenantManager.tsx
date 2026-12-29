@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Plus, Save, Trash2, Users as UsersIcon, Server, Bot, Gauge } from 'lucide-react';
@@ -9,6 +10,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import type { ClusterAccessLevel, Tenant, TenantLlmRouting, TenantRunSlotEntry, TenantRunSlots } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { BusyLabel, buttonVariants } from '@/components/ui/button';
 
 type BindingChoice = 'none' | ClusterAccessLevel;
 
@@ -19,7 +21,7 @@ const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-m
  * Settings ▸ 테넌트 — 멀티테넌시 1단계.
  *
  * 테넌트(팀)에 사용자를 넣고 클러스터를 바인딩하면, 그 클러스터의 실행·변경(exec, etcdctl,
- * bulk-exec, 리소스 변경, 배치잡/플레이북 실행 등)은 바인딩된 테넌트 멤버만 할 수 있다.
+ * bulk-exec, 리소스 변경, 플레이북 실행 등)은 바인딩된 테넌트 멤버만 할 수 있다.
  * 바인딩이 하나도 없는 클러스터는 지금처럼 열려 있다. 서버 판정은 backend
  * `services/cluster_access.py`. Settings 라우트 자체가 RequireAdmin 이라 admin 만 들어온다.
  */
@@ -65,7 +67,7 @@ export function TenantManager() {
         제한된 클러스터 <b className="text-foreground tabular-nums">{boundCount}</b> / <span className="tabular-nums">{clusters.length}</span>
         <InfoHint
           label="클러스터 실행 권한 (테넌트)"
-          text="테넌트에 클러스터를 바인딩하면 그 클러스터의 실행·변경(파드 exec·k9s·노드 SSH·etcdctl·일괄 실행·리소스 변경·배치잡·플레이북 등)은 바인딩된 테넌트 멤버만 한다. operate 는 실행·변경까지, read 는 조회만. 바인딩 없는 클러스터는 전역 역할만으로 실행하고 admin 은 항상 허용. 멤버십은 권한을 좁힐 뿐 넓히지 않는다."
+          text="테넌트에 클러스터를 바인딩하면 그 클러스터의 실행·변경(파드 exec·k9s·노드 SSH·etcdctl·일괄 실행·리소스 변경·플레이북 등)은 바인딩된 테넌트 멤버만 한다. operate 는 실행·변경까지, read 는 조회만. 바인딩 없는 클러스터는 전역 역할만으로 실행하고 admin 은 항상 허용. 멤버십은 권한을 좁힐 뿐 넓히지 않는다."
         />
       </p>
 
@@ -111,7 +113,7 @@ export function TenantManager() {
                   </span>
                   <span className="block text-xs text-muted-foreground mt-0.5 pl-6">
                     멤버 {t.members.length} · 클러스터 {t.bindings.length}
-                    {usageBy.get(t.id) ? ` · LLM 24h ${usageBy.get(t.id)?.count}회` : ''}
+                    {usageBy.get(t.id) ? ` · LLM 24h ${formatNumber(usageBy.get(t.id)?.count)}회` : ''}
                     {t.maxConcurrentRuns
                       ? ` · 실행 ${slotsBy.get(t.id)?.running.length ?? 0}/${t.maxConcurrentRuns}`
                         + (slotsBy.get(t.id)?.waiting.length ? ` (대기 ${slotsBy.get(t.id)?.waiting.length})` : '')
@@ -227,7 +229,7 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
           </label>
           <label
             className="text-xs text-muted-foreground"
-            title="이 테넌트 클러스터에 대해 동시에 도는 백그라운드 실행(배치잡·운영 점검·점검 매트릭스 일괄 수행·심층 점검·효율화 적용) 수. 비우거나 0 이면 제한 없음"
+            title="이 테넌트 클러스터에 대해 동시에 도는 백그라운드 실행(효율화 적용·네임스페이스 이전) 수. 비우거나 0 이면 제한 없음"
           >
             동시 실행 상한
             <input
@@ -246,8 +248,9 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
               className={`${BTN} bg-primary text-primary-foreground`}
               onClick={saveInfo}
               disabled={!name.trim() || maxRunsInvalid || m.update.isPending}
+              aria-busy={m.update.isPending}
             >
-              <Save className="w-4 h-4" /> 저장
+              <BusyLabel busy={m.update.isPending}><Save className="w-4 h-4" /> 저장</BusyLabel>
             </button>
             <button
               type="button"
@@ -286,8 +289,9 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
               className={`${BTN} bg-primary text-primary-foreground`}
               onClick={saveMembers}
               disabled={m.putMembers.isPending}
+              aria-busy={m.putMembers.isPending}
             >
-              <Save className="w-4 h-4" /> 멤버 저장
+              <BusyLabel busy={m.putMembers.isPending}><Save className="w-4 h-4" /> 멤버 저장</BusyLabel>
             </button>
           </div>
         </MacCard>
@@ -324,8 +328,9 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
               className={`${BTN} bg-primary text-primary-foreground`}
               onClick={saveBindings}
               disabled={m.putBindings.isPending}
+              aria-busy={m.putBindings.isPending}
             >
-              <Save className="w-4 h-4" /> 바인딩 저장
+              <BusyLabel busy={m.putBindings.isPending}><Save className="w-4 h-4" /> 바인딩 저장</BusyLabel>
             </button>
           </div>
         </MacCard>
@@ -349,11 +354,8 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
 }
 
 const RUN_KIND_LABELS: Record<string, string> = {
-  batch_job: '배치잡',
-  ops_check: '운영 점검',
-  check_matrix_run: '점검 매트릭스 수행',
-  deep_check: '심층 점검',
   k8s_efficiency_run: '효율화 적용',
+  ns_migration_run: '네임스페이스 이전',
 };
 
 function SlotRow({ e }: { e: TenantRunSlotEntry }) {
@@ -378,7 +380,7 @@ function TenantRunSlotsCard({ tenant, slots }: { tenant: Tenant; slots?: TenantR
   return (
     <MacCard
       title="실행 슬롯 (동시 실행 상한)"
-      titleExtra={<InfoHint label="실행 슬롯" text="정보에서 동시 실행 상한을 지정하면 이 테넌트가 소유한 클러스터(operate 바인딩)의 배치잡·운영 점검·점검 매트릭스 일괄 수행·심층 점검·효율화 적용이 그 수만큼만 동시에 돌고 나머지는 대기한다(15초마다 재시도, 최대 약 1시간·매트릭스 20분). 주기 모니터링과 수집은 제한하지 않는다." />}
+      titleExtra={<InfoHint label="실행 슬롯" text="정보에서 동시 실행 상한을 지정하면 이 테넌트가 소유한 클러스터(operate 바인딩)의 효율화 적용·네임스페이스 이전이 그 수만큼만 동시에 돌고 나머지는 대기한다(15초마다 재시도, 최대 약 1시간). 주기 모니터링과 수집은 제한하지 않는다." />}
     >
       {!limit ? (
         <p className="text-sm text-muted-foreground">상한 없음</p>
@@ -489,11 +491,12 @@ function TenantLlmRoutingCard({ tenant }: { tenant: Tenant }) {
       <div className="flex justify-end mt-3">
         <button
           type="button"
-          className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
+          className={buttonVariants()}
           onClick={save}
           disabled={m.putLlmRouting.isPending}
+          aria-busy={m.putLlmRouting.isPending}
         >
-          <Save className="w-4 h-4" /> 라우팅 저장
+          <BusyLabel busy={m.putLlmRouting.isPending}><Save className="w-4 h-4" /> 라우팅 저장</BusyLabel>
         </button>
       </div>
     </MacCard>

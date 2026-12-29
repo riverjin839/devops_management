@@ -63,7 +63,8 @@ export function WorkItemDetailPage() {
 
   return (
     <div className="app-min-h-screen bg-background">
-      <div className="sticky top-0 z-10 bg-background border-b border-border">
+      {/* 머리가 상단바로 올라가면 이 줄은 비므로 숨긴다 */}
+      <div className="sticky top-0 z-10 bg-background border-b border-border [&:not(:has(header))]:hidden">
         {/* D-123: sticky 헤더 폭·좌측 여백을 본문(hub)과 맞춘다 — 세로 패딩만 얇게 덮어쓴다 */}
         <PageShell density="hub" as="div" className="py-2.5">
           <PageHeader
@@ -99,14 +100,14 @@ export function WorkItemDetailPage() {
                   <WatchButton item={item} />
                   <button
                     onClick={() => navigate(`/tasks-mgmt/new?parentId=${item.id}`)}
-                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
                     title="하위 업무 추가"
                   >
                     <Plus className="w-3.5 h-3.5" /> 하위
                   </button>
                   <button
                     onClick={handleDelete}
-                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-lg transition-colors"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-xl transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> 삭제
                   </button>

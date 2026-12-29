@@ -1,7 +1,8 @@
 // K8S 인스펙터 ▸ 실행기 — 실행기 4종 시트(실행 위치·연결·항목 수·켜짐) + 고른 실행기 설정(관리자 저장).
-// 값은 AppSetting `inspector.executors`. 자격증명은 저장하지 않는다(SSH 접속 정보는 실행 요청에만).
+// 값은 AppSetting `inspector.executors`. 자격증명은 이 설정에 저장하지 않는다.
 import { useState } from 'react';
 import { Save } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/authStore';
 import { useInspectorExecutors, useSaveInspectorExecutors } from '@/hooks/useInspector';
 import { cn, formatApiError } from '@/lib/utils';
@@ -13,7 +14,7 @@ import type { InspectorExecutor, InspectorExecutorInfo } from '@/types';
 import { EX_LABEL, INPUT, LAYOUT, ROW, TABLE } from './inspectorMeta';
 
 const WHERE: Record<InspectorExecutor, [string, string]> = {
-  bash: ['노드(SSH)', '실행 때 입력 · 저장 안 함'],
+  bash: ['노드(SSH)', '실행 때 입력 · 로그아웃까지 보관'],
   ansible: ['PEP 워커 → 노드', '인벤토리 자동(노드 InternalIP) · SSH 접속 정보'],
   python: ['PEP 워커', '격리 하위 프로세스 · import 허용 목록'],
   k8s_api: ['PEP → api-server', '클러스터 kubeconfig · GET 만'],
@@ -49,8 +50,8 @@ function SettingsForm({ info, isAdmin }: { info: InspectorExecutorInfo; isAdmin:
   });
   return (
     <MacCard title={`${info.label} 설정`} rootClassName="flex min-h-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
-      actions={<button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || saveM.isPending} title={isAdmin ? undefined : '관리자 전용'}>
-        <Save className="h-4 w-4" aria-hidden />저장</button>}>
+      actions={<button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || saveM.isPending} title={isAdmin ? undefined : '관리자 전용'} aria-busy={saveM.isPending}>
+        <BusyLabel busy={saveM.isPending}><Save className="h-4 w-4" aria-hidden />저장</BusyLabel></button>}>
       <table className={TABLE}>
         <tbody>
           <tr>
@@ -91,11 +92,11 @@ export function ExecutorsTab() {
   const sel = q.data.find((e) => e.key === cur) ?? q.data[0];
   return (
     <div className={cn(LAYOUT, 'lg:grid-rows-[auto_minmax(0,1fr)]')}>
-      <MacCard title="실행기" titleExtra={<InfoHint text="항목이 명령을 보내는 길. 실행기마다 한 번 설정하면 그 실행기를 쓰는 모든 항목이 따릅니다. 모든 실행기는 조회 전용입니다." />} bodyPadding="p-0">
+      <MacCard title="EXECUTOR" titleExtra={<InfoHint text="항목이 명령을 보내는 길. EXECUTOR 마다 한 번 설정하면 그것을 쓰는 모든 항목이 따릅니다. 전부 조회 전용입니다." />} bodyPadding="p-0">
         <table className={TABLE}>
           <thead>
             <tr>
-              <th className={SHEET_TH}>실행기</th><th className={SHEET_TH}>실행 위치</th><th className={SHEET_TH}>연결</th>
+              <th className={SHEET_TH}>EXECUTOR</th><th className={SHEET_TH}>실행 위치</th><th className={SHEET_TH}>연결</th>
               <th className={cn(SHEET_TH, 'text-right')}>항목</th><th className={SHEET_TH}>켜짐</th>
             </tr>
           </thead>

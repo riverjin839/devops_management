@@ -14,6 +14,7 @@ import { useWorkItemCustomFields, sortedWorkItemFields } from '@/hooks/useWorkIt
 import { useWorkItems } from '@/hooks/useWorkItems';
 import { useAuthStore } from '@/stores/authStore';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const DEFAULT_TASK_CATEGORIES = [
   'Cluster 점검',
@@ -126,11 +127,10 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   const fid = useId();
   const f = (k: string) => `${fid}-${k}`;
 
-  // 프로젝트/스프린트 배정은 등록 폼에서 뺐다(효율화) — 기존 값은 수정 시 유지되도록
+  // 프로젝트 배정은 등록 폼에서 뺐다(효율화) — 기존 값은 수정 시 유지되도록
   // state 는 남겨두되 선택 UI 는 제공하지 않는다.
   const [projectId, setProjectId] = useState(initial?.projectId ?? '');
   const [tenantId, setTenantId] = useState<string | null>(initial?.tenantId ?? null);
-  const [sprintId, setSprintId] = useState(initial?.sprintId ?? '');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [primaryList, setPrimaryList] = useState<string[]>(
     !initial && !parentItem && defaultAssignee ? [defaultAssignee] : [],
@@ -197,7 +197,6 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
     if (isEdit && initial) {
       setProjectId(initial.projectId ?? '');
       setTenantId(initial.tenantId ?? null);
-      setSprintId(initial.sprintId ?? '');
       setTitle(initial.title ?? '');
       setType(initial.type);
       setPrimaryList(parseAssignees(initial.primaryAssignee ?? initial.assignee));
@@ -282,7 +281,6 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
       clusterIds: clusterIds.length ? clusterIds : undefined,
       projectId: projectId || undefined,
       tenantId,
-      sprintId: sprintId || null,
       title: title.trim() || undefined,
       category: resolvedCategory,
       content,
@@ -335,7 +333,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   const formInner = (
     <form id="item-form" onSubmit={handleSubmit} className="space-y-2.5">
       {/* 업무/이슈 구분 폐지 — type 선택 토글 제거. '이슈 대응' 은 분류(category)로 선택한다. */}
-      {/* ── 기본 설정 — 한 줄 그리드. 우선순위/보드상태/프로젝트/스프린트는 등록 폼에서 제외
+      {/* ── 기본 설정 — 한 줄 그리드. 우선순위/보드상태/프로젝트는 등록 폼에서 제외
            (우선순위·보드상태는 목록/칸반에서 바로 편집 가능). ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10 gap-x-2 gap-y-2">
         {/* 업무 분류 — 옵션 */}
@@ -577,7 +575,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
       </div>
 
       {/* ── 업무 내용 — 접이식 (기본 접힘) ──────────────────────────────── */}
-      <details className="group rounded-md border border-border bg-muted/10 open:bg-card open:shadow-sm">
+      <details className="group rounded-xl border border-border bg-muted/10 open:bg-card open:shadow-sm">
         <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm font-medium select-none">
           <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" />
           <span>{type === 'issue' ? '이슈 내용' : '업무 내용'}</span>
@@ -599,7 +597,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
 
       {/* ── 이슈 상세 — type=issue 일 때만, 접이식 ────────────────────────── */}
       {type === 'issue' && (
-        <details className="group rounded-md border border-border bg-muted/10 open:bg-card open:shadow-sm">
+        <details className="group rounded-xl border border-border bg-muted/10 open:bg-card open:shadow-sm">
           <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm font-medium select-none">
             <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" />
             <span>이슈 상세</span>
@@ -622,7 +620,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
 
       {/* ── 사용자 정의 필드 ─────────────────────────────────────────────── */}
       {customFields.length > 0 && (
-        <details className="group rounded-md border border-border bg-muted/10 open:bg-card open:shadow-sm" open>
+        <details className="group rounded-xl border border-border bg-muted/10 open:bg-card open:shadow-sm" open>
           <summary className="flex items-center gap-2 px-3 py-2 cursor-pointer text-sm font-medium select-none">
             <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-180" />
             <span>사용자 정의 필드</span>
@@ -666,14 +664,14 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
         <button
           type="button"
           onClick={onCancel}
-          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60"
+          className={buttonVariants()}
         >
           {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
         </button>
@@ -683,7 +681,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
 
   if (embedded) return formInner;
   return (
-    <div className="bg-card border border-border rounded-md p-5 shadow-card">
+    <div className="bg-card border border-border rounded-xl p-5 shadow-card">
       {formInner}
     </div>
   );

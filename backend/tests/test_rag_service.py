@@ -14,7 +14,6 @@ os.environ.setdefault(
 
 from app.database import SessionLocal, Base, engine  # noqa: E402
 from app.config import settings  # noqa: E402
-from app.models.ops_note import OpsNote  # noqa: E402
 from app.models.work_guide import WorkGuide  # noqa: E402
 from app.main import _ensure_pgvector_extension, _run_migrations  # noqa: E402
 from app.services import rag_service  # noqa: E402
@@ -54,15 +53,15 @@ def seeded(db):
         id=uuid.uuid4(), title="OOMKilled 대응 가이드",
         content="메모리 limit 상향 및 힙 분석 절차", embedding=_vec(0),
     )
-    note = OpsNote(
-        id=str(uuid.uuid4()), service="k8s", title="etcd defrag 노트",
+    note = WorkGuide(
+        id=uuid.uuid4(), title="etcd defrag 노트",
         content="defrag 는 새벽에", embedding=_vec(1),
     )
     db.add_all([guide, note])
     db.commit()
     yield {"guide": guide, "note": note}
     db.delete(guide)
-    db.query(OpsNote).filter(OpsNote.id == note.id).delete()
+    db.delete(note)
     db.commit()
 
 
@@ -89,9 +88,11 @@ async def test_retrieve_orders_by_similarity_and_filters_threshold(db, seeded, m
 @pytest.mark.asyncio
 async def test_retrieve_source_type_filter(db, seeded, monkeypatch):
     _patch_embed(monkeypatch, _vec(1))  # note 방향
-    results = await rag_service.retrieve(db, "etcd", k=4, source_types=["ops_note"])
-    assert results
-    assert all(r["source_type"] == "ops_note" for r in results)
+    results = await rag_service.retrieve(db, "etcd", k=4, source_types=["work_guide"])
+    assert "etcd defrag 노트" in [r["title"] for r in results]
+    assert all(r["source_type"] == "work_guide" for r in results)
+    results = await rag_service.retrieve(db, "etcd", k=4, source_types=["work_item"])
+    assert "etcd defrag 노트" not in [r["title"] for r in results]
 
 
 @pytest.mark.asyncio

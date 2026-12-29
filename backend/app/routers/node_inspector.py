@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Literal, Optional
 from uuid import UUID
 
@@ -20,7 +20,7 @@ from app.database import get_db
 from app.models.cluster import Cluster
 from app.models.node_inspector import NodeInspectRun
 from app.models.user import User
-from app.services import audit_logger, command_trace
+from app.services import audit_logger, command_trace, run_control, ssh_session
 from app.services.node_inspector import checks as C
 from app.services.node_inspector import prejoin as PREJOIN
 from app.services.node_inspector import report as REPORT
@@ -30,9 +30,6 @@ from app.services.node_inspector.ssh_collect import SshCreds
 from app.services.sse import Emit, stream_async_job
 
 router = APIRouter(prefix="/node-inspector", tags=["Node Inspector"])
-
-# running 으로 이만큼 남아 있으면 죽은 실행으로 본다.
-STALE_RUN = timedelta(minutes=30)
 
 
 def _cluster(db: Session, cluster_id: UUID) -> Cluster:
@@ -291,7 +288,7 @@ def _creds(ssh: Optional[SshAuth]) -> Optional[SshCreds]:
     """요청의 SSH 접속 정보 → 실행 함수에만 넘기는 객체(저장 안 함)."""
     if ssh is None:
         return None
-    pw = ssh.password.get_secret_value() if ssh.password else None
+    pw = ssh_session.mark(ssh.password.get_secret_value()) if ssh.password else None
     key = ssh.private_key.get_secret_value() if ssh.private_key else None
     if not (pw or key):
         raise HTTPException(status_code=422, detail="SSH 비밀번호 또는 개인 키를 넣으세요.")
@@ -299,16 +296,10 @@ def _creds(ssh: Optional[SshAuth]) -> Optional[SshCreds]:
 
 
 def _ensure_not_busy(db: Session, cluster_id: UUID) -> None:
-    busy = (db.query(NodeInspectRun)
-            .filter(NodeInspectRun.cluster_id == cluster_id, NodeInspectRun.status == "running").first())
-    if busy is None:
-        return
-    # 워커가 죽어 running 으로 남은 행은 일정 시간 뒤 실패로 닫고 새 실행을 받는다.
-    if busy.started_at and datetime.utcnow() - busy.started_at > STALE_RUN:
-        busy.status, busy.error, busy.finished_at = "failed", "응답 없이 끝남(실행 중 서버 재시작 등)", datetime.utcnow()
-        db.commit()
-        return
-    raise HTTPException(status_code=409, detail=f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
+    run_control.lock(db, NodeInspectRun, cluster_id)
+    run_control.close_stale(db, NodeInspectRun, cluster_id)
+    if busy := run_control.running(db, NodeInspectRun, cluster_id):
+        raise HTTPException(status_code=409, detail=f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
 
 
 class RunRequest(BaseModel):
@@ -347,6 +338,8 @@ async def run_stream(cluster_id: UUID, body: RunRequest, request: Request, db: S
 def list_runs(cluster_id: UUID, limit: int = Query(default=20, ge=1, le=200), db: Session = Depends(get_db),
               user: User = Depends(get_current_user)) -> dict[str, Any]:
     _cluster(db, cluster_id)
+    run_control.close_stale(db, NodeInspectRun, cluster_id)
+    db.commit()
     rows = (db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == cluster_id)
             .order_by(NodeInspectRun.started_at.desc()).limit(limit).all())
     is_admin = command_trace.is_admin_user(user)
@@ -357,6 +350,8 @@ def list_runs(cluster_id: UUID, limit: int = Query(default=20, ge=1, le=200), db
 def latest_run(cluster_id: UUID, db: Session = Depends(get_db),
                user: User = Depends(get_current_user)) -> dict[str, Any]:
     _cluster(db, cluster_id)
+    run_control.close_stale(db, NodeInspectRun, cluster_id)
+    db.commit()
     # 노드 추가 전 실행은 마법사가 보여 준다 — 실행 화면의 「최근 결과」는 운영 중인 노드 검사만.
     r = (db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == cluster_id, NodeInspectRun.mode != "prejoin")
          .order_by(NodeInspectRun.started_at.desc()).first())
@@ -367,6 +362,17 @@ def latest_run(cluster_id: UUID, db: Session = Depends(get_db),
 def get_run(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db),
             user: User = Depends(get_current_user)) -> dict[str, Any]:
     return {"run": svc.run_out(_run(db, cluster_id, run_id), is_admin=command_trace.is_admin_user(user))}
+
+
+@router.post("/clusters/{cluster_id}/runs/{run_id}/cancel")
+def cancel_run(cluster_id: UUID, run_id: UUID, request: Request, db: Session = Depends(get_db),
+               user: User = Depends(require_operator)) -> dict[str, Any]:
+    """중지 요청 — 실행하는 쪽이 1초 안에 읽고 열린 SSH 접속을 끊는다. 이미 끝난 실행이면 그 상태를 돌려준다."""
+    run = _run(db, cluster_id, run_id)
+    run_control.request_cancel(db, NodeInspectRun, run)
+    audit_logger.record(db, action="node_inspector.cancel", actor=user, target_type="cluster", target_id=str(cluster_id),
+                        details={"run_id": str(run_id), "seq": run.seq}, request=request)
+    return {"status": run.status}
 
 
 def _attachment(name: str) -> dict[str, str]:
@@ -474,7 +480,7 @@ async def prejoin_resolve(cluster_id: UUID, body: ResolveRequest, request: Reque
             emit({"type": "log", "level": level, "ts": datetime.utcnow().isoformat(), "message": message})
 
         with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
-            log("info", f"호스트 {len(hosts)}대 확인 — 이름 해석 · {port} 포트 응답 (노드에 로그인하지 않음)")
+            log("info", f"호스트 {len(hosts):,}대 확인 — 이름 해석 · {port} 포트 응답 (노드에 로그인하지 않음)")
             cluster = sdb.get(Cluster, cluster_id)  # 요청 세션은 스트림 동안 쓰지 않는다
             api, api_err = await asyncio.to_thread(COL.fetch_api_nodes, cluster, cfg["compare_by"])
             if api_err:
@@ -484,7 +490,7 @@ async def prejoin_resolve(cluster_id: UUID, body: ResolveRequest, request: Reque
                                            timeout=float(min(cfg["ssh_connect_timeout"], 5)),
                                            parallel=int(cfg["ssh_parallel"]) * 2, existing=existing, log=log)
             ok = sum(1 for r in rows if r["ok"])
-            log("info" if ok == len(rows) else "warn", f"확인 끝 — 사용 가능 {ok}/{len(rows)}대")
+            log("info" if ok == len(rows) else "warn", f"확인 끝 — 사용 가능 {ok:,}/{len(rows):,}대")
         return {"rows": rows, "existing_count": len(existing), "port": port}
 
     return stream_async_job(job, name="node-inspector-prejoin-resolve")

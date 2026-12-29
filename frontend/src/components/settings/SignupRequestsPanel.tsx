@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Inbox, Loader2, Save, UserPlus, X } from 'lucide-react';
@@ -243,13 +244,13 @@ function SignupRequestsCard() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">신청자</th>
-                <th className="py-2 pr-3 font-medium">이메일 · 소속</th>
-                <th className="py-2 pr-3 font-medium">사유</th>
-                <th className="py-2 pr-3 font-medium">신청</th>
-                <th className="py-2 pr-3 font-medium">상태</th>
-                <th className="py-2 font-medium text-right">처리</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>신청자</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>이메일 · 소속</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>사유</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>신청</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>상태</th>
+                <th className={cn(SHEET_TH, 'px-0 text-right')}>처리</th>
               </tr>
             </thead>
             <tbody>

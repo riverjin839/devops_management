@@ -6,10 +6,10 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Cluster, ClusterCustomField, ClusterManageUpdate } from '@/types';
 import { useUpdateCluster } from '@/hooks/useCluster';
-import { InlineEdit, useToast } from '@/components/common';
+import { InlineEdit, RegionSelect, useToast } from '@/components/common';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn, formatNumber } from '@/lib/utils';
 import { useManagerClusterMap } from '@/hooks/useManager';
 import { ClusterLevelCell } from './ClusterLevelCell';
 import { useOperationLevels, levelLabel } from '@/hooks/useOperationLevels';
@@ -142,7 +142,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     <tr
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className="border-b border-border transition-colors group/row hover:bg-secondary/40"
+      className="border-b border-border transition-colors group/row hover:bg-row-hover"
     >
       {colVisible('status') && (
       <td className="px-3 py-1.5 overflow-hidden">
@@ -183,13 +183,8 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
         className="text-sm text-muted-foreground"
       >
         {editingField === 'region' ? (
-          <InlineEdit
-            value={cluster.region ?? ''}
-            onSave={(v) => quickUpdate({ region: v.trim() || null })}
-            onCancel={() => setEditingField(null)}
-            placeholder="예: 서울"
-            inputClassName="text-sm"
-          />
+          <RegionSelect autoFocus value={cluster.region ?? ''} onChange={(v) => quickUpdate({ region: v || null })}
+            onBlur={() => setEditingField(null)} className={cn(fieldClass, 'w-full min-w-0 text-sm px-1.5 py-0.5')} />
         ) : (cluster.region || <span className="text-muted-foreground">—</span>)}
       </EditableCell>
       )}
@@ -254,7 +249,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           if (!hasContent) return <span className="text-muted-foreground text-sm">—</span>;
           // 한 줄 — 출처(자동 수집 · 수동 입력 · 수동 CIDR)와 묶음 전체는 hover
           const groups = hasAuto ? ipBuckets.internal.groups : hasManual ? manualGroups : [cluster.cidr ?? ''];
-          const source = hasAuto ? `자동 수집 · 노드 ${ipBuckets.internal.ips.length}대` : hasManual ? '수동 입력(정규식)' : '수동 CIDR';
+          const source = hasAuto ? `자동 수집 · 노드 ${formatNumber(ipBuckets.internal.ips.length)}대` : hasManual ? '수동 입력(정규식)' : '수동 CIDR';
           return (
             <div className="flex items-center gap-1.5 whitespace-nowrap">
               <span className="truncate font-mono text-sm tabular-nums" title={`${groups.join('\n')}\n${source}`}>
@@ -301,7 +296,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             {ipBuckets.bond0.groups.map((g, i) => (
               <p key={i} className="text-sm font-mono text-chart-6-text tabular-nums" title="모든 노드 bond0 IP /24 묶음">{g}</p>
             ))}
-            <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.bond0.ips.length}개 IP</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{formatNumber(ipBuckets.bond0.ips.length)}개 IP</p>
           </div>
         ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">—</span>}
       </td>
@@ -315,7 +310,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             {ipBuckets.bond1.groups.map((g, i) => (
               <p key={i} className="text-sm font-mono text-chart-3-text tabular-nums" title="모든 노드 bond1 IP /24 묶음">{g}</p>
             ))}
-            <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.bond1.ips.length}개 IP</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{formatNumber(ipBuckets.bond1.ips.length)}개 IP</p>
           </div>
         ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">—</span>}
       </td>
@@ -374,7 +369,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       {colVisible('maxpod') && (
       <td className="px-3 py-1.5 text-right text-sm tabular-nums overflow-hidden">
         {cluster.maxPod
-          ? <span className="text-foreground">{cluster.maxPod}</span>
+          ? <span className="text-foreground">{formatNumber(cluster.maxPod)}</span>
           : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
@@ -408,7 +403,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             return (
               <div className="flex items-center gap-2 text-xs">
                 {cluster.nodeCount
-                  ? <span className="text-muted-foreground">노드 {cluster.nodeCount}개</span>
+                  ? <span className="text-muted-foreground">노드 {formatNumber(cluster.nodeCount)}개</span>
                   : <span className="text-muted-foreground">—</span>}
                 {onCollectNodeIps && canEdit && (
                   <button
@@ -453,9 +448,9 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             }).join('\n');
             return (
               <div className="flex items-center justify-end gap-2 whitespace-nowrap text-sm"
-                title={[detail, multiCount > 0 && `다중 IP ${multiCount}`, !hasIfaces && 'NIC 미수집 — 더보기 → NIC 수집'].filter(Boolean).join('\n')}>
-                {pubCount > 0 && <span className="text-xs text-status-warning" title="공인(public) IP 를 가진 NIC 수">공인 IP {pubCount}</span>}
-                <span className="tabular-nums text-foreground">{arr.length}</span>
+                title={[detail, multiCount > 0 && `다중 IP ${formatNumber(multiCount)}`, !hasIfaces && 'NIC 미수집 — 더보기 → NIC 수집'].filter(Boolean).join('\n')}>
+                {pubCount > 0 && <span className="text-xs text-status-warning" title="공인(public) IP 를 가진 NIC 수">공인 IP {formatNumber(pubCount)}</span>}
+                <span className="tabular-nums text-foreground">{formatNumber(arr.length)}</span>
               </div>
             );
           } catch {
@@ -485,7 +480,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                 }`}
                 title={withHint(verifying
                   ? '검증 중지 — 남은 단계는 실행하지 않고 상태도 바꾸지 않습니다'
-                  : '연결 검증 — API 서버 · kubeconfig 인증 · kubectl 을 단계별로 점검하고 진행 상황을 실행 로그에 실시간으로 남깁니다 (상태 갱신됨)')}
+                  : '연결 검증 — API 서버 · kubeconfig 인증 · kubectl 을 단계별로 점검합니다 (상태 갱신됨)')}
                 aria-label={ariaWithHint(verifying ? `${cluster.name} 검증 중지` : `${cluster.name} 연결 검증`)}>
                 {verifying
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -519,7 +514,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content align="end" sideOffset={4}
-                  className="z-[60] min-w-[200px] rounded-md border border-border bg-card p-1 shadow-lg">
+                  className="z-[60] min-w-[200px] rounded-xl border border-border bg-card p-1 shadow-lg">
                   <DropdownMenu.Item
                     disabled={!canOperate}
                     onSelect={() => onEdit(cluster)}

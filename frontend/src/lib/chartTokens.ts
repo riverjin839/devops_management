@@ -38,7 +38,7 @@ export function cssVarColor(token: string | undefined, opts: TokenColorOpts = {}
 // ── Recharts(SVG) 공용 툴팁·축 스타일 (D-190) ──
 // Recharts `Tooltip` 기본값은 흰 배경·회색 글자라 다크 계열 테마에서 흰 박스가 뜬다. SVG/DOM 은
 // `hsl(var(--x))` 를 그대로 풀 수 있으므로 토큰 문자열을 넘긴다(테마가 바뀌면 자동으로 따라간다).
-// 사용: `<Tooltip {...CHART_TOOLTIP_PROPS} />`, `<XAxis tick={chartAxisTick(10)} />`.
+// 사용: `<Tooltip {...CHART_TOOLTIP_PROPS} />`, `<XAxis tick={chartAxisTick()} />`, `<Legend {...CHART_LEGEND_PROPS} />`.
 export const CHART_TOOLTIP_PROPS = {
   contentStyle: {
     fontSize: 12,
@@ -52,10 +52,12 @@ export const CHART_TOOLTIP_PROPS = {
   cursor: { stroke: 'hsl(var(--border))' },
 } as const;
 
-/** 축 눈금 글자 — 기본 회색 대신 muted-foreground 토큰. */
-export function chartAxisTick(fontSize = 10) {
+/** 축 눈금 글자 — 기본 회색 대신 muted-foreground 토큰. 작은 스파크라인처럼 칸이 좁을 때만 크기를 준다. */
+export function chartAxisTick(fontSize = 12) {
   return { fontSize, fill: 'hsl(var(--muted-foreground))' };
 }
+
+export const CHART_LEGEND_PROPS = { wrapperStyle: { fontSize: 12 } } as const;
 
 // ── 테마 변경 감지: <html> 의 class(바탕 테마) 변화를 구독한다 ──
 function subscribe(onChange: () => void): () => void {

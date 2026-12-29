@@ -13,10 +13,11 @@ import { NsQuotaCell } from './NsQuotaCell';
 import { useColumnPrefs } from '@/hooks/useColumnPrefs';
 import type { K8sResourceRow, K8sResourceCapability, K8sNamespaceQuotaRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatNumber } from '@/lib/utils';
 import { age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── 리소스 테이블 패널 ────────────────────────────────────────────────────────
 export interface ResourceTablePanelProps {
@@ -156,11 +157,11 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
 
       <div className="overflow-x-auto">
       <div className="min-w-[760px]">
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={{ gridTemplateColumns: gridTemplate }}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={{ gridTemplateColumns: gridTemplate }}>
         <span>이름</span>
         {isNamespaced && <span>네임스페이스</span>}
         {useSummary ? <span>요약</span> : columns.map((c) => <span key={c.key} className="truncate">{c.label}</span>)}
-        {visibleQuotaCols.map((c) => <span key={c.key} className="truncate" title={`ResourceQuota ${c.label} — 사용 / 한도`}>{c.label}</span>)}
+        {visibleQuotaCols.map((c) => <span key={c.key} className="truncate">{c.label}</span>)}
         <span className="text-right">Age</span>
         <span className="text-right pr-2">동작</span>
       </div>
@@ -178,7 +179,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
           itemContent={(_i, r) => {
             const ns = r.namespace || '-';
             return (
-              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={{ gridTemplateColumns: gridTemplate }}>
+              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-row-hover items-center" style={{ gridTemplateColumns: gridTemplate }}>
                 <button onClick={() => p.onOpenDetail(r, !!caps?.editable)} className="min-w-0 font-medium text-left hover:text-primary"><MiddleTruncate text={r.name} /></button>
                 {isNamespaced && <span className="truncate text-muted-foreground">{r.namespace ?? '—'}</span>}
                 {useSummary ? (
@@ -216,10 +217,10 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
       </div>
       </div>
       <div className="px-4 py-1.5 text-xs text-muted-foreground border-t border-border">
-        {filtered.length}개 표시{data?.truncated ? ' · 1000개 초과(잘림) — 네임스페이스 필터 권장' : ''} · 이름 클릭 시 상세/YAML
+        {formatNumber(filtered.length)}개 표시{data?.truncated ? ' · 1,000개 초과(잘림) — 네임스페이스 필터 권장' : ''} · 이름 클릭 시 상세/YAML
         {isNsList && (
           quotaQ.isError ? <span className="text-status-warning"> · Quota 조회 실패: {errMsg(quotaQ.error)}</span>
-          : quotaQ.data ? <> · Quota 있는 NS {quotaQ.data.items.length}개 (사용 / 한도, 80% 이상 경고 · 100% 이상 위험){quotaQ.data.truncated ? ' · quota 목록 잘림' : ''}</>
+          : quotaQ.data ? <> · Quota 있는 NS {formatNumber(quotaQ.data.items.length)}개{quotaQ.data.truncated ? ' · quota 목록 잘림' : ''}</>
           : quotaQ.isLoading ? ' · Quota 불러오는 중…' : null
         )}
       </div>

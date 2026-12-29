@@ -20,8 +20,9 @@ import { SegTabs } from '@/components/common/SegTabs';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 export function NodeLabelsPage() {
   const {
@@ -198,7 +199,7 @@ export function NodeLabelsPage() {
                 type="button"
                 onClick={() => setViewMode('node')}
                 aria-pressed={viewMode === 'node'}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
                   viewMode === 'node'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -211,7 +212,7 @@ export function NodeLabelsPage() {
                 type="button"
                 onClick={() => setViewMode('label')}
                 aria-pressed={viewMode === 'label'}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
                   viewMode === 'label'
                     ? 'bg-card text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground'
@@ -225,7 +226,7 @@ export function NodeLabelsPage() {
             {/* Node count */}
             {nodes.length > 0 && (
               <span className="text-sm text-muted-foreground">
-                {nodes.length}개 노드
+                {formatNumber(nodes.length)}개 노드
               </span>
             )}
 
@@ -237,7 +238,7 @@ export function NodeLabelsPage() {
                 onClick={handleExportCsv}
                 disabled={isLoading || nodes.length === 0}
                 title="현재 화면 결과를 CSV(엑셀)로 추출"
-                className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+                className={cn(buttonVariants({ variant: 'outline' }), 'text-muted-foreground hover:text-foreground')}
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 CSV 내보내기
@@ -246,7 +247,7 @@ export function NodeLabelsPage() {
                 onClick={() => refetch()}
                 disabled={isFetching}
                 title="지금 새로고침"
-                className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+                className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-xl border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
                 새로고침
@@ -255,7 +256,7 @@ export function NodeLabelsPage() {
                 onClick={() => setAutoRefresh((v) => !v)}
                 title={autoRefresh ? '자동 새로고침 끄기' : '자동 새로고침 켜기 (60초)'}
                 aria-pressed={autoRefresh}
-                className={`h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border transition-colors ${
+                className={`h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-xl border transition-colors ${
                   autoRefresh
                     ? 'border-primary/30 bg-primary/10 text-primary'
                     : 'border-border bg-card text-muted-foreground hover:text-foreground'

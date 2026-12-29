@@ -42,29 +42,23 @@ def _k8s_node(name: str, *, master: bool = False, ip: str = "10.0.0.1") -> dict:
     }
 
 
-class _FakeDeepCheckService:
-    """node_health 대신 단계 2개를 on_step 으로 흘리고 healthy 결과를 돌려준다."""
+class _FakeNodeHealth:
+    """node_health 대신 단계 2개를 on_step 으로 흘리고 경고 결과를 돌려준다."""
 
-    def __init__(self, db):
-        self.db = db
+    _on_step = None
 
-    def run_node_health_once(self, cluster, *, node_name, on_step=None, **_kw):
+    def safe_run(self, ctx: DeepCheckContext) -> DeepCheckOutcome:
+        node = ctx.params["node_name"]
         steps = [
             {"id": "ready", "label": "Ready 확인", "status": "success", "detail": "Ready=True", "duration_ms": 3},
             {"id": "cni", "label": "CNI 확인", "status": "failed", "detail": "cilium 미기동", "duration_ms": 5},
         ]
         for st in steps:
-            if on_step:
-                on_step({**st, "status": "running", "detail": "", "duration_ms": 0})
-                on_step(st)
-        return {
-            "status": "warning",
-            "message": f"{node_name}: CNI 이상",
-            "details": {"nodes": [{"name": node_name, "ok": False}]},
-            "steps": steps,
-            "step_plan": [],
-            "duration_ms": 8,
-        }
+            if self._on_step:
+                self._on_step({**st, "status": "running", "detail": "", "duration_ms": 0})
+                self._on_step(st)
+        return DeepCheckOutcome(status=StatusEnum.warning, message=f"{node}: CNI 이상",
+                                details={"nodes": [{"name": node, "ok": False}]}, steps=steps, duration_ms=8)
 
 
 @pytest.fixture
@@ -106,7 +100,7 @@ def kubectl(monkeypatch):
 
     monkeypatch.setattr(infra.subprocess, "run", fake_run)
     monkeypatch.setattr(infra.time, "sleep", lambda _s: None)
-    monkeypatch.setattr(infra, "DeepCheckService", _FakeDeepCheckService)
+    monkeypatch.setitem(infra.REGISTRY, "node_health", (_FakeNodeHealth, infra.REGISTRY["node_health"][1]))
     return state
 
 

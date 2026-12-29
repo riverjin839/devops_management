@@ -1,4 +1,4 @@
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -114,7 +114,7 @@ export function CommandPalette() {
         c.status === 'critical' || c.status === 'warning' || c.status === 'healthy' ? c.status : 'unknown'
       }`),
       section: 'cluster' as const,
-      to: `${CLUSTER_BASE}/${c.id}`,
+      to: clusterHref(c.id),
       Icon: Server,
     }))
   ), [clusters, t]);
@@ -196,7 +196,7 @@ export function CommandPalette() {
         aria-modal="true"
         aria-label={t('palette.dialogLabel')}
         onKeyDown={onKeyDown}
-        className="relative w-full max-w-xl bg-card text-card-foreground border border-border rounded-md shadow-card overflow-hidden flex flex-col max-h-[70vh]"
+        className="relative w-full max-w-xl bg-card text-card-foreground border border-border rounded-xl shadow-card overflow-hidden flex flex-col max-h-[70vh]"
       >
         <div className="flex items-center gap-2 px-4 border-b border-border">
           <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />

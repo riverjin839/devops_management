@@ -22,12 +22,18 @@
 아래는 **위반 시 리뷰 반려되는 불변 규칙**이다. props·예시 코드·세부 레이아웃이 필요하면
 `DESIGN_SYSTEM.md` §12 를 읽는다.
 
+- **기본 화면 패턴(D-311, `DESIGN_SYSTEM.md` §12.0)**: 회색 바탕 위 흰 카드(얕은 그림자) · 머리 줄 `bg-surface-container-high` · 표 머리글 `SHEET_TH`/`SHEET_HEAD` ·
+  행 hover `hover:bg-row-hover`(시트 표는 자동). 새 화면도 같다 — `scripts/ui/check_page_pattern.py` 가 CI 에서 막는다.
 - **색·장식은 자유(D-277, 2026-12-20).** raw hex·고정 팔레트·그라디언트·hover-lift 금지를 걷었다. 테마 토큰(`text-foreground`·`bg-card`·`--chart-*`)은 다크/라이트에서 함께 바뀌는 기본값이라 그대로 쓰면 편하다.
-- **카드는 `MacCard`(flat).** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
+- **박스 입체감(D-312, 기본 컨셉)**: 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고 그림자 1~2단계 — `index.css` 가 자동으로 입히니 화면에서 `shadow-*` 를 새로 적지 않고, 시트는 `overflow-x-auto` 로 감싼다. 상세 `DESIGN_SYSTEM.md` §12.17.
+- **공통 디자인 규칙(D-322, `DESIGN_SYSTEM.md` §12.18)**: 글자 검정·보조 65% · `text-primary` 는 링크 파랑, 액션 보라 `#5c51d6` 는 면·테두리와 hover 글자에만 · 버튼·모달·자리표시자 모양은 `index.css` 가 자동으로 입힌다 ·
+  키=값 상세는 `<dl className="detail-section">`. 화면에서 색을 따로 정하지 않는다.
+- **수량은 `formatNumber`(D-334)**: 세 자리마다 쉼표. 식별자(포트·버전·PID)와 명령·CSV·복사 값에는 쓰지 않는다 — `DESIGN_SYSTEM.md` §3.
+- **카드는 `MacCard`.** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **D-266(2026-12-19, 1차 전환됨)**: `InfoHint` 는 아이콘 없이 라벨·머리글 자체 hover(라벨 안·바로 뒤에 둔다) · 상태 원·상태 열 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, `LevelIcon` 은 없앰) · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본(아래 모서리).
 - **모서리**: **기본은 둥근 모서리**(D-266 — 버튼·입력 6px, 카드·대화상자 8px) — 모든 `rounded-*` 가 `--corner` 배율(기본 1)을 곱하고, 설정 > 화면 「모서리」에서 각진 모서리(D-258)를 고를 수 있다.
-  코드는 토큰 클래스만 쓴다: 카드 `rounded-lg`(MacCard 내장) · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다.
+  코드는 토큰 클래스만 쓴다: 카드 `rounded-lg`(MacCard 내장) · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다. `rounded-sm`·`md`·`2xl` 은 같은 값의 별칭이라 쓰지 않는다(D-281, ESLint `RADIUS_RE`). 동작 버튼은 `Button`/`buttonVariants`, 입력은 `fieldClass`, 차트 축·툴팁은 `lib/chartTokens` 공용 상수(D-282·D-284). 표 머리글 칸은 `SHEET_TH`(+`cn` 으로 폭·정렬만), 분절 토글은 `SegTabs`(D-300·D-301).
   전 단계(`rounded`·`sm`·`md`·`lg`·`xl`·`2xl`)가 `--radius` 기준 theme-aware 다(P3).
 - **per-cluster 페이지는 `ClusterSidebar` `iconOnly` 필수.** 페이지 내 `<select>` 클러스터
   선택기 금지, `seq` 노출 금지, `onReorder` 금지. 보조 사이드바는 메인 사이드바에 flush

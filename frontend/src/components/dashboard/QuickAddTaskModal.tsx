@@ -16,6 +16,8 @@ import type { KanbanStatus, WorkItem, WorkItemType } from '@/types';
 import { WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER } from '@/components/work-items/workItemKanbanUtils';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface QuickAddTaskModalProps {
   open: boolean;
@@ -258,7 +260,7 @@ export function QuickAddTaskModal({
         aria-modal="true"
         aria-labelledby={f('heading')}
         onSubmit={handleSubmit}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
       >
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
@@ -294,7 +296,7 @@ export function QuickAddTaskModal({
               수정 모드는 생성 후 변경 불가 정책에 따라 현재 값만 배지로 표시. */}
           <fieldset>
             <legend className="text-sm font-medium text-muted-foreground mb-1.5 block">
-              유형 {!isEdit && <span className="text-status-critical">*</span>}
+              유형 {isEdit ? <InfoHint text="등록 후에는 바꿀 수 없습니다." /> : <span className="text-status-critical">*</span>}
             </legend>
             {isEdit ? (
               selectedType && (
@@ -303,7 +305,6 @@ export function QuickAddTaskModal({
                     {(() => { const Icon = WORK_ITEM_TYPE_CONFIG[selectedType].Icon; return <Icon className="w-4 h-4" />; })()}
                     {WORK_ITEM_TYPE_CONFIG[selectedType].label}
                   </span>
-                  <span className="text-xs text-muted-foreground">유형은 등록 후 변경할 수 없습니다.</span>
                 </div>
               )
             ) : (
@@ -454,7 +455,7 @@ export function QuickAddTaskModal({
             <button
               type="submit"
               disabled={!canSubmit}
-              className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 inline-flex h-8 items-center gap-1.5 shadow-card"
+              className={buttonVariants()}
             >
               {busy ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

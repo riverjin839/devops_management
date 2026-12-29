@@ -1,4 +1,5 @@
 // 재수집(auto-update) 필드 라벨·값 표기 — 미리보기 다이얼로그와 페이지 실행 로그(적용 결과)가 같은 표기를 쓴다.
+import { formatNumber } from '@/lib/utils';
 
 const FIELD_LABELS: Record<string, string> = {
   nodeCount: '노드 수',
@@ -44,8 +45,8 @@ export function renderDiffValue(v: unknown, field?: string): string {
           return `${n.name}(${ips.join(',') || '?'})`;
         }).join(', ');
         const suffix = arr.length > 3 ? ' …' : '';
-        const multiHint = multi > 0 ? ` · 다중 IP ${multi}대` : '';
-        return `${arr.length}개 노드${multiHint} · ${preview}${suffix}`;
+        const multiHint = multi > 0 ? ` · 다중 IP ${formatNumber(multi)}대` : '';
+        return `${formatNumber(arr.length)}개 노드${multiHint} · ${preview}${suffix}`;
       }
     } catch { /* JSON 아님 */ }
   }

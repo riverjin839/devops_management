@@ -20,7 +20,7 @@ export function CidrRow({ label, cidr, first, last, color, overlapColor }: CidrR
     );
   }
   return (
-    <div className={`rounded-md pl-3 pr-2 py-1.5 ${overlapColor ? overlapColor.bg : ''}`}>
+    <div className={`rounded-xl pl-3 pr-2 py-1.5 ${overlapColor ? overlapColor.bg : ''}`}>
       <div className="flex items-center justify-between mb-1.5">
         <p className={`text-xs font-semibold ${overlapColor ? overlapColor.text : color.label}`}>{label}</p>
         {overlapColor && (

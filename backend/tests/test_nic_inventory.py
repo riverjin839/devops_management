@@ -1,4 +1,4 @@
-"""K8S MANAGER ▸ NIC 탭 — PCI 제조사 수집·인벤토리 행 판정·일 스냅샷과 전일 대비 변경(실제 DB) 테스트."""
+"""K8S MANAGER ▸ NIC 탭 — PCI 제조사 이름·인벤토리 행 판정·일 스냅샷과 전일 대비 변경(실제 DB) 테스트."""
 import os
 import uuid
 from datetime import date, datetime
@@ -10,7 +10,6 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 
-from app.node_param_agent import nic as N  # noqa: E402
 from app.services.nic_watch import inventory as I  # noqa: E402
 from app.services.nic_watch.settings import DEFAULTS  # noqa: E402
 
@@ -32,13 +31,7 @@ def _bond(rate="fast", hash_policy="layer3+4", miimon=100):
                      "slaves": ["ens1f0", "ens1f1"], "active": {"aggregator_id": 1, "partner_mac": "00:1c:73:aa:bb:cc"}}}
 
 
-def test_read_pci_ids_and_vendor_name(tmp_path):
-    d = tmp_path / "ens1f0"
-    (d / "device").mkdir(parents=True)
-    assert N.read_pci_ids(d) is None
-    (d / "device" / "vendor").write_text("0x15b3\n")
-    (d / "device" / "device").write_text("0x1017\n")
-    assert N.read_pci_ids(d) == {"vendor": "0x15b3", "device": "0x1017"}
+def test_vendor_name():
     assert I.vendor_name({"vendor": "0x8086"}, None) == "Intel"
     assert I.vendor_name(None, {"driver": "bnxt_en"}) == "Broadcom"
     assert I.vendor_name({"vendor": "0xabcd"}, {"driver": "unknown"}) == "0xabcd"

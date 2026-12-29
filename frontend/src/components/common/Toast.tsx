@@ -15,6 +15,8 @@ export interface Toast {
   description?: string;
   durationMs?: number;      // 0 = 수동 dismiss
   action?: { label: string; onClick: () => void };
+  /** 「상세」를 누르면 펴지는 줄 — 여러 대상의 결과를 토스트 하나로 모을 때. */
+  details?: string[];
   leaving?: boolean;
 }
 
@@ -113,6 +115,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       description: input.description,
       durationMs: input.durationMs ?? DEFAULT_DURATION[input.variant],
       action: input.action,
+      details: input.details,
     };
     if (input.onClose) closers.current.set(id, input.onClose);
     setToasts((xs) => {
@@ -197,6 +200,9 @@ export function useToastSafe(): ToastContextValue {
 function ToastViewport({ toasts, onDismiss, onPause, onResume }: {
   toasts: Toast[]; onDismiss: (id: string) => void; onPause: () => void; onResume: () => void;
 }) {
+  // 눌러서 닫은 토스트는 마우스 밑에서 사라져 mouseleave·blur 가 오지 않는다 — 다 닫히면 멈춤을 푼다(다음 토스트가 안 닫히지 않게).
+  const empty = toasts.length === 0;
+  useEffect(() => { if (empty) onResume(); }, [empty, onResume]);
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
@@ -218,9 +224,10 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
   const meta = VARIANT_META[toast.variant];
   const Icon = meta.icon;
   const rid = extractRequestId(toast.description);
+  const [open, setOpen] = useState(false);
   return (
     <div
-      className={`${toast.leaving ? 'toast-exit' : 'toast-enter'} pointer-events-auto w-[360px] max-w-[calc(100vw-2rem)] shadow-lg rounded-md border border-border overflow-hidden bg-card`}
+      className={`${toast.leaving ? 'toast-exit' : 'toast-enter'} pointer-events-auto w-[360px] max-w-[calc(100vw-2rem)] shadow-lg rounded-xl border border-border overflow-hidden bg-card`}
       role="status"
     >
       <div className="flex items-start gap-2 px-3 py-2.5">
@@ -233,14 +240,26 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
             </p>
           )}
           {rid && <RequestIdActions requestId={rid} onNavigate={() => onDismiss(toast.id)} />}
-          {toast.action && (
-            <button
-              onClick={() => { toast.action?.onClick(); onDismiss(toast.id); }}
-              className="mt-1 text-xs font-medium underline hover:no-underline"
-            >
-              {toast.action.label}
-            </button>
+          {open && (
+            <ul className="mt-1 max-h-48 overflow-auto text-xs text-foreground/70">
+              {toast.details?.map((l) => <li key={l} className="break-words py-0.5">{l}</li>)}
+            </ul>
           )}
+          <div className="flex gap-3">
+            {!!toast.details?.length && (
+              <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="mt-1 text-xs font-medium underline hover:no-underline">
+                {open ? '접기' : '상세'}
+              </button>
+            )}
+            {toast.action && (
+              <button
+                onClick={() => { toast.action?.onClick(); onDismiss(toast.id); }}
+                className="mt-1 text-xs font-medium underline hover:no-underline"
+              >
+                {toast.action.label}
+              </button>
+            )}
+          </div>
         </div>
         <button
           onClick={() => onDismiss(toast.id)}

@@ -10,8 +10,8 @@ This file provides essential context for AI assistants (Claude and others) worki
 **오류는 toast(공용 `useToast` 오류 토스트 — 제목 + 구체적 사유 한 줄 + 요청 ID 복사)로만** 띄운다. 「실패했습니다」 같은 빈 사유 금지.
 - 실행 결과 자체(콘솔 stdout/stderr `ExecOutputTabs`, 점검 결과 표 등)는 로그가 아니라 결과다 — 그대로 보인다.
 - 기존 화면의 실행 로그 패널(`RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`)은 전부 걷어냈다(2026-12-14). 실행 중 error/warn 줄은
-  `useRunLog` 가 실행 끝에 토스트 한 번으로 모아 띄운다. 저장된 실행 이력 보기(점검 매트릭스 수행 로그·적용 이력)는 기록 화면이라 남긴다. 상세 `DESIGN_SYSTEM.md` §12.9.1.
-- 노드·클러스터에 명령을 보내는 새 길목은 그대로 `services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec 은
+  `useRunLog` 가 실행 끝에 토스트 한 번으로 모아 띄운다. 저장된 실행 이력 보기(인스펙터 실행 이력·적용 이력)는 기록 화면이라 남긴다. 상세 `DESIGN_SYSTEM.md` §12.9.1.
+- 노드·클러스터에 명령을 보내는 새 길목은 그대로 `services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec·K8S API 쓰기는
   이미 기록됨) — 화면 로그가 없어도 추적·감사용 기록은 남긴다.
 
 ## Project Overview
@@ -71,7 +71,7 @@ Recipes). 디렉터리 골격은 `ls` 로 보고, 파일을 찾는 중이라면 
 | K8s 핫리로드 | `make skaffold-dev` | |
 
 그 외 타깃은 `make help`. Compose 는 postgres+redis+backend+frontend+celery(worker/worker-llm/beat)
-+kubewatch+grafana-renderer 를 띄운다.
++grafana-renderer 를 띄운다.
 
 **머지 전 게이트 (CI 와 동일 — 전부 통과해야 함):**
 
@@ -81,8 +81,12 @@ cd backend  && pytest -v                                           # 실행 중�
 python3 scripts/docs/check_docs_sync.py                            # 문서 동기화 검사
 python3 scripts/ui/check_dialogs.py                                # 모달 어댑터 검사(R-2)
 python3 scripts/ui/check_sheets.py                                 # 표 공용 시트 상수 검사(D-267)
+python3 scripts/ui/check_page_pattern.py                           # 기본 화면 패턴 검사(D-311)
 ```
 
+- 브랜치에 변경이 있으면 Claude 가 작업을 끝낼 때 프로젝트 훅(`.claude/hooks/stop-gates.py`)이 빠른 정적 검사(문서·모달·표·화면 패턴·버전·CHANGELOG)를
+  돌리고, 실패하면 한 번 되돌린다. lint·tsc·build·pytest 는 직접 돌린다.
+- 작업 브랜치에 최신 `main` 을 병합할 때는 `sync-main` 스킬을 따른다.
 - 로컬 DB 를 따로 쓰려면 `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/k8s_monitor_test pytest -v`.
 - 프론트엔드 단위 테스트(Jest/Vitest)는 없다 — CI 는 lint + type-check + build 로만 검증한다.
 
@@ -143,7 +147,7 @@ python3 scripts/ui/check_sheets.py                                 # 표 공용 
 1. **환경에 따라 달라지는 값은 전부 `params`/`thresholds`(또는 `Addon.config`)로 뺀다.**
    체커 코드에 리터럴로 박지 않는다. 예: `namespace`, `label_selector`, `env_file`,
    endpoint 목록, 타임아웃, 실행 경로(`source`) 등.
-   - deep checker 는 `DeepCheckTypeSpec.param_fields` / `threshold_fields` 에 선언해야
+   - 내장 점검(`registered_checks`)은 `DeepCheckTypeSpec.param_fields` / `threshold_fields` 에 선언해야
      UI 가 폼을 그린다(선언하지 않은 값은 화면에서 편집 불가 = 규칙 위반).
    - 필드마다 `label` 과 `help` 를 채운다 — 운영자가 무슨 값인지 화면에서 알아야 한다.
 2. **동작 방식이 갈리는 경우 분기도 파라미터로 노출한다.** 코드에 `if` 를 박아 한쪽만
@@ -152,14 +156,14 @@ python3 scripts/ui/check_sheets.py                                 # 표 공용 
    SSH 등 인증이 필요한 수집은 기존 UI 흐름(요청 시에만 자격증명 사용, 미저장)으로
    스냅샷을 남기고, 체커는 그 스냅샷을 읽는다 (예: `etcd_defrag` 의 snapshot 경로가
    점검 런북 패널·서비스 구성의 SSH 수집 모달이 남긴 `etcdctl_config:{host}` 를 읽는 구조).
+   로그인 세션 동안의 SSH 계정 자동 입력은 예외다(D-304, `services/ssh_session.py`).
 4. **가시화가 편집보다 먼저다.** 무슨 명령이 나가는지 화면에서 볼 수 없으면 편집은 무의미하다
-   — 새 체커/실행 경로를 추가하면 `services/check_matrix_runbook.py` 의 명령 목록도 같은
-   커밋에서 갱신한다(테스트가 전 타입 커버리지를 검사한다).
-5. **편집 지점**: 점검 매트릭스 셀 → **실행 방식** 탭 → **설정 편집**, 또는 운영 점검
-   (Ops Checks) 화면의 정의 편집. 둘 다 같은 `DeepCheckDefinition` 을 고친다.
+   — 실행 명령은 인스펙터 항목 상세와 실행 결과의 「명령」에 그대로 보인다. 새 실행 경로는 `command_trace.record()` 로 남긴다.
+5. **편집 지점**: K8S 인스펙터(`/inspect`) **그룹** 탭 → 항목 상세 → **수정**. 클러스터마다 다른 기준은 같은 창의
+   클러스터별 값(`spec.cluster_params`)에, 주기는 **정기 실행** 탭에서 고친다.
 
 > 새 기능을 넣을 때 "이건 나중에 코드에서 바꾸면 되지"라고 판단했다면 그건 규칙 위반이다.
-> 운영자 화면에 노출할 방법을 먼저 찾는다. 상세는 `docs/CHECK_MATRIX_GUIDE.md` §환경 차이 대응.
+> 운영자 화면에 노출할 방법을 먼저 찾는다. 상세는 `docs/DEEP_CHECKER_GUIDE.md`.
 
 ### Git / PR
 
@@ -174,7 +178,7 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 
 새 엔드포인트/페이지/컬럼/체커 추가 절차는 **`CODE_MAP.md` §Recipes** 가 원천이고, 더 긴
 플레이북은 `.claude/skills/` 에 있다(`backend-feature`, `frontend-page`, `add-deep-checker`,
-`editor-docs`, `release`, `docs-sync`). 여기서 절차를 재서술하지 않는다.
+`editor-docs`, `release`, `docs-sync`). 큰 기능은 설계 전에 `capture-intent` 로 intent 를 먼저 남긴다. 여기서 절차를 재서술하지 않는다.
 
 ## 상세 문서 색인 (루트에서 옮긴 내용)
 

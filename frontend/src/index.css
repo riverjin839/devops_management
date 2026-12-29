@@ -49,12 +49,21 @@
     --input: 214 20% 58%;
     --ring: 222 47% 11%;              /* slate-900 focus ring */
     --radius: 0.5rem;                 /* 8px — flatter than macOS 14px */
-    --card-shadow: 0 0 #0000;               /* flat — border replaces shadow. none 이 아닌 투명 그림자: Tailwind shadow 목록 안에 none 이 들어가면 box-shadow 전체(ring 포함)가 무효가 된다 */
+    /* 입체감 2단계(D-312): 1단계 = 버튼·입력, 2단계 = 카드·시트·글 상자. 규칙은 아래 「박스 입체감」.
+       없앨 때는 none 이 아니라 투명 그림자(0 0 #0000)로 둔다 — Tailwind shadow 목록 안에 none 이 들어가면 box-shadow 전체(ring 포함)가 무효가 된다. */
+    --control-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 1px 4px rgb(0 0 0 / 0.06);
     --card-shadow-hover: 0 0 #0000;
     /* 전역 상단바(AppTopBar) 높이 — 테마 무관 레이아웃 상수라 :root 에서 1회만 정의하고
        테마 블록에서 재정의하지 않는다. 소비는 아래 .app-min-h-screen/.app-h-screen
        유틸리티를 통한다. */
     --topbar-h: 3rem;
+    /* 상단바·시트 면 — 기본은 바탕·secondary 에서 나온다. 라이트(html.manager)만 따로 정한다(D-309). */
+    --topbar: var(--background);
+    --sheet-head: var(--secondary) / 0.6;
+    --sheet-row: var(--secondary) / 0.6;
+    --sheet-row-hover: var(--secondary);
+    --sheet-gap: 0 0% 0% / 0;
     /* 메인 레일(떠 있는 바) 그림자 — 접촉 그림자 + 아래로 퍼지는 그림자 + 윗면 하이라이트로 입체감을 준다.
        어두운 테마는 바탕이 어두워 .nav-rail 규칙(아래)에서 더 짙은 그림자 + 윗면 하이라이트로 바꾼다. */
     --rail-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 10px -2px rgb(0 0 0 / 0.08), 0 14px 32px -10px rgb(0 0 0 / 0.22);
@@ -107,7 +116,7 @@
     --chart-8-text: 215 15% 39%;
 
     /* ── Surface Container 5단계 (DESIGN_SYSTEM §2.1 확장, M3 개념 차용) ──
-       그림자 대신 톤 차이로 깊이감을 준다(--card-shadow: none 철학과 일치).
+       톤 차이로 깊이감을 준다(그림자는 상자 한 겹만 — D-312).
        lowest(가장 밝음/바탕에 가까움) → highest(가장 진함/가장 도드라짐). */
     --surface-container-lowest:  210 40% 100%;
     --surface-container-low:     210 35% 98%;
@@ -137,8 +146,8 @@
     --card-foreground: 220 10% 96%;
     --popover: 220 17% 10%;
     --popover-foreground: 220 10% 96%;
-    --primary: 212 100% 63%;
-    --primary-foreground: 220 18% 7%;  /* P0: 밝은 primary 면 → 어두운 글자 */
+    --primary: 245 61.9% 57.8%;       /* #5c51d6 — 라이트와 같은 액션 색(D-322) */
+    --primary-foreground: 0 0% 100%;
     /* P0 대비: 글자 전용 파생 토큰 — text-primary / text-status-* 가 참조(면색과 분리, 4.5:1 이상) */
     --primary-text: 212 100% 63%;
     --brand-jira-text: 216 90% 70%;   /* 다크 바탕 위 Jira 키 글자(4.5:1) */
@@ -159,7 +168,8 @@
     --input: 220 12% 42%;
     --ring: 212 100% 63%;
     --radius: 0.5rem;
-    --card-shadow: 0 0 #0000;
+    --control-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.05), 0 1px 2px rgb(0 0 0 / 0.5);
+    --card-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.05), 0 1px 2px rgb(0 0 0 / 0.45), 0 3px 8px -1px rgb(0 0 0 / 0.55);
 
     /* Dark theme: sidebar matches body so the dark navy doesn't double-up */
     --sidebar:                  220 18% 5%;
@@ -217,37 +227,56 @@
     --motion-slow: 300ms;
     --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
     --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    /* 공통 디자인 규칙(D-322)의 다크 값 — 역할은 라이트와 같고 어두운 바탕에서 읽히는 값만 다르다 */
+    --primary-hover: 245 42.9% 31.6%;
+    --action-text: 245 85% 78%;
+    --text-subtle: rgb(255 255 255 / 0.65);
+    --text-modal: rgb(255 255 255 / 0.75);
+    --text-disabled: #9a9a9a;
+    --button-border: hsl(var(--input));
+    --detail-bg: hsl(var(--surface-container));
+    --detail-border: hsl(var(--border));
+    --detail-divider: hsl(var(--border));
+    --editor-text: hsl(var(--foreground));
+    --editor-ui: hsl(var(--foreground) / 0.85);
   }
 
-  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 흰 바탕 · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
-     링크 블루 #1270b8 · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
-     - 모서리 3px(--radius 0.1875rem — 전 단계 rounded-* 가 이 값을 따른다), 그림자 없음.
+  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연한 고스트 그레이 #f7f7fa 바탕(D-350) 위 흰 행·카드(D-309) · 회색 #ddd 선 ·
+     링크 파랑 hsl(240 100% 47%) · 액션 보라 #5c51d6(D-322) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
+     - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-312 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
      - 기본 라이트 테마(D-262). 다른 테마는 다크 하나다. */
   html.manager {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 20%;
+    --background: 240 20% 97.5%;         /* #F7F7FA 연한 고스트 그레이(D-350) */
+    --foreground: 0 0% 0%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 20%;
+    --card-foreground: 0 0% 0%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 20%;
-    --primary: 206 82% 40%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 245 61.9% 57.8%;
     --primary-foreground: 0 0% 100%;
-    --primary-text: 206 82% 38%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 20%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 206 60% 94%;
-    --accent-foreground: 0 0% 20%;
+    --primary-text: 240 100% 47%;
+    --secondary: 240 13% 91.5%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 240 13% 91.5%;
+    --muted-foreground: 0 0% 35%;
+    --accent: 245 60% 96%;
+    --accent-foreground: 0 0% 0%;
     --destructive: 2 64% 48%;
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 87%;
-    --input: 0 0% 58%;
-    --ring: 206 82% 40%;
-    --radius: 0.1875rem;
-    --card-shadow: 0 0 #0000;
+    --input: 240 4% 53%;                  /* 바탕 대비 3:1 이상 */
+    --ring: 245 61.9% 57.8%;
+    --radius: 0.5rem;
+
+    /* 회색 바탕 위 흰 행(D-309) — 회색은 전부 바탕과 같은 색조(D-329) */
+    --topbar: 240 16% 95.5%;
+    --sheet-head: 240 13% 91.5%;
+    --sheet-row: 0 0% 100%;
+    --sheet-row-hover: 262 75% 96%;
+    --sheet-gap: 240 20% 97.5%;
 
     --sidebar: 0 0% 17%;
     --sidebar-foreground: 0 0% 92%;
@@ -296,10 +325,23 @@
     --chart-8-text: 175 50% 26%;
 
     --surface-container-lowest: 0 0% 100%;
-    --surface-container-low: 0 0% 98%;
-    --surface-container: 0 0% 96%;
-    --surface-container-high: 0 0% 94%;
-    --surface-container-highest: 0 0% 92%;
+    --surface-container-low: 240 22% 98%;
+    --surface-container: 240 20% 97.5%;
+    --surface-container-high: 240 14% 93%;
+    --surface-container-highest: 240 13% 90.5%;
+
+    /* 공통 디자인 규칙(D-322) — 아래 「공통 디자인 규칙」 블록이 쓴다 */
+    --primary-hover: 245 42.9% 31.6%;     /* #342e73 */
+    --action-text: 245 61.9% 57.8%;       /* #5c51d6 — 글자에는 hover 때만 */
+    --text-subtle: rgb(0 0 0 / 0.65);
+    --text-modal: rgb(0 0 0 / 0.6);       /* #0009 */
+    --text-disabled: #757575;
+    --button-border: hsl(var(--input));   /* 입력칸과 같은 테두리(D-330) */
+    --detail-bg: #f7f8fd;
+    --detail-border: #d0d1d6;
+    --detail-divider: #e8e8e8;
+    --editor-text: #000;
+    --editor-ui: #333;
   }
 
 }
@@ -308,18 +350,24 @@
    이제 Card 기본 컴포넌트·다이얼로그가 shadow-card / hover:shadow-card-hover 를 명시한다. */
 
 /* Manager 클래식 — 글꼴·자간·제목 굵기와 이 테마만의 표시(색 토큰은 @layer base 의 html.manager).
-   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 페이지·카드 제목 보통 굵기.
-   - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 링크 블루 글자 + 3px 밑줄, 행 동작 버튼은 테두리 상자. */
+   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 홈 제목만 보통 굵기(그 밖의 제목은 600 — D-332·D-341).
+   - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 3px 밑줄, 행 동작 버튼은 테두리 상자. */
+/* 흰 면(카드·팝업·레일·입력·코드·`.paper`) 안에서는 바탕 토큰을 흰색 기준으로 되돌린다 — 안 그러면 카드 안 입력·칩이 페이지 회색을 따라간다. */
+html.manager :is(.bg-card, .bg-popover, .shadow-rail, .paper, input, select, textarea, pre) {
+  --background: 0 0% 100%;
+  --secondary: 240 22% 95.5%;
+  --muted: 240 22% 95.5%;
+}
 html.manager body {
   font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   letter-spacing: 0;
 }
-html.manager :is(h1, h2) { font-weight: 400; letter-spacing: 0; }
+html.manager :is(h1, h2) { letter-spacing: 0; }
+html.manager #home-title { font-weight: 400; }
 html.manager .status-ok { color: hsl(var(--status-healthy-text)); }
 html.manager .status-ok:where(.border) { border-color: hsl(var(--status-healthy) / 0.4); background-color: hsl(var(--status-healthy-bg)); }
-html.manager .hub-tab:not([aria-current]) { color: hsl(var(--primary-text)); }
 html.manager .hub-tab::after { height: 3px; border-radius: 0; }
-html.manager .row-menu-btn { border-color: hsl(var(--input) / 0.6); background-color: hsl(var(--card)); color: hsl(var(--primary-text)); }
+html.manager .row-menu-btn { border-color: var(--button-border); background-color: hsl(var(--card)); color: hsl(var(--foreground)); }
 html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-healthy-text)); }
 
 /* 상태 일러스트(components/manager/LevelFigure — @lucasmarkes/hairline) — 그림의 색 변수를 테마 토큰에 묶는다.
@@ -337,7 +385,8 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 
 @layer base {
   * {
-    @apply border-border;
+    /* @apply border-border 를 쓰면 `.border-border` 가 든 아래 규칙까지 모든 요소용으로 복사돼 입력칸의 오류 테두리를 덮는다. */
+    border-color: hsl(var(--border));
   }
   body {
     @apply bg-background text-foreground;
@@ -347,22 +396,92 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Roboto, Helvetica, Arial, sans-serif;
     font-size: 16px;
     line-height: 1.55;
-    font-weight: 400;  /* P2: 500→400 — 한글 획 뭉침 방지, medium/semibold 와의 위계 회복 */
+    font-weight: 400;  /* P2: 500→400 — 한글 획 뭉침 방지 */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.003em;
   }
 
   /* Headings — toned down from extrabold to match Databricks restraint */
-  h1 { font-weight: 700; letter-spacing: -0.015em; }
+  h1 { font-weight: 600; letter-spacing: -0.015em; }
   h2 { font-weight: 600; letter-spacing: -0.01em; }
   h3 { font-weight: 600; }
   h4, h5, h6 { font-weight: 600; }
 
-  label { font-weight: 500; }
+  th { font-weight: 600; }
   /* D-254 — UI 크롬의 강조는 semibold(600)까지. 사용자 문서 본문(.rich-content·.ProseMirror)은 아래에서 700 유지 */
   strong, b { font-weight: 600; }
 }
+
+/* ── 박스 입체감 (D-312, DESIGN_SYSTEM §12.17) ──
+   테두리가 있는 상자는 화면이 따로 적지 않아도 얕은 그림자를 받는다. :where 로 특이도 0 이라 화면의 shadow-* 가 이기고,
+   --tw-shadow 도 함께 채워 포커스 ring 과 함께 그려진다. 빼려면 `shadow-none`. 점선(빈 자리)·칩(`rounded`)은 상자가 아니다.
+   카드에 여백 없이 붙은 시트(`p-0`)는 카드가 곧 상자라 겹쳐 입히지 않는다.
+   2단계(카드·글 상자·시트)를 먼저, 1단계(버튼·입력)를 나중에 둬 겹치는 요소는 1단계가 된다.
+   `@layer base` 에 넣지 않는다 — Tailwind 가 안의 클래스마다 hover:·after: 변형 규칙을 파일 끝에 만들어 순서가 뒤집힌다. */
+:where(.border:is(.rounded-lg, .rounded-xl, .bg-card):not(.border-dashed, .border-transparent)),
+:where(:is(.overflow-x-auto, .overflow-auto, .overflow-hidden):has(> table > * > tr > .sheet-cell):not(.p-0 *)) {
+  --tw-shadow: var(--card-shadow);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+:where(:is(.overflow-x-auto, .overflow-auto, .overflow-hidden):has(> table > * > tr > .sheet-cell):not(.p-0 *)) { border-radius: calc(var(--radius) * var(--corner)); }
+:where(:is(button, a, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"])):is(.border, .bg-primary, .bg-destructive):not(.border-dashed, .border-transparent)) {
+  --tw-shadow: var(--control-shadow);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+:where(button:disabled) { --tw-shadow: 0 0 #0000; box-shadow: none; }
+
+/* ── 공통 디자인 규칙 (D-322, DESIGN_SYSTEM §12.18) ──────────────────────────
+   화면마다 손으로 쓴 버튼·모달·입력도 같은 모양이 되도록 여기서 한 번에 입힌다. 값은 테마 블록의 토큰이다. */
+/* 버튼 — 버튼 규격은 rounded-xl(D-281). 상태색 글자(위험·경고)를 단 버튼은 hover 에도 그 색을 지킨다. */
+:is(button, a, label).border.border-border.rounded-xl { border-color: var(--button-border); }
+:is(button, a, label):where(.border.rounded-xl), :is(button, a, label).border.border-border.rounded-xl.text-muted-foreground { color: hsl(var(--foreground)); }
+:is(button, a, label).border.border-border.rounded-xl:hover:not(:disabled, [aria-disabled="true"], .text-status-critical, .text-status-warning) {
+  border-color: hsl(var(--action-text));
+  color: hsl(var(--action-text));
+}
+:is(button, a).bg-primary:hover:not(:disabled, [aria-disabled="true"]) { background-color: hsl(var(--primary-hover)); }
+/* 액션 색은 글자에 hover 때만 — 평소의 text-primary 는 링크 파랑이다. */
+:is(a, button).text-primary:hover:not(:disabled), .hover\:text-primary:hover, .group:hover .group-hover\:text-primary { color: hsl(var(--action-text)); }
+/* 선택된 탭·칩은 링크가 아니다 — 면·밑줄이 선택을 알리고 글자는 기본색이다. */
+:is([role="tab"], [aria-current], [aria-pressed="true"], [aria-selected="true"], .bg-primary\/10, .bg-primary\/15, .bg-primary\/20).text-primary:not(:hover) { color: hsl(var(--foreground)); }
+
+/* 옛 회색 바탕 보조 버튼도 기본 버튼(흰 면)이다 — 켜진 토글·열린 메뉴 버튼만 회색으로 남는다. */
+:is(button, a, label).border.border-border.rounded-xl.bg-secondary:not([aria-pressed="true"], [aria-expanded="true"]) { background-color: hsl(var(--card)); }
+/* 아이콘·선택 테두리·열린 탭의 text-primary 도 링크가 아니다. */
+:is(svg, .border-primary, [data-state="active"], [data-state="checked"]):is(.text-primary, [class*="data-[state=active]:text-primary"], [class*="data-[state=checked]:text-primary"]) { color: hsl(var(--foreground)); }
+
+/* 모달 — 본문 60%, 제목·입력·버튼은 기본색, 버튼 모서리 4px */
+:where([aria-modal="true"], .modal-content) { color: var(--text-modal); }
+html.manager :is([aria-modal="true"], .modal-content) { --muted-foreground: 0 0% 40%; } /* 흰 바탕 위 검정 60% — 라벨·설명도 본문과 같은 색 */
+:where([aria-modal="true"], .modal-content) :is(h1, h2, h3, h4, input, select, textarea, button) { color: hsl(var(--foreground)); }
+:is([aria-modal="true"], .modal-content) :is(button, a):is(.rounded-xl, .rounded-lg) { border-radius: calc(4px * var(--corner)); }
+
+/* 비활성·자리표시자 — 채운 버튼은 배경 위 흰 글자를, 선택된 칸은 어느 것이 켜졌는지를 지켜야 하므로 흐림만 준다. */
+html ::placeholder { color: var(--text-disabled); opacity: 0.5; }
+html :is(button, input, select, textarea):disabled { opacity: 0.5; }
+html :is(button, input, select, textarea):disabled:not(.bg-primary, .bg-destructive, .bg-status-critical, .text-primary-foreground, [aria-pressed="true"], [aria-selected="true"]) { color: var(--text-disabled); }
+html :disabled::placeholder { opacity: 1; }
+
+/* 상세 섹션 — <dl className="detail-section"> 에 dt·dd 쌍(또는 `contents` div 로 묶은 쌍)을 넣는다. */
+.detail-section {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  padding: 16px 24px;
+  border: 1px solid var(--detail-border);
+  border-radius: calc(8px * var(--corner));
+  background-color: var(--detail-bg);
+}
+.detail-section :is(dt, dd) { padding: 8px 0; line-height: 1.5; }
+.detail-section dt { padding-right: 24px; font-size: 13px; font-weight: 400; color: var(--text-subtle); }
+.detail-section dd { min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.detail-section :where(dd) { color: hsl(var(--foreground)); }
+.detail-section > :is(dt, dd):not(:first-of-type), .detail-section > div:not(:first-child) > :is(dt, dd) { border-top: 1px solid var(--detail-divider); }
+
+/* 문서 편집기 — 편집·열람이 같은 글꼴로 보인다. 한글 글리프가 없는 서체라 한글은 뒤의 Pretendard 가 그린다. */
+:root { --ck-font-face: Helvetica, Arial, Tahoma, Verdana, "Pretendard Variable", Pretendard, sans-serif; }
+.ProseMirror, .rich-content { font-family: var(--ck-font-face); font-size: 13px; line-height: 1.84; color: var(--editor-text); }
+.editor-toolbar, .editor-toolbar button:not(:hover, :disabled) { color: var(--editor-ui); }
 
 /* ── 최소 글자 크기 (P2) ──────────────────────────────────────────────────
    예전엔 text-[9px]/text-[10px] 를 여기서 !important 로 11px 로 끌어올렸다. P2 에서 소스의
@@ -372,9 +491,7 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
    built-in text-xs (12px) / text-sm (14px) / text-base (16px) etc.
    타입 스케일(D-131, DESIGN_SYSTEM §12.12-10): 페이지 h1 = PageHeader text-xl semibold 1종 ·
    카드 제목 = MacCard 헤더 1종 · 본문 text-sm · 보조 text-xs · 숫자는 font-mono 대신 tabular-nums. */
-/* font-weight: also restored — let Tailwind's font-medium=500,
-   font-semibold=600, font-bold=700 do their job. Headings carry weight via
-   the @layer base h1/h2/h3 rules above. */
+/* 굵기는 400·600 두 단계(D-339) — font-medium 은 tailwind.config.js 에서 400 이다. 사용자 문서 본문만 700 을 쓴다. */
 
 /* ── Status utilities (DESIGN_SYSTEM §2.4) ──────────────────────────────────
    컴포넌트에서 raw `text-green-400` `text-red-500` 등 사용 금지.
@@ -385,6 +502,22 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 .bg-status-critical-soft { background-color: hsl(var(--status-critical-bg)); }
 .bg-status-unknown-soft  { background-color: hsl(var(--status-unknown-bg)); }
 .bg-status-info-soft     { background-color: hsl(var(--status-info-bg)); }
+
+/* 라이트에서 바탕을 정하지 않은 테두리 상자(D-311)는 흰 면 — 회색 바탕이 비쳐 카드와 갈리지 않게 한다. 화면의 bg-* 가 이긴다. */
+:where(html.manager) :where(div, section, ul, li, dl, form):where(.border.border-border:is(.rounded-lg, .rounded-xl):not(.border-dashed)) {
+  background-color: hsl(var(--card));
+}
+
+/* ── 시트 행 간격 (D-295, DESIGN_SYSTEM §12.12.4) ────────────────────────────
+   공용 시트 칸(`components/ui/sheet.ts` 의 `sheet-cell`)이 든 표는 행 사이 3px 공백 + 옅은 행 바탕, 행 구분선 없음.
+   표마다 클래스를 고치지 않도록 칸 표식(머리글·본문 어느 쪽이든)으로 표를 찾는다(`.border-collapse` 보다 특이도가 높다).
+   행 바탕은 :where 로 특이도 0 — 선택 행 등 화면이 tr 에 준 배경이 이긴다. hover 는 화면의 옅은 hover 클래스보다 진하게 이긴다. */
+table:has(> * > tr > .sheet-cell) { border-collapse: separate; border-spacing: 0 3px; background-color: hsl(var(--sheet-gap)); }
+:where(table:has(> * > tr > .sheet-cell) > tbody > tr) { background-color: hsl(var(--sheet-row)); }
+table:has(> * > tr > .sheet-cell) > tbody > tr:hover { background-color: hsl(var(--sheet-row-hover)); }
+/* 항목명은 값과 같은 쪽(D-331) — 기본 왼쪽. 특이도 0 이라 열의 text-right·text-center 가 이긴다. */
+:where(.sheet-head) { text-align: left; }
+html.manager table:has(> * > tr > .sheet-cell) > thead { background-color: hsl(var(--sheet-gap)); }
 
 /* ── Focus ring — 키보드 접근성 (마우스 클릭 시는 안 보이게) ────────────── */
 *:focus { outline: none; }
@@ -415,10 +548,6 @@ button[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
-/* ── placeholder 가독성 개선 (너무 흐리면 안 보임) ───────────────────────── */
-::placeholder {
-  color: hsl(var(--muted-foreground) / 0.55);
-}
 
 /* ── Scrollbar ─────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
@@ -483,6 +612,21 @@ button[aria-disabled="true"] {
 }
 
 /* ── Skeleton loading shimmer ──────────────────────────────────────────── */
+/* 200ms 안에 끝나는 조회는 스피너·골격을 띄우지 않는다 — 자리는 처음부터 차지한다(D-340). */
+@keyframes wait-in { from { opacity: 0; } }
+.wait-in { animation: wait-in 1ms linear 200ms both; }
+/* 상단바 아래 진행 줄 — 나타남은 300ms 뒤, 사라짐은 바로. */
+.fetch-line { opacity: 0; transition: opacity 140ms var(--motion-ease); }
+.fetch-line[data-on="true"] { opacity: 1; transition-delay: 300ms; }
+.fetch-line[data-on="true"] > span { animation: fetch-line 1.1s ease-in-out infinite; }
+@keyframes fetch-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+/* 처리 중인 버튼은 못 누르는 버튼과 다르게 보인다. */
+button[aria-busy="true"]:disabled { opacity: 0.85; cursor: progress; }
+/* K8S 구축 진행 막대 — 진행 중임을 알리는 빛 */
+@keyframes build-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.build-sheen { background: linear-gradient(90deg, transparent, hsl(var(--primary-foreground) / 0.45), transparent); animation: build-sheen 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .build-sheen { animation: none; } }
+
 @keyframes skeleton-shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
@@ -495,7 +639,7 @@ button[aria-disabled="true"] {
     hsl(var(--muted) / 0.5) 100%
   );
   background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s var(--motion-ease) infinite;
+  animation: skeleton-shimmer 1.6s var(--motion-ease) infinite, wait-in 1ms linear 200ms both;
   border-radius: calc(6px * var(--corner));
 }
 
@@ -514,6 +658,28 @@ button[aria-disabled="true"] {
     opacity var(--motion-fast) var(--motion-ease), scale var(--motion-slow) var(--motion-spring);
 }
 .mi-press:active:not(:disabled):not([aria-disabled="true"]) { scale: 0.96; transition-duration: var(--motion-fast); transition-timing-function: var(--motion-ease); }
+/* 기호 버튼 3D(D-296, Manager BTN_ICON): 밝은 윗면·그늘진 아랫면 + 얕은 그림자 한 단계. hover 는 색만, 누르면 1px 내려가 눌린다.
+   그림자를 box-shadow 로 쓰므로 포커스 표시는 ring 대신 outline 이다. */
+.btn-raised {
+  color: hsl(var(--foreground));
+  border: 1px solid color-mix(in srgb, hsl(var(--border)) 85%, hsl(var(--foreground)));
+  background: linear-gradient(180deg, color-mix(in srgb, hsl(var(--card)) 92%, white), hsl(var(--card)) 45%, color-mix(in srgb, hsl(var(--card)) 93%, hsl(var(--foreground))));
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(15 23 42 / 0.07), 0 1px 1px rgb(15 23 42 / 0.1), 0 2px 4px -1px rgb(15 23 42 / 0.16);
+  transition: color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease), translate var(--motion-fast) var(--motion-ease);
+}
+html.dark .btn-raised {
+  background: linear-gradient(180deg, color-mix(in srgb, hsl(var(--card)) 84%, white), color-mix(in srgb, hsl(var(--card)) 94%, white));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.5), 0 2px 5px -1px rgb(0 0 0 / 0.6);
+}
+.btn-raised:hover:not(:disabled) { color: hsl(var(--primary)); border-color: color-mix(in srgb, hsl(var(--border)) 55%, hsl(var(--primary))); }
+.btn-raised:active:not(:disabled) {
+  translate: 0 1px;
+  background: color-mix(in srgb, hsl(var(--card)) 92%, hsl(var(--foreground)));
+  box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.24);
+}
+.btn-raised:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+html .btn-raised:disabled { opacity: 0.45; box-shadow: none; }
 /* 팝업: 트리거 쪽(Base UI --transform-origin)에서 자라난다. transition 이라 여는 도중 닫으면 바로 되돌아간다. */
 .mi-pop { transform-origin: var(--transform-origin, center); transition: scale var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
 .mi-pop[data-starting-style], .mi-pop[data-ending-style] { scale: 0.96; opacity: 0; }
@@ -522,6 +688,7 @@ button[aria-disabled="true"] {
 .mi-fade[data-starting-style], .mi-fade[data-ending-style] { opacity: 0; }
 /* 분절 탭 표시자: 탭마다 배경을 그리지 않고 표시자 하나가 미끄러진다(SegTabs). 선택이 바뀔 때만 움직인다(크기 재측정은 즉시).
    transform 대신 left 로 둔다 — 서브픽셀 위치가 버튼 배경과 똑같이 그려진다(작은 요소 하나라 레이아웃 비용은 없다). */
+.mi-seg-ind { box-shadow: var(--control-shadow); }
 .mi-seg-ind[data-moving] { transition: left var(--motion-slow) var(--motion-spring), width var(--motion-slow) var(--motion-spring); }
 /* 네온 테두리: 타일에 마우스를 올리거나 포커스하면 테두리가 강조색(--primary)으로 은은하게 빛나며 숨 쉰다(홈 런처 타일). */
 .mi-neon { transition: border-color var(--motion-slow) var(--motion-ease), box-shadow var(--motion-slow) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
@@ -692,10 +859,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
   margin-top: 0.875rem;
   margin-bottom: 0.375rem;
 }
-.ProseMirror p {
-  margin-bottom: 0.5rem;
-  line-height: 1.625;
-}
+.ProseMirror p { margin-bottom: 0.5rem; }
 .ProseMirror p:last-child {
   margin-bottom: 0;
 }
@@ -712,7 +876,6 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 /* Code */
 .ProseMirror code {
   background-color: hsl(var(--muted) / 0.6);
-  color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
   border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
@@ -747,7 +910,6 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 .ProseMirror li {
   margin: 0.25rem 0;
-  line-height: 1.6;
 }
 .ProseMirror li p { margin: 0; }
 
@@ -797,7 +959,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 /* Links */
 .ProseMirror a {
-  color: hsl(var(--primary));
+  color: hsl(var(--primary-text));
   text-decoration: underline;
   cursor: pointer;
 }
@@ -878,7 +1040,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
   margin-top: 0.75rem;
   margin-bottom: 0.25rem;
 }
-.rich-content p { margin-bottom: 0.375rem; line-height: 1.6; }
+.rich-content p { margin-bottom: 0.375rem; }
 .rich-content p:last-child { margin-bottom: 0; }
 .rich-content :is(strong, b) { font-weight: 700; }
 .rich-content em { font-style: italic; }
@@ -891,7 +1053,6 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 .rich-content code {
   background-color: hsl(var(--muted) / 0.6);
-  color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
   border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
@@ -908,7 +1069,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
 .rich-content pre code { background: none; color: hsl(var(--foreground) / 0.9); padding: 0; }
 .rich-content ul { list-style-type: disc; padding-left: 1.5rem; margin: 0.375rem 0; }
 .rich-content ol { list-style-type: decimal; padding-left: 1.5rem; margin: 0.375rem 0; }
-.rich-content li { margin: 0.125rem 0; line-height: 1.6; }
+.rich-content li { margin: 0.125rem 0; }
 .rich-content li p { margin: 0; }
 .rich-content ul[data-type="taskList"] { list-style: none; padding-left: 0.25rem; }
 .rich-content ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 0.5rem; }
@@ -926,7 +1087,7 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover {
   margin: 0.5rem 0;
 }
 .rich-content hr { border: none; border-top: 1px solid hsl(var(--border)); margin: 0.75rem 0; }
-.rich-content a { color: hsl(var(--primary)); text-decoration: underline; }
+.rich-content a { color: hsl(var(--primary-text)); text-decoration: underline; }
 .rich-content img { max-width: 100%; border-radius: 8px; margin: 0.375rem 0; display: block; }
 .rich-content table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 0.875rem; }
 /* 에디터에서 컬럼 폭을 조절한 표(colgroup 폭 보유)는 읽기 화면에서도 그 폭을 유지 */

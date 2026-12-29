@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.models.llm_ops import LlmOpsFinding, LlmOpsReport
 from app.services.llm_ops.analyzer import extract_json
 from app.services.llm_ops.runlog import RunLog, fmt_llm_line, llm_meta
+from app.services.number_format import fmt_num
 
 STATUS_RANK = {"healthy": 0, "warning": 1, "critical": 2}
 SEV_LABEL = {"critical": "심각", "warning": "경고", "info": "정보"}
@@ -39,16 +40,13 @@ def local_today(tz: str) -> date:
 
 def cluster_stats(db: Session, cluster, day: date, tz: str, carryover_days: int) -> dict[str, Any]:
     """클러스터 하루 집계 — LLM 과 무관한 결정적 값."""
-    from app.models.check_matrix import CheckMatrixResult
+    from app.services.inspector.health import check_summary
 
     start, end = day_bounds_utc(day, tz)
     f_all = db.query(LlmOpsFinding).filter(LlmOpsFinding.cluster_id == cluster.id).all()
     open_ = [f for f in f_all if f.state in ("open", "acked")]
     carry_cut = end - timedelta(days=carryover_days)
-    matrix = {"healthy": 0, "warning": 0, "critical": 0, "pending": 0}
-    for (st,) in db.query(CheckMatrixResult.status).filter(CheckMatrixResult.cluster_id == cluster.id).all():
-        key = getattr(st, "value", str(st))
-        matrix[key] = matrix.get(key, 0) + 1
+    checks = check_summary(db, cluster.id)["counts"]
     issues = {
         "open": len(open_),
         "critical": sum(1 for f in open_ if f.severity == "critical"),
@@ -57,12 +55,12 @@ def cluster_stats(db: Session, cluster, day: date, tz: str, carryover_days: int)
         "resolved": sum(1 for f in f_all if f.resolved_at and start <= f.resolved_at < end),
         "carryover": sum(1 for f in open_ if f.first_seen < carry_cut),
     }
-    status = "critical" if issues["critical"] or matrix.get("critical") else (
-        "warning" if issues["warning"] or matrix.get("warning") else "healthy")
+    status = "critical" if issues["critical"] or checks["critical"] else (
+        "warning" if issues["warning"] or checks["warning"] else "healthy")
     top = sorted(open_, key=lambda f: (0 if f.severity == "critical" else 1, -(f.occurrences or 0)))[:10]
     return {
         "cluster_id": str(cluster.id), "cluster_name": cluster.name, "status": status,
-        "matrix": matrix, "issues": issues,
+        "checks": checks, "issues": issues,
         "top": [{"id": str(f.id), "severity": f.severity, "title": f.title, "state": f.state,
                  "occurrences": f.occurrences, "first_seen": f.first_seen.isoformat() + "Z",
                  "steps": len(f.guide_steps or []), "carryover": f.first_seen < carry_cut} for f in top],
@@ -71,12 +69,12 @@ def cluster_stats(db: Session, cluster, day: date, tz: str, carryover_days: int)
 
 def merge_stats(per: list[dict[str, Any]]) -> dict[str, Any]:
     tot_issues = {k: sum(p["issues"][k] for p in per) for k in ("open", "critical", "warning", "new", "resolved", "carryover")}
-    tot_matrix: dict[str, int] = {}
+    tot_checks: dict[str, int] = {}
     for p in per:
-        for k, v in p["matrix"].items():
-            tot_matrix[k] = tot_matrix.get(k, 0) + v
+        for k, v in p["checks"].items():
+            tot_checks[k] = tot_checks.get(k, 0) + v
     status = max((p["status"] for p in per), key=lambda s: STATUS_RANK[s], default="healthy")
-    return {"status": status, "clusters": len(per), "issues": tot_issues, "matrix": tot_matrix,
+    return {"status": status, "clusters": len(per), "issues": tot_issues, "checks": tot_checks,
             "per_cluster": [{k: p[k] for k in ("cluster_id", "cluster_name", "status", "issues")} for p in per]}
 
 
@@ -84,7 +82,7 @@ def render_markdown(title: str, day: date, stats: dict[str, Any], narrative: dic
                     per: list[dict[str, Any]]) -> str:
     i = stats["issues"]
     lines = [f"# {title}", "", f"- 날짜: {day.isoformat()}",
-             f"- 종합: **{STATUS_LABEL[stats['status']]}** — 열린 이슈 {i['open']} (심각 {i['critical']} · 경고 {i['warning']})"
+             f"- 종합: **{STATUS_LABEL[stats['status']]}** — 열린 이슈 {fmt_num(i['open'])} (심각 {fmt_num(i['critical'])} · 경고 {fmt_num(i['warning'])})"
              f" · 신규 {i['new']} · 해결 {i['resolved']} · 이월 {i['carryover']}", ""]
     lines += ["## 요약", ""]
     if narrative.get("summary"):
@@ -99,15 +97,15 @@ def render_markdown(title: str, day: date, stats: dict[str, Any], narrative: dic
         pi = p["issues"]
         lines.append(f"| {p['cluster_name']} | {STATUS_LABEL[p['status']]} | {pi['critical']} | {pi['warning']} | {pi['new']}"
                      f" | {pi['resolved']} | {pi['carryover']} |")
-    m = stats["matrix"]
-    lines += ["", f"점검 매트릭스 현재 결과: 정상 {m.get('healthy', 0)} · 경고 {m.get('warning', 0)} · 심각 {m.get('critical', 0)}"
-              f" · 대기 {m.get('pending', 0)}", ""]
+    m = stats["checks"]
+    lines += ["", f"정기 점검 현재 결과: 정상 {fmt_num(m.get('healthy', 0))} · 경고 {fmt_num(m.get('warning', 0))} · 심각 {fmt_num(m.get('critical', 0))}"
+              f" · 미확인 {m.get('none', 0)}", ""]
     tops = [(p["cluster_name"], t) for p in per for t in p["top"]]
     if tops:
         lines += ["## 주요 이슈", ""]
         for name, t in tops[:20]:
             lines.append(f"- [{SEV_LABEL.get(t['severity'], t['severity'])}] {name} · {t['title']}"
-                         f" (발생 {t['occurrences']}회{' · 이월' if t['carryover'] else ''})")
+                         f" (발생 {fmt_num(t['occurrences'])}회{' · 이월' if t['carryover'] else ''})")
         lines.append("")
     return "\n".join(lines)
 
@@ -120,7 +118,7 @@ async def _narrate(db: Session, rl: RunLog, title: str, stats: dict[str, Any], p
     for p in per:
         facts.append(f"- {p['cluster_name']}: 상태 {p['status']}, 이슈 {p['issues']}")
         for t in p["top"][:5]:
-            facts.append(f"  · [{t['severity']}] {t['title']} (발생 {t['occurrences']}회, 이월 {t['carryover']})")
+            facts.append(f"  · [{t['severity']}] {t['title']} (발생 {fmt_num(t['occurrences'])}회, 이월 {t['carryover']})")
     result = await llm_service.chat_for_purpose(
         "ops_daily_report", wrap_untrusted("집계", "\n".join(facts)),
         options={"temperature": 0.2, "json_schema": REPORT_SCHEMA}, db=db)
@@ -161,7 +159,7 @@ async def generate(db: Session, rl: RunLog, *, day: Optional[date] = None, clust
         q = q.filter(Cluster.id.in_(cluster_ids))
     clusters = q.all()
     single = bool(cluster_ids) and len(clusters) == 1
-    rl.info(f"{day.isoformat()} 운영 점검 리포트 — 클러스터 {len(clusters)}개 ({tz})")
+    rl.info(f"{day.isoformat()} 운영 점검 리포트 — 클러스터 {len(clusters):,}개 ({tz})")
     do_analyze = cfg["report_analyze_first"] if analyze_first is None else analyze_first
 
     if do_analyze and clusters:
@@ -170,7 +168,7 @@ async def generate(db: Session, rl: RunLog, *, day: Optional[date] = None, clust
                 rl.info(f"── {c.name} 진단")
                 try:
                     s = await analyze_cluster(db, c, rl)
-                    rl.info(f"{c.name}: 이슈 {s.get('findings', 0)}건")
+                    rl.info(f"{c.name}: 이슈 {fmt_num(s.get('findings', 0))}건")
                 except Exception as e:  # noqa: BLE001
                     db.rollback()
                     rl.warn(f"{c.name} 진단 실패 — 이전 이슈로 리포트를 만듭니다: {e}")
@@ -212,7 +210,7 @@ async def generate(db: Session, rl: RunLog, *, day: Optional[date] = None, clust
 
             overall = made[0]
             notify_broadcast(db, type="llm_ops_report", title=f"{day.isoformat()} 운영 점검 리포트 — {STATUS_LABEL[overall['status']]}",
-                             body=f"리포트 {len(made)}건", link=f"/manager?tab=ai&report={overall['id']}", roles=("admin",))
+                             body=f"리포트 {len(made):,}건", link=f"/manager?tab=ai&report={overall['id']}", roles=("admin",))
             db.commit()
             rl.info("관리자에게 앱 알림을 보냈습니다.")
         except Exception as e:  # noqa: BLE001

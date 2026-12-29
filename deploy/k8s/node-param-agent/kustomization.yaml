@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: k8s-monitor-agent
 resources:
   - namespace.yaml
+  - rbac.yaml
   - daemonset.yaml
   # secret.yaml 은 secret.yaml.tmpl 에서 복사해 값을 채운 뒤 추가하세요.
   # - secret.yaml

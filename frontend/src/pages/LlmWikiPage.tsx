@@ -4,6 +4,7 @@
 // 동기화·초안 작성은 SSE 실행 로그와 함께(관리자는 git clone 같은 실행 명령 줄까지 본다).
 import { useMemo, useRef, useState } from 'react';
 import { BookMarked, FileText, GitBranch, Library, Plus, RefreshCw, Search, Sparkles, Trash2, Upload } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useAuthStore } from '@/stores/authStore';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
@@ -13,7 +14,7 @@ import {
   useLlmWikiSearch, useLlmWikiSources, usePreviewConfluenceSource, useSaveLlmWikiSource,
 } from '@/hooks/useLlmOps';
 import { llmWikiApi } from '@/services/api';
-import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
+import { cn, formatApiError, formatRelativeTime, formatNumber } from '@/lib/utils';
 import {
   ConfirmDialog,
   EmptyState,
@@ -54,7 +55,7 @@ export function LlmWikiPage() {
   const openCount = proposalsQ.data?.length ?? 0;
   const tabs = [
     ['pages', '위키 페이지'], ['docs', '원문 문서'], ['sources', '소스'],
-    ['proposals', openCount ? `변경 제안 ${openCount}` : '변경 제안'], ['search', '검색'],
+    ['proposals', openCount ? `변경 제안 ${formatNumber(openCount)}` : '변경 제안'], ['search', '검색'],
   ] as const;
 
   const runStream = async (title: string, url: string, body: unknown) => {
@@ -130,11 +131,11 @@ function PagesTab({ isAdmin, pageId, onPick, runStream, running }: {
               {pages.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => onPick(p.id)} aria-current={p.id === current ? 'true' : undefined}
-                    className={cn('flex w-full items-center justify-between gap-2 border-b border-border px-3 py-2 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    className={cn('flex w-full items-center justify-between gap-2 border-b border-border px-3 py-2 text-left text-sm hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       p.id === current && 'bg-secondary')}>
                     <span className="min-w-0 truncate text-foreground" title={p.topic}>{p.title}</span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {p.version ? `v${p.version}` : '초안 없음'}{p.openProposals ? ` · 제안 ${p.openProposals}` : ''}
+                      {p.version ? `v${p.version}` : '초안 없음'}{p.openProposals ? ` · 제안 ${formatNumber(p.openProposals)}` : ''}
                     </span>
                   </button>
                 </li>
@@ -147,8 +148,8 @@ function PagesTab({ isAdmin, pageId, onPick, runStream, running }: {
           <input aria-label="주제 질의" placeholder="관련 문서를 찾을 질의 (비우면 제목)" value={topic}
             onChange={(e) => setTopic(e.target.value)} className={INPUT} />
           <button type="button" className={cn(BTN, 'w-full justify-center')} disabled={!isAdmin || !title.trim() || create.isPending}
-            title={isAdmin ? '페이지 만들기' : ADMIN_ONLY} onClick={() => { void add(); }}>
-            <Plus className="h-4 w-4" aria-hidden /> 페이지 만들기
+            title={isAdmin ? '페이지 만들기' : ADMIN_ONLY} onClick={() => { void add(); }} aria-busy={create.isPending}>
+            <BusyLabel busy={create.isPending}><Plus className="h-4 w-4" aria-hidden /> 페이지 만들기</BusyLabel>
           </button>
         </div>
       </MacCard>
@@ -243,7 +244,7 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
               {(docsQ.data ?? []).map((d) => (
                 <li key={d.id}>
                   <button type="button" onClick={() => onPick(d.id)} aria-current={d.id === docId ? 'true' : undefined} title={d.title}
-                    className={cn('block w-full truncate border-b border-border px-3 py-1.5 text-left font-mono text-xs hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    className={cn('block w-full truncate border-b border-border px-3 py-1.5 text-left font-mono text-xs hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       d.id === docId ? 'bg-secondary text-foreground' : 'text-muted-foreground')}>
                     {d.path}
                   </button>
@@ -253,7 +254,7 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
           )}
       </MacCard>
       <MacCard title={doc ? doc.path : '문서'}
-        titleExtra={doc ? <span className="text-xs text-muted-foreground tabular-nums">{doc.sourceName} · {doc.lineCount}줄 · 청크 {doc.chunks.length}
+        titleExtra={doc ? <span className="text-xs text-muted-foreground tabular-nums">{doc.sourceName} · {formatNumber(doc.lineCount)}줄 · 청크 {formatNumber(doc.chunks.length)}
           {doc.sourceUrl && <> · <a href={doc.sourceUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">원문</a></>}</span> : undefined}>
         {!docId ? <EmptyState compact icon={FileText} title="문서를 고르세요" />
           : docQ.isLoading ? <LoadingState />
@@ -261,12 +262,12 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
               : doc ? (
                 <div className="space-y-3">
                   <details>
-                    <summary className="cursor-pointer text-xs text-muted-foreground">청크 {doc.chunks.length}개</summary>
+                    <summary className="cursor-pointer text-xs text-muted-foreground">청크 {formatNumber(doc.chunks.length)}개</summary>
                     <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-                      {doc.chunks.map((c) => <li key={c.id}>#{c.ordinal} · {c.lineFrom}–{c.lineTo}행 · {c.chars}자 · {c.headingPath}</li>)}
+                      {doc.chunks.map((c) => <li key={c.id}>#{c.ordinal} · {c.lineFrom}–{c.lineTo}행 · {formatNumber(c.chars)}자 · {c.headingPath}</li>)}
                     </ul>
                   </details>
-                  <pre className="max-h-[640px] overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed text-foreground">
+                  <pre className="max-h-[640px] overflow-auto rounded-xl bg-muted p-3 font-mono text-xs leading-relaxed text-foreground">
                     {lines.map((l, i) => (
                       <div key={i} ref={i + 1 === line ? (el) => { el?.scrollIntoView({ block: 'center' }); } : undefined}
                         className={cn(i + 1 === line && 'bg-primary/15')}>
@@ -336,7 +337,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="flex items-center gap-2">
                       <span className="font-medium text-foreground">{s.name}</span>
-                      <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground">{KIND_LABEL[s.kind]}</span>
+                      <span className="rounded-xl bg-secondary px-1.5 text-xs text-muted-foreground">{KIND_LABEL[s.kind]}</span>
                       {!s.enabled && <span className="text-xs text-muted-foreground">꺼짐</span>}
                     </p>
                     <p className="truncate font-mono text-xs text-muted-foreground" title={s.config.url ?? s.config.root ?? confluenceScope(s.config)}>
@@ -345,7 +346,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
                           : s.kind === 'confluence' ? confluenceScope(s.config) : '화면 업로드(.zip · .md)'}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
-                      문서 {s.docCount} · 청크 {s.chunkCount}
+                      문서 {formatNumber(s.docCount)} · 청크 {formatNumber(s.chunkCount)}
                       {s.lastSyncAt ? ` · ${formatRelativeTime(s.lastSyncAt)} ${s.lastSyncStatus === 'failed' ? '실패' : s.lastSyncStatus === 'partial' ? '일부 임베딩 실패' : '동기화'}` : ' · 동기화 전'}
                       {s.scheduleCron ? ` · 주기 ${s.scheduleCron}` : ''}
                     </p>
@@ -434,7 +435,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
             <SwitchToggle checked={b.enabled} onChange={(v) => setB({ enabled: v })} label="켜기" />
             <div className="flex justify-end gap-2 pt-1">
               <button type="button" className={BTN} onClick={() => setEditing(null)}>취소</button>
-              <button type="submit" className={BTN_PRIMARY} disabled={!b.name.trim() || save.isPending}>저장</button>
+              <button type="submit" className={BTN_PRIMARY} disabled={!b.name.trim() || save.isPending} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
             </div>
           </form>
         )}
@@ -479,8 +480,8 @@ function ConfluenceFields({ config, setCfg }: { config: LlmWikiSourceInput['conf
           <input value={config.runAs ?? ''} onChange={(e) => setCfg('runAs', e.target.value)} placeholder="등록자" className={INPUT} /></label>
       </div>
       <div className="space-y-1">
-        <button type="button" className={BTN} disabled={preview.isPending} onClick={() => preview.mutate(config)}>
-          <Search className="h-3.5 w-3.5" aria-hidden /> 범위 확인
+        <button type="button" className={BTN} disabled={preview.isPending} onClick={() => preview.mutate(config)} aria-busy={preview.isPending}>
+          <BusyLabel busy={preview.isPending}><Search className="h-3.5 w-3.5" aria-hidden /> 범위 확인</BusyLabel>
         </button>
         {preview.isError && <p className="text-xs text-status-critical">{formatApiError(preview.error)}</p>}
         {r && (
@@ -488,7 +489,7 @@ function ConfluenceFields({ config, setCfg }: { config: LlmWikiSourceInput['conf
             <p className="break-all font-mono text-muted-foreground">{r.cql}</p>
             {r.status !== 'ok' ? <p className="text-status-critical">{r.detail ?? r.status}</p> : (
               <>
-                <p className="text-muted-foreground">첫 쪽 {r.items.length}건{r.more ? ' (더 있음)' : ''} · 최대 {r.maxPages}건</p>
+                <p className="text-muted-foreground">첫 쪽 {formatNumber(r.items.length)}건{r.more ? ' (더 있음)' : ''} · 최대 {r.maxPages}건</p>
                 <ul className="max-h-40 overflow-auto">
                   {r.items.map((it) => (
                     <li key={it.id} className="truncate">
@@ -536,14 +537,14 @@ function ProposalsTab({ isAdmin }: { isAdmin: boolean }) {
               <li key={p.id} className="space-y-2 border-b border-border px-3 py-3 last:border-b-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-medium text-foreground">{p.pageTitle ?? '페이지'}</span>
-                  <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground">{ORIGIN_LABEL[p.origin]}</span>
+                  <span className="rounded-xl bg-secondary px-1.5 text-xs text-muted-foreground">{ORIGIN_LABEL[p.origin]}</span>
                   <span className="text-xs text-muted-foreground">{p.reason}{p.createdAt ? ` · ${formatRelativeTime(p.createdAt)}` : ''}</span>
                   {p.state !== 'open' && <span className="text-xs text-muted-foreground">· {p.state === 'approved' ? '승인' : '거절'} {p.decidedBy ?? ''}</span>}
                 </p>
                 <div className="grid gap-3 lg:grid-cols-2">
                   <div>
                     <p className="mb-1 text-xs text-muted-foreground">현재 본문</p>
-                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-xs text-foreground">{p.currentBodyMd || '(없음)'}</pre>
+                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-muted p-2 font-mono text-xs text-foreground">{p.currentBodyMd || '(없음)'}</pre>
                   </div>
                   <div>
                     <p className="mb-1 text-xs text-muted-foreground">{p.state === 'open' && isAdmin ? '제안 본문(고쳐서 승인할 수 있다)' : '제안 본문'}</p>
@@ -551,7 +552,7 @@ function ProposalsTab({ isAdmin }: { isAdmin: boolean }) {
                       <textarea aria-label="제안 본문" value={edits[p.id] ?? p.bodyMd} onChange={(e) => setEdits((v) => ({ ...v, [p.id]: e.target.value }))}
                         className={cn(INPUT, 'h-80 font-mono text-xs')} />
                     ) : (
-                      <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-xs text-foreground">{p.bodyMd}</pre>
+                      <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-muted p-2 font-mono text-xs text-foreground">{p.bodyMd}</pre>
                     )}
                   </div>
                 </div>

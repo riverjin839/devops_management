@@ -1,15 +1,13 @@
 import type { DocKind } from '@/types';
 
 export const KIND_LABEL: Record<DocKind, string> = {
-  guide: '문서', sheet: '시트', ops_note: '운영 노트', command: '명령어',
+  guide: '문서', sheet: '시트',
   wiki_page: '위키', wiki_doc: '위키 원본', ops_report: '운영 리포트',
 };
 export const KINDS = Object.keys(KIND_LABEL) as DocKind[];
 
 /** 「새 문서」 — 종류마다 원래 작성 화면으로 보낸다. 위키·리포트는 자동 생성이라 없다. */
 export const NEW_DOC_TARGETS: ReadonlyArray<{ kind: DocKind; to: string }> = [
-  { kind: 'guide', to: '/work-guides/new' },
-  { kind: 'ops_note', to: '/ops-notes/new' },
-  { kind: 'command', to: '/commands/new' },
+  { kind: 'guide', to: '/documents/guide/new' },
   { kind: 'sheet', to: '/sheets' },
 ];

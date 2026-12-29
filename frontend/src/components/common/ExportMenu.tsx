@@ -54,18 +54,18 @@ export function ExportMenu({ targetRef, filenameBase, disabled }: ExportMenuProp
         onClick={() => setOpen((v) => !v)}
         disabled={disabled || busy !== null}
         title="현재 화면을 PDF/PPT/PNG 로 추출"
-        className="h-7 text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 rounded-lg border border-border bg-card disabled:opacity-50"
+        className="h-8 text-sm text-muted-foreground inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-card disabled:opacity-50"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
         내보내기 <ChevronDown className="w-3 h-3" />
       </button>
       {open && (
-        <div className="absolute right-0 mt-1 z-50 min-w-[140px] rounded-md border border-border bg-card shadow-lg py-1">
+        <div className="absolute right-0 mt-1 z-50 min-w-[140px] rounded-xl border border-border bg-card shadow-lg py-1">
           {ITEMS.map(({ fmt, label, icon: Icon }) => (
             <button
               key={fmt}
               onClick={() => run(fmt)}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-muted/40 text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-secondary text-left"
             >
               <Icon className="w-3.5 h-3.5 text-muted-foreground" /> {label}
             </button>

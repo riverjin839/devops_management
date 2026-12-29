@@ -1,4 +1,5 @@
 /** Role / ClusterRole 목록 + 규칙 편집. 빌트인(system:*, cluster-admin …)은 읽기 전용이다. */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Save, Search, Shield, Trash2, Undo2 } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, useToastSafe } from '@/components/common';
@@ -14,6 +15,7 @@ import { GrantRiskDialog, RuleDiffList } from './GrantRiskDialog';
 import { Tag } from './RbacTags';
 import { RuleEditor } from './RuleEditor';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 /** ServiceAccount 탭의 "연결된 권한" 클릭 한 건 — 그 롤을 찾아 바로 선택시킨다.
  *  같은 롤을 두 번 연달아 눌러도 다시 반응하도록 매 클릭마다 새 객체(token)로 보낸다. */
@@ -270,14 +272,14 @@ export function RolePanel({
           ) : rows.length === 0 ? (
             <EmptyState icon={Shield} title="롤이 없습니다" compact />
           ) : (
-            <div className="overflow-x-auto border border-border rounded-md max-h-[520px] overflow-y-auto">
+            <div className="overflow-x-auto border border-border rounded-xl max-h-[520px] overflow-y-auto">
               <table className="w-full min-w-[460px] text-sm">
-                <thead className="sticky top-0">
-                  <tr className="bg-secondary">
+                <thead className="sticky top-0 bg-card">
+                  <tr>
                     {['범위', '이름', '규칙', ''].map((h, i) => (
                       <th
                         key={h || i}
-                        className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                        className={SHEET_TH}
                       >
                         {h}
                       </th>
@@ -292,7 +294,7 @@ export function RolePanel({
                         if (el) rowRefs.current.set(roleKey(r), el);
                         else rowRefs.current.delete(roleKey(r));
                       }}
-                      className={`border-t border-border cursor-pointer hover:bg-secondary/60 ${
+                      className={`border-t border-border cursor-pointer hover:bg-row-hover ${
                         roleKey(r) === selectedKey ? 'bg-primary/5' : ''
                       }`}
                       onClick={() => requestSelect(r)}
@@ -310,7 +312,7 @@ export function RolePanel({
                           }}
                           aria-pressed={roleKey(r) === selectedKey}
                           title={`${r.name} 규칙 편집`}
-                          className="text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-md"
+                          className="text-left hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-xl"
                         >
                           {r.name}
                         </button>
@@ -374,14 +376,14 @@ export function RolePanel({
               />
 
               {referencingBindings.length > 0 && (
-                <p className="text-xs leading-relaxed rounded-md border border-border bg-secondary text-foreground px-3 py-2">
+                <p className="text-xs leading-relaxed rounded-xl border border-border bg-secondary text-foreground px-3 py-2">
                   저장하면 이 롤을 참조하는 바인딩 {referencingBindings.length}개의 권한이 즉시 바뀝니다 — 영향
                   범위: {affectedScope.join(', ')}. 저장 전에 바뀌는 권한을 한 번 더 보여줍니다.
                 </p>
               )}
 
               {needsClusterRoleBinding && (
-                <p className="flex items-start gap-2 text-xs leading-relaxed rounded-md border border-status-warning/30 bg-status-warning/10 text-foreground px-3 py-2">
+                <p className="flex items-start gap-2 text-xs leading-relaxed rounded-xl border border-status-warning/30 bg-status-warning/10 text-foreground px-3 py-2">
                   <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-status-warning" aria-hidden="true" />
                   <span>
                     nodes 같은 클러스터 스코프(네임스페이스 없는) 리소스가 규칙에 있습니다. 이 롤은{' '}
@@ -426,7 +428,7 @@ export function RolePanel({
                         : withHint('저장')
                   }
                   aria-label={ariaWithHint('규칙 저장')}
-                  className="inline-flex h-8 items-center gap-1.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={buttonVariants({ size: 'sm' })}
                 >
                   <Save className="w-3.5 h-3.5" /> {upsert.isPending ? '저장 중…' : '저장'}
                 </button>

@@ -25,7 +25,7 @@ const PopoverContent = React.forwardRef<
       <BasePopover.Popup
         ref={ref}
         className={cn(
-          'mi-pop rounded-md border border-border bg-popover text-popover-foreground shadow-xl outline-none',
+          'mi-pop rounded-xl border border-border bg-popover text-popover-foreground shadow-xl outline-none',
           className,
         )}
         {...props}

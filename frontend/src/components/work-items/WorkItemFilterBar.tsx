@@ -30,9 +30,6 @@ interface WorkItemFilterBarProps {
   onJiraTypeChange: (v: string) => void;
   moduleFilter: string;
   onModuleChange: (v: string) => void;
-  sprints: { id: string; name: string; status?: string }[];
-  sprintId: string;
-  onSprintChange: (v: string) => void;
   /** 기간 순환 버튼 — 이번주 → 2주 → 이번달 → 해제. */
   dateModeActive: boolean;
   dateModeLabel: string;
@@ -72,10 +69,6 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
   }));
   const moduleOptions: FilterOption[] = (Object.entries(MODULE_CONFIG) as [WorkItemModule, { label: string }][])
     .map(([key, cfg]) => ({ value: key, label: cfg.label }));
-  const sprintOptions: FilterOption[] = p.sprints.map((s) => ({
-    value: s.id,
-    label: `${s.name}${s.status === 'active' ? ' (진행중)' : ''}`,
-  }));
 
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -89,7 +82,7 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
           onChange={(e) => p.onSearchChange(e.target.value)}
           placeholder="제목 검색"
           aria-label="제목 검색"
-          className={cn(FIELD, 'w-40 pl-8')}
+          className={cn(FIELD, 'w-36 pl-8')}
         />
       </div>
       {p.myName && (
@@ -109,16 +102,13 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
         onChange={(e) => p.onAssigneeChange(e.target.value)}
         placeholder={p.onlyMine && p.myName ? p.myName : '담당자'}
         aria-label="담당자"
-        className={cn(FIELD, 'w-[120px]')}
+        className={cn(FIELD, 'w-24')}
       />
       <FilterSelect label="우선순위" value={p.priority} onChange={p.onPriorityChange} options={PRIORITY_OPTIONS} />
       {p.jiraTypes.length > 0 && (
         <FilterSelect label="등록 타입" value={p.jiraType} onChange={p.onJiraTypeChange} options={p.jiraTypes.map((t) => ({ value: t, label: t }))} />
       )}
       <FilterSelect label="모듈" value={p.moduleFilter} onChange={p.onModuleChange} options={moduleOptions} />
-      {sprintOptions.length > 0 && (
-        <FilterSelect label="스프린트" value={p.sprintId} onChange={p.onSprintChange} options={sprintOptions} />
-      )}
       {/* 기간 — 순환 버튼과 from ~ to 는 한 덩어리로 줄바꿈한다(시작·끝이 다른 줄로 갈라지지 않게). */}
       <div className="flex flex-shrink-0 items-center gap-1.5" role="group" aria-label="시작일 기간">
         <button
@@ -136,7 +126,7 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
           onChange={(e) => p.onFromChange(e.target.value)}
           aria-label="시작일 (이후)"
           title="시작일 (이후)"
-          className={cn(FIELD, 'w-[132px] px-2 font-mono')}
+          className={cn(FIELD, 'w-[124px] px-2 tabular-nums')}
         />
         <span className="text-sm text-muted-foreground" aria-hidden="true">~</span>
         <input
@@ -145,7 +135,7 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
           onChange={(e) => p.onToChange(e.target.value)}
           aria-label="시작일 (이전)"
           title="시작일 (이전)"
-          className={cn(FIELD, 'w-[132px] px-2 font-mono')}
+          className={cn(FIELD, 'w-[124px] px-2 tabular-nums')}
         />
       </div>
       {/* 조건이 아니라 필터 자체를 다루는 동작 — 오른쪽 끝에 한 덩어리로 모은다. */}
@@ -158,10 +148,11 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
         <button
           type="button"
           onClick={p.onSave}
-          title="지금 설정한 필터를 다음 방문에도 그대로 사용"
-          className={cn(TOGGLE, TOGGLE_OFF)}
+          title="필터 저장 — 다음 방문에도 그대로 사용"
+          aria-label="필터 저장"
+          className={cn(TOGGLE, TOGGLE_OFF, 'w-8 justify-center px-0')}
         >
-          <Save className="h-3.5 w-3.5" aria-hidden="true" /> 필터 저장
+          <Save className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
         {p.trailing && (
           <div className="flex items-center gap-1.5 border-l border-border pl-1.5">{p.trailing}</div>

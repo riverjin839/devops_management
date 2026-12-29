@@ -285,7 +285,7 @@ DEFAULT_SKILLS: tuple[dict[str, Any], ...] = (
          body="# 이벤트 타임라인\n\n- 구간 안의 이벤트·변경·점검 결과를 시각순 표(시각 · 출처 · 대상 · 내용)로 만든다.\n- 같은 원인으로 보이는 줄은 묶어 표시한다.\n\n" + _GUARD,
          output_template="## 타임라인\n## 처음 이상\n## 추정 원인", examples="어제 02시~03시 사이에 무슨 일이 있었어"),
     dict(slug="daily-check", label="일일 점검 요약", category="점검", effort="medium",
-         description="오늘 점검 매트릭스·심층 점검·노드 인스펙터 결과에서 이상만 모아 요약할 때.",
+         description="오늘 인스펙터 정기 점검·노드 검사 결과에서 이상만 모아 요약할 때.",
          tools=["check_results", "node_inspector", "k8s_top"],
          body="# 일일 점검 요약\n\n- 정상 항목은 개수만, 이상 항목은 클러스터·항목·값·직전 대비를 표로.\n- 어제와 같은 이상은 '지속', 새 이상은 '신규'로 표시한다.\n\n" + _GUARD,
          output_template="## 신규 이상\n## 지속 이상\n## 정상 개수", examples="오늘 점검 결과 요약"),
@@ -300,8 +300,8 @@ DEFAULT_SKILLS: tuple[dict[str, Any], ...] = (
          body="# 주간보고 초안\n\n- 완료 업무는 프로젝트별로 묶어 한 줄씩.\n- 장애는 영향·원인·조치 한 줄씩.\n- 다음 주 예정은 진행 중 업무에서.\n\n" + _GUARD,
          output_template="## 완료\n## 장애\n## 변경\n## 다음 주", examples="이번 주 주간보고 초안"),
     dict(slug="wiki-ingest", label="위키 정리", category="위키", effort="medium", pinned=True,
-         description="대화·완료 업무·운영 노트를 위키 페이지 수정안으로 만들 때(관리자 승인 후 반영).",
-         tools=["wiki_search", "work_items_search", "ops_notes_search", "changes"],
+         description="대화·완료 업무를 위키 페이지 수정안으로 만들 때(관리자 승인 후 반영).",
+         tools=["wiki_search", "work_items_search", "changes"],
          body="# 위키 정리\n\n1. wiki_search 로 고칠 페이지를 찾는다(없으면 새 페이지 초안).\n2. 원천에서 사실만 옮기고 원천 링크를 단다.\n3. 결과는 페이지별 수정안(추가·바꿈)으로 낸다.\n\n" + _GUARD,
          output_template="## 대상 페이지\n## 수정안\n## 근거 원천", examples="이 대화 내용 위키에 정리해줘"),
     dict(slug="wiki-lint", label="위키 점검", category="위키", effort="medium", enabled=False,
@@ -315,6 +315,18 @@ DEFAULT_SKILLS: tuple[dict[str, Any], ...] = (
          body="# vLLM 튜닝 점검\n\n- 컨테이너 인자(max_num_seqs·gpu_memory_utilization·max_model_len)를 describe 로 읽는다.\n"
               "- KV 캐시 사용률·대기 요청·GPU 메모리를 promql 로 본다.\n- OOM·preemption 로그를 찾는다.\n\n" + _GUARD,
          output_template="## 현재 설정\n## 부하 대비\n## 제안 (실행 안 함)", examples="qwen 서빙 설정 괜찮아?"),
+    dict(slug="aistor-buckets", label="AIStor 버킷 조회", category="점검", effort="medium", pinned=True,
+         description="정해진 클러스터의 AIStor(MinIO) 버킷 목록·용량·버전 관리·쿼터·수명 주기 규칙을 mc 조회로 볼 때.",
+         tools=["aistor_mc", "promql"],
+         body="# AIStor 버킷 조회\n\n대상: {{cluster}}\n\n"
+              "1. aistor_mc action=buckets 로 버킷 목록을 본다.\n"
+              "2. 용량을 물으면 action=du(버킷을 주면 그 버킷의 1단계 경로별)로 본다.\n"
+              "3. 특정 버킷을 물으면 stat·versioning·quota·ilm 중 질문에 맞는 것만 부른다.\n"
+              "4. 서버·드라이브 상태를 물으면 action=info 를 쓴다.\n"
+              "5. 객체 목록(ls)은 버킷과 prefix 를 좁혀서만 부른다.\n\n"
+              "- AIStor 인스턴스가 여럿이면 instance 인자로 고른다. 등록이 없으면 공통 서비스 화면 등록을 안내한다.\n"
+              "- 크기는 사람이 읽는 단위로, 버킷은 표(버킷 · 크기 · 객체 수 · 수정 시각)로 낸다.\n\n" + _GUARD,
+         output_template="## 버킷\n## 확인한 명령\n## 참고", examples="prod-a AIStor 버킷 목록 보여줘\nml-data 버킷 용량과 버전 관리 상태"),
 )
 
 

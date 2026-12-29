@@ -1,12 +1,12 @@
 // DevOps 관리 서비스 상세(`/manager/devops/:kind/:id`) — Jenkins·ArgoCD·Keycloak·Nexus(공통 서비스 인스턴스)와 Isilon NAS(Isilon 서버).
 // 연결·사용 클러스터·담당자, 공통 서비스는 수집한 설정(컴포넌트별)·변경 이력·수집 이력, Isilon 은 쿼터 사용률·NFS 내보내기·명령 결과.
-// 「지금 수집」은 SSE 실시간 로그(RunLogPanel) — 관리자는 실제로 나간 명령 줄도 본다.
+// 「지금 수집」은 SSE 실행 — 오류는 토스트로 알린다(D-261).
 import { CLUSTER_BASE } from '@/lib/clusterHref';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, ExternalLink, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ConfirmDialog, useToast } from '@/components/common';
+import { ConfirmDialog, RunProgress, useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -18,7 +18,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteManagerDevops, useManagerDevopsDetail, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { camelizeKeys, managerApi } from '@/services/api';
 import type { ManagerDevopsKind, ManagerLevel } from '@/types';
 import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
@@ -35,7 +35,7 @@ function fmtBytes(n: number | null): string {
   let i = 0;
   let v = n;
   while (v >= 1024 && i < u.length - 1) { v /= 1024; i += 1; }
-  return `${v >= 100 ? v.toFixed(0) : v.toFixed(1)} ${u[i]}`;
+  return `${formatNumber(v, v >= 100 ? 0 : 1)} ${u[i]}`;
 }
 
 /** 공통 서비스 수집 컴포넌트 이름 → 화면 이름. */
@@ -83,11 +83,11 @@ function ConfigCard({ config }: { config: NonNullable<import('@/types').ManagerD
             <table className="w-full border-collapse text-sm">
               <tbody>
                 {rows.slice(0, 500).map((i) => (
-                  <tr key={i.key} className="hover:bg-secondary/40">
+                  <tr key={i.key} className="hover:bg-row-hover">
                     <td className={`${TD} w-[40%] break-all font-mono text-xs text-muted-foreground`}>{i.key}</td>
                     <td className={`${TD} break-all font-mono text-xs`}>
                       {i.value ?? ''}
-                      {i.changed && <span className="ml-2 rounded-md bg-status-warning/15 px-1 text-status-warning" title={`${i.changed.old ?? '없음'} → ${i.changed.new ?? '없음'}`}>24시간 안 변경</span>}
+                      {i.changed && <span className="ml-2 rounded-xl bg-status-warning/15 px-1 text-status-warning" title={`${i.changed.old ?? '없음'} → ${i.changed.new ?? '없음'}`}>24시간 안 변경</span>}
                     </td>
                   </tr>
                 ))}
@@ -111,7 +111,6 @@ export function ManagerDevopsPage() {
   const ov = useManagerOverview();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const abortRef = useRef<AbortController | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
   const del = useDeleteManagerDevops();
@@ -125,7 +124,7 @@ export function ManagerDevopsPage() {
     );
   }
   const d = q.data;
-  if (!d) return <PageShell density="hub"><div className="h-64 animate-pulse rounded-md bg-secondary" /></PageShell>;
+  if (!d) return <PageShell density="hub"><div className="h-64 animate-pulse rounded-xl bg-secondary" /></PageShell>;
 
   const s = d.service;
   const meta = devopsKind(kind);
@@ -136,28 +135,21 @@ export function ManagerDevopsPage() {
   const collect = async () => {
     const title = `${s.name} 지금 수집`;
     const run = runLog.begin(title, '요청 전송');
-    const ac = new AbortController();
-    abortRef.current = ac;
     let error: string | null = null;
     try {
       await postSse(managerApi.devopsCollectStreamUrl(kind, s.id), {}, (evt) => {
         if (evt.type === 'result') {
           const r = camelizeKeys<{ status?: string; ok?: boolean; connectionOk?: boolean }>(evt.result);
           const ok = r.ok ?? (r.status ? r.status === 'succeeded' : true);
-          run.log(ok ? 'info' : 'warn', ok ? '완료' : '완료 — 일부 실패, 로그 확인');
+          if (!ok) error = '일부 항목을 수집하지 못했습니다';
         } else if (evt.type === 'error') error = String(evt.message ?? '실행 실패');
         else if (evt.type !== 'run') applyRunEvent(run, evt);
-      }, ac.signal);
+      });
     } catch (e) {
-      if (!ac.signal.aborted) error = e instanceof Error ? e.message : String(e);
-      else run.log('warn', '로그 보기만 멈춤 — 서버 쪽 수집은 끝까지 진행된다');
-    } finally {
-      abortRef.current = null;
+      error = e instanceof Error ? e.message : String(e);
     }
-    if (error) {
-      run.log('error', error);
-      toast.error('수집 실패', error);
-    } else toast.success('수집 완료', s.name);
+    if (error) run.fail(error);
+    else toast.success('수집 완료', s.name);
     run.end();
     void qc.invalidateQueries({ queryKey: ['manager', 'devops'] });
   };
@@ -187,12 +179,13 @@ export function ManagerDevopsPage() {
         titleExtra={(
           <span className="flex flex-wrap items-center gap-2">
             {s.level !== 'ok' && <span className={cn('text-xs font-medium', LEVEL_TEXT[s.level])}>{LEVEL_LABEL[s.level]}</span>}
-            <span className="rounded-md border border-border px-1.5 text-xs text-muted-foreground">{meta.label}{s.version ? ` ${s.version}` : ''}</span>
+            <span className="rounded-xl border border-border px-1.5 text-xs text-muted-foreground">{meta.label}{s.version ? ` ${s.version}` : ''}</span>
             <span className="text-xs text-muted-foreground">{[s.hosting, s.owner && `담당 ${s.owner}`].filter(Boolean).join(' · ')}</span>
           </span>
         )}
         actions={(
           <>
+            {busy && <RunProgress />}
             <button type="button" className={BTN} disabled={!canOperate || busy} onClick={() => void collect()}
               title={withHint(kind === 'isilon' ? '읽기 전용 isi 명령으로 쿼터·NFS 내보내기 수집' : '설정값 수집 — 바뀐 값은 변경 이력으로')}
               aria-label={ariaWithHint('지금 수집')}>
@@ -213,7 +206,7 @@ export function ManagerDevopsPage() {
         )} />
 
       {s.level !== 'ok' && s.reasons.length > 0 && (
-        <div role="status" className={cn('flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm',
+        <div role="status" className={cn('flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm',
           s.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : s.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
           <span className="min-w-0 flex-1">{s.reasons.join(' · ')}</span>
         </div>
@@ -226,7 +219,7 @@ export function ManagerDevopsPage() {
           {iso && (
             <>
               {iso.connectionError && (
-                <div role="alert" className="flex items-center gap-2 rounded-md border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm">
+                <div role="alert" className="flex items-center gap-2 rounded-xl border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm">
                   {iso.connectionError}
                 </div>
               )}
@@ -237,7 +230,7 @@ export function ManagerDevopsPage() {
                       <thead><tr><th className={TH}>경로</th><th className={TH}>한도</th><th className={TH}>사용</th><th className={TH}>사용률</th></tr></thead>
                       <tbody>
                         {iso.quotas.map((r) => (
-                          <tr key={r.path} className="hover:bg-secondary/40">
+                          <tr key={r.path} className="hover:bg-row-hover">
                             <td className={cn(TD, 'font-mono text-xs', LEVEL_TEXT[r.level])}>{r.path}<LevelSr level={r.level} /></td>
                             <td className={`${TD} whitespace-nowrap tabular-nums`}>{fmtBytes(r.limit)}</td>
                             <td className={`${TD} whitespace-nowrap tabular-nums`}>{fmtBytes(r.used)}</td>
@@ -259,13 +252,13 @@ export function ManagerDevopsPage() {
                   </div>
                 )}
               </MacCard>
-              <MacCard title="NFS 내보내기" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{iso.exports.length}</span>} bodyPadding="p-0">
+              <MacCard title="NFS 내보내기" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(iso.exports.length)}</span>} bodyPadding="p-0">
                 {iso.exports.length === 0 ? <EmptyState compact title="내보내기 없음" /> : (
                   <table className="w-full border-collapse text-sm">
                     <thead><tr><th className={TH}>경로</th><th className={TH}>클라이언트</th><th className={TH}>읽기 전용</th></tr></thead>
                     <tbody>
                       {iso.exports.map((e, i) => (
-                        <tr key={String(e.id ?? i)} className="hover:bg-secondary/40">
+                        <tr key={String(e.id ?? i)} className="hover:bg-row-hover">
                           <td className={`${TD} font-mono text-xs`}>{e.paths.join(', ')}</td>
                           <td className={`${TD} text-xs`} title={e.clients.join('\n')}>{e.clients.slice(0, 3).join(', ')}{e.clientsTotal > 3 ? ` 외 ${e.clientsTotal - 3}` : ''}</td>
                           <td className={`${TD} text-xs`}>{e.readOnly ? '예' : ''}</td>
@@ -287,7 +280,7 @@ export function ManagerDevopsPage() {
                       <thead><tr><th className={TH}>컴포넌트</th><th className={TH}>키</th><th className={TH}>변경</th><th className={TH}>시각</th></tr></thead>
                       <tbody>
                         {common.changes.map((c) => (
-                          <tr key={c.id} className="hover:bg-secondary/40">
+                          <tr key={c.id} className="hover:bg-row-hover">
                             <td className={`${TD} whitespace-nowrap text-xs text-muted-foreground`}>{compLabel(c.component)}</td>
                             <td className={`${TD} break-all font-mono text-xs`}>{c.key}</td>
                             <td className={`${TD} break-all font-mono text-xs`}>{c.oldValue ?? '없음'} → {c.newValue ?? '없음'}</td>
@@ -330,9 +323,9 @@ export function ManagerDevopsPage() {
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   {iso.commands.map((c) => (
-                    <tr key={c.label} className="hover:bg-secondary/40">
+                    <tr key={c.label} className="hover:bg-row-hover">
                       <td className={cn(TD, !c.ok && 'text-status-critical')} title={c.error ?? undefined}>{c.label}{c.error && <span className="block truncate text-xs text-status-critical">{c.error}</span>}</td>
-                      <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{c.durationMs}ms</td>
+                      <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{formatNumber(c.durationMs)}ms</td>
                     </tr>
                   ))}
                 </tbody>
@@ -347,7 +340,7 @@ export function ManagerDevopsPage() {
                     {common.runs.map((r) => {
                       const [lv, label] = RUN_STATUS[r.status] ?? ['unknown', r.status];
                       return (
-                        <tr key={r.id} className="hover:bg-secondary/40">
+                        <tr key={r.id} className="hover:bg-row-hover">
                           <td className={TD}><span className={LEVEL_TEXT[lv]}>{label}</span><span className="ml-2 text-xs text-muted-foreground">{r.trigger === 'schedule' ? '주기' : r.startedBy ?? '수동'}</span></td>
                           <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{fmtTs(r.startedAt)}</td>
                         </tr>

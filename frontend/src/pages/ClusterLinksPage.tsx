@@ -21,9 +21,10 @@ import {
   useToast,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { ClusterLink, ClusterLinkGroup } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 type LayoutMode = 'table' | 'vertical' | 'horizontal';
 const LAYOUT_KEY   = 'cluster-links-layout';
@@ -112,7 +113,7 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
   const cls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const lbl = 'block text-xs font-medium text-muted-foreground mb-1';
   return (
-    <form onSubmit={submit} className="bg-secondary/40 border border-border/60 rounded-md p-3 space-y-2">
+    <form onSubmit={submit} className="bg-secondary/40 border border-border/60 rounded-xl p-3 space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label htmlFor={`${uid}-label`} className={lbl}>링크 이름 *</label>
@@ -136,7 +137,7 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
           <X className="w-3.5 h-3.5" /> 취소
         </button>
         <button type="submit" disabled={busy}
-          className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-1 disabled:opacity-50">
+          className={cn(buttonVariants(), 'flex gap-1')}>
           <Check className="w-3.5 h-3.5" /> {busy ? '저장 중…' : '저장'}
         </button>
       </div>
@@ -147,8 +148,8 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
 // ── Link card (vertical/horizontal modes) ─────────────────────────────────────
 function LinkCard({ link, onEdit, onDelete, gate }: { link: ClusterLink; onEdit: () => void; onDelete: () => void; gate: EditGate }) {
   return (
-    <div className="group relative flex items-start gap-3 px-3.5 py-3 bg-background hover:bg-secondary/60 border border-border/60 hover:border-primary/30 rounded-md transition-colors">
-      <div className="w-8 h-8 bg-secondary rounded-md flex items-center justify-center flex-shrink-0 mt-0.5">
+    <div className="group relative flex items-start gap-3 px-3.5 py-3 bg-background hover:bg-secondary/60 border border-border/60 hover:border-primary/30 rounded-xl transition-colors">
+      <div className="w-8 h-8 bg-secondary rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
         <Link2 className="w-4 h-4 text-muted-foreground" />
       </div>
       <div className="flex-1 min-w-0">
@@ -178,7 +179,7 @@ function CompactLinkCell({ link, onEdit, onDelete, fontClass, fsClass, gate }: {
   fontClass: string; fsClass: string; gate: EditGate;
 }) {
   return (
-    <div className={`group flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-muted/50 transition-colors ${fontClass} ${fsClass}`}>
+    <div className={`group flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-muted/50 transition-colors ${fontClass} ${fsClass}`}>
       <div className="flex-1 min-w-0">
         <a href={link.url} target="_blank" rel="noopener noreferrer"
           className="font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1 truncate">
@@ -458,7 +459,7 @@ export function ClusterLinksPage() {
     // ── Header row ──
     // Common header
     cells.push(
-      <div key="h-common" className={`relative flex items-center gap-1.5 border-b border-r ${borderCls} px-3 py-2 bg-secondary sticky top-0 z-10`}>
+      <div key="h-common" className={`relative flex items-center gap-1.5 border-b border-r ${borderCls} px-3 py-2 bg-surface-container-high sticky top-0 z-10`}>
         <Globe className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
         <span className="font-semibold text-xs text-foreground truncate">공통 링크</span>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums flex-shrink-0">({filteredCommonLinks.length})</span>
@@ -683,17 +684,12 @@ export function ClusterLinksPage() {
         <PageHeader
           icon={Link2}
           title="클러스터 주요 링크"
-          description={
-            <>
-              운영 클러스터별 대시보드 · 모니터링 · 관리 콘솔을 한곳에서 빠르게 접근하세요.{' '}
-              {/* 한 줄 중립 요약 — KPI 타일 행 대체(DESIGN_SYSTEM.md §12.12-2) */}
-              {linksQ.isSuccess && (
-                <span className="tabular-nums">
-                  클러스터 {orderedGroups.length}개 · 링크 {totalLinks}개 · 공통 {commonLinks.length}개
-                </span>
-              )}
-            </>
-          }
+          hint="운영 클러스터별 대시보드 · 모니터링 · 관리 콘솔 링크 모음"
+          description={linksQ.isSuccess && (
+            <span className="tabular-nums">
+              클러스터 {orderedGroups.length}개 · 링크 {formatNumber(totalLinks)}개 · 공통 {commonLinks.length}개
+            </span>
+          )}
           actions={<ViewModeBar modes={VIEW_MODES} active={layout} onChange={changeLayout} />}
         />
 
@@ -711,7 +707,7 @@ export function ClusterLinksPage() {
 
         {/* 저장 충돌(409) — 새로고침 전까지 편집이 잠긴다 */}
         {conflict && (
-          <div role="alert" className="flex items-center gap-3 rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
+          <div role="alert" className="flex items-center gap-3 rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
             <AlertTriangle className="w-4 h-4 text-status-warning flex-shrink-0" aria-hidden="true" />
             <p className="flex-1 min-w-0 text-foreground">{conflict}</p>
             <button type="button" onClick={refreshLinks}

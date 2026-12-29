@@ -4,7 +4,7 @@
 
 - `ingest_router` : **JWT 없음**. Bearer 토큰(`ALERT_INGEST_TOKEN`)만 자체 검증하는 수신 창구.
   push 모드 클러스터의 수집기가 스냅샷을 보낸다.
-  토큰 미설정 시 **503 으로 fail-closed** (kubewatch / superpod ingest 와 동일 정책).
+  토큰 미설정 시 **503 으로 fail-closed**.
 - `router` : JWT 보호. 지표 카탈로그 CRUD, 지표 현재값, Prometheus 규칙/타겟/발화중 알람(조회 전용).
 
 수집 경로는 클러스터의 `observability_mode` 를 따른다:
@@ -68,6 +68,7 @@ from app.services.observability.view_settings import (
     snapshot_freshness,
 )
 from app.services.alertmanager_service import AlertmanagerService, alertmanager_service
+from app.services.number_format import fmt_num
 from app.services.prometheus_service import PrometheusService, aclose_if_private, prometheus_service
 
 logger = logging.getLogger(__name__)
@@ -369,7 +370,7 @@ def delete_module(
     if remaining:
         raise HTTPException(
             status_code=409,
-            detail=f"지표 {remaining}개가 남아 있는 모듈은 삭제할 수 없습니다. 지표를 먼저 삭제하거나 모듈을 사용 안 함으로 두세요.",
+            detail=f"지표 {fmt_num(remaining)}개가 남아 있는 모듈은 삭제할 수 없습니다. 지표를 먼저 삭제하거나 모듈을 사용 안 함으로 두세요.",
         )
     mod_id, label, key = mod.id, mod.label, mod.key
     db.delete(mod)
@@ -586,14 +587,14 @@ async def preview_metric(
     except asyncio.TimeoutError:
         return MetricPreviewOut(
             ok=False, duration_ms=_elapsed(),
-            error=f"Prometheus 응답이 {int(_PREVIEW_TIMEOUT_SEC)}초 안에 오지 않았습니다.")
+            error=f"Prometheus 응답이 {int(_PREVIEW_TIMEOUT_SEC):,}초 안에 오지 않았습니다.")
     except Exception as exc:  # noqa: BLE001 — fail-safe: 미리 조회는 절대 500 을 내지 않는다
         logger.warning("observability preview 실패 (cluster=%s): %s", body.cluster_id, exc)
         name = type(exc).__name__
         if "Connect" in name:
             msg = "Prometheus 에 연결할 수 없습니다."
         elif "Timeout" in name:
-            msg = f"Prometheus 응답이 {int(_PREVIEW_TIMEOUT_SEC)}초 안에 오지 않았습니다."
+            msg = f"Prometheus 응답이 {int(_PREVIEW_TIMEOUT_SEC):,}초 안에 오지 않았습니다."
         else:
             msg = f"미리 조회 실패: {exc}" if str(exc) else f"미리 조회 실패: {name}"
         return MetricPreviewOut(ok=False, duration_ms=_elapsed(), error=msg)
@@ -1014,9 +1015,8 @@ async def _noop_result() -> dict:
 def _verify_alert_token(authorization: str = Header(default="")) -> None:
     """Bearer <ALERT_INGEST_TOKEN> 검증.
 
-    Fail-closed: 토큰이 설정돼 있지 않으면 무인증 통과가 아니라 **수신 자체를 비활성화**한다
-    (kubewatch / superpod ingest 와 동일 정책). 스냅샷 수신구는 인터넷/사내망에 열리는
-    엔드포인트라 "설정을 깜빡했다"가 곧 무인증 공개가 되면 안 된다.
+    Fail-closed: 토큰이 설정돼 있지 않으면 무인증 통과가 아니라 **수신 자체를 비활성화**한다.
+    스냅샷 수신구는 인터넷/사내망에 열리는 엔드포인트라 "설정을 깜빡했다"가 곧 무인증 공개가 되면 안 된다.
     """
     expected = (settings.alert_ingest_token or "").strip()
     if not expected:

@@ -1,19 +1,17 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ExecOutputTabs } from './ExecOutputTabs';
-import type { BatchJobCommandTrace } from '@/services/api';
+import type { CommandTrace } from '@/services/api';
+import { formatNumber } from '@/lib/utils';
 
-/** 실측 명령 trace — 설계(런북/계획) 대비 실제로 나간 명령을 exit/duration/출력
- *  발췌와 함께 보여준다. 원래 BatchJobLogDetail 전용 로컬 컴포넌트였으나, SCP
- *  "다른 노드에서 불러오기" 등 다른 화면에서도 같은 shape(kind/command/exitCode/…)
- *  의 명령 trace 를 그대로 재사용하기 위해 공용으로 뺐다. */
-export function CommandTraceList({ commands }: { commands: BatchJobCommandTrace[] }) {
+/** 실측 명령 trace — 실제로 나간 명령을 exit/duration/출력 발췌와 함께 보여준다. */
+export function CommandTraceList({ commands }: { commands: CommandTrace[] }) {
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   if (commands.length === 0) return null;
   return (
     <div>
       <p className="text-xs text-muted-foreground mb-1">
-        실행된 명령 ({commands.length})
+        실행된 명령 ({formatNumber(commands.length)})
       </p>
       <div className="space-y-1">
         {commands.map((c, i) => {
@@ -25,7 +23,7 @@ export function CommandTraceList({ commands }: { commands: BatchJobCommandTrace[
               <button
                 type="button"
                 onClick={() => hasOutput && setOpenIdx(open ? null : i)}
-                className={`w-full px-2 py-1.5 flex items-center gap-2 text-left ${hasOutput ? 'hover:bg-secondary/50 cursor-pointer' : 'cursor-default'}`}
+                className={`w-full px-2 py-1.5 flex items-center gap-2 text-left ${hasOutput ? 'hover:bg-row-hover cursor-pointer' : 'cursor-default'}`}
               >
                 <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground flex-shrink-0">
                   {c.kind}
@@ -37,7 +35,7 @@ export function CommandTraceList({ commands }: { commands: BatchJobCommandTrace[
                   {c.exitCode === null || c.exitCode === undefined ? 'exit —' : `exit ${c.exitCode}`}
                 </span>
                 <span className="text-xs font-mono text-muted-foreground tabular-nums flex-shrink-0">
-                  {c.durationMs}ms
+                  {formatNumber(c.durationMs)}ms
                 </span>
                 {hasOutput && (open
                   ? <ChevronUp className="w-3 h-3 text-muted-foreground flex-shrink-0" />

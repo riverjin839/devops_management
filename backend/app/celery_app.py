@@ -1,16 +1,12 @@
-"""
-Celery 앱 설정 및 스케줄 태스크
-- 점검 매트릭스(check_matrix) 디스패처가 매분 모든 클러스터/항목의 cron 을 평가해 실행
-  (구 아침/점심/저녁 하드코딩 스케줄 완전 대체)
-"""
+"""Celery 앱 설정 및 스케줄 태스크."""
 from celery import Celery
-from celery.exceptions import Retry
 from celery.schedules import crontab
 from datetime import datetime
 import asyncio
 
 from app.config import settings
 from app.services import command_trace
+from app.services.number_format import fmt_num
 
 # 실행 명령 추적 — 워커 안 subprocess(kubectl·ansible …)도 실행 로그 sink 가 꽂혀 있으면 기록된다.
 command_trace.install()
@@ -41,13 +37,11 @@ celery_app.conf.update(
     redis_socket_connect_timeout=3,
 )
 
-# LLM 자동 분석은 전용 `llm` 큐로 라우팅한다 — 점검/배치잡이 쓰는 기본(celery) 큐의
+# LLM 을 오래 기다리는 작업은 전용 `llm` 큐로 라우팅한다 — 점검/배치잡이 쓰는 기본(celery) 큐의
 # 2-slot 워커 풀을 LLM 대기(최대 120s+)로 점유하지 않도록 격리. 소비자는
 # `celery -A app.celery_app worker -Q llm --concurrency=1` 로 따로 띄운다
 # (deploy/k8s/base/celery/worker-llm.yaml · docker-compose `celery-worker-llm`).
 celery_app.conf.task_routes = {
-    "app.celery_app.run_auto_incident_analysis": {"queue": "llm"},
-    "app.celery_app.run_auto_incident_analysis_k8s_event": {"queue": "llm"},
     "app.celery_app.backfill_embeddings": {"queue": "llm"},
     "app.celery_app.run_llm_ops_analysis": {"queue": "llm"},
     "app.celery_app.run_llm_ops_report": {"queue": "llm"},
@@ -56,31 +50,15 @@ celery_app.conf.task_routes = {
 
 # Beat 스케줄 설정
 celery_app.conf.beat_schedule = {
-    # 점검 매트릭스 디스패처 — 매분 Cluster.check_cron_expr(core_bundle) +
-    # CheckMatrixSchedule(deep_check/addon 행) 을 평가해 due 한 것만 실행.
-    "check-matrix-dispatch": {
-        "task": "app.celery_app.run_check_matrix_dispatch",
-        "schedule": crontab(minute="*"),
-        # 워커 슬롯이 밀려 늦게 집힌 디스패치는 버린다 — 다음 분 디스패치와 겹쳐 같은 셀을
-        # 두 번 큐잉하지 않게(셀 단위 조건부 claim 과 이중 방어).
-        "options": {"expires": 55},
-    },
-    # 점검 매트릭스 이력 리텐션 정리 (매일 03:00 KST)
-    "check-matrix-log-purge": {
-        "task": "app.celery_app.run_check_matrix_log_purge",
-        "schedule": crontab(hour=3, minute=0),
-    },
-    # deep_check_results 리텐션 정리 (매일 03:10 KST)
-    "deep-check-results-purge": {
-        "task": "app.celery_app.run_deep_check_results_purge",
-        "schedule": crontab(hour=3, minute=10),
-    },
-    # 나머지 로그성 테이블(daily_check_logs/check_logs/k8s_events/audit_logs/
-    # user_notifications) 리텐션 정리 — 지금까지 purge 대상이 아니어서 무기한
-    # 증가했다. 위 두 purge 와 겹치지 않게 03:20 KST.
+    # 로그성 테이블(check_logs/k8s_events/audit_logs/user_notifications …) 리텐션 정리 — 03:20 KST.
     "log-tables-purge": {
         "task": "app.celery_app.run_log_tables_purge",
         "schedule": crontab(hour=3, minute=20),
+    },
+    # 드롭 추적이 남긴 pwru 임시 특권 파드 정리 — 실행 중 서버 재시작·삭제 실패 대비.
+    "drop-trace-cleanup": {
+        "task": "app.celery_app.run_drop_trace_cleanup",
+        "schedule": crontab(minute="*/5"),
     },
     # 업무 마감 알림 — 담당자에게 내일 마감·오늘 마감·지연 전환(하루 1회, dedupe_key 로 중복 방지). 08:40 KST.
     "work-item-due-reminder": {
@@ -98,11 +76,17 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.dispatch_resource_count_snapshot",
         "schedule": crontab(minute="*"),
     },
-    # BatchJob.cron 디스패처 — 매 분마다 등록된 잡들을 스캔하고
-    # cron 표현식이 매치하는 잡을 run_batch_job 으로 큐잉.
-    "batch-job-dispatcher": {
-        "task": "app.celery_app.run_batch_job_dispatcher",
+    # GitLab 동기화 — 설정한 확인 주기가 지난 클러스터의 차이를 다시 세고, 켜 두었으면 병합된 변경을 가져온다.
+    "gitlab-sync-poll": {
+        "task": "app.celery_app.poll_gitlab_sync",
         "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
+    # K8S 인스펙터 정기 실행 — (클러스터, 그룹)별 cron 을 매분 평가해 때가 된 그룹을 run_inspector_job 으로 큐잉.
+    "inspector-schedule-dispatcher": {
+        "task": "app.celery_app.dispatch_inspector_schedules",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
     },
     # 클러스터 아이템(현황 카드) 자동 수집 디스패처 — 매시 정각, 스케줄 시(KST) 일치 아이템 수집.
     # 기본 'K8s 노드 수' 아이템은 schedule_hour=1 (새벽 1시) 로 매일 1회 수집된다.
@@ -167,11 +151,29 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(minute="*"),
         "options": {"expires": 55},
     },
+    # 노드 상태 판정 — 무응답·K8S NotReady·커널 기준·메트릭 기준을 대 보고 바뀐 것만 기록·알림(노드 메트릭 ▸ 상태). DB 만 읽는다.
+    "node-health-judge": {
+        "task": "app.celery_app.run_node_health_judge",
+        "schedule": 30.0,
+        "options": {"expires": 25},
+    },
+    # 노드 상태 판정에 쓸 K8S 노드 목록 — 에이전트가 보고하는 클러스터마다 매분 읽는다.
+    "node-health-observe-dispatcher": {
+        "task": "app.celery_app.dispatch_node_health_observe",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
     # 공통 서비스(LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS) 설정 변경 감지 — 감시 주기(AppSetting common_services.watch,
     # 기본 30분)가 지난 인스턴스를 인스턴스별 태스크로 팬아웃 → 저장된 접속 정보로 수집·변경 이력.
     "common-services-watch-dispatcher": {
         "task": "app.celery_app.dispatch_common_services_watch",
         "schedule": crontab(minute="*"),
+    },
+    # K8S 구축 — 보고가 끊긴 설치 Job 확인과 끝난 점검 반영. 도는 작업이 없으면 조회 1번으로 끝난다.
+    "cluster-build-watch": {
+        "task": "app.celery_app.watch_cluster_builds",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
     },
 }
 
@@ -187,222 +189,6 @@ def _dispatch_jitter() -> float:
     return random.uniform(0, j) if j > 0 else 0.0
 
 
-@celery_app.task(bind=True, name="app.celery_app.run_check_matrix_dispatch", ignore_result=True)
-def run_check_matrix_dispatch(self):
-    """점검 매트릭스 디스패처 — 매분 실행, due 한 core_bundle(Cluster.check_cron_expr) +
-    항목별 스케줄(CheckMatrixSchedule) 을 평가해 그 자리에서 동기 실행.
-
-    구 run_scheduled_check/run_scheduled_single_check(고정 09/13/18시 + CheckSchedule
-    on/off) 를 완전 대체. core_bundle 실행은 기존 DailyChecker.run_daily_check() 를
-    그대로 호출하므로 Cluster.status authority·AI 리뷰 파이프라인은 무변경.
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.services import check_matrix_service as cms
-
-    db = SessionLocal()
-    try:
-        import os
-        try:
-            jitter = float(os.getenv("K8S_DISPATCH_JITTER_SECONDS", "20"))
-        except ValueError:
-            jitter = 20.0
-        return cms.dispatch_due(db, jitter_seconds=jitter)
-    except Exception as e:  # noqa: BLE001
-        logging.getLogger(__name__).exception("run_check_matrix_dispatch failed: %s", e)
-        return {"error": str(e)[:200]}
-    finally:
-        db.close()
-
-
-@celery_app.task(
-    bind=True,
-    name="app.celery_app.run_check_matrix_core_bundle_one",
-    time_limit=180,
-    soft_time_limit=150,
-    ignore_result=True,
-)
-def run_check_matrix_core_bundle_one(self, cluster_id: str):
-    """디스패처가 fan-out 한 단일 클러스터 core_bundle 실행.
-
-    독립된 time_limit 을 가지므로 이 클러스터가 느리거나 멎어도 같은 분에 큐잉된
-    다른 클러스터/셀 태스크에 영향을 주지 않는다(과거엔 디스패처 태스크 하나 안에서
-    전 클러스터를 직렬 실행해 하나가 느리면 전체가 5분 SIGKILL 로 유실됐다).
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.models import Cluster
-    from app.services import check_matrix_service as cms
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
-        if cluster is None:
-            return {"error": "cluster not found", "cluster_id": cluster_id}
-        cms.run_core_bundle(db, cluster)
-        return {"cluster_id": cluster_id, "ok": True}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception("check-matrix core_bundle task failed cluster_id=%s: %s", cluster_id, e)
-        return {"error": str(e)[:200], "cluster_id": cluster_id}
-    finally:
-        db.close()
-
-
-@celery_app.task(
-    bind=True,
-    name="app.celery_app.run_check_matrix_cell_one",
-    time_limit=280,
-    soft_time_limit=240,
-    ignore_result=True,
-)
-def run_check_matrix_cell_one(self, item_id: str, cluster_id: str):
-    """디스패처가 fan-out 한 단일 item×cluster 셀(deep_check/addon) 실행."""
-    import logging
-    from app.database import SessionLocal
-    from app.models import Cluster, CheckMatrixItem
-    from app.services import check_matrix_service as cms
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        item = db.query(CheckMatrixItem).filter(CheckMatrixItem.id == item_id).first()
-        cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
-        if item is None or cluster is None:
-            return {
-                "error": "item or cluster not found",
-                "item_id": item_id,
-                "cluster_id": cluster_id,
-            }
-        # 큐잉(지터 최대 20초) 사이에 항목이 꺼졌거나 셀 스케줄이 꺼졌으면 실행하지 않는다.
-        from app.models import CheckMatrixSchedule
-        sch = (
-            db.query(CheckMatrixSchedule)
-            .filter(CheckMatrixSchedule.item_id == item.id, CheckMatrixSchedule.cluster_id == cluster.id)
-            .first()
-        )
-        if not item.enabled or sch is None or not sch.enabled or not sch.cron_expr:
-            return {"item_id": item_id, "cluster_id": cluster_id, "executed": False, "skipped": "disabled"}
-        executed = cms.execute_item_for_cluster(db, item, cluster)
-        return {"item_id": item_id, "cluster_id": cluster_id, "executed": executed}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception(
-            "check-matrix cell task failed item_id=%s cluster_id=%s: %s", item_id, cluster_id, e,
-        )
-        return {"error": str(e)[:200], "item_id": item_id, "cluster_id": cluster_id}
-    finally:
-        db.close()
-
-
-@celery_app.task(
-    bind=True,
-    name="app.celery_app.run_check_matrix_definition_one",
-    time_limit=280,
-    soft_time_limit=240,
-    ignore_result=True,
-)
-def run_check_matrix_definition_one(self, definition_id: str, cluster_id: str):
-    """디스패처가 fan-out 한 단일 DeepCheckDefinition×cluster 실행."""
-    import logging
-    from app.database import SessionLocal
-    from app.models import Cluster
-    from app.services import check_matrix_service as cms
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
-        if cluster is None:
-            return {"error": "cluster not found", "cluster_id": cluster_id}
-        return cms.execute_definition_for_cluster(db, definition_id, cluster)
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception(
-            "check-matrix definition task failed definition_id=%s cluster_id=%s: %s",
-            definition_id, cluster_id, e,
-        )
-        return {
-            "error": str(e)[:200],
-            "definition_id": definition_id,
-            "cluster_id": cluster_id,
-        }
-    finally:
-        db.close()
-
-
-@celery_app.task(
-    bind=True,
-    name="app.celery_app.run_check_matrix_run_one",
-    time_limit=280,
-    soft_time_limit=240,
-    ignore_result=True,
-)
-def run_check_matrix_run_one(self, run_id: str):
-    """사용자가 트리거한 일괄 수행(클러스터 열 / 항목 행)의 개별 셀 실행.
-
-    ``CheckMatrixRun`` 이 이미 queued 로 만들어져 있고, 이 태스크는 그 레코드를
-    running → success/failed/skipped 로 진행시킨다. 셀마다 독립 태스크라 느린
-    클러스터 하나가 나머지 셀을 막지 않는다.
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.models.check_matrix import CheckMatrixRun, CheckMatrixRunState
-    from app.services import check_matrix_service as cms
-    from app.services.tenant_concurrency import WAIT_INTERVAL, TenantRunLimitTimeout, acquire_run_slot
-
-    db = SessionLocal()
-    try:
-        run = db.query(CheckMatrixRun).filter(CheckMatrixRun.id == run_id).first()
-        if run is None or run.run_state != CheckMatrixRunState.queued:
-            return {"run_id": run_id, "skipped": True}
-
-        def _note(msg: str) -> None:
-            run.message = msg  # 수행 로그의 대기 중 행에 사유 표시
-            db.commit()
-            cms._progress(db, run, f"대기 — {msg}")
-
-        try:
-            # 매트릭스는 queued 30분 초과 run 을 stale 로 마감하므로(_sweep_stale_runs) 대기는 20분까지.
-            slot = acquire_run_slot(self, db, cluster_id=run.cluster_id, kind="check_matrix_run",
-                                    ref=run_id, label="점검 매트릭스 셀", on_wait=_note,
-                                    max_wait_retries=20 * 60 // WAIT_INTERVAL)
-        except TenantRunLimitTimeout as e:
-            cms._finish_run(run, CheckMatrixRunState.failed, error=str(e))
-            db.commit()
-            return {"run_id": run_id, "error": "tenant_limit_timeout"}
-        try:
-            return cms.execute_run(db, run_id)
-        finally:
-            slot.release()
-    except Retry:
-        raise  # 테넌트 슬롯 대기 — 재시도 예외는 삼키지 않는다
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        logging.getLogger(__name__).exception("check-matrix run task failed run_id=%s: %s", run_id, e)
-        return {"error": str(e)[:200], "run_id": run_id}
-    finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_check_matrix_log_purge", ignore_result=True)
-def run_check_matrix_log_purge(self):
-    """점검 매트릭스 이력 리텐션 정리 — 매일 03:00 KST, 설정된 보관 일수 초과분 청크 삭제."""
-    import logging
-    from app.database import SessionLocal
-    from app.services import check_matrix_service as cms
-
-    db = SessionLocal()
-    try:
-        return cms.purge_expired_logs(db)
-    except Exception as e:  # noqa: BLE001
-        logging.getLogger(__name__).exception("run_check_matrix_log_purge failed: %s", e)
-        return {"error": str(e)[:200]}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.collect_resource_counts")
 def collect_resource_counts(self):
     """전 클러스터 리소스 수 스냅샷(하루 1회). 일일점검 리뷰 추세용.
@@ -411,13 +197,14 @@ def collect_resource_counts(self):
     실패가 다음 클러스터를 막지 않도록 개별 try/except.
     """
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster, SnapshotSource
     from app.services import resource_count_service as rcs
 
     db = SessionLocal()
     results: list[dict] = []
     try:
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             try:
                 snap = rcs.collect_for_cluster(db, cluster, source=SnapshotSource.auto.value)
                 results.append({"cluster": cluster.name, "snapshot_id": str(snap.id)})
@@ -460,7 +247,7 @@ def collect_resource_counts_one(self, cluster_id: str, user_id: str | None = Non
 def dispatch_resource_count_snapshot(self):
     """운영자 설정 cron 에 맞춰 리소스 수 스냅샷을 트리거(매분 평가).
 
-    배치잡 디스패처와 동일하게 croniter + tz + last_run 앵커로 cron 틱당 최대 1회 발사.
+    croniter + tz + last_run 앵커로 cron 틱당 최대 1회 발사.
     """
     import logging
     from datetime import datetime, timedelta, timezone as _tz
@@ -517,305 +304,38 @@ def dispatch_resource_count_snapshot(self):
         db.close()
 
 
-@celery_app.task(bind=True, name="app.celery_app.run_batch_job")
-def run_batch_job(
-    self,
-    job_id: str,
-    *,
-    password: str | None = None,
-    private_key: str | None = None,
-    trigger: str = "schedule",
-    triggered_by_user_id: str | None = None,
-    triggered_by_username: str | None = None,
-):
-    """Execute a registered batch job by id.
-
-    Used for scheduled runs (Celery Beat) and ad-hoc background triggers
-    (`trigger="bulk"` from the bulk-run endpoint, which passes the
-    requesting user via `triggered_by_*` so the resulting BatchJobRun keeps
-    an admin-visible record of who queued it — pure `trigger="schedule"`
-    runs from Beat leave these None). If `password`/`private_key` are not
-    supplied, `execute_job` falls back to the encrypted credentials saved
-    on the BatchJob row.
-    """
-    from uuid import UUID
+@celery_app.task(name="app.celery_app.poll_gitlab_sync", ignore_result=True, time_limit=600)
+def poll_gitlab_sync():
+    """GitLab 클러스터 브랜치의 변경 확인·자동 가져오기."""
     from app.database import SessionLocal
-    from app.services.batch_job_service import get_job_or_404
+    from app.services.gitlab_sync import service
 
-    db = SessionLocal()
-    try:
-        job = get_job_or_404(db, UUID(job_id))
-        if not job.enabled:
-            return {"job_id": job_id, "skipped": True, "reason": "disabled"}
-
-        # 멀티테넌시 5단계 — 클러스터 소유 테넌트의 동시 실행 상한. 차 있으면 재시도로 돌려보낸다.
-        from app.services.tenant_concurrency import TenantRunLimitTimeout, acquire_run_slot
-        try:
-            slot = acquire_run_slot(self, db, cluster_id=job.cluster_id, kind="batch_job",
-                                    ref=job_id, label=job.name)
-        except TenantRunLimitTimeout as e:
-            _record_batch_job_wait_timeout(db, job, str(e), trigger=trigger,
-                                           user_id=triggered_by_user_id, username=triggered_by_username)
-            return {"job_id": job_id, "skipped": True, "reason": "tenant_limit_timeout"}
-
-        try:
-            return _run_batch_job_body(self, db, job, job_id, password=password, private_key=private_key,
-                                       trigger=trigger, triggered_by_user_id=triggered_by_user_id,
-                                       triggered_by_username=triggered_by_username)
-        finally:
-            slot.release()
-    finally:
-        db.close()
+    with SessionLocal() as db:
+        return {"checked": service.poll(db)}
 
 
-def _record_batch_job_wait_timeout(db, job, message: str, *, trigger: str,
-                                   user_id: str | None, username: str | None) -> None:
-    """테넌트 슬롯 대기 초과 — 실행 이력에 실패 행을 남겨 "로그 보기"에서 사유가 보이게 한다."""
-    from app.models.batch_job import BatchJobRun
-
-    now = datetime.utcnow()
-    try:
-        db.add(BatchJobRun(
-            job_id=job.id, status="error", trigger=trigger, triggered_by_user_id=user_id,
-            triggered_by_username=username, error=message[:1000], stderr=message,
-            steps=[{"id": "tenant_slot", "label": "테넌트 실행 슬롯", "status": "failed", "detail": message}],
-            duration_ms=0, started_at=now, finished_at=now,
-        ))
-        db.commit()
-    except Exception:  # noqa: BLE001
-        db.rollback()
-
-
-def _run_batch_job_body(self, db, job, job_id: str, *, password, private_key, trigger,
-                        triggered_by_user_id, triggered_by_username):
-    from app.services.batch_job_service import execute_job
-
-    # "중지" 요청이 이 실행을 revoke(terminate=True) 로 찾아 죽일 수 있도록
-    # 자기 자신의 celery task id 를 잡에 기록해둔다. execute_job 이 끝나면
-    # (성공/실패 불문) 항상 다시 None 으로 지운다.
-    job.active_task_id = self.request.id
-    db.commit()
-
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    try:
-        try:
-            run, result = loop.run_until_complete(
-                execute_job(
-                    db,
-                    job,
-                    password=password,
-                    private_key=private_key,
-                    trigger=trigger,
-                    triggered_by_user_id=triggered_by_user_id,
-                    triggered_by_username=triggered_by_username,
-                )
-            )
-        finally:
-            # execute_job 이 정상 경로(_run_and_record)를 못 타고 일찍 raise 하는
-            # 예외적인 경우(예: UnknownJobType)에도 active_task_id 는 항상 정리한다.
-            if job.active_task_id == self.request.id:
-                job.active_task_id = None
-                db.commit()
-    finally:
-        loop.close()
-
-    return {
-        "job_id": job_id,
-        "run_id": str(run.id),
-        "status": result.status,
-        "duration_ms": result.duration_ms,
-    }
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_batch_job_dispatcher", ignore_result=True)
-def run_batch_job_dispatcher(self):
-    """Scan registered BatchJob rows and queue any whose cron expression
-    is due. Runs every minute via Celery Beat.
-
-    A job fires when its cron's "previous fire time" is strictly newer
-    than ``last_run_at`` — that way Beat downtime (worker restart, brief
-    outage) doesn't cause a flood of catch-up runs, and a normal-running
-    minute fires each cron at most once.
-
-    Design Ref: §2.3.2 — tz-aware dispatcher.
-    croniter is timezone-naive, so we convert ``last_run_at`` (naive UTC
-    in DB) and ``now`` to ``settings.batch_jobs_timezone`` before passing
-    them. The DB column itself stays naive UTC — no migration.
-    """
-    import logging
-    from datetime import datetime, timedelta, timezone as _tz
-    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-    from app.config import settings
+@celery_app.task(name="app.celery_app.dispatch_inspector_schedules", ignore_result=True)
+def dispatch_inspector_schedules():
+    """때가 된 인스펙터 정기 실행을 큐에 넣는다."""
     from app.database import SessionLocal
-    from app.models import BatchJob
-    from app.services.batch_jobs import get_executor
+    from app.services.inspector import schedule
 
-    log = logging.getLogger(__name__)
-
-    try:
-        from croniter import croniter
-    except ImportError:
-        log.warning("croniter not installed — batch job dispatcher disabled")
-        return {"dispatched": 0, "reason": "croniter_missing"}
-
-    # Resolve timezone with safe fallback so a typo in BATCH_JOBS_TIMEZONE
-    # never kills the dispatcher for all jobs.
-    try:
-        tz = ZoneInfo(settings.batch_jobs_timezone)
-        tz_name = settings.batch_jobs_timezone
-    except (ZoneInfoNotFoundError, ValueError, OSError):
-        log.warning(
-            "invalid BATCH_JOBS_TIMEZONE=%r — falling back to Asia/Seoul",
-            settings.batch_jobs_timezone,
-        )
-        tz = ZoneInfo("Asia/Seoul")
-        tz_name = "Asia/Seoul"
-
-    db = SessionLocal()
-    dispatched: list[str] = []
-    skipped_reasons: dict[str, int] = {}
-    try:
-        now_utc = datetime.now(_tz.utc)
-        now_aware = now_utc.astimezone(tz)
-        check_at = now_utc.replace(tzinfo=None)  # naive UTC — DB 컬럼과 동일 기준
-        jobs = (
-            db.query(BatchJob)
-            .filter(BatchJob.enabled.is_(True))
-            .filter(BatchJob.cron.isnot(None))
-            .all()
-        )
-        for job in jobs:
-            # 매 분 평가 결과를 잡에 기록 → 운영자가 "왜 스케줄이 안 돌았는지" 확인 가능.
-            note: str | None = None
-            cron_expr = (job.cron or "").strip()
-            if not cron_expr:
-                continue
-            executor = get_executor(job.job_type)
-            job_needs_ssh = True if executor is None else executor.requires_ssh
-            if not croniter.is_valid(cron_expr):
-                skipped_reasons["invalid_cron"] = skipped_reasons.get("invalid_cron", 0) + 1
-                note = "cron 표현식 오류"
-            elif job_needs_ssh and not (job.encrypted_password or job.encrypted_private_key):
-                # No saved credentials → unattended run can't authenticate.
-                # (수동 실행은 요청에 비밀번호를 실어 동작하지만, 무인 스케줄은 저장 자격증명 필요)
-                skipped_reasons["no_credentials"] = skipped_reasons.get("no_credentials", 0) + 1
-                note = "저장된 자격증명 없음 — 무인 실행 불가 (자격증명 저장 필요)"
-            else:
-                # last_run_at is naive UTC in DB. Re-attach UTC tzinfo, then convert
-                # to the configured zone so croniter interprets cron in the operator's tz.
-                raw_anchor = job.last_run_at or (now_utc - timedelta(days=1)).replace(tzinfo=None)
-                anchor_naive = raw_anchor.replace(tzinfo=_tz.utc).astimezone(tz).replace(tzinfo=None)
-                now_naive = now_aware.replace(tzinfo=None)
-                try:
-                    next_fire = croniter(cron_expr, anchor_naive).get_next(datetime)
-                except Exception:
-                    skipped_reasons["cron_eval_error"] = skipped_reasons.get("cron_eval_error", 0) + 1
-                    note = "cron 평가 오류"
-                else:
-                    if next_fire > now_naive:
-                        note = f"대기 — 다음 실행 {next_fire:%Y-%m-%d %H:%M} ({tz_name})"
-                    else:
-                        # anchor(last_run_at)를 큐잉 시점에 바로 전진시킨다. 예전엔
-                        # execute_job 이 실제로 "끝난" 뒤에야 last_run_at 을 갱신했는데,
-                        # 워커가 바빠서 큐잉된 태스크가 1분 안에 시작도 못 하면 다음 분
-                        # 디스패처가 여전히 옛 anchor 를 보고 같은 잡을 또 큐잉했다
-                        # (etcd defrag 같은 잡이 중복 실행될 수 있었음). execute_job 이
-                        # 완료 후 다시 last_run_at 을 finished_at 으로 갱신하므로 anchor 는
-                        # 계속 전진만 한다(역행 없음).
-                        run_batch_job.delay(str(job.id))
-                        dispatched.append(str(job.id))
-                        job.last_run_at = check_at
-                        note = "실행 큐잉됨"
-
-            job.last_schedule_check_at = check_at
-            if note is not None:
-                job.last_schedule_note = note
-
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
-
-        return {
-            "checked": len(jobs),
-            "dispatched": len(dispatched),
-            "dispatched_ids": dispatched,
-            "skipped": skipped_reasons,
-            "executed_at": now_aware.isoformat(),
-            "timezone": tz_name,
-        }
-    finally:
-        db.close()
+    with SessionLocal() as db:
+        return {"queued": schedule.dispatch(db)}
 
 
-@celery_app.task(bind=True, name="app.celery_app.run_review_and_notify", ignore_result=True)
-def run_review_and_notify(self, daily_check_log_id: str):
-    """Ollama 기반 AI 리뷰 생성 → DailyCheckLog 에 저장 → 알림 채널 fan-out.
-
-    DailyChecker.run_daily_check() commit 직후 .delay() 로 호출된다.
-    Ollama / Notifier 가 fail-safe 라 이 태스크가 raise 해도 점검 자체는 영향 없음.
-    """
+@celery_app.task(bind=True, name="app.celery_app.run_inspector_job", time_limit=1830, soft_time_limit=1800,
+                 max_retries=None, ignore_result=True)
+def run_inspector_job(self, run_id: str, schedule_id: str):
+    """인스펙터 정기 실행 1회. 같은 클러스터의 앞 실행이 있으면 끝날 때까지 다시 시도한다."""
     from app.database import SessionLocal
-    from app.services.review_service import ReviewService
+    from app.services.inspector import schedule
 
-    db = SessionLocal()
-    try:
-        svc = ReviewService(db)
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
+    with SessionLocal() as db:
         try:
-            result = loop.run_until_complete(svc.review_and_persist(daily_check_log_id))
-        finally:
-            loop.close()
-
-        # 알림은 best-effort. 실패해도 리뷰 결과는 남는다.
-        try:
-            from app.services.notifier import notify_for_check_log
-            notify_for_check_log(db, daily_check_log_id)
-        except Exception:
-            import logging
-            logging.getLogger(__name__).exception("Notifier dispatch failed")
-
-        return {
-            "daily_check_log_id": daily_check_log_id,
-            "ai_status": result.get("ai_status"),
-        }
-    finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_single_check")
-def run_single_check(self, cluster_id: str):
-    """단일 클러스터 체크 실행 (수동)"""
-    from app.database import SessionLocal
-    from app.models import CheckScheduleType
-    from app.services.core_bundle_checker import DailyChecker
-
-    db = SessionLocal()
-
-    try:
-        checker = DailyChecker(db)
-
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        result = loop.run_until_complete(
-            checker.run_daily_check(cluster_id, CheckScheduleType.manual)
-        )
-        loop.close()
-
-        return {
-            "cluster_id": cluster_id,
-            "status": result.overall_status.value,
-            "api_server_status": result.api_server_status.value,
-            "total_nodes": result.total_nodes,
-            "ready_nodes": result.ready_nodes,
-            "checked_at": result.checked_at.isoformat()
-        }
-
-    finally:
-        db.close()
+            schedule.execute(db, run_id, schedule_id)
+        except schedule.ClusterBusy:
+            raise self.retry(countdown=15) from None
 
 
 @celery_app.task(bind=True, name="app.celery_app.run_cluster_item_dispatcher", ignore_result=True)
@@ -852,137 +372,6 @@ def run_cluster_item_dispatcher(self):
         db.close()
 
 
-@celery_app.task(bind=True, name="app.celery_app.run_ops_check_batch")
-def run_ops_check_batch(self, run_id: str):
-    """운영 점검 콘솔 — 선택한 항목 묶음(OpsCheckRun)을 백그라운드 실행.
-
-    항목마다 진행 상태/결과를 즉시 커밋하므로 콘솔이 폴링으로 진행률을 본다.
-    """
-    from app.database import SessionLocal
-    from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
-    from app.services.ops_check_service import OpsCheckService
-    from app.services.tenant_concurrency import TenantRunLimitTimeout, acquire_run_slot
-
-    db = SessionLocal()
-    try:
-        run = db.query(OpsCheckRun).filter(OpsCheckRun.id == run_id).first()
-        if run is None or run.status not in ("pending",):
-            return {"run_id": run_id, "skipped": True}
-
-        def _note(msg: str, *, fail: bool = False) -> None:
-            # 대기 사유를 아직 안 돈 항목의 메시지로 보여준다(콘솔이 항목 메시지를 폴링).
-            for it in db.query(OpsCheckRunItem).filter(OpsCheckRunItem.run_id == run.id,
-                                                       OpsCheckRunItem.status == "queued").all():
-                it.message = msg
-                if fail:
-                    it.status = "error"
-                    it.finished_at = datetime.utcnow()
-            if fail:
-                run.status = "done"
-                run.error_count = run.total or 0
-                run.finished_at = datetime.utcnow()
-            db.commit()
-
-        try:
-            slot = acquire_run_slot(self, db, cluster_id=run.cluster_id, kind="ops_check",
-                                    ref=run_id, label=f"운영 점검 {run.total or 0}건", on_wait=_note)
-        except TenantRunLimitTimeout as e:
-            _note(str(e), fail=True)
-            return {"run_id": run_id, "error": "tenant_limit_timeout"}
-        try:
-            OpsCheckService(db).execute_run(run_id)
-        finally:
-            slot.release()
-        return {"run_id": run_id, "status": "done"}
-    except Retry:
-        raise  # 테넌트 슬롯 대기 — 재시도 예외는 삼키지 않는다
-    except Exception as e:  # noqa: BLE001
-        import logging
-        logging.getLogger(__name__).exception("run_ops_check_batch failed (%s): %s", run_id, e)
-        return {"run_id": run_id, "error": str(e)[:200]}
-    finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_deep_check_for_cluster")
-def run_deep_check_for_cluster(self, cluster_id: str, daily_check_log_id: str | None = None):
-    """클러스터의 enabled deep check 전체를 백그라운드로 실행 + AI 리뷰 큐잉.
-
-    수동 "지금 실행"(POST /deep-check/run/{cluster_id}) 이 exec·파드생성 다수를
-    직렬로 도는 동안 요청이 블로킹/504 되는 것을 막기 위해 worker 로 넘긴다.
-    """
-    from app.database import SessionLocal
-    from app.services.check_definition_runner import DeepCheckService
-    from app.services.tenant_concurrency import TenantRunLimitTimeout, acquire_run_slot
-
-    db = SessionLocal()
-    try:
-        slot = acquire_run_slot(self, db, cluster_id=cluster_id, kind="deep_check", ref=cluster_id,
-                                label="클러스터 심층 점검")
-    except TenantRunLimitTimeout as e:
-        import logging
-        logging.getLogger(__name__).warning("run_deep_check_for_cluster(%s): %s", cluster_id, e)
-        db.close()
-        return {"cluster_id": cluster_id, "error": str(e)[:200]}
-    except BaseException:
-        db.close()
-        raise
-    try:
-        svc = DeepCheckService(db)
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            n, log_id = loop.run_until_complete(
-                svc.run_for_cluster(
-                    cluster_id,
-                    in_cluster=False,
-                    daily_check_log_id=daily_check_log_id,
-                )
-            )
-        finally:
-            loop.close()
-
-        if log_id:
-            try:
-                run_review_and_notify.delay(log_id)
-            except Exception:  # noqa: BLE001
-                import logging
-                logging.getLogger(__name__).warning(
-                    "run_deep_check_for_cluster: review 큐잉 실패 (log=%s)", log_id
-                )
-        return {"cluster_id": cluster_id, "checks_run": n, "daily_check_log_id": log_id}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        import logging
-        logging.getLogger(__name__).exception(
-            "run_deep_check_for_cluster failed (%s): %s", cluster_id, e
-        )
-        return {"cluster_id": cluster_id, "error": str(e)[:200]}
-    finally:
-        slot.release()
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_deep_check_results_purge", ignore_result=True)
-def run_deep_check_results_purge(self):
-    """deep_check_results 리텐션 정리 — 매일 03:10 KST, 보관일수 초과분 청크 삭제.
-
-    check_matrix_result_logs 와 동일하게 무한 증가를 막는다(각 cron 실행마다 행 적재).
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.services.check_definition_runner import purge_expired_results
-
-    db = SessionLocal()
-    try:
-        return purge_expired_results(db)
-    except Exception as e:  # noqa: BLE001
-        logging.getLogger(__name__).exception("run_deep_check_results_purge failed: %s", e)
-        return {"error": str(e)[:200]}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.run_log_tables_purge", ignore_result=True)
 def run_log_tables_purge(self):
     """daily_check_logs/check_logs/k8s_events/audit_logs/user_notifications 리텐션
@@ -998,6 +387,18 @@ def run_log_tables_purge(self):
     except Exception as e:  # noqa: BLE001
         logging.getLogger(__name__).exception("run_log_tables_purge failed: %s", e)
         return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.run_drop_trace_cleanup", ignore_result=True)
+def run_drop_trace_cleanup(self):
+    from app.database import SessionLocal
+    from app.services.drop_trace import kernel
+
+    db = SessionLocal()
+    try:
+        return kernel.cleanup(db)
     finally:
         db.close()
 
@@ -1046,6 +447,7 @@ def dispatch_external_services_collect(self):
 
     from app.config import settings
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.models.external_service import ExternalServiceSnapshot
     from app.services import external_services as es
@@ -1068,7 +470,7 @@ def dispatch_external_services_collect(self):
             return {"dispatched": [], "reason": "disabled"}
         now_naive = datetime.now(_tz.utc).astimezone(tz).replace(tzinfo=None)
         last_by = {s.cluster_id: s.collected_at for s in db.query(ExternalServiceSnapshot).all()}
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             last = last_by.get(cluster.id)
             anchor = (last.replace(tzinfo=_tz.utc).astimezone(tz).replace(tzinfo=None) if last
                       else now_naive - timedelta(days=1))
@@ -1155,6 +557,50 @@ def collect_service_config_watch_one(self, cluster_id: str):
         db.rollback()
         logging.getLogger(__name__).exception("collect_service_config_watch_one failed %s: %s", cluster_id, e)
         return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.run_node_health_judge", time_limit=120, ignore_result=True)
+def run_node_health_judge(self):
+    """노드 상태 판정 — 클러스터마다 잠금을 잡아, 앞선 실행이 길어져도 같은 문제를 두 번 알리지 않는다."""
+    from app.database import SessionLocal
+    from app.services.node_health import judge
+
+    db = SessionLocal()
+    try:
+        return judge.judge_all(db)
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.dispatch_node_health_observe", ignore_result=True)
+def dispatch_node_health_observe(self):
+    """K8S 노드 목록 읽기를 클러스터별 태스크로 나눈다 — 닿지 않는 클러스터가 나머지를 막지 않게."""
+    from app.database import SessionLocal
+    from app.services.node_health import judge
+
+    db = SessionLocal()
+    try:
+        ids = [str(c.id) for c in judge.watched_clusters(db)]
+    finally:
+        db.close()
+    for cid in ids:
+        observe_node_health_one.apply_async(args=[cid], countdown=_dispatch_jitter(), expires=55)
+    return {"dispatched": len(ids)}
+
+
+@celery_app.task(bind=True, name="app.celery_app.observe_node_health_one", time_limit=60, ignore_result=True)
+def observe_node_health_one(self, cluster_id: str):
+    """단일 클러스터의 K8S 노드 목록(Ready·생성 시각)을 읽어 둔다."""
+    from app.database import SessionLocal
+    from app.models import Cluster
+    from app.services.node_health.observe import observe
+
+    db = SessionLocal()
+    try:
+        cluster = db.get(Cluster, cluster_id)
+        return {"error": observe(db, cluster)} if cluster else {"error": "cluster not found"}
     finally:
         db.close()
 
@@ -1449,181 +895,6 @@ def dispatch_weekly_report(self):
         db.close()
 
 
-
-def _run_incident_analyzer(db, cluster_id, ctx):
-    """자동 분석 실행 — 클러스터 소유 테넌트의 LLM 컨텍스트 안에서 분석기를 고르고 돌린다(D-114).
-
-    테넌트가 incident_analysis LLM 을 지정했으면 게이트웨이 경유 분석기가 선택되고(factory),
-    LLM 사용량도 그 테넌트에 귀속된다. 소유 테넌트가 없으면 전역 설정 그대로.
-    """
-    from app.services.analyzers.factory import get_analyzer
-    from app.services.llm.service import llm_tenant_context
-    from app.services.tenant_concurrency import owner_tenant
-    from app.services.tenant_scope import llm_tenant_dict
-
-    import logging
-
-    log = logging.getLogger(__name__)
-    try:
-        tenant = llm_tenant_dict(owner_tenant(db, cluster_id))
-    except Exception:  # noqa: BLE001 — 테넌트 조회 실패가 분석을 막지 않게(전역 설정으로)
-        log.warning("auto incident analysis: 소유 테넌트 조회 실패 (cluster=%s)", cluster_id, exc_info=True)
-        # 실패한 쿼리로 세션이 aborted 상태로 남으면 이후 설정 조회·결과 commit 이 모두 실패해
-        # 분석 행이 running 에 고착된다 — 되돌려 두고 전역 설정으로 진행한다.
-        try:
-            db.rollback()
-        except Exception:  # noqa: BLE001
-            log.debug("auto incident analysis: rollback 실패", exc_info=True)
-        tenant = None
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    try:
-        with llm_tenant_context(tenant):
-            analyzer = get_analyzer(db)
-            # run_until_complete 가 만드는 태스크는 현재 contextvars 를 복사하므로 테넌트가 이어진다.
-            return loop.run_until_complete(analyzer.analyze(ctx))
-    finally:
-        loop.close()
-
-@celery_app.task(bind=True, name="app.celery_app.run_auto_incident_analysis_k8s_event",
-                 ignore_result=True, time_limit=240)
-def run_auto_incident_analysis_k8s_event(self, k8s_event_id: str, rule_id: str | None = None,
-                                         include_logs: bool = False, notify_analysis: bool = False):
-    """K8s 이벤트(kubewatch) 1건에 대한 AI 자동 분석 — 전용 `llm` 큐에서 실행.
-
-    `services/observability/analysis_hook.maybe_enqueue_analysis_for_k8s_event` 가
-    scope 매칭·디바운스·레이트 검사를 통과시킨 이벤트만 여기 도착한다 (수동 실행은
-    `POST /events/{id}/analyze`). 분석 전용/fail-safe 계약 — 실패해도 이벤트 자체에는 영향이 없다.
-    """
-    import logging
-    import time as _time
-    import uuid as _uuid
-    from datetime import datetime as _dt
-
-    from app.database import SessionLocal
-    from app.models import K8sEvent, IncidentAnalysis
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        try:
-            event_uuid = _uuid.UUID(str(k8s_event_id))
-        except ValueError:
-            return {"ok": False, "reason": "bad_id"}
-        event = db.query(K8sEvent).filter(K8sEvent.id == event_uuid).first()
-        if event is None:
-            return {"ok": False, "reason": "k8s_event_not_found"}
-
-        analysis = IncidentAnalysis(
-            k8s_event_id=event.id,
-            cluster_id=event.cluster_id,
-            namespace=event.namespace,
-            resource=event.resource_name,
-            trigger="k8s_event" if rule_id else "manual",
-            status="running",
-            matched_rule_id=rule_id,
-        )
-        db.add(analysis)
-        db.flush()
-        event.analysis_id = analysis.id
-        event.analysis_status = "running"
-        db.commit()
-        db.refresh(analysis)
-
-        started = _time.monotonic()
-        try:
-            from app.services.incident_context_builder import build_context_from_k8s_event
-
-            ctx = build_context_from_k8s_event(db, event, include_logs=include_logs)
-            result = _run_incident_analyzer(db, event.cluster_id, ctx)
-
-            analysis.severity = result.severity
-            analysis.root_cause = result.root_cause
-            analysis.suggested_actions = list(result.suggested_actions or [])
-            analysis.related_runbooks = list(result.related_runbooks or [])
-            analysis.citations = list(getattr(result, "citations", None) or [])
-            analysis.confidence = result.confidence
-            analysis.analyzed_by = result.analyzed_by
-            analysis.degraded = bool(getattr(result, "degraded", False))
-            # 분석기 실패·응답 파싱 실패로 만든 대체 결과는 성공(done)으로 저장하지 않는다 (D-115).
-            if analysis.degraded:
-                analysis.status = "failed"
-                analysis.error = (result.degraded_reason or "분석기 응답 없음 — 대체 결과")[:500]
-            else:
-                analysis.status = "done"
-        except Exception as exc:  # noqa: BLE001
-            log.warning("auto incident analysis failed (k8s_event=%s): %s", k8s_event_id, exc)
-            analysis.status = "failed"
-            analysis.degraded = False
-            analysis.error = str(exc)[:500]
-        analysis.duration_ms = int((_time.monotonic() - started) * 1000)
-        analysis.finished_at = _dt.utcnow()
-        event.analysis_status = analysis.status
-        db.commit()
-
-        if notify_analysis and analysis.status == "done":
-            try:
-                from app.services.user_notify import notify_broadcast
-                summary = (analysis.root_cause or "")[:200]
-                notify_broadcast(
-                    db,
-                    type="k8s_event",
-                    title=f"[AI 분석] {event.resource_kind}/{event.resource_name}",
-                    body=f"원인 분석: {summary}",
-                    link="/k8s-events",
-                    cluster_id=event.cluster_id,  # 볼 수 있는 사용자에게만(D-101)
-                )
-                db.commit()
-            except Exception:  # noqa: BLE001
-                log.exception("analysis notify failed")
-
-        return {"ok": True, "analysis_id": str(analysis.id), "status": analysis.status}
-    finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.compute_ops_note_embedding")
-def compute_ops_note_embedding(self, ops_note_id: str):
-    """OpsNote 제목+앞뒤면 임베딩을 비동기로 계산·저장 (RAG 근거 인용용).
-
-    ops_note 라우터의 create/update 가 커밋 직후 .delay() 로 큐잉한다(best-effort —
-    compute_work_item_embedding 과 동일 패턴).
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.models.ops_note import OpsNote
-    from app.services.embedding_service import build_embedding_text, embedding_service
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        note = db.query(OpsNote).filter(OpsNote.id == ops_note_id).first()
-        if note is None:
-            return {"ops_note_id": ops_note_id, "skipped": True, "reason": "not found"}
-
-        body = "\n\n".join(p for p in (note.content, note.back_content) if p)
-        text = build_embedding_text(note.title, body)
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            vector = loop.run_until_complete(embedding_service.embed(text))
-        finally:
-            loop.close()
-
-        if vector is None:
-            return {"ops_note_id": ops_note_id, "skipped": True, "reason": "embedding unavailable"}
-
-        note.embedding = vector
-        db.commit()
-        return {"ops_note_id": ops_note_id, "dim": len(vector)}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception("compute_ops_note_embedding failed (%s): %s", ops_note_id, e)
-        return {"ops_note_id": ops_note_id, "error": str(e)[:200]}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.backfill_embeddings", ignore_result=True,
                  time_limit=3600, soft_time_limit=3500)
 def backfill_embeddings(self):
@@ -1638,7 +909,7 @@ def backfill_embeddings(self):
 
     log = logging.getLogger(__name__)
     db = SessionLocal()
-    stats = {"work_items": 0, "work_guides": 0, "ops_notes": 0, "errors": 0}
+    stats = {"work_items": 0, "work_guides": 0, "errors": 0}
 
     def _embed_sync(text: str):
         loop = asyncio.new_event_loop()
@@ -1651,13 +922,10 @@ def backfill_embeddings(self):
     try:
         from app.models.work_item import WorkItem
         from app.models.work_guide import WorkGuide
-        from app.models.ops_note import OpsNote
 
         targets = [
             ("work_items", WorkItem, lambda r: build_embedding_text(r.title, r.content)),
             ("work_guides", WorkGuide, lambda r: build_embedding_text(r.title, r.content)),
-            ("ops_notes", OpsNote, lambda r: build_embedding_text(
-                r.title, "\n\n".join(p for p in (r.content, r.back_content) if p))),
         ]
         for key, model, text_fn in targets:
             try:
@@ -1693,6 +961,7 @@ def dispatch_k8s_efficiency_collect(self):
 
     from app.config import settings
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.services.k8s_efficiency import settings as effcfg
 
@@ -1714,7 +983,7 @@ def dispatch_k8s_efficiency_collect(self):
             return {"dispatched": [], "reason": "disabled"}
         now_aware = datetime.now(_tz.utc).astimezone(tz)
         now_naive = now_aware.replace(tzinfo=None)
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             enabled, cron_expr, last = effcfg.effective_cron(sch, str(cluster.id))
             if not enabled or not croniter.is_valid((cron_expr or "").strip()):
                 continue
@@ -1730,8 +999,8 @@ def dispatch_k8s_efficiency_collect(self):
                 continue
             if next_fire > now_naive:
                 continue
-            # 같은 분에 due 한 다른 작업(점검 매트릭스·리소스 카운트 등)과 같은 클러스터를 정확히
-            # 같은 순간에 두드리지 않도록 0~jitter 초 랜덤 지연(점검 매트릭스 dispatch_due 와 동일 정책).
+            # 같은 분에 due 한 다른 작업(인스펙터 정기 실행·리소스 카운트 등)과 같은 클러스터를 정확히
+            # 같은 순간에 두드리지 않도록 0~jitter 초 랜덤 지연.
             collect_k8s_efficiency_one.apply_async(args=[str(cluster.id)], countdown=_dispatch_jitter())
             effcfg.mark_cluster_run(db, str(cluster.id), datetime.now(_tz.utc).isoformat())
             fired.append(cluster.name)
@@ -1822,7 +1091,7 @@ def collect_k8s_efficiency_one(self, cluster_id: str, run_id: str | None = None,
                 rl.step("automation", "failed", str(e)[:300])
 
             state = "succeeded" if "recommendations" in result else "partial"
-            rl.log(f"완료 — NS {result.get('namespaces')} / 워크로드 {result.get('workloads')} / {result.get('elapsed_ms')}ms")
+            rl.log(f"완료 — NS {fmt_num(result.get('namespaces'))} / 워크로드 {fmt_num(result.get('workloads'))} / {fmt_num(result.get('elapsed_ms'))}ms")
             rl.finish(state, summary=result)
             audit_logger.record(db, action="k8s.efficiency.collect.run", actor_username=triggered_by or "scheduler",
                                 status="success" if state == "succeeded" else "failure", target_type="cluster",
@@ -2009,6 +1278,7 @@ def dispatch_k8s_alloc_rolling(self):
     """매분 — 롤링 대상 클러스터(viewed: 최근 화면을 연 클러스터 / always: 전부)를
     `refresh_k8s_alloc_rolling_one` 으로 팬아웃. 소형(cluster 모드) 판정은 태스크가 노드 수로 한다."""
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.routers import k8s_allocation as ka
 
@@ -2017,7 +1287,7 @@ def dispatch_k8s_alloc_rolling(self):
     db = SessionLocal()
     fired: list[str] = []
     try:
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             cid = str(cluster.id)
             if ka._ROLLING_MODE == "viewed" and not ka.recently_viewed(cid):
                 continue
@@ -2250,3 +1520,26 @@ def dispatch_llm_wiki_sync():
         return {"dispatched": dispatched}
     finally:
         db.close()
+
+
+@celery_app.task(name="app.celery_app.watch_cluster_builds", ignore_result=True)
+def watch_cluster_builds():
+    from app.database import SessionLocal
+    from app.services.cluster_build import probe, runs
+
+    with SessionLocal() as db:
+        probe.sweep(db)
+        return runs.watch(db)
+
+
+@celery_app.task(name="app.celery_app.run_cluster_build_after", ignore_result=True)
+def run_cluster_build_after(run_id: str):
+    """성공한 구축 작업의 마무리 — MR 병합(노드 삭제), 브랜치 저장 확인, 사후 점검."""
+    from app.database import SessionLocal
+    from app.models.cluster_build import ClusterBuildRun
+    from app.services.cluster_build import runs
+
+    with SessionLocal() as db:
+        run = db.get(ClusterBuildRun, run_id, with_for_update={"skip_locked": True})
+        if run is not None:
+            runs.execute_after(db, run)

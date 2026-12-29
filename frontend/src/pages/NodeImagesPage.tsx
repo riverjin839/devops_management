@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/utils';
 import { useMemo, useRef, useState } from 'react';
 import { Boxes, Search, LayoutList, LayoutGrid, Layers } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
@@ -130,7 +131,7 @@ export function NodeImagesPage() {
                     onClick={() => setView(t.id)}
                     title={t.tip}
                     aria-pressed={active}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
                       active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -199,5 +200,5 @@ function formatTotalSize(n: number): string {
     v /= 1024;
     i += 1;
   }
-  return `${v.toFixed(v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
+  return `${formatNumber(v, v >= 100 || i === 0 ? 0 : 1)} ${units[i]}`;
 }

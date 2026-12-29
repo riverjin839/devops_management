@@ -8,7 +8,7 @@ export { RemoteFetchPanel } from './RemoteFetchPanel';
 export { AdvancedSettings } from './AdvancedSettings';
 export { ResultsCard } from './ResultsCard';
 export { RunConfirmSummary } from './RunConfirmSummary';
-export { STATUS_META, INPUT, SMALL_INPUT, LABEL, SEG_BTN } from './bulkExecStyles';
+export { STATUS_META, INPUT, SMALL_INPUT, LABEL } from './bulkExecStyles';
 export {
   filteredText, resultsToCsv, resultsToTxt, downloadBlob, basenameOf, copyToClipboard, exportTs,
 } from './resultExport';

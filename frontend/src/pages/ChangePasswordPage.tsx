@@ -10,6 +10,7 @@ import { authApi } from '@/services/api';
 import { useAuthStore, type AuthUser } from '@/stores/authStore';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 export function ChangePasswordPage() {
   const user = useAuthStore((s) => s.user);
@@ -81,9 +82,9 @@ export function ChangePasswordPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
-      <div className="w-full max-w-md bg-card border border-border rounded-md p-6 shadow-card">
+      <div className="w-full max-w-md bg-card border border-border rounded-xl p-6 shadow-card">
         <div className="flex items-center gap-2 mb-5">
-          <div className="w-9 h-9 bg-primary rounded-md flex items-center justify-center text-primary-foreground">
+          <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center text-primary-foreground">
             <KeyRound className="w-4 h-4" />
           </div>
           <div>
@@ -96,7 +97,7 @@ export function ChangePasswordPage() {
 
         {directoryAccount ? (
           <div className="space-y-4">
-            <div role="status" className="space-y-1 rounded-md border border-border bg-secondary px-3 py-2 text-sm">
+            <div role="status" className="space-y-1 rounded-xl border border-border bg-secondary px-3 py-2 text-sm">
               <p className="font-medium">
                 {authSource === 'ldap' ? '사내 디렉터리(LDAP) 계정입니다.' : 'SSO 계정입니다.'}
               </p>
@@ -165,7 +166,7 @@ export function ChangePasswordPage() {
             <button
               type="submit"
               disabled={submitting || !currentPassword || !newPassword || !confirmPassword}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className={cn(buttonVariants(), 'flex-1 flex gap-2')}
             >
               {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
               {submitting ? '변경 중…' : '비밀번호 변경'}

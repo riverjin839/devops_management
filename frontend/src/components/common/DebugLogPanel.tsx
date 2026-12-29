@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Bug, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useDebugStore, type DebugPageKey } from '@/stores/debugStore';
@@ -42,7 +44,7 @@ export function DebugLogPanel({ pageKey, extra }: Props) {
   const globalOn = !!enabledMap.global;
 
   return (
-    <div className="bg-card border border-status-warning/30 rounded-md overflow-hidden mb-3">
+    <div className="bg-card border border-status-warning/30 rounded-xl overflow-hidden mb-3">
       <div className="flex items-center gap-2 px-3 py-1.5 bg-status-warning/5 border-b border-status-warning/20">
         <Bug className="w-3.5 h-3.5 text-status-warning" />
         <span className="text-xs font-semibold text-status-warning">Debug — {pageKey}</span>
@@ -66,7 +68,7 @@ export function DebugLogPanel({ pageKey, extra }: Props) {
       {!collapsed && (
         <>
           {extra && Object.keys(extra).length > 0 && (
-            <div className="px-3 py-2 border-b border-border/50 bg-muted/10">
+            <div className="px-3 py-2 border-b border-border/50 bg-surface-container-high">
               <p className="text-xs text-muted-foreground mb-1">컨텍스트</p>
               <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap break-all">
                 {JSON.stringify(extra, null, 2)}
@@ -80,15 +82,15 @@ export function DebugLogPanel({ pageKey, extra }: Props) {
               </div>
             ) : (
               <table className="w-full text-xs font-mono">
-                <thead className="bg-muted/30 text-left text-xs text-foreground sticky top-0 font-semibold">
+                <thead className="sticky top-0 bg-card">
                   <tr>
-                    <th className="px-2 py-1">time</th>
-                    <th className="px-2 py-1">kind</th>
-                    <th className="px-2 py-1">method</th>
-                    <th className="px-2 py-1">url</th>
-                    <th className="px-2 py-1">status</th>
-                    <th className="px-2 py-1">ms</th>
-                    <th className="px-2 py-1">message</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>time</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>kind</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>method</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>url</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>status</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>ms</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>message</th>
                   </tr>
                 </thead>
                 <tbody>

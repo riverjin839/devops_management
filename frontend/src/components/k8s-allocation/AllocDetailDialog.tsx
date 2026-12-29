@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useK8sAllocation';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import type { AllocNodeRow, AllocWorkloadRow } from '@/types';
-import { csvCluster, fmtCores, fmtGi, fmtN, today, utilPct } from './format';
+import { csvCluster, csvQty, fmtCores, fmtGi, fmtN, today, utilPct } from './format';
 import { CsvButton, MeterBar, SearchInput, Stat } from './primitives';
 import { NodeWorkloadsDrill, PodsDrill, WorkloadTable } from './drilldown';
 import { groupPodsByWorkload } from './podGroup';
@@ -33,9 +33,9 @@ function exportWorkloadCsv(rows: AllocWorkloadRow[], filename: string) {
   const data = rows.map((w) => {
     return [
       w.namespace, w.kind, w.name, w.podCount, w.noRequestPods,
-      fmtCores(w.cpuReqM), fmtCores(w.cpuLimM), w.cpuUsageM == null ? '' : fmtCores(w.cpuUsageM),
+      csvQty(fmtCores(w.cpuReqM)), csvQty(fmtCores(w.cpuLimM)), w.cpuUsageM == null ? '' : csvQty(fmtCores(w.cpuUsageM)),
       pct(utilPct(w.cpuUsageM, w.cpuReqM)),
-      fmtGi(w.memReqB), fmtGi(w.memLimB), w.memUsageB == null ? '' : fmtGi(w.memUsageB),
+      csvQty(fmtGi(w.memReqB)), csvQty(fmtGi(w.memLimB)), w.memUsageB == null ? '' : csvQty(fmtGi(w.memUsageB)),
       pct(utilPct(w.memUsageB, w.memReqB)),
     ];
   });
@@ -46,12 +46,12 @@ function exportWorkloadCsv(rows: AllocWorkloadRow[], filename: string) {
 function NodeSummary({ n }: { n: AllocNodeRow }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      <div className="rounded-md border border-border bg-card px-2.5 py-2">
+      <div className="rounded-xl border border-border bg-card px-2.5 py-2">
         <div className="text-xs text-muted-foreground mb-1">CPU — 할당 {n.cpuAllocDisplay} 기준</div>
         <MeterBar alloc={n.cpuAllocM} req={n.cpuReqM} lim={n.cpuLimM} usage={n.cpuUsageM}
           reqDisplay={n.cpuReqDisplay} usageDisplay={n.cpuUsageDisplay} unit="cpu" />
       </div>
-      <div className="rounded-md border border-border bg-card px-2.5 py-2">
+      <div className="rounded-xl border border-border bg-card px-2.5 py-2">
         <div className="text-xs text-muted-foreground mb-1">MEM — 할당 {n.memAllocDisplay} 기준</div>
         <MeterBar alloc={n.memAllocB} req={n.memReqB} lim={n.memLimB} usage={n.memUsageB}
           reqDisplay={n.memReqDisplay} usageDisplay={n.memUsageDisplay} unit="mem" />
@@ -93,7 +93,6 @@ function NodeDetail({ clusterId, node, clusterName }: {
 
       <div className="flex items-center gap-2 flex-wrap">
         <SearchInput value={q} onChange={setQ} placeholder="파드/워크로드/NS 찾기" width="w-56" />
-        <span className="text-xs text-muted-foreground">워크로드 행을 펼치면 파드·컨테이너별 req/limit/사용량이 보입니다</span>
         <div className="ml-auto flex items-center gap-3">
           <CsvButton
             onClick={() => exportWorkloadCsv(workloads, `k8s-node-detail-${csvCluster(clusterName)}-${node}-${today()}.csv`)}
@@ -161,7 +160,6 @@ function NamespaceDetail({ clusterId, namespace, clusterName }: {
 
       <div className="flex items-center gap-2 flex-wrap">
         <SearchInput value={q} onChange={setQ} placeholder="워크로드 찾기" width="w-56" />
-        <span className="text-xs text-muted-foreground">워크로드 행을 펼치면 파드·컨테이너별 req/limit/사용량이 보입니다</span>
         <div className="ml-auto flex items-center gap-3">
           <CsvButton
             onClick={() => exportWorkloadCsv(rows, `k8s-ns-detail-${csvCluster(clusterName)}-${namespace}-${today()}.csv`)}

@@ -6,6 +6,7 @@ import { passwordRules, SIGNUP_USERNAME_RE } from '@/lib/signupPolicy';
 import type { SignupPublicConfig } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
@@ -65,7 +66,7 @@ export function SignupForm({ config, onBack }: Props) {
   if (done) {
     return (
       <div className="space-y-4">
-        <div role="status" className="flex items-start gap-2 rounded-md border border-border bg-secondary/60 px-3 py-3 text-sm">
+        <div role="status" className="flex items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-3 text-sm">
           <MailCheck className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>
             <p className="font-medium">{t('login.signup.doneTitle')}</p>
@@ -75,7 +76,7 @@ export function SignupForm({ config, onBack }: Props) {
         <button
           type="button"
           onClick={() => onBack(done)}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           {t('login.signup.back')}
@@ -93,7 +94,7 @@ export function SignupForm({ config, onBack }: Props) {
         <p className="mt-1 text-xs text-muted-foreground">{t('login.signup.intro')}</p>
       </div>
       {config.notice && (
-        <div className="flex items-start gap-2 rounded-md border border-border bg-secondary/60 px-3 py-2 text-xs whitespace-pre-line">
+        <div className="flex items-start gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-2 text-xs whitespace-pre-line">
           <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>{config.notice}</span>
         </div>
@@ -179,7 +180,7 @@ export function SignupForm({ config, onBack }: Props) {
       <button
         type="submit"
         disabled={!canSubmit}
-        className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className={cn(buttonVariants(), 'w-full flex gap-2')}
       >
         {submitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <UserPlus className="w-4 h-4" aria-hidden="true" />}
         {submitting ? t('login.signup.submitting') : t('login.signup.submit')}
@@ -188,7 +189,7 @@ export function SignupForm({ config, onBack }: Props) {
         type="button"
         onClick={() => onBack()}
         disabled={submitting}
-        className="w-full flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-md transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+        className="w-full flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs text-muted-foreground hover:text-foreground rounded-xl transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
       >
         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
         {t('login.signup.back')}

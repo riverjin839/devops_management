@@ -147,7 +147,7 @@ def create_cables(db: Session, payload: dict[str, Any], ctx: Ctx) -> dict[str, A
     ports = expand_port_range(payload["a_ports"])
     b_ids: list[UUID] = list(payload["b_device_ids"])
     if len(ports) != len(b_ids):
-        raise DcInvalid(f"A 쪽 포트 {len(ports)}개와 B 쪽 장비 {len(b_ids)}대의 개수가 다릅니다",
+        raise DcInvalid(f"A 쪽 포트 {len(ports):,}개와 B 쪽 장비 {len(b_ids):,}대의 개수가 다릅니다",
                         code="count_mismatch", column="a_ports")
     b_name = payload["b_interface"]
     pattern = payload.get("label_pattern") or ""

@@ -2,7 +2,6 @@
 import os
 import uuid
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import pytest
 
@@ -11,9 +10,9 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
 
-from app.node_param_agent import nic as N  # noqa: E402
 from app.services.nic_watch import analyze as A  # noqa: E402
 from app.services.nic_watch.settings import DEFAULTS, agent_config, normalize  # noqa: E402
+from app.services.nic_watch.ssh_collect import parse_proc_bonding  # noqa: E402
 
 PROC_BOND_OK = """Ethernet Channel Bonding Driver: v5.14.0
 
@@ -64,68 +63,13 @@ details partner lacp pdu:
 
 
 def test_parse_proc_bonding():
-    r = N.parse_proc_bonding(PROC_BOND_OK)
+    r = parse_proc_bonding(PROC_BOND_OK)
     assert r["active"] == {"aggregator_id": 1, "ports": 2, "actor_key": 21, "partner_key": 32801,
                            "partner_mac": "00:1c:73:aa:bb:cc"}
     s0, s1 = r["slave_state"]["ens1f0"], r["slave_state"]["ens1f1"]
     assert s0 == {"mii_status": "up", "speed": 25000, "duplex": "full", "link_failures": 0, "aggregator_id": 1,
                   "partner_mac": "00:1c:73:aa:bb:cc", "partner_key": 32801}
     assert s1["aggregator_id"] == 2 and s1["link_failures"] == 2 and s1["partner_mac"] == "00:00:00:00:00:00"
-
-
-def _mk(base: Path, name: str, files: dict, *, device=False, devtype=None, bonding=None, master=None, lowers=()):
-    d = base / name
-    (d / "statistics").mkdir(parents=True)
-    for k, v in files.items():
-        (d / k).write_text(f"{v}\n")
-    for c in ("rx_packets", "rx_missed_errors", "rx_crc_errors"):
-        (d / "statistics" / c).write_text("0\n")
-    (d / "uevent").write_text(f"INTERFACE={name}\n" + (f"DEVTYPE={devtype}\n" if devtype else ""))
-    if device:
-        (d / "device").mkdir()
-    if bonding:
-        (d / "bonding").mkdir()
-        for k, v in bonding.items():
-            (d / "bonding" / k).write_text(f"{v}\n")
-    if master:
-        os.symlink(f"../{master}", d / "master")
-    for low in lowers:
-        os.symlink(f"../{low}", d / f"lower_{low}")
-
-
-def test_collect_fake_sysfs(tmp_path):
-    net, bonding = tmp_path / "net", tmp_path / "bonding"
-    net.mkdir()
-    bonding.mkdir()
-    link = {"operstate": "up", "carrier": 1, "mtu": 9000, "speed": 25000, "duplex": "full", "carrier_changes": 3}
-    _mk(net, "ens1f0", link, device=True, master="bond0")
-    _mk(net, "ens1f1", link, device=True, master="bond0")
-    _mk(net, "bond0", {**link, "speed": 50000}, bonding={
-        "mode": "802.3ad 4", "xmit_hash_policy": "layer3+4 1", "lacp_rate": "fast 1", "miimon": 100,
-        "arp_interval": 0, "updelay": 0, "downdelay": 0, "slaves": "ens1f0 ens1f1"}, lowers=("ens1f0", "ens1f1"))
-    _mk(net, "bond0.100", {**link, "mtu": 1500}, devtype="vlan", lowers=("bond0",))
-    _mk(net, "lxc1234", {"operstate": "up", "mtu": 1500})
-    _mk(net, "lo", {"operstate": "unknown", "mtu": 65536})
-    _mk(net, "eno1", {"operstate": "down", "carrier": "", "mtu": 1500, "speed": -1}, device=True)
-    (bonding / "bond0").write_text(PROC_BOND_OK)
-
-    r = N.collect(N.DEFAULT_CONFIG, sys_net=net, proc_bonding=bonding, use_ethtool=False)
-    by = {i["name"]: i for i in r["interfaces"]}
-    assert set(by) == {"ens1f0", "ens1f1", "bond0", "bond0.100", "eno1"}  # lxc*·lo 는 제외
-    assert by["bond0"]["kind"] == "bond" and by["bond0.100"]["kind"] == "vlan" and by["ens1f0"]["kind"] == "physical"
-    assert by["bond0"]["bond"]["mode"] == "802.3ad" and by["bond0"]["bond"]["slaves"] == ["ens1f0", "ens1f1"]
-    assert by["bond0"]["bond"]["active"]["aggregator_id"] == 1
-    assert by["ens1f0"]["master"] == "bond0" and by["bond0.100"]["vlan_id"] == 100 and by["bond0.100"]["lowers"] == ["bond0"]
-    assert by["ens1f1"]["lacp"]["aggregator_id"] == 2 and by["ens1f1"]["counters"]["bond_link_failures"] == 2
-    assert by["ens1f0"]["counters"]["carrier_changes"] == 3
-    assert by["eno1"]["speed"] is None and by["eno1"]["carrier"] is None
-    assert r["errors"] == []
-
-
-def test_collect_real_host_does_not_raise():
-    """실제 커널(이 테스트 환경)에서도 예외 없이 돈다 — ethtool ioctl 이 안 되는 환경이면 항목만 비운다."""
-    r = N.collect({"include_kinds": list(N.DEFAULT_CONFIG["include_kinds"]) + ["virtual"], "exclude_names": []})
-    assert isinstance(r["interfaces"], list)
 
 
 def test_settings_normalize_and_agent_config():

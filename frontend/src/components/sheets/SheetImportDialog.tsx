@@ -1,17 +1,18 @@
 // xlsx·csv 가져오기 — 파일 → 미리보기(호환 보고서) → 가져오기. 실행 로그 없음, 실패는 오류 토스트.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useRef, useState } from 'react';
 import { FileSpreadsheet, Loader2 } from 'lucide-react';
 import type { SheetDoc, SheetImportReport } from '@/types';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/common';
 import { sheetsApi } from '@/services/api';
-import { formatApiError, cn } from '@/lib/utils';
+import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 const KIND_LABEL: Record<string, string> = {
   chart: '차트', chartsheet: '차트 시트', image: '그림', pivot: '피벗 표', conditional_format: '조건부 서식',
   data_validation: '데이터 유효성', comment: '메모', theme_color: '테마 색', auto_filter: '자동 필터',
-  macro: '매크로', defined_names: '이름 정의', too_many_sheets: '시트 수 초과',
+  macro: '매크로', defined_names: '이름 정의', too_many_sheets: '시트 수 초과', freeze: '틀 고정',
 };
 
 const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
@@ -123,14 +124,14 @@ export function SheetImportDialog({ open, onClose, target, onImported, beforeImp
           )}
 
           {report && (
-            <div className="overflow-hidden rounded-md border border-border">
+            <div className="overflow-hidden rounded-xl border border-border">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="px-3 py-1.5 font-medium">시트</th>
-                    <th className="px-3 py-1.5 text-right font-medium">셀</th>
-                    <th className="px-3 py-1.5 text-right font-medium">수식</th>
-                    <th className="px-3 py-1.5 text-right font-medium">병합</th>
+                  <tr>
+                    <th className={SHEET_TH}>시트</th>
+                    <th className={cn(SHEET_TH, 'text-right')}>셀</th>
+                    <th className={cn(SHEET_TH, 'text-right')}>수식</th>
+                    <th className={cn(SHEET_TH, 'text-right')}>병합</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -147,10 +148,10 @@ export function SheetImportDialog({ open, onClose, target, onImported, beforeImp
               {(report.preserved || (report.names ?? 0) > 0) && (
                 <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
                   {[
-                    (report.names ?? 0) > 0 && `정의된 이름 ${report.names}개`,
+                    (report.names ?? 0) > 0 && `정의된 이름 ${formatNumber(report.names)}개`,
                     report.preserved?.vba && '매크로(VBA) 원본 보관 — 실행하지 않음',
                     report.preserved?.sheets && Object.values(report.preserved.sheets).some((x) => x.charts || x.images)
-                      && `차트 ${Object.values(report.preserved.sheets).reduce((a, x) => a + x.charts, 0)}·그림 ${Object.values(report.preserved.sheets).reduce((a, x) => a + x.images, 0)} 원본 보관 — 내보낼 때 되살림`,
+                      && `차트 ${formatNumber(Object.values(report.preserved.sheets).reduce((a, x) => a + x.charts, 0))}·그림 ${formatNumber(Object.values(report.preserved.sheets).reduce((a, x) => a + x.images, 0))} 원본 보관 — 내보낼 때 되살림`,
                   ].filter(Boolean).join(' · ')}
                 </p>
               )}

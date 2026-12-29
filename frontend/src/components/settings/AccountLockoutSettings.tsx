@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, Save } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint, useToast } from '@/components/common';
 import { authApi } from '@/services/api';
@@ -66,9 +67,10 @@ export function AccountLockoutSettings() {
           onClick={() => draft && save.mutate(draft)}
           disabled={!dirty || save.isPending}
           className="inline-flex h-8 items-center gap-1.5 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          aria-busy={save.isPending}
         >
-          <Save className="w-4 h-4" aria-hidden />
-          저장
+          <BusyLabel busy={save.isPending}><Save className="w-4 h-4" aria-hidden />
+          저장</BusyLabel>
         </button>
       }
     >

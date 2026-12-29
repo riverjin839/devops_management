@@ -19,7 +19,7 @@
          로드되지 않은 시점이라 여기서 클래스별로 직접 준다. 테마 값을 바꾸면 여기도 맞춘다. */
       body { margin: 0; background: hsl(210 40% 98%); color: hsl(222 47% 11%); font-family: system-ui, -apple-system, sans-serif; }
       html.dark body { background: hsl(220 18% 7%); color: hsl(220 10% 96%); }
-      html.manager body { background: hsl(0 0% 100%); color: hsl(0 0% 20%); }
+      html.manager body { background: hsl(0 0% 97%); color: #000; }
       #app-loader { display: flex; align-items: center; justify-content: center; min-height: 100vh; flex-direction: column; gap: 12px; padding: 0 16px; text-align: center; }
       #app-loader .spinner { width: 32px; height: 32px; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; opacity: 0.55; animation: spin 0.8s linear infinite; }
       #app-loader p { font-size: 14px; margin: 0; }
@@ -38,17 +38,32 @@
     </div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      // JS 로드 실패 감지 (10초 후에도 React가 마운트 안 되면 안내). 글자는 테마 전경색 그대로 —
-      // 반투명·고정 빨강은 바탕에 따라 대비 4.5:1 을 못 넘는다(axe color-contrast).
-      setTimeout(function() {
-        var loader = document.getElementById('app-loader');
-        if (loader) {
+      // 느린 것과 실패를 구분한다 — 10초가 지나면 지연 안내만 하고, 스크립트 오류가 났을 때만 실패로 바꾼다(D-340).
+      // 글자는 테마 전경색 그대로 — 반투명·고정 빨강은 바탕에 따라 대비 4.5:1 을 못 넘는다(axe color-contrast).
+      (function () {
+        var failed = false;
+        function fail() {
+          var loader = document.getElementById('app-loader');
+          if (!loader) return;
+          failed = true;
           loader.setAttribute('role', 'alert');
           loader.innerHTML = '<p class="loader-error">애플리케이션을 불러오지 못했습니다</p>' +
             '<p>새로고침해도 같으면 브라우저 개발자 도구(F12) ▸ 콘솔에서 오류를 확인하세요.</p>' +
-            '<p>백엔드 상태: <a href="/api/v1/health/summary">/api/v1/health/summary</a></p>';
+            '<p>백엔드 상태: <a href="/health">/health</a></p>';
         }
-      }, 10000);
+        // 파일을 못 받은 오류는 버블되지 않아 캡처로 듣는다. 확장 프로그램 오류는 출처로 거른다.
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target.tagName === 'SCRIPT') fail();
+          else if (e.filename && e.filename.indexOf(location.origin) === 0) fail();
+        }, true);
+        window.addEventListener('unhandledrejection', fail);
+        setTimeout(function () {
+          var text = document.querySelector('#app-loader p');
+          if (!text || failed) return;
+          text.setAttribute('role', 'status');
+          text.textContent = '시간이 걸리고 있습니다 — 계속 받는 중입니다.';
+        }, 10000);
+      })();
     </script>
   </body>
 </html>

@@ -211,7 +211,7 @@ bash scripts/deploy/deploy-airgap.sh all
 ========================================
  Private 레지스트리 설정
 ========================================
-레지스트리 주소 (예: harbor.local:5000): 10.61.162.101:5000
+레지스트리 주소 (예: harbor.local:5000): registry.company.internal:5000
 
 ========================================
  레지스트리 로그인
@@ -225,9 +225,25 @@ bash scripts/deploy/deploy-airgap.sh all
 환경변수로 한 줄에 실행도 가능:
 
 ```bash
-CTR_CLI=podman REGISTRY=10.61.162.101:5000 REGISTRY_USER=admin REGISTRY_PASS=xxxx \
+CTR_CLI=podman REGISTRY=registry.company.internal:5000 REGISTRY_USER=admin REGISTRY_PASS=xxxx \
   bash scripts/deploy/deploy-airgap.sh all
 ```
+
+- **버전 고정**: `IMAGE_TAG=<릴리스 버전>` 을 붙인다. 빼면 `latest` 라 이미 떠 있는 파드가 새 이미지로 바뀌지 않는다.
+- **공개 이미지**(postgres·redis·모니터링 등 8개): `push`·`all` 이 레지스트리에 없는 것만 원본에서 받아 올린다. 이미 있으면 건드리지 않고,
+  받지 못한 이미지는 이름을 알려 준다. 목록은 스크립트의 `BASE_IMAGES`.
+- **이미 운영 중인 곳**: DB 이미지가 `library/postgres` 에서 `k8s-monitor/postgres-pgvector:pg15` 로 바뀌었다. `deploy` 전에 `push` 로 새 이미지를 먼저 올린다
+  (없으면 postgres 파드가 뜨지 않는다). DB 가 한 번 재시작하므로 백업해 둔다. PostgreSQL 메이저 버전이 같아 기존 데이터는 그대로 쓴다.
+- **저장소 파일은 고치지 않는다**: 레지스트리 주소와 태그는 적용할 때만 바꾸므로 배포 뒤에도 바로 다른 버전을 checkout 할 수 있다.
+
+직접 빌드할 때 외부 사이트가 막혀 있으면 사내 미러를 환경변수로 준다:
+
+| 환경변수 | 대신하는 곳 |
+|---|---|
+| `ALPINE_MIRROR_URL` · `PIP_INDEX_URL`(+`PIP_TRUSTED_HOST`) · `NPM_REGISTRY` | Alpine 패키지 · PyPI · npm |
+| `KUBECTL_MIRROR_URL` | `https://dl.k8s.io/release` — 뒤에 `/v1.30.0/bin/linux/amd64/kubectl` 이 붙는다 |
+| `HUBBLE_MIRROR_URL` | `https://github.com/cilium/hubble/releases/download` — 뒤에 `/v1.16.3/hubble-linux-amd64.tar.gz` 가 붙는다 |
+| `HELM_MIRROR_URL` | `https://get.helm.sh` — 못 받으면 빌드는 되고 Helm 롤백만 안 된다 |
 
 #### 앱 Secret (SECRET_KEY·DB 비밀번호)
 
@@ -241,8 +257,10 @@ airgap overlay 는 앱 Secret(`k8s-monitor-secret`)을 렌더링하지 않는다
 | 기존 Secret 의 SECRET_KEY 가 약함 (예전 overlay 의 `airgap-secret-key-change-this`) | 배포를 멈춘다. `ROTATE_SECRET_KEY=1` 로 다시 실행하면 SECRET_KEY 만 새로 만들고 파드를 재시작한다 |
 
 - **SECRET_KEY 를 바꾸면** 로그인이 풀리고, 화면에 저장한 자격증명(Jira·Isilon·LLM 키 등 — SECRET_KEY 로 암호화)은 다시 입력해야 한다.
+- **노드 에이전트 토큰**(`NODE_PARAM_INGEST_TOKEN`)도 `deploy`·`all` 이 없을 때만 만들어 넣는다(예전에 만든 Secret 포함). 값 확인은 [`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md).
 - 값은 클러스터에만 있다. 재설치·이관에 대비해 `kubectl get secret k8s-monitor-secret -n k8s-monitor -o yaml` 로 백업해 둔다.
 - `kubectl apply -k deploy/k8s/overlays/airgap` 를 직접 쓸 때는 위 Secret 을 먼저 만들어야 한다(없으면 파드가 `CreateContainerConfigError`).
+  이때 `kustomization.yaml` 의 예시 레지스트리 주소(`registry.company.internal:5000`)도 실제 주소로 바꾼다. `deploy-airgap.sh` 는 적용할 때 `REGISTRY` 값으로 바꿔 준다.
 
 ### 방법 B: Helm으로 배포
 
@@ -271,9 +289,10 @@ helm upgrade k8s-monitor ./deploy/helm/k8s-daily-monitor \
 인터넷 되는 PC에서:
 ```bash
 bash scripts/deploy/deploy-airgap.sh save
-# → images/ 디렉토리에 tar.gz 약 9개 생성
-#   (앱: backend, frontend, node-agent + DB: postgres, redis
-#    + 모니터링 스택: prometheus, grafana, node-exporter, kube-state-metrics)
+# → images/ 디렉토리에 tar.gz 약 11개 생성 (받지 못한 이미지는 건너뛰고 이름을 알려 준다)
+#   (앱: backend, frontend, node-agent + DB: postgres-pgvector, redis
+#    + 모니터링 스택: prometheus, grafana, grafana-image-renderer, node-exporter, blackbox-exporter, kube-state-metrics
+#    / Ollama 를 쓰면 수 GB 1개 추가)
 # USB 등으로 폐쇄망 전송
 ```
 
@@ -286,9 +305,8 @@ NODE_AGENT_SOURCE_IMAGE=ghcr.io/riverjin839/devops_management/node-agent:<릴리
 bash scripts/deploy/deploy-airgap.sh save      # images/node-agent.tar.gz 포함
 ```
 
-- 예전 Python 에이전트(backend 이미지)만 쓰면 `SKIP_NODE_AGENT=1` 로 건너뛸 수 있습니다. 이미지가 없거나 pull 이 실패해도 나머지 흐름은 계속 진행합니다(경고만).
-- 반입 뒤 PEP 화면(K8s 허브 ▸ 점검 ▸ OS 파라미터 감시 ▸ 에이전트 설치)의 **에이전트 이미지** 를 `${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG}` 로 바꿔 매니페스트를 받습니다.
-  이미지를 backend 이미지로 두면 Python 에이전트 방식으로 렌더됩니다. 전환 절차는 `deploy/k8s/node-param-agent/README.md` 의 "Python → Rust 전환(canary)".
+- 노드 에이전트를 쓰지 않으면 `SKIP_NODE_AGENT=1` 로 건너뛸 수 있습니다. 이미지가 없거나 pull 이 실패해도 나머지 흐름은 계속 진행합니다(경고만).
+- 반입 뒤 매니페스트의 `image` 를 `${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG}` 로 바꿔 설치합니다([`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md)).
 
 폐쇄망에서:
 ```bash
@@ -333,7 +351,7 @@ bash scripts/deploy/deploy-airgap.sh check    # K8s API 서버 헬스 체크
 
 | 항목 | 기본값 | 설명 |
 |------|--------|------|
-| `global.imageRegistry` | `10.61.162.101:5000` | Private Registry 주소 — **반드시 자기 환경 값으로 변경** (`--set` 도 가능) |
+| `global.imageRegistry` | `registry.company.internal:5000` | Private Registry 주소 — **반드시 자기 환경 값으로 변경** (`--set` 도 가능) |
 | `secrets.existingSecret` | `k8s-monitor-app-secret` | 앱 Secret 이름 — 차트가 만들지 않고 미리 만든 Secret 을 참조한다(§Helm 앱 Secret). `DEBUG=false` 라 SECRET_KEY 가 기본값·32자 미만이면 기동하지 않는다 |
 | `nodePort.frontend` | `30080` | Frontend NodePort |
 | `nodePort.backend` | `30800` | Backend NodePort |
@@ -370,6 +388,7 @@ DATABASE_URL=postgresql://postgres:<DATABASE_PASSWORD>@prod-postgres:5432/k8s_mo
 REDIS_URL=redis://prod-redis:6379/0
 CELERY_BROKER_URL=redis://prod-redis:6379/0
 CELERY_RESULT_BACKEND=redis://prod-redis:6379/0
+NODE_PARAM_INGEST_TOKEN=<openssl rand -hex 32 — 노드 에이전트를 쓸 때만>
 ```
 
 ```bash
@@ -440,7 +459,7 @@ Checkout → Backend Test → Frontend Lint → Build Images (병렬) → Push �
 
 ```groovy
 environment {
-    REGISTRY       = '10.61.162.101:5000'     // Private Registry 주소
+    REGISTRY       = 'registry.company.internal:5000'     // Private Registry 주소
     ARGOCD_SERVER  = 'argocd.company.internal' // ArgoCD 서버
     ARGOCD_APP     = 'k8s-daily-monitor'       // ArgoCD App 이름
 }
@@ -470,7 +489,7 @@ spec:
     helm:
       parameters:
         - name: global.imageRegistry
-          value: "10.61.162.101:5000"   # Registry 주소
+          value: "registry.company.internal:5000"   # Registry 주소
   destination:
     server: https://kubernetes.default.svc  # 타겟 K8s API
     namespace: k8s-monitor
@@ -524,7 +543,8 @@ Secret 에 넣을 키 — 차트 `templates/secret.yaml` 이 만드는 키와 �
 | `SECRET_KEY` | 32자 이상, 기본값 금지 (`openssl rand -hex 32`) |
 | `DATABASE_URL` | `postgresql://<user>:<password>@postgres:5432/k8s_monitor` |
 | `REDIS_URL` · `CELERY_BROKER_URL` · `CELERY_RESULT_BACKEND` | `redis://redis:6379/0` |
-| `SUPERPOD_INGEST_TOKEN` · `SLACK_WEBHOOK_URL` · `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASSWORD` · `SMTP_FROM` · `SMTP_USE_TLS` | 쓰지 않으면 빈 값 |
+| `SLACK_WEBHOOK_URL` · `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASSWORD` · `SMTP_FROM` · `SMTP_USE_TLS` | 쓰지 않으면 빈 값 |
+| `NODE_PARAM_INGEST_TOKEN` | 노드 에이전트를 쓸 때만 ([`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md)) |
 | `LLM_API_KEY` | `llm.apiKey` 를 쓰던 경우만 |
 
 ```bash
@@ -707,7 +727,6 @@ dev 에서 문제없으면 prod·airgap(`components:` 에 한 줄)과 Helm 으�
 | node-exporter | 65534, 읽기 전용 루트 | 없음 | 없음 | liveness·readiness `/` |
 | blackbox-exporter | root (이미지), 읽기 전용 루트 | NET_RAW (ICMP probe) | 없음 | liveness·readiness `/-/healthy` |
 | kube-state-metrics | 65534, 읽기 전용 루트 | 없음 | 없음 | — |
-| kubewatch | 1001 | 없음 | 없음 | 없음 (HTTP 엔드포인트 없음) |
 
 - celery-beat 는 확인할 엔드포인트가 없어 probe 를 두지 않는다. 예전 celery-worker liveness(`inspect ping`, `-d` 없음)는 다른 워커가 대신 답해 멈춘 워커도 통과했다.
 - 파드가 `CreateContainerConfigError`(runAsNonRoot) 나 권한 오류로 뜨지 않으면 해당 컨테이너 행의 capability·사용자부터 확인한다. 이미지를 바꿔 실행 사용자가 달라졌으면 이 표와 `components/hardening/*.yaml` 을 같이 고친다.
@@ -750,12 +769,12 @@ docker exec kind-k8s-monitor-dev-control-plane crictl images
 
 ```bash
 # 레지스트리 접속 확인
-curl -k https://10.61.162.101:5000/v2/_catalog
+curl -k https://registry.company.internal:5000/v2/_catalog
 
 # insecure registry 설정 (podman)
 # /etc/containers/registries.conf 에 추가:
 # [[registry]]
-# location = "10.61.162.101:5000"
+# location = "registry.company.internal:5000"
 # insecure = true
 ```
 

@@ -53,7 +53,7 @@ def _slim_iface(it: dict[str, Any]) -> dict[str, Any]:
     return {
         "name": it.get("name"), "kind": it.get("kind"), "operstate": it.get("operstate"), "carrier": it.get("carrier"),
         "speed": it.get("speed"), "master": it.get("master"), "ring": it.get("ring"), "channels": it.get("channels"),
-        "driver": it.get("driver"), "pci": it.get("pci"),
+        "driver": it.get("driver"), "pci": it.get("pci"), "lag": it.get("lag"),
         "lacp": {k: lacp.get(k) for k in ("aggregator_id", "partner_mac", "mii_status")} if lacp else None,
         "bond": ({"mode": b.get("mode"), "xmit_hash_policy": b.get("xmit_hash_policy"), "lacp_rate": b.get("lacp_rate"),
                   "miimon": b.get("miimon"), "slaves": b.get("slaves") or [],
@@ -78,7 +78,7 @@ def _flag(out: list[dict[str, Any]], level: str, code: str, title: str) -> None:
     out.append({"level": level, "code": code, "title": title})
 
 
-def _node_rows(node: str, ifaces: list[dict[str, Any]], cfg: dict[str, Any]) -> list[dict[str, Any]]:
+def _node_rows(node: str, ifaces: list[dict[str, Any]], cfg: dict[str, Any], host_ip: Optional[str] = None) -> list[dict[str, Any]]:
     by_name = {i["name"]: i for i in ifaces if i.get("name")}
     rows = []
     for it in ifaces:
@@ -88,6 +88,11 @@ def _node_rows(node: str, ifaces: list[dict[str, Any]], cfg: dict[str, Any]) -> 
         bond_if = by_name.get(master) if master else None
         b = (bond_if or {}).get("bond") or {}
         lacp = it.get("lacp") or {}
+        lag = it.get("lag") or {}
+        bonded = bool(lag.get("mode")) or bond_if is not None
+        if lag.get("mode"):
+            b = {**lag, "xmit_hash_policy": lag.get("hash_policy")}
+            lacp = lag
         ring = it.get("ring") or {}
         ch_cur, ch_max = _channels(it.get("channels"))
         drv = it.get("driver") or {}
@@ -98,26 +103,33 @@ def _node_rows(node: str, ifaces: list[dict[str, Any]], cfg: dict[str, Any]) -> 
             _flag(flags, "warning", "ring_below_max", "Ring 이 하드웨어 최대보다 작음")
         if ch_cur is not None and ch_max and ch_cur < ch_max:
             _flag(flags, "info", "channel_below_max", "채널이 최대보다 적음")
-        if bond_if is not None:
+        if bonded:
             mode = b.get("mode")
             if cfg.get("expected_bond_mode") and mode and mode != cfg["expected_bond_mode"]:
                 _flag(flags, "warning", "bond_mode", f"본딩 모드 {mode} — 기준 {cfg['expected_bond_mode']}")
-            if not b.get("miimon"):
+            if bond_if is not None and not b.get("miimon"):
                 _flag(flags, "warning", "miimon_off", "miimon 0 — 링크 감시 꺼짐")
             if mode == "802.3ad":
                 if cfg.get("expected_lacp_rate") and b.get("lacp_rate") and b["lacp_rate"] != cfg["expected_lacp_rate"]:
                     _flag(flags, "warning", "lacp_rate", f"LACP rate {b['lacp_rate']} — 기준 {cfg['expected_lacp_rate']}")
-                if (cfg.get("expected_hash_policy") and b.get("xmit_hash_policy")
+                # team·OVS 의 해시는 이름 체계가 달라 본딩 기준과 비교하지 않는다
+                if (bond_if is not None and cfg.get("expected_hash_policy") and b.get("xmit_hash_policy")
                         and b["xmit_hash_policy"] != cfg["expected_hash_policy"]):
                     _flag(flags, "warning", "hash_policy", f"해시 {b['xmit_hash_policy']} — 기준 {cfg['expected_hash_policy']}")
                 active_agg = (b.get("active") or {}).get("aggregator_id")
                 if active_agg is not None and lacp.get("aggregator_id") not in (None, active_agg):
                     _flag(flags, "critical", "lacp_aggregator", f"활성 Aggregator {active_agg} 밖 — 집계 실패")
+                if lag.get("selected") is False:
+                    _flag(flags, "critical", "lacp_aggregator", "LACP 묶음에 들어가지 못함 — 집계 실패")
                 if (lacp.get("partner_mac") or "").lower() == ZERO_MAC:
                     _flag(flags, "critical", "lacp_no_partner", "스위치와 LACP 협상 안 됨")
         rows.append({
-            "node": node, "iface": it["name"], "operstate": it.get("operstate"), "speed": it.get("speed"),
-            "bond": master if bond_if is not None else None, "mode": b.get("mode"),
+            "node": node, "host_ip": host_ip, "iface": it["name"], "operstate": it.get("operstate"), "speed": it.get("speed"),
+            "bond": lag["name"] if lag.get("mode") else (master if bond_if is not None else None),
+            # LACP 를 읽지 못한 상위와 그 이유 — 칸이 비는 까닭을 화면이 보인다
+            "upper": None if bonded else master, "upper_error": lag.get("error"),
+            "lag_driver": lag.get("driver") if lag.get("mode") else None, "lag_at": lag.get("at") if lag.get("mode") else None,
+            "mode": b.get("mode"),
             "lacp_rate": b.get("lacp_rate"), "hash_policy": b.get("xmit_hash_policy"), "miimon": b.get("miimon"),
             "aggregator_id": lacp.get("aggregator_id"), "active_aggregator_id": (b.get("active") or {}).get("aggregator_id"),
             "partner_mac": lacp.get("partner_mac"),
@@ -143,14 +155,18 @@ CHANGE_FIELDS = (
 def _changes(row: dict[str, Any], base: Optional[dict[str, Any]], base_known: bool) -> list[dict[str, Any]]:
     if base is None:
         return [{"field": "iface", "label": "새 NIC", "from": None, "to": row["iface"]}] if base_known else []
+    # team·OVS 값을 처음 읽은 날은 바뀐 것이 아니다
+    known = not row["lag_driver"] or base["lag_driver"]
     return [{"field": k, "label": label, "from": base.get(k), "to": row.get(k)}
-            for k, label in CHANGE_FIELDS if base.get(k) != row.get(k) and row.get(k) is not None]
+            for k, label in CHANGE_FIELDS
+            if base.get(k) != row.get(k) and row.get(k) is not None and (known or base.get(k) is not None)]
 
 
 def build_rows(states: list[dict[str, Any]], cfg: dict[str, Any],
                base_states: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
     """states: [{node, interfaces}] → 행. ``base_states`` 가 있으면 그 값과 비교한 ``changes`` 를 붙인다."""
-    rows = [r for st in sorted(states, key=lambda s: s["node"]) for r in _node_rows(st["node"], _inventory_ifaces(st["interfaces"]), cfg)]
+    rows = [r for st in sorted(states, key=lambda s: s["node"])
+            for r in _node_rows(st["node"], _inventory_ifaces(st["interfaces"]), cfg, st.get("host_ip"))]
     # 제조사가 클러스터 다수와 다른 NIC
     vendors = Counter(r["vendor"] for r in rows if r["vendor"])
     if len(vendors) > 1:
@@ -193,13 +209,16 @@ def cluster_inventory(db: Session, cluster: Cluster, day: Optional[date] = None,
     """``day`` 가 없으면 실시간(마지막 보고) — 변경은 가장 최근 일 스냅샷 대비. 있으면 그날 스냅샷 — 변경은 그 전 스냅샷 대비."""
     cfg = effective_settings(db, cluster)
     today = today_kst(now)
+    live = db.query(NodeNicState).filter(NodeNicState.cluster_id == cluster.id).all()
+    host_ips = {r.node: r.host_ip for r in live}
     if day is None:
-        live = db.query(NodeNicState).filter(NodeNicState.cluster_id == cluster.id).all()
         states = [{"node": r.node, "interfaces": r.interfaces or [], "collected_at": r.received_at} for r in live]
         base_day = _latest_day(db, cluster.id, today, inclusive=True)
     else:
         states = _snapshot_states(db, cluster.id, day)
         base_day = _latest_day(db, cluster.id, day, inclusive=False)
+    for st in states:
+        st["host_ip"] = host_ips.get(st["node"])
     base = _snapshot_states(db, cluster.id, base_day) if base_day else None
     rows = build_rows(states, cfg, base)
     stamps = [s["collected_at"] for s in states if s.get("collected_at")]

@@ -4,6 +4,7 @@
 ``InspectorResult`` 를 덮어쓴다. 실시간 SSE 이벤트:
 - ``log``  : {level: info|warn|error|cmd, ts, message} — cmd 줄은 관리자에게만(라우터가 거른다)
 - ``step`` : {name: prepare|k8s_api|python|bash|ansible|result, label, status, done, total}
+- ``run``  : {id, seq} — 첫 이벤트. 화면이 이 id 로 중지를 요청한다
 - ``item`` : {key, status: running|pass|warn|fail|error|na, value, nodes, ms}
 
 단계(DAY)·담당자는 ``LifecycleClusterState`` 를 그대로 쓴다. 전환 관문 = 현재 단계 그룹의 실패 심각도 항목이 모두
@@ -17,12 +18,12 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
-from app.models.inspector import InspectorItem, InspectorResult, InspectorRun
-from app.services import command_trace
+from app.models.inspector import InspectorResult, InspectorRun
+from app.services import command_trace, run_control
+from app.services.cluster_status_service import recompute
 from app.services.inspector import catalog as CAT
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
@@ -71,7 +72,7 @@ def result_out(key: str, r: Optional[InspectorResult]) -> dict[str, Any]:
             "checked_at": _iso(r.checked_at)}
 
 
-def group_stats(group_key: str, items: list[InspectorItem], results: dict[str, InspectorResult]) -> dict[str, Any]:
+def group_stats(group_key: str, items: list[Any], results: dict[str, InspectorResult]) -> dict[str, Any]:
     mine = [it for it in items if it.enabled and group_key in (it.groups or [])]
     counts = {s: 0 for s in (*CAT.STATUSES, "pending")}
     blockers, warns = [], []
@@ -91,8 +92,7 @@ def group_stats(group_key: str, items: list[InspectorItem], results: dict[str, I
 
 
 def cluster_detail(db: Session, cluster: Cluster) -> dict[str, Any]:
-    items = CAT.load_items(db)
-    groups = CAT.load_groups(db)
+    items, groups = CAT.cluster_view(db, cluster.id)
     res = results_of(db, cluster.id)
     state = LS.state_out(LS.state_of(db, cluster.id))
     last = db.query(InspectorRun).filter(InspectorRun.cluster_id == cluster.id) \
@@ -114,14 +114,14 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
     if st.stage not in CAT.STAGE_GROUPS[:-1]:
         raise InspectorError(409, "마지막 단계입니다.")
     nxt = CAT.STAGE_GROUPS[CAT.STAGE_GROUPS.index(st.stage) + 1]
-    g = group_stats(st.stage, CAT.load_items(db), results_of(db, cluster.id))
+    g = group_stats(st.stage, CAT.cluster_view(db, cluster.id).items, results_of(db, cluster.id))
     if g["total"] == 0:
         raise InspectorError(409, f"{st.stage.upper()} 그룹에 항목이 없습니다 — 항목 탭에서 그룹을 지정하세요.")
     if g["blockers"]:
-        raise InspectorError(409, f"실패 항목 {len(g['blockers'])}건 — "
+        raise InspectorError(409, f"실패 항목 {len(g['blockers']):,}건 — "
                                   + ", ".join(b["title"] for b in g["blockers"][:5]))
     if g["warns"] and not ack_warns:
-        raise InspectorError(409, f"경고 {len(g['warns'])}건 확인이 필요합니다.")
+        raise InspectorError(409, f"경고 {len(g['warns']):,}건 확인이 필요합니다.")
     LS.move(st, nxt, actor, note, warns=[w["key"] for w in g["warns"]], kind="advance")
     db.commit()
     return LS.state_out(st)
@@ -129,9 +129,10 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
 
 # ── 선택·실행 ─────────────────────────────────────────────────────────────────
 
-def resolve(db: Session, group_keys: list[str], item_keys: Optional[list[str]]) -> list[InspectorItem]:
-    items = [it for it in CAT.load_items(db) if it.enabled]
-    known = {g.key for g in CAT.load_groups(db)}
+def resolve(db: Session, cluster: Cluster, group_keys: list[str], item_keys: Optional[list[str]]) -> list[Any]:
+    view = CAT.cluster_view(db, cluster.id)
+    items = [it for it in view.items if it.enabled]
+    known = {g.key for g in view.groups}
     bad = [g for g in group_keys if g not in known]
     if bad:
         raise InspectorError(422, f"알 수 없는 그룹: {', '.join(bad[:5])}")
@@ -150,19 +151,20 @@ def resolve(db: Session, group_keys: list[str], item_keys: Optional[list[str]]) 
     return pool
 
 
-def needs_ssh(pool: list[InspectorItem]) -> bool:
+def needs_ssh(pool: list[Any]) -> bool:
     return any(it.executor in ("bash", "ansible") for it in pool)
 
 
-def _next_seq(db: Session, cluster_id: Any) -> int:
-    cur = db.query(func.max(InspectorRun.seq)).filter(InspectorRun.cluster_id == cluster_id).scalar()
-    return int(cur or 0) + 1
-
-
-def create_run(db: Session, cluster: Cluster, group_keys: list[str], pool: list[InspectorItem],
-               requested_by: Optional[str], options: dict[str, Any]) -> InspectorRun:
-    run = InspectorRun(cluster_id=cluster.id, seq=_next_seq(db, cluster.id), group_keys=list(group_keys),
-                       item_keys=[it.key for it in pool], options=options, status="running", summary={},
+def create_run(db: Session, cluster: Cluster, group_keys: list[str], pool: list[Any],
+               requested_by: Optional[str], options: dict[str, Any], *, trigger: str = "manual",
+               status: str = "running") -> InspectorRun:
+    """클러스터마다 한 번에 하나 — 결과가 항목마다 한 행이라 함께 돌면 서로 덮어쓴다. ``queued`` 는 앞 실행이 끝나면 시작한다."""
+    seq = run_control.next_seq(db, InspectorRun, cluster.id)
+    run_control.close_stale(db, InspectorRun, cluster.id)
+    if status == "running" and (busy := run_control.running(db, InspectorRun, cluster.id)):
+        raise InspectorError(409, f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
+    run = InspectorRun(cluster_id=cluster.id, seq=seq, group_keys=list(group_keys),
+                       item_keys=[it.key for it in pool], options=options, trigger=trigger, status=status, summary={},
                        results=[], steps=[], log_lines=[], requested_by=requested_by)
     db.add(run)
     db.commit()
@@ -190,8 +192,8 @@ def _upsert(db: Session, cluster_id: Any, key: str, res: dict[str, Any], run_id:
     r.checked_at = datetime.utcnow()
 
 
-def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[InspectorItem], creds: Any,
-             emit: Emit) -> None:
+def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], creds: Any,
+             emit: Emit, watch: run_control.RunWatch) -> None:
     lines: list[list[str]] = []
     steps: list[dict[str, Any]] = []
 
@@ -216,10 +218,11 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
     for ex in plan:
         step(ex, CAT.EXECUTOR_LABEL[ex], "pending", 0, len(by_ex[ex]))
     results: list[dict[str, Any]] = []
+    status = "done"
     with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
         log("info", f"실행 #{run.seq} 시작 — {cluster.name} · 그룹 {', '.join(run.group_keys) or '선택 항목'}"
-                    f" · 항목 {len(pool)}개 · 요청 {run.requested_by or 'system'}")
-        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds)
+                    f" · 항목 {len(pool):,}개 · 요청 {run.requested_by or 'system'}")
+        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds, watch, run.options)
         for ex in plan:
             group = by_ex[ex]
             step(ex, CAT.EXECUTOR_LABEL[ex], "running", 0, len(group))
@@ -227,7 +230,13 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
                 emit({"type": "item", "key": it.key, "status": "running"})
             t0 = time.monotonic()
             try:
+                watch.check()
                 got = EX.RUNNERS[ex](ctx, group)
+            except run_control.RunCancelled:
+                # 일부 노드만 본 결과로 판정하지 않는다 — 이 실행기의 항목은 직전 결과를 그대로 둔다
+                step(ex, CAT.EXECUTOR_LABEL[ex], "pending", 0, len(group))
+                status = "cancelled"
+                break
             except Exception as e:  # noqa: BLE001 — 실행기 하나가 죽어도 나머지 실행기는 돈다
                 db.rollback()
                 log("error", f"{CAT.EXECUTOR_LABEL[ex]} 실행기 오류: {str(e)[:300]}")
@@ -236,7 +245,8 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
             worst_bad = False
             for i, it in enumerate(group, 1):
                 res = judge_item(it, got.get(it.key))
-                _upsert(db, cluster.id, it.key, res, run.id)
+                if not (run.options or {}).get("nodes"):  # 일부 서버만 본 구축 점검은 클러스터 전체의 최신 판정이 아니다
+                    _upsert(db, cluster.id, it.key, res, run.id)
                 row = {"key": it.key, "status": res["status"], "value": res.get("value") or "",
                        "nodes": res.get("nodes") or [], "ms": ms}
                 results.append(row)
@@ -253,24 +263,28 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
     summary = {s: 0 for s in CAT.STATUSES}
     for r in results:
         summary[r["status"]] = summary.get(r["status"], 0) + 1
-    log("info", "완료 — " + " · ".join(f"{k} {v}" for k, v in summary.items() if v))
+    log("info", ("중지 — " if status == "cancelled" else "완료 — ") + " · ".join(f"{k} {v:,}" for k, v in summary.items() if v))
     run.summary = summary
     run.results = results
     run.steps = list(steps)
     run.log_lines = list(lines)
-    run.status = "done"
+    run.status = status
+    run.error = None
     run.finished_at = datetime.utcnow()
     db.commit()
+    recompute(db, cluster.id)
 
 
-async def run_inspector(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
-    """실행 — 실패해도 run 행은 ``failed`` 로 남긴다. SSH·K8S 조회가 있어 스레드에서 돈다."""
+def run_sync(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
+    """실행 — 실패해도 run 행은 ``failed`` 로 남긴다."""
     run = db.get(InspectorRun, run_id)
     cluster = db.get(Cluster, run.cluster_id)
-    by_key = {it.key: it for it in CAT.load_items(db)}
+    by_key = {it.key: it for it in CAT.cluster_view(db, cluster.id).items}
     pool = [by_key[k] for k in run.item_keys or [] if k in by_key]
+    emit({"type": "run", "id": str(run.id), "seq": run.seq})
     try:
-        await asyncio.to_thread(_execute, db, run, cluster, pool, creds, emit)
+        with run_control.RunWatch(InspectorRun, run_id) as watch:
+            _execute(db, run, cluster, pool, creds, emit, watch)
     except Exception as e:  # noqa: BLE001
         db.rollback()
         run = db.get(InspectorRun, run_id)
@@ -282,6 +296,11 @@ async def run_inspector(db: Session, run_id: Any, creds: Any, emit: Emit) -> Ins
         run.finished_at = datetime.utcnow()
         db.commit()
     return run
+
+
+async def run_inspector(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
+    """화면 실행(SSE) — SSH·K8S 조회가 있어 스레드에서 돈다."""
+    return await asyncio.to_thread(run_sync, db, run_id, creds, emit)
 
 
 def test_item(db: Session, cluster: Cluster, draft: dict[str, Any], creds: Any) -> dict[str, Any]:
@@ -308,8 +327,29 @@ def test_item(db: Session, cluster: Cluster, draft: dict[str, Any], creds: Any) 
     return {**res, "samples": samples}
 
 
+def job_status(run: InspectorRun) -> str:
+    """JOB 이 제대로 돌았는가 — 점검 판정(통과·실패)과 별개다. 결과를 못 모은 항목이 있으면 partial, 하나도 못 모으면 failed."""
+    if run.status != "done":
+        return run.status
+    counts = run.summary or {}
+    errors = counts.get("error") or 0
+    if not errors:
+        return "done"
+    return "partial" if sum(counts.values()) > errors else "failed"
+
+
+def run_level(run: InspectorRun) -> str:
+    """실행 1회의 심각도 — 알림 채널·자동 AI 진단의 기준 수준과 비교한다."""
+    job, counts = job_status(run), run.summary or {}
+    if job == "failed" or counts.get("fail"):
+        return "critical"
+    return "warning" if job == "partial" or counts.get("warn") else "healthy"
+
+
 def run_out(run: InspectorRun, *, is_admin: bool, detail: bool = True) -> dict[str, Any]:
     out = {"id": str(run.id), "seq": run.seq, "group_keys": list(run.group_keys or []), "status": run.status,
+           "trigger": run.trigger, "job_status": job_status(run),
+           "skipped_ssh": (run.options or {}).get("skipped_ssh", 0),
            "summary": dict(run.summary or {}),
            "requested_by": run.requested_by, "started_at": _iso(run.started_at),
            "finished_at": _iso(run.finished_at), "item_count": len(run.item_keys or []), "error": run.error}

@@ -7,7 +7,7 @@ JSON 기반 애플리케이션-레벨 백업. pg_dump 이 아닌 SQLAlchemy 모�
 - UUID / datetime / Enum / bytes / Decimal 은 JSON 친화 형식으로 직렬화.
 - 민감 필드 (kubeconfig_content, SSH 비밀번호 없음 — 이미 저장 안 함) 는
   옵션으로 제외 가능.
-- 대용량 로그성 테이블 (check_logs, daily_check_logs, cluster_config_snapshots,
+- 대용량 로그성 테이블 (check_logs, cluster_config_snapshots,
   topology_audit_logs) 은 옵션으로 포함/제외.
 
 ## 부팅/스키마 드리프트 안전성 (Fault tolerance)
@@ -41,21 +41,18 @@ BACKUP_VERSION = "1.0"
 
 # 대용량/로그성 — 옵션으로 제외 가능
 LOG_TABLES: frozenset[str] = frozenset({
+    "cluster_build_probes",  # K8S 구축 ▸ 실행 클러스터 확인 — 하루 뒤 지운다
+    "cluster_build_logs",  # K8S 구축 ▸ 설치 출력(gzip) — 작업 기록(cluster_build_runs)은 백업한다
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
     "check_logs",
+    "drop_trace_runs",  # TCPDUMP ▸ 드롭 추적 실행 기록
     "ansible_adhoc_runs",  # 클러스터 콘솔 ▸ Ansible 모듈 실행 기록
-    "daily_check_logs",
     "cluster_config_snapshots",
     "topology_audit_logs",
     "audit_logs",
-    "ops_check_runs",
-    "ops_check_run_items",
     "os_param_changes",
     "resource_count_snapshots",
     "metric_check_states",
-    "deep_check_results",
-    "check_matrix_result_logs",
-    "check_matrix_runs",
     # 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
     # observability_metrics)은 로그가 아니므로 제외하지 않는다.
     "observability_snapshots",
@@ -85,6 +82,14 @@ LOG_TABLES: frozenset[str] = frozenset({
     # 노드 OS 파라미터 에이전트 상태(마지막 보고 시각 등) — 다음 보고로 다시 생기는 파생 데이터.
     # 감시 규칙(node_param_watch_rules)은 설정이라 제외하지 않는다.
     "node_param_agents",
+    # 노드 메트릭 최근 원문·짧은 이력 — 다음 보고로 다시 생긴다. 정의(node_metric_defs·node_metric_sources)는 설정이라 포함.
+    "node_metric_states",
+    "node_metric_samples",
+    # 노드 상태 판정 — 지금 상태는 다음 판정이 다시 만들고, 구간·기록은 로그성(90일). 규칙은 app_settings 라 포함.
+    "node_health_clusters",
+    "node_health_states",
+    "node_health_spans",
+    "node_health_events",
     # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용(로그성, 90일).
     "node_nic_daily_snapshots",
     # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.
@@ -126,6 +131,8 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
     "user_jira_credentials": ["token_encrypted", "sso_login_encrypted", "confluence_cookie_encrypted", "servicenow_cookie_encrypted"],
     # Isilon SSH 자격증명 — 암호문이지만 export 기본 마스킹.
     "isilon_servers": ["encrypted_password", "encrypted_private_key"],
+    # 인스펙터 정기 실행 SSH 접속 정보 — 암호문이지만 export 기본 마스킹.
+    "inspector_schedules": ["encrypted_password", "encrypted_private_key"],
     # 사내 LLM 서비스 API 키 — 암호문이지만 export 기본 마스킹 (SECRET_KEY 유출 대비).
     "llm_credentials": ["api_key"],
     # 공통 서비스 접속 정보(앱 API 토큰·SSH·LDAP 바인드) — EncryptedText 라 export 시 평문이 되므로 기본 마스킹.
@@ -136,8 +143,8 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
 # import 시 센티널 키는 기존 행 값을 유지하고, 기존 행이 없으면 비운다.
 SENSITIVE_JSON_KEYS: dict[str, dict[str, list[str]]] = {
     # 사내 SSO(OIDC) client secret·사내 토큰 SSO service key·LDAP bind 비밀번호
-    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap``.
-    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted"]},
+    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap``, GitLab 동기화 토큰 — ``gitlab.sync``.
+    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted", "token_encrypted"]},
 }
 
 
@@ -393,7 +400,7 @@ def iter_export_json(
                 pass
             msg = f"{type(e).__name__}: {str(e)[:300]}"
             if n:
-                msg = f"partial ({n} rows written) — {msg}"
+                msg = f"partial ({n:,} rows written) — {msg}"
             _log.warning("backup: export %s failed — %s", t.name, msg)
             errors[t.name] = msg
             skipped.append(t.name)
@@ -533,7 +540,7 @@ class _ErrorLog(list):
     def finish(self) -> list[str]:
         out = list(self)
         if self.dropped:
-            out.append(f"… 외 {self.dropped}건 생략 (앞쪽 {self._limit}건만 표시)")
+            out.append(f"… 외 {self.dropped:,}건 생략 (앞쪽 {self._limit:,}건만 표시)")
         return out
 
 

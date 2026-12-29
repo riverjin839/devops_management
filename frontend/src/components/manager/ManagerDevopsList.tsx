@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, Plus, Settings2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -14,6 +15,7 @@ import type { ManagerCluster, ManagerDevopsList as DevopsList, ManagerDevopsRow,
 import { ManagerDevopsDialog } from './ManagerDevopsDialog';
 import { DEVOPS_ICON } from './devopsIcons';
 import { BTN, BTN_PRIMARY, LEVEL_RANK, SHEET_TD, SHEET_TH, devopsHref, devopsKind } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 const ICON_BTN = 'grid h-6 w-6 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
@@ -21,7 +23,7 @@ function DevopsRow({ s }: { s: ManagerDevopsRow }) {
   const Icon = DEVOPS_ICON[s.kind];
   const kind = devopsKind(s.kind).label;
   return (
-    <tr className="hover:bg-secondary/40">
+    <tr>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
         <Link to={devopsHref(s.kind, s.id)} title={[kind, s.version, s.endpoint].filter(Boolean).join(' · ')}
           className="flex min-w-0 items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -54,7 +56,7 @@ function SettingsDialog({ cur, onClose }: { cur: ManagerDevopsSettings; onClose:
       toast.error('저장 실패', formatApiError(e));
     }
   };
-  const INPUT = 'h-8 w-24 rounded-xl border border-border bg-card px-2.5 text-sm tabular-nums';
+  const INPUT = cn(fieldClass, 'h-8 w-24 px-2.5 tabular-nums');
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-sm">
@@ -75,7 +77,7 @@ function SettingsDialog({ cur, onClose }: { cur: ManagerDevopsSettings; onClose:
         </div>
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose}>취소</button>
-          <button type="button" className={BTN_PRIMARY} disabled={!valid || save.isPending} onClick={() => void submit()}>저장</button>
+          <button type="button" className={BTN_PRIMARY} disabled={!valid || save.isPending} onClick={() => void submit()} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -124,7 +126,7 @@ export function ManagerDevopsList({ data, clusters, isAdmin }: {
               <tr>
                 <td colSpan={3} className="p-0">
                   <button type="button" aria-expanded={openOk} onClick={() => setOpenOk(!openOk)}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 transition-transform', openOk && 'rotate-90')} aria-hidden="true" />
                     <span className="shrink-0">정상 {ok.length}개</span>
                     {!openOk && <span className="truncate">{ok.map((s) => s.name).join(' · ')}</span>}

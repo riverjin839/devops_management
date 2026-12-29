@@ -2,7 +2,7 @@
 
 | 디렉터리 | 내용 | 진입 |
 |---|---|---|
-| [`k8s/`](k8s/README.md) | Kustomize `base/` + `overlays/{dev,prod,airgap,kind,vagrant}` + `components/` + `superpod/` | `kubectl apply -k deploy/k8s/overlays/<env>` |
+| [`k8s/`](k8s/README.md) | Kustomize `base/` + `overlays/{dev,prod,airgap,kind,vagrant}` + `components/` | `kubectl apply -k deploy/k8s/overlays/<env>` |
 | `helm/k8s-daily-monitor/` | Helm 차트 (`values{,-dev,-prod,-airgap}.yaml`) | `helm install k8s-monitor ./deploy/helm/k8s-daily-monitor -f ...` |
 | `argocd/` | ArgoCD `Application`/`AppProject` | `kubectl apply -f deploy/argocd/application.yaml` |
 
