@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { SegTabs, useToast } from '@/components/common';
 import { fieldClass } from '@/components/ui/input';
 import {
-  useBuildAction, useBuildConfig, useBuildSettings, useCreateBuildFiles, useCreateBuildRun, useEditBuildConfig, useRegisterBuild, useUpdateBuild, useUpgradePath,
+  useBuildAction, useBuildConfig, useBuildProjects, useBuildSettings, useCreateBuildFiles, useCreateBuildRun, useEditBuildConfig, useRegisterBuild, useUpdateBuild, useUpgradePath,
 } from '@/hooks/useClusterBuild';
 import { buildHref } from '@/lib/clusterHref';
 import { cn, formatApiError } from '@/lib/utils';
@@ -17,6 +17,22 @@ import { parseHosts } from './parse';
 
 const AREA = cn(fieldClass, 'w-full px-2 py-1 font-mono text-xs');
 
+/** 설정에 GitLab 그룹이 있을 때만 보인다. 빈 값은 설정의 프로젝트. */
+function ProjectField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const settings = useBuildSettings().data;
+  const q = useBuildProjects(!!settings?.group);
+  if (!settings?.group) return null;
+  const options = [...new Set([...(value ? [value] : []), ...(q.data ?? [])])];
+  return (
+    <Field label="프로젝트" hint="이 클러스터 구성을 담는 GitLab 프로젝트">
+      <select className={INPUT} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{settings.project ? `기본 · ${settings.project}` : '고르기'}</option>{options.map((p) => <option key={p}>{p}</option>)}
+      </select>
+      {q.isError && <p className="text-sm text-status-critical">{formatApiError(q.error)}</p>}
+    </Field>
+  );
+}
+
 export function RegisterDialog({ existing, clusterId, onClose }: { existing: { id: string; name: string }[]; clusterId?: string; onClose: () => void }) {
   const settings = useBuildSettings().data;
   const reg = useRegisterBuild();
@@ -27,6 +43,7 @@ export function RegisterDialog({ existing, clusterId, onClose }: { existing: { i
   const [name, setName] = useState('');
   const [api, setApi] = useState('');
   const [version, setVersion] = useState('');
+  const [project, setProject] = useState('');
   const [branch, setBranch] = useState<string | null>(null);
   const [inv, setInv] = useState<string | null>(null);
   const [extra, setExtra] = useState<string | null>(null);
@@ -35,10 +52,10 @@ export function RegisterDialog({ existing, clusterId, onClose }: { existing: { i
   const ver = version || settings?.versions[0]?.kubespray || '';
   const submit = () => reg.mutate({
     ...(mode === 'new' ? { name, apiEndpoint: /^https?:/.test(api) ? api : `https://${api}` } : { clusterId: id }),
-    kubesprayVersion: ver, branch: branch ?? fill(settings?.branch), inventoryPath: inv ?? fill(settings?.inventoryPath), extraVarsPath: extra ?? fill(settings?.extraVarsPath),
+    project, kubesprayVersion: ver, branch: branch ?? fill(settings?.branch), inventoryPath: inv ?? fill(settings?.inventoryPath), extraVarsPath: extra ?? fill(settings?.extraVarsPath),
   }, { onSuccess: (c) => { onClose(); navigate(buildHref(c.clusterId)); }, onError: (e) => toast.error('구축 등록 실패', formatApiError(e)) });
   return (
-    <FormDialog title="구축 등록" ok="등록" busy={reg.isPending} disabled={!cluster || !ver || (mode === 'new' && !api.trim())} onSubmit={submit} onClose={onClose}>
+    <FormDialog title="구축 등록" ok="등록" busy={reg.isPending} disabled={!cluster || !ver || (mode === 'new' && !api.trim()) || (!project && !settings?.project)} onSubmit={submit} onClose={onClose}>
       <SegTabs label="종류" value={mode} onChange={setMode} fill options={[['new', '신규 클러스터'], ['old', '기존 클러스터', 'Kubespray 로 설치해 이미 쓰고 있는 클러스터']] as const} />
       {mode === 'new' ? (
         <>
@@ -53,6 +70,7 @@ export function RegisterDialog({ existing, clusterId, onClose }: { existing: { i
       <Field label="Kubespray" hint={mode === 'new' ? '이 클러스터는 이 버전으로 고정됩니다' : '이 클러스터를 설치한 버전. 다르게 고르면 설정이 바뀔 수 있습니다'}>
         <select className={INPUT} value={ver} onChange={(e) => setVersion(e.target.value)}>{settings?.versions.map((v) => <option key={v.kubespray} value={v.kubespray}>{v.kubespray} · K8S {v.k8sMin}–{v.k8sMax}</option>)}</select>
       </Field>
+      <ProjectField value={project} onChange={setProject} />
       <Field label="브랜치" hint="이 클러스터 구성을 담는 GitLab 브랜치. 없으면 구성 파일을 만들 때 생깁니다"><input className={INPUT} value={branch ?? fill(settings?.branch)} spellCheck={false} onChange={(e) => setBranch(e.target.value)} /></Field>
       <Field label="인벤토리"><input className={INPUT} value={inv ?? fill(settings?.inventoryPath)} spellCheck={false} onChange={(e) => setInv(e.target.value)} /></Field>
       <Field label="extra vars" hint="비우면 인벤토리 옆 group_vars 만 씁니다"><input className={INPUT} value={extra ?? fill(settings?.extraVarsPath)} spellCheck={false} onChange={(e) => setExtra(e.target.value)} /></Field>
@@ -64,11 +82,12 @@ export function RegisterDialog({ existing, clusterId, onClose }: { existing: { i
 export function BuildEditDialog({ build, onClose }: { build: BuildCluster; onClose: () => void }) {
   const save = useUpdateBuild(build.clusterId);
   const toast = useToast();
-  const [v, setV] = useState({ branch: build.branch, inventoryPath: build.inventoryPath, extraVarsPath: build.extraVarsPath ?? '', kubesprayVersion: build.kubesprayVersion });
+  const [v, setV] = useState({ project: build.project, branch: build.branch, inventoryPath: build.inventoryPath, extraVarsPath: build.extraVarsPath ?? '', kubesprayVersion: build.kubesprayVersion });
   const text = (k: 'branch' | 'inventoryPath' | 'extraVarsPath') => <input className={INPUT} value={v[k]} spellCheck={false} onChange={(e) => setV({ ...v, [k]: e.target.value })} />;
   return (
     <FormDialog title="등록 정보" ok="저장" busy={save.isPending} disabled={!v.branch || !v.inventoryPath} onClose={onClose}
       onSubmit={() => save.mutate(v, { onSuccess: onClose, onError: (e) => toast.error('저장 실패', formatApiError(e)) })}>
+      <ProjectField value={v.project} onChange={(project) => setV({ ...v, project })} />
       <Field label="브랜치">{text('branch')}</Field>
       <Field label="인벤토리">{text('inventoryPath')}</Field>
       <Field label="extra vars">{text('extraVarsPath')}</Field>

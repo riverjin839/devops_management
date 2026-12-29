@@ -12,7 +12,7 @@ from app.services.gitlab_sync import settings as GS
 
 SETTINGS_KEY = "cluster_build.settings"
 DEFAULTS: dict[str, Any] = {
-    "url": "", "project": "", "verify_tls": True, "ca_cert": "", "token_encrypted": None, "token_expires_at": None,
+    "url": "", "project": "", "group": "", "verify_tls": True, "ca_cert": "", "token_encrypted": None, "token_expires_at": None,
     "branch": "{cluster}", "work_branch": "pep-build/{cluster}/{time}",
     "inventory_path": "inventory/{cluster}/inventory.ini", "extra_vars_path": "inventory/{cluster}/extravars.yml",
     "approvals": 1, "check_ttl_min": 120, "after_wait_min": 10,
@@ -47,6 +47,7 @@ def node_selector(text: str) -> dict[str, str]:
 def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
     cfg = get_settings(db)
     GS.apply_connection(cfg, patch, DEFAULTS)
+    cfg["group"] = cfg["group"].strip("/")
     GS.check_branch(cfg["branch"], "클러스터 브랜치", {"cluster"})
     GS.check_branch(cfg["work_branch"], "작업 브랜치", {"cluster", "time"})
     for key, label in (("inventory_path", "인벤토리"), ("extra_vars_path", "extra vars")):
@@ -80,4 +81,4 @@ def check_path(value: str, label: str) -> None:
 
 def public(cfg: dict[str, Any]) -> dict[str, Any]:
     return {**{k: v for k, v in cfg.items() if k != "token_encrypted"}, "token_saved": bool(cfg["token_encrypted"]),
-            "configured": GS.configured(cfg)}
+            "configured": bool(cfg["url"] and (cfg["project"] or cfg["group"]) and cfg["token_encrypted"])}

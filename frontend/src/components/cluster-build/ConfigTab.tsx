@@ -135,7 +135,7 @@ function Real({ build }: { build: BuildCluster }) {
 export function ConfigTab({ build }: { build: BuildCluster }) {
   const [view, setView] = useState<View>('now');
   const [dialog, setDialog] = useState<'edit' | 'off' | null>(null);
-  const sha = useBuildConfig(build.clusterId).data?.sha;
+  const { sha, projectUrl } = useBuildConfig(build.clusterId).data ?? {};
   const { canOperate, withHint } = useCanOperate(build.clusterId);
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const off = useUnregisterBuild(build.clusterId);
@@ -146,7 +146,7 @@ export function ConfigTab({ build }: { build: BuildCluster }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <SegTabs mode="tabs" size="md" label="구성 보기" value={view} onChange={setView} options={[['now', '구성'], ['diff', '비교', '지난 커밋이나 다른 클러스터와 다른 값'], ['real', '대조', 'Git 의 값과 실제 클러스터']] as const} />
-        {build.projectUrl && <a className="inline-flex items-center gap-1 text-sm text-primary hover:underline" href={`${build.projectUrl}/-/tree/${build.branch}`} target="_blank" rel="noopener noreferrer">{build.branch}{sha && ` · ${short(sha)}`}<ExternalLink className="h-3.5 w-3.5" aria-hidden /></a>}
+        {projectUrl && <a className="inline-flex items-center gap-1 text-sm text-primary hover:underline" href={`${projectUrl}/-/tree/${build.branch}`} target="_blank" rel="noopener noreferrer">{build.branch}{sha && ` · ${short(sha)}`}<ExternalLink className="h-3.5 w-3.5" aria-hidden /></a>}
         <div className="ml-auto flex gap-4">
           <button type="button" className={BTN} disabled={!canOperate || !!busy} title={busy ?? withHint('브랜치·파일 경로·버전')} onClick={() => setDialog('edit')}>등록 정보</button>
           <button type="button" className={BTN} disabled={!isAdmin || !!busy} title={busy ?? (isAdmin ? 'Git 파일·클러스터·이력은 그대로 둡니다' : '관리자만 해제할 수 있습니다')} onClick={() => setDialog('off')}>등록 해제</button>

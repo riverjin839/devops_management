@@ -439,7 +439,7 @@ def after(db: Session, run: ClusterBuildRun) -> Optional[InspectorRun]:
         db.rollback()
         _log.info("cluster build node basics skipped: %s", str(e)[:200])
     try:
-        with source.connect(cfg) as gl:
+        with source.connect(source.for_build(cfg, b)) as gl:
             _confirm_saved(db, gl, run)
     except (GitlabError, BuildError) as e:
         return _review(db, run, e.message)

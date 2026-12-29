@@ -2,6 +2,8 @@
 
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
+> **[2026-12-29] GitLab 그룹 지정(D-350).** 설정에 그룹을 넣으면 「구축 등록」·「등록 정보」에서 클러스터마다 프로젝트를 고른다. 프로젝트 칸은 ID 도 받는다.
+
 > **[2026-12-28] 신설(D-345~D-349).** Kubespray 로 신규 구축·노드 추가·업그레이드·노드 삭제를 PEP 에서 한다. 설계와 시험 결과는 [`02-design/cluster-build/README.md`](../02-design/cluster-build/README.md).
 
 - **파일**: `frontend/src/pages/{BuildPage,BuildClusterPage}.tsx` + `components/cluster-build/`(`RunTab` 진행 · `ConfigTab` 구성 · `HistoryTab` 이력 · `SettingsTab` 설정 · `BuildStepper` · `CheckPanel` · `StepsPanel` · `dialogs` · `ModeTabs` · `BuildClusterSelect`), `hooks/useClusterBuild.ts`, api.ts `clusterBuildApi`.
@@ -19,6 +21,7 @@
   모델 `cluster_builds`·`cluster_build_runs`·`cluster_build_logs`. beat `cluster-build-watch`. 설정 AppSetting `cluster_build.settings`. Job 안 보고기는 `build-reporter-rs/`(Rust).
 - **핵심 규칙**
   - 점검한 커밋과 지금 브랜치가 다르거나 점검이 오래되면 시작할 수 없다. 시작할 때 클러스터 이름(노드 삭제는 노드 이름)을 입력한다.
+  - 클러스터의 프로젝트를 비우면 설정의 프로젝트를 쓴다. 고를 수 있는 것은 설정 그룹(하위 그룹 포함)의 프로젝트뿐이다(`GET /cluster-build/projects`, operator).
   - SSH 접속 정보와 Vault 비밀번호는 요청에만 쓰고 저장하지 않는다.
   - 사후 점검은 작업이 끝난 뒤 기본 10분 동안 1분마다 다시 한다. 다시 시도할 때 이 작업의 앞 시도가 남긴 흔적은 막지 않는다.
   - 업그레이드는 한 단계씩, 노드 삭제는 워커 1대씩. 노드 삭제만 MR 승인 → 삭제 → PEP 가 병합 순서다.

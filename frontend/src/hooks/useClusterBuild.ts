@@ -8,6 +8,7 @@ const LIVE: readonly BuildStatus[] = ['check', 'queued', 'running', 'post'];
 export const isLive = (s: BuildStatus | undefined) => !!s && LIVE.includes(s);
 
 export const useBuildSettings = () => useQuery({ queryKey: [...ROOT, 'settings'], queryFn: async () => (await buildApi.settings()).data });
+export const useBuildProjects = (enabled: boolean) => useQuery({ queryKey: [...ROOT, 'projects'], queryFn: async () => (await buildApi.projects()).data, enabled, retry: false, staleTime: 60_000 });
 export const useBuildClusters = () => useQuery({
   queryKey: [...ROOT, 'list'], queryFn: async () => (await buildApi.list()).data,
   refetchInterval: (q) => (q.state.data?.items.some((c) => isLive(c.lastRun?.status)) ? 10_000 : 60_000),

@@ -410,3 +410,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-347 | 구축 점검이 실패하면 작업을 막고, **관리자만** 사유를 적고 통과시킨다. 점검은 그 커밋에만, 정한 시간 동안만 유효하다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §9 |
 | D-348 | PEP 의 Job 이 도는 클러스터는 PEP 로 작업하지 않고, 컨트롤 플레인·etcd 노드의 추가·삭제는 열지 않는다. 노드 삭제만 MR 승인 → 삭제 → 병합 순서다(노드가 인벤토리에 있어야 지울 수 있다) | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §5.5·§5.6 |
 | D-349 | DevOps 홈 카드는 7장 — 첫 줄에 K8S 운영·점검·구축 3장, 둘째 줄에 나머지 4장. D-305 의 6장(3열 2줄)을 바꾼다 | 유효 | 2026-12-28 | `docs/screens/home.md` · `frontend/src/pages/DevopsHomePage.tsx` |
+| D-350 | K8S 구축의 GitLab 설정에 **그룹**을 넣을 수 있다 — 클러스터마다 그 그룹(하위 그룹 포함)의 프로젝트를 고르고, 비우면 설정의 프로젝트를 쓴다. 저장한 토큰이 닿는 다른 프로젝트를 쓰지 못하게 그룹 밖 프로젝트는 받지 않는다 | 유효 | 2026-12-29 | `backend/app/routers/cluster_build.py` · `docs/screens/build.md` |
