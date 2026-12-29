@@ -13,6 +13,7 @@ import threading
 from typing import Any
 
 from app.models import StatusEnum
+from app.services.number_format import fmt_num
 from app.services.registered_checks.base import DeepCheckContext, DeepCheckOutcome, DeepCheckerBase
 
 MODES = ("regular", "preupgrade")
@@ -52,12 +53,12 @@ def verdict(summary: dict[str, Any], error_status: str = "warning") -> StatusEnu
 
 class NodeInspectorChecker(DeepCheckerBase):
     check_type = "node_inspector"
-    display_name = "노드 인스펙터"
+    display_name = "K8S 인스펙터 노드 검사"
 
     def run(self, ctx: DeepCheckContext) -> DeepCheckOutcome:
         if ctx.cluster is None:
             return DeepCheckOutcome(status=StatusEnum.pending,
-                                    message="cluster 컨텍스트가 없어 노드 인스펙터를 실행할 수 없습니다.")
+                                    message="cluster 컨텍스트가 없어 노드 검사를 실행할 수 없습니다.")
         mode = str(ctx.params.get("mode") or "regular")
         if mode not in MODES:
             mode = "regular"
@@ -79,15 +80,15 @@ class NodeInspectorChecker(DeepCheckerBase):
             run = SVC.create_run(db, cluster, mode=mode, options=options, requested_by="인스펙터",
                                  source="matrix")
             run_id = run.id
-            with self._step("inspect", "노드 인스펙터 실행 (K8S API·에이전트 사실)") as st:
+            with self._step("inspect", "노드 검사 실행 (K8S API·에이전트 사실)") as st:
                 run = _in_fresh_loop(lambda: SVC.run_inspection(db, run_id, lambda _evt: None))
                 st.detail = f"#{run.seq} · {run.status}"
             if run.status == "cancelled":
-                return DeepCheckOutcome(status=StatusEnum.pending, message=f"노드 인스펙터를 중지함 (#{run.seq})",
+                return DeepCheckOutcome(status=StatusEnum.pending, message=f"노드 검사를 중지함 (#{run.seq})",
                                         details={"run_id": str(run.id), "seq": run.seq, "problem_count": None})
             if run.status != "done":
                 return DeepCheckOutcome(status=StatusEnum.critical,
-                                        message=f"노드 인스펙터 실행 실패 (#{run.seq}): {run.error or '사유 없음'}",
+                                        message=f"노드 검사 실행 실패 (#{run.seq}): {run.error or '사유 없음'}",
                                         details={"run_id": str(run.id), "seq": run.seq, "problem_count": None,
                                                  "error": run.error or run.status})
             s = dict(run.summary or {})
@@ -97,8 +98,8 @@ class NodeInspectorChecker(DeepCheckerBase):
                 for f in (run.findings or []) if f.get("status") in ("fail", "warn", "error")
             ]
             status = verdict(s, error_status)
-            head = (f"노드 {run.inspected_count or 0}/{run.node_count or 0}대 · 실패 {s.get('fail', 0)} · "
-                    f"경고 {s.get('warn', 0)} · 수집 실패 {s.get('error', 0)} · 통과 {s.get('pass', 0)}")
+            head = (f"노드 {fmt_num(run.inspected_count or 0)}/{fmt_num(run.node_count or 0)}대 · 실패 {fmt_num(s.get('fail', 0))} · "
+                    f"경고 {fmt_num(s.get('warn', 0))} · 수집 실패 {fmt_num(s.get('error', 0))} · 통과 {fmt_num(s.get('pass', 0))}")
             if s.get("previous_seq"):
                 head += f" · 직전 #{s['previous_seq']} 대비 새로 {s.get('new', 0)} · 해소 {s.get('resolved', 0)}"
             top = "; ".join(f"{p['check_id']}: {p['message']}" for p in problems[:3])

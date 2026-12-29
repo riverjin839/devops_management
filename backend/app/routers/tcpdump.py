@@ -272,7 +272,7 @@ async def tcpdump_probe_stream(
             picked = TP.pick_nodes(nodes, sender_host, target, payload.max_nodes)
             sender = next((n for n in nodes if sender_host in (n.ip, n.name)),
                           TP.Node(name=payload.test.sender.strip(), ip=sender_host))
-            step("nodes", f"노드 {len(picked)}/{len(nodes)}", "done")
+            step("nodes", f"노드 {len(picked):,}/{len(nodes):,}", "done")
             hosts = sorted({sender.ip, *(n.ip for n in picked)})
             scope = await arequire_hosts_scope(sdb, actor, hosts, also=[payload.cluster_id])
             target_for = ssh_target_factory(payload, scope)

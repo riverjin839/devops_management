@@ -211,7 +211,8 @@ Tailwind 기본 스케일을 그대로 쓰고, 역할마다 한 단계만 쓴다
 | 역할 | 클래스 | 비고 |
 |---|---|---|
 | 페이지 제목(h1) | `text-xl font-semibold` | `PageHeader` 만 그린다 — 화면당 1개. 두 테마 모두 600 이라 카드 제목보다 먼저 읽힌다(D-332) |
-| 카드 제목 | `text-sm font-semibold text-foreground` (MacCard 헤더 내장) | 카드 안에 `<h2>` 를 중복하지 않는다 |
+| 카드 제목 | `text-base font-semibold text-foreground` (MacCard 헤더 내장) | 카드 안에 `<h2>` 를 중복하지 않는다 |
+| 모달·서랍 제목 | `text-base font-semibold` (`DialogTitle`·`ConfirmDialog`·`SidePane` 내장) | 직접 그린 모달도 같다. 안의 소제목은 `text-sm font-semibold` (D-341) |
 | 본문 | `text-sm` | 표·목록·폼 |
 | 보조·라벨 | `text-xs text-muted-foreground` | 최소 12px — `text-xs` 는 화면 밀도 설정(기본 13px)을 따른다. `text-[11px]` 금지 |
 | 큰 숫자 | `text-2xl`~`text-4xl font-semibold tabular-nums` | 사용처 없음(Health Hero 제거, D-239) |
@@ -440,11 +441,11 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ### 12.0 기본 화면 패턴 — 회색 바탕 위 흰 면 (D-311, 전 화면 공통)
 
-모든 화면과 새 화면의 기본 모양이다. 색은 화면에서 정하지 않고 아래 공용 부품·클래스에서만 나온다(라이트 값은 D-309·D-329, 다크는 같은 클래스가 다크 값을 쓴다).
+모든 화면과 새 화면의 기본 모양이다. 색은 화면에서 정하지 않고 아래 공용 부품·클래스에서만 나온다(라이트 값은 D-309·D-329·D-350, 다크는 같은 클래스가 다크 값을 쓴다).
 
 | 자리 | 모양(라이트) | 쓰는 것 |
 |---|---|---|
-| 바탕 | 고스트 그레이(D-329) | `bg-background` + `PageShell` |
+| 바탕 | 연한 고스트 그레이(D-350) | `bg-background` + `PageShell` |
 | 카드 | 흰 면 + 1~2px 그림자 | `MacCard`. 직접 그린 `border bg-card rounded-*` 상자는 `index.css` 「박스 입체감」이 자동으로 입힌다(§12.17, D-312) |
 | 바탕 없는 테두리 상자 | 흰 면 | 자동(`index.css`) — `bg-*` 를 주면 그 값이 이긴다 |
 | 카드·대화상자·패널의 머리 줄 | 바탕보다 진한 회색 | `MacCard` 헤더, 직접 그리면 `bg-surface-container-high` |
@@ -460,7 +461,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 | `<html>` 클래스 | 성격 |
 |---|---|
-| `html.manager` | **기본**(D-262) · Manager 클래식 — 고스트 그레이 바탕(`#F1F1F6`, D-329) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 연한 고스트 그레이 바탕(`#F7F7FA`, D-350) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
@@ -830,6 +831,7 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
 > **2026-12-14 폐지(D-261, CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
 > **오류는 `useToast` 오류 토스트**(제목 + 대상·위치까지 적은 사유 한 줄 + 요청 ID 복사, 빈 「실패했습니다」 금지)로만 알린다.
 > 부분 실패(여러 대상 중 일부)는 결과 표의 해당 행에 상태·사유를 남기고 토스트는 요약 한 번. 진행 중 표시는 버튼 스피너·결과 표 상태 열로.
+> SSE 실행의 최종 실패는 `run.fail(사유)` 로 끝낸다 — 서버가 보낸 오류 줄과 합쳐 토스트 하나로 뜨므로 `toast.error` 를 따로 부르지 않는다.
 > 기존 화면의 `RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`·`useLogPref` 는 2026-12-14 일괄 제거했다. `useRunLog` 는 남아 실행 중 상태(`running`)와
 > error/warn 줄을 모아 실행 끝에 토스트 한 번(앞 3건 + 「외 N건」)으로 띄운다 — info·cmd 줄은 버린다. 저장된 실행 이력 보기(인스펙터 실행 이력,
 > 규칙 적용·공통 서비스 실행 이력)는 기록 화면이라 남는다. 아래 내용은 제거 전 구현 설명이다.
@@ -880,7 +882,7 @@ runLog.begin('K8s 동기화', '요청 전송'); … runLog.log('info', '생성 3
     진행 중인 실행 모두의 줄·단계 앞에 `[제목]` 을 붙인다. `running` 은 진행 중인 실행이 하나라도 있으면 참, 헤더는 "첫 실행 외 N건".
     핸들 없는 `runLog.log`·`runLog.end` 는 단일 실행 화면의 하위 호환이다(`runLog.end` 는 진행 중인 실행 전부를 끝낸다).
   - 적용 레퍼런스: versions 수집 모달 5종(`streamLogged` — 호스트가 끝날 때마다 줄, `…/collect-*/stream`), `/clusters/:id` 점검 실행(애드온별 줄 —
-    `POST /health/check/{id}` 응답 `addons[]`), 배치잡 일괄 실행·리소스 추세 지금 스냅샷(`pollIntoRunLog`).
+    `POST /health/check/{id}` 응답 `addons[]`), 리소스 추세 지금 스냅샷(`pollIntoRunLog`).
 - 모달이 페이지의 실행 로그 패널을 가리는 실행(예: 노드 검증)은 모달 안에도 같은 `RunLogPanel` 을 렌더한다.
   실행 직후 닫히는 모달(자격증명 입력 등)은 **페이지** 실행 로그에 기록한다.
 - **적용 범위(D-135)** — 필수: 클러스터·노드·외부 시스템에 명령을 보내거나 수 초 이상 걸리는 실행·수집·점검·배포·적용·복구·분석·
@@ -924,8 +926,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 | **1024~1279px** (`lg`) | 축약 | 홈 등 `xl:` 전용 그리드는 이 구간에서 단일 열로 스택(기존 동작, 변경 없음). (상단바 업무 버튼을 `Menu` 트리거로 접던 동작은 2026-12-14 상단바 앱 제거로 없어졌다) |
 | **<1024px** | 미지원 | `ViewportSupportBanner`(`components/layout/ViewportSupportBanner.tsx`, `PageStyleProvider` 최상단에 전역 마운트)가 "권장 지원 범위 밖" 경고를 띄운다 — **막지는 않는다**, 세션당 1회 닫기 가능(`sessionStorage`). 사이드바(고정 56px)·데이터 테이블(자체 `overflow-x-auto`)은 이 구간에서도 그대로 동작한다 |
 
-- 새 breakpoint 로직은 `matchMedia` + `useEffect`(리사이즈 시 재평가) 패턴을 쓴다 — `BatchJobsPage.tsx`
-  의 `OVERLAY_BREAKPOINT = '(max-width: 1279px)'` 가 레퍼런스.
+- 새 breakpoint 로직은 `matchMedia` + `useEffect`(리사이즈 시 재평가) 패턴을 쓴다.
 - "접는" 대상을 늘릴 땐 새 `<nav>`/버튼 그룹을 만들지 말고 §12.8 의 `FlyoutShell`/
   `FlyoutLink` 를 그대로 재사용한다(`Sidebar.tsx` 의 레일 flyout 이 예시).
 - 이 표는 검증 매트릭스의 원천이다 — 새 화면을 QA 할 때 1280/1024/768px 세 폭에서 최소 한 번씩
@@ -1045,7 +1046,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
-| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`hint`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
+| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`hint`·`description`·`icon`·`back`·`titleExtra`·`actions`·`tabs`). 1280px 이상이면 머리 줄은 전역 상단바에 그려진다(D-343) — 하위 탭은 따로 그리지 말고 `tabs` 로 넘긴다. 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만), 목록·간트 위 요약은 한 줄 `StatLine`(D-336), 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
 | 4 | **카드는 섹션 1단, `rounded-lg` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, 카드에 `rounded-xl`(버튼·입력용), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250) (hover-lift·큰 그림자·blur·그라디언트·`transition-all` 금지는 D-277 로 걷었다) | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-lg` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외) |
@@ -1321,6 +1322,17 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - 예외: DevOps 홈 제목 그라디언트(D-259)는 액션 보라에서 시작하는 장식이라 남긴다.
 - 저장소에 CKEditor·Ant Design·React Flow 는 없다 — 편집기는 TipTap, 버튼·모달은 공용 부품에 같은 값을 입혔다. React Flow 를 들이면 다크 모드 글자색은 `#f8f8f8` 로 한다.
 - 자리표시자는 흰 바탕 대비가 약 1.9:1 이다(사용자 지정 값) — 꼭 읽어야 하는 안내는 자리표시자가 아니라 라벨로 쓴다. 비워 두면 실제로 쓰는 기본값을 보일 때만 「기본: 값」 + `placeholder:text-muted-foreground placeholder:opacity-100` 으로 진하게 한다(`RouteModelInput`).
+
+### 12.19 기다림 표시 — 조회·버튼·긴 실행 (D-340, 전 화면 공통)
+
+| 상황 | 쓰는 것 | 규칙 |
+|---|---|---|
+| 화면 이동·재조회 | 상단바 `layout/FetchLine` | 셸이 자동으로 그린다(300ms 뒤). `refetchInterval` 조회는 첫 조회만 센다 |
+| 첫 조회 | 표는 `Skeleton`, 그 외 `LoadingState` | 200ms 뒤에 보인다(`.wait-in`) — 화면에서 지연을 따로 만들지 않는다 |
+| 버튼 처리 중 | `<Button loading>` 또는 `<button aria-busy><BusyLabel busy>` | 아이콘 자리(없으면 글자 자리)가 스피너로 바뀌고 폭은 그대로. 목록에서 여러 행이 한 mutation 을 나눠 쓰면 누른 행만 `busy` |
+| 몇 초 넘는 실행 | `common/RunProgress` | 실행 중에만 그린다 — 3초부터 경과 시간. 서버가 SSE `progress{done,total}`(`services/sse.py` `progress_evt`)를 보내면 `runLog.progress` 를 넘겨 `n/m`·막대를 보인다. 취소할 수 있으면 「중지」를 함께 둔다 |
+
+화면을 덮는 스피너, 전체 양을 모르는 퍼센트, 클러스터를 바꿀 때 이전 클러스터 값을 남기는 것(`keepPreviousData`)은 쓰지 않는다.
 
 ## 부록 A — 검증 출처
 

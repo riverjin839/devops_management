@@ -7,6 +7,7 @@ import type { DcDeviceRole, DcDeviceStatus, DcTopoEdge, DcTopoRack, DcTopoZone, 
 import type { EntityDraft } from './DcEntityDialog';
 import { BTN, INPUT, ROLE_LABEL, ROLE_OPTIONS } from './shared';
 import { formatNumber } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 export type Selection =
   | { kind: 'device'; id: string }
@@ -103,16 +104,11 @@ export function DcTopologyInspector({
 
   return (
     <aside aria-label="속성" className="w-full xl:w-72 shrink-0 rounded-xl border border-border bg-card p-4 space-y-3 self-stretch">
-      <p className="text-sm font-semibold">속성{title && <span className="font-normal text-muted-foreground"> · {title}</span>}</p>
+      <p className="text-sm font-semibold">속성{title && <span className="font-normal text-muted-foreground"> · {title}</span>}{!selection && <InfoHint text={'왼쪽 도형을 캔버스로 끌어다 놓으면 바로 만들어집니다.\n장비를 누르면 나오는 파란 손잡이를 다른 장비로 끌면 연결됩니다.\n더블클릭으로 이름 고치기, Delete 로 삭제, 빈 곳을 끌어 화면 이동, 휠로 확대.'} />}</p>
 
       {!selection && (
         <>
-          <ul className="text-sm text-muted-foreground space-y-1.5 list-disc pl-4">
-            <li>왼쪽 도형을 캔버스로 끌어다 놓으면 바로 만들어집니다.</li>
-            <li>장비를 누르면 나오는 파란 손잡이를 다른 장비로 끌면 연결됩니다.</li>
-            <li>더블클릭으로 이름 고치기, Delete 로 삭제, 빈 곳을 끌어 화면 이동, 휠로 확대.</li>
-          </ul>
-          <div className="pt-3 border-t border-border space-y-1.5">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-muted-foreground">DC</span>
               <button type="button" className={`${BTN} py-1 text-xs`} disabled={!canOperate} title={hint ?? 'DC 추가'}

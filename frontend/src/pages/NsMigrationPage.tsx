@@ -10,6 +10,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRightLeft, Download, Eye, Loader2, Rocket, Save, Trash2 } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { NsMigrationRunPanel, RuleEditor } from '@/components/ns-migration';
@@ -24,6 +25,7 @@ import { nsMigrationApi } from '@/services/api';
 import { formatApiError, formatDateTime, cn } from '@/lib/utils';
 import type { NsMigKind, NsMigProfile, NsMigRule, NsMigSpec } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const fieldCls = cn(fieldClass, 'w-full h-8 px-2 text-sm disabled:opacity-50');
 const btnCls = 'shrink-0 whitespace-nowrap inline-flex h-8 items-center justify-center gap-1.5 px-3 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
@@ -161,8 +163,8 @@ export function NsMigrationPage() {
                   <input value={profileName} onChange={(e) => setProfileName(e.target.value)} placeholder="프로필 이름"
                     aria-label="프로필 이름" className={fieldCls} />
                   <button type="button" onClick={onSaveProfile} disabled={!canOperate || !!invalid || saveProfile.isPending}
-                    title={withHint(invalid ?? '현재 설정을 프로필로 저장')} aria-label={ariaWithHint('프로필 저장')} className={btnCls}>
-                    <Save className="w-4 h-4" /> 저장
+                    title={withHint(invalid ?? '현재 설정을 프로필로 저장')} aria-label={ariaWithHint('프로필 저장')} className={btnCls} aria-busy={saveProfile.isPending}>
+                    <BusyLabel busy={saveProfile.isPending}><Save className="w-4 h-4" /> 저장</BusyLabel>
                   </button>
                   {profileId && (
                     <button type="button" disabled={!canOperate || deleteProfile.isPending}
@@ -222,10 +224,9 @@ export function NsMigrationPage() {
                 <div className="space-y-1">
                   <label className="inline-flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={includeSecrets} onChange={(e) => setIncludeSecrets(e.target.checked)} />
-                    Secret 포함
+                    Secret 포함 <InfoHint text="기본은 제외. 포함해도 ServiceAccount 토큰·Helm release Secret 은 항상 빠지고, 로그·미리보기에서는 값이 가려진다." />
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    기본 제외. 포함해도 ServiceAccount 토큰·Helm release Secret 은 항상 제외되고, 로그·미리보기에서는 값이 가려진다.
                     YAML 번들에는 원문이 들어간다.
                   </p>
                 </div>

@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 SEV_RANK = {"info": 1, "warning": 2, "critical": 3}
 SOURCES = ("inspector", "node")
-SOURCE_LABELS = {"inspector": "K8S 인스펙터", "node": "노드 인스펙터"}
+SOURCE_LABELS = {"inspector": "K8S 인스펙터", "node": "노드 검사"}
 MAX_EVIDENCE = 600
 
 
@@ -84,7 +84,7 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
         if not sev:
             continue
         rem = f.get("remediation") or {}
-        checks = [{"kind": "ssh", "command": c, "description": "노드 인스펙터 조치 참고", "readonly": False}
+        checks = [{"kind": "ssh", "command": c, "description": "노드 검사 조치 참고", "readonly": False}
                   for c in (rem.get("commands") or [])[:3] if isinstance(c, str)]
         nodes = f.get("nodes") or []
         snap.signals.append({
@@ -139,7 +139,7 @@ def collect(db: Session, cluster, *, window_hours: int = 24, min_severity: str =
             continue
         if log:
             n = sum(1 for s in snap.signals if s["source"] == name)
-            log("info", f"{SOURCE_LABELS[name]}: {snap.counts.get(name, 0)}건 읽음 · 이상 {n}건")
+            log("info", f"{SOURCE_LABELS[name]}: {snap.counts.get(name, 0):,}건 읽음 · 이상 {n:,}건")
     floor = SEV_RANK.get(min_severity, 2)
     out = [s for s in snap.signals if SEV_RANK.get(s["severity"], 0) >= floor]
     out.sort(key=lambda s: (-SEV_RANK.get(s["severity"], 0), s["group"]))
@@ -160,7 +160,7 @@ def prompt_block(signals: list[dict[str, Any]]) -> str:
     lines: list[str] = []
     for g, items in groups(signals).items():
         top = max(items, key=lambda s: SEV_RANK.get(s["severity"], 0))
-        lines.append(f"- group={g} severity={top['severity']} count={len(items)}")
+        lines.append(f"- group={g} severity={top['severity']} count={len(items):,}")
         for s in items[:5]:
             lines.append(f"  · [{SOURCE_LABELS[s['source']]}] {s['title']}: {s['message']}")
             if s.get("evidence"):

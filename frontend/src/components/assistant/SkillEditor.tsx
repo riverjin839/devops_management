@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Download, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, InfoHint, PageHeader, PageShell, SwitchToggle, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -145,8 +146,8 @@ export function SkillEditor() {
                 <Trash2 className="h-4 w-4" />삭제
               </button>
             )}
-            <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!canEdit || save.isPending} title={saveHint ?? '저장'}>
-              저장
+            <button type="button" className={BTN_PRIMARY} onClick={onSave} disabled={!canEdit || save.isPending} title={saveHint ?? '저장'} aria-busy={save.isPending}>
+              <BusyLabel busy={save.isPending}>저장</BusyLabel>
             </button>
           </>
         )}

@@ -1,4 +1,5 @@
 // 시트 목록 — 시트형 표(행 = 문서). 새 시트·가져오기·xlsx 내보내기·삭제.
+import { BusyLabel } from '@/components/ui/button';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -95,8 +96,8 @@ export function SheetsPage() {
               <button type="button" className={BTN} onClick={() => setImportOpen(true)}>
                 <FileUp className="h-4 w-4" aria-hidden /> 가져오기
               </button>
-              <button type="button" className={cn(BTN, 'border-primary bg-primary text-primary-foreground hover:bg-primary/90')} disabled={create.isPending} onClick={() => { void onCreate(); }}>
-                <Plus className="h-4 w-4" aria-hidden /> 새 시트
+              <button type="button" className={cn(BTN, 'border-primary bg-primary text-primary-foreground hover:bg-primary/90')} disabled={create.isPending} onClick={() => { void onCreate(); }} aria-busy={create.isPending}>
+                <BusyLabel busy={create.isPending}><Plus className="h-4 w-4" aria-hidden /> 새 시트</BusyLabel>
               </button>
             </>
           )}

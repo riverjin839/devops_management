@@ -79,7 +79,7 @@ class MinioHealthChecker(DeepCheckerBase):
 
         return DeepCheckOutcome(
             status=status,
-            message=f"MinIO {total}개 endpoint 중 비정상 {fail} (실패율 {fail_pct}%)",
+            message=f"MinIO {total:,}개 endpoint 중 비정상 {fail:,} (실패율 {fail_pct}%)",
             details={
                 "total": total,
                 "failed": fail,

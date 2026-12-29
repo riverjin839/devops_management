@@ -19,6 +19,7 @@ import {
   ErrorState,
   PageShell,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -34,6 +35,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CIRCLE_ICON.healthy },
@@ -263,7 +265,7 @@ export function McClientPage() {
                         )}
                       </div>
                       <div>
-                        <label htmlFor={f('host')} className={LABEL}>호스트 직접 입력</label>
+                        <label htmlFor={f('host')} className={LABEL}>호스트 직접 입력 <InfoHint text="비우면 위 노드를 사용합니다." /></label>
                         <input
                           id={f('host')}
                           type="text"
@@ -272,7 +274,6 @@ export function McClientPage() {
                           placeholder="예: 10.0.0.42"
                           className={`${INPUT} font-mono`}
                         />
-                        <p className="mt-1 text-xs text-muted-foreground">비우면 위 노드를 사용합니다.</p>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
@@ -298,12 +299,11 @@ export function McClientPage() {
                       ) : (
                         <div>
                           <label htmlFor={f('pkey')} className={`${LABEL} flex items-center gap-1`}>
-                            <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM)
+                            <Key className="w-3 h-3" aria-hidden="true" /> 개인키(PEM) <InfoHint text="이 실행에만 쓰이며 저장되지 않습니다." />
                           </label>
                           <textarea id={f('pkey')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} rows={4}
                             placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                             className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')} />
-                          <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                         </div>
                       )}
                     </div>
@@ -315,19 +315,16 @@ export function McClientPage() {
 
                   <div>
                     <label htmlFor={f('args')} className={`${LABEL} flex items-center gap-1`}>
-                      <Terminal className="w-3 h-3" aria-hidden /> mc 인자
+                      <Terminal className="w-3 h-3" aria-hidden /> mc 인자 <InfoHint text={'{alias} 는 아래 alias 값으로 치환됩니다.'} />
                     </label>
                     <textarea
                       id={f('args')}
                       value={args} onChange={(e) => setArgs(e.target.value)}
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); requestRun(); } }}
                       rows={3}
-                      aria-describedby={`${f('argsHelp')} ${f('verdict')}`}
+                      aria-describedby={f('verdict')}
                       className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                     />
-                    <p id={f('argsHelp')} className="mt-1 text-xs text-muted-foreground">
-                      <code className="font-mono">{'{alias}'}</code> 는 아래 alias 값으로 치환됩니다.
-                    </p>
                     <p
                       id={f('verdict')}
                       aria-live="polite"
@@ -354,12 +351,9 @@ export function McClientPage() {
                     </summary>
                     <div className="mt-2 space-y-3">
                       <div>
-                        <label htmlFor={f('alias')} className={LABEL}>alias 이름</label>
+                        <label htmlFor={f('alias')} className={LABEL}>alias 이름 <InfoHint text="호스트에 mc alias set 으로 미리 구성돼 있어야 합니다." /></label>
                         <input id={f('alias')} type="text" value={alias} onChange={(e) => setAlias(e.target.value)}
                           placeholder="local" className={`${INPUT} font-mono`} />
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          호스트에 <code className="font-mono">mc alias set</code> 으로 미리 구성돼 있어야 합니다.
-                        </p>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
@@ -385,6 +379,7 @@ export function McClientPage() {
                     {formatApiError(runError)}
                   </div>
                 )}
+                {runMut.isPending && <RunProgress />}
                 {runMut.isPending ? (
                   <button
                     type="button"

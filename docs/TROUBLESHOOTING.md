@@ -14,7 +14,7 @@ Compose 는 kubeconfig 볼륨을 마운트하지 않고, backend/celery 컨테�
 클러스터는 워커에서 kubeconfig 를 재구체화하지 못한다**. `/cluster-manage` 에서
 kubeconfig 파일을 업로드해 DB 에 content 로 저장하면 모든 컨테이너에서 동작한다.
 K8s 배포에서는 서비스 어카운트(`deploy/k8s/base/backend/serviceaccount.yaml`) 또는
-kubeconfig 시크릿 마운트를 쓴다. 실패 사유는 배치잡 사전 점검(연결 테스트)과
+kubeconfig 시크릿 마운트를 쓴다. 실패 사유는
 실행 로그의 kubeconfig 해석 단계에 그대로 표시된다(`services/kubeconfig.py`
 `resolve_kubeconfig`).
 

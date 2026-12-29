@@ -183,7 +183,7 @@ def _fmt_cpu(m: int) -> str:
     if m <= 0:
         return "0"
     if m >= 1000:
-        return f"{m / 1000:.2f}".rstrip("0").rstrip(".")
+        return f"{m / 1000:,.2f}".rstrip("0").rstrip(".")
     return f"{m}m"
 
 

@@ -159,7 +159,7 @@ def _etcd_disk(key: str, name: str, metric: str, bucket: str, limit_ms: int, wha
               "1000 * delta(total) / max(delta(times), 1)", "ms", f"{what} 1번에 걸린 평균 시간."),
         _etcd(f"{key}_slow_percent", f"{name} 지연", {"fast": f'{base}_bucket{{le="{bucket}"}}', "times": f"{base}_count"},
               "100 * (delta(times) - delta(fast)) / max(delta(times), 1)", "%",
-              f"{what}에 {limit_ms}ms 넘게 걸린 비율. 1% 를 넘으면 디스크가 etcd 를 따라가지 못한다.", warn=1, crit=10),
+              f"{what}에 {limit_ms:,}ms 넘게 걸린 비율. 1% 를 넘으면 디스크가 etcd 를 따라가지 못한다.", warn=1, crit=10),
     ]
 
 

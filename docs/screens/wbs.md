@@ -1,6 +1,6 @@
 # WBS / 간트 (`/wbs`) — Settings "접근 제어" 게이트
 
-> 화면 명세 — 그룹 「업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+> 화면 명세 — 그룹 「업무 관리 그룹 — 업무 관리 게시판 / 워크플로우」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 - **파일**: `frontend/src/pages/WbsFlowPage.tsx` (1048줄) (+ `components/wbs/ProjectHeader.tsx`, `ProjectFormModal.tsx`)
 - **목적 / UX**: 프로젝트/작업/이슈를 기간(주/2주/월) 기준 간트 형태로 시각화해 일정 진척을 파악하는 화면. 접근 제어는 다른 모든 화면과 동일하게 `App.tsx` 의 `RouteAccessGate`(NAV_MAP 전체에 범용 적용)가 처리 — WBS 전용 라우트 가드는 더 이상 없다. Settings "접근 제어" 탭의 "세부 역할 제한(고급)" 섹션에서 특정 역할/사용자에게만 열어줄 수 있다(기존 유일한 사용례).

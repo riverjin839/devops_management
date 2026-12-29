@@ -325,7 +325,7 @@ export function AssistantChat() {
   const copy = (text: string) => {
     navigator.clipboard?.writeText(text).then(
       () => toast.success('복사됨'),
-      () => toast.error('복사 실패'),
+      () => toast.error('복사 실패', '브라우저가 클립보드 쓰기를 막았습니다. 글자를 직접 선택해 복사하세요.'),
     );
   };
 

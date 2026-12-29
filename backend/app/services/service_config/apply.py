@@ -340,7 +340,7 @@ def _plan_warnings(db: Session, cluster: Cluster, service: str, files: Optional[
         if cfg_dir not in dirs:
             out.append(s.component.split(":", 1)[1])
     if out:
-        return [f"노드 {len(out)}대의 config.toml registry.config_path 가 {cfg_dir} 가 아닙니다({', '.join(out[:5])}"
+        return [f"노드 {len(out):,}대의 config.toml registry.config_path 가 {cfg_dir} 가 아닙니다({', '.join(out[:5])}"
                 f"{' …' if len(out) > 5 else ''}) — hosts.toml 이 쓰이지 않습니다. 설정 탭에서 config_path 를 같이 바꾸세요."]
     return []
 
@@ -401,7 +401,7 @@ def planned_commands(service: str, cfg: dict[str, Any], values: dict[str, Any], 
     if service == "linux":
         f = cfg["sysctl_file"]
         return [f"sysctl -e {' '.join(sorted(values))}", f"cp -p {f} {f}.pep-bak-v{plan_base}",
-                f"tee {f}  # 관리 파일 기록({len(values)}개 키)", f"sysctl -p {f}", "sysctl -e …  # 다시 읽어 확인"]
+                f"tee {f}  # 관리 파일 기록({len(values):,}개 키)", f"sysctl -p {f}", "sysctl -e …  # 다시 읽어 확인"]
     if service == "cilium":
         ns, cm, ds = cfg["cilium_namespace"], cfg["cilium_configmap"], cfg["cilium_daemonset"]
         return [f"K8S API: read configmap {ns}/{cm}", f"K8S API: patch configmap {ns}/{cm}  # 바뀐 키만",
@@ -529,7 +529,7 @@ def _finish(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, log: RunL
     restart_only = str((run.options or {}).get("action") or "") == "restart"
     if restart_only:
         pending = sum(1 for r in results if r.get("status") == "ok")
-        log.log("info", f"재시작 완료 노드 {pending}개 — 설정 대기(재시작 필요) 표시를 해제합니다.")
+        log.log("info", f"재시작 완료 노드 {pending:,}개 — 설정 대기(재시작 필요) 표시를 해제합니다.")
     elif status == "succeeded" and run.target_mode == "scope":
         q = db.query(ServiceConfigVersion).filter(
             ServiceConfigVersion.cluster_id == cluster.id, ServiceConfigVersion.service == run.service,
@@ -544,11 +544,11 @@ def _finish(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, log: RunL
     elif status == "succeeded":
         log.log("info", "고른 노드에만 적용했으므로 버전은 '저장됨·미적용' 으로 남깁니다(일부 적용).")
     if not restart_only and any(r.get("restart_pending") for r in results):
-        log.log("warn", f"재시작하지 않은 노드 {sum(1 for r in results if r.get('restart_pending'))}개 — "
+        log.log("warn", f"재시작하지 않은 노드 {sum(1 for r in results if r.get('restart_pending')):,}개 — "
                         "노드 탭에 '설정 대기 · 재시작 필요' 로 표시됩니다(롤링 재시작으로 반영).")
     label = {"succeeded": "성공", "partial": "일부 성공", "failed": "실패", "stopped": "중지됨"}[status]
     log.log("warn" if status != "succeeded" else "info",
-            f"완료 — {label} · 성공 {ok} · 실패 {failed} · 건너뜀 {skipped}")
+            f"완료 — {label} · 성공 {ok:,} · 실패 {failed:,} · 건너뜀 {skipped:,}")
     db.refresh(run)
     run.status = status
     run.finished_at = datetime.utcnow()
@@ -597,25 +597,25 @@ def _os_node(node: str, host: str, values: dict[str, str], content: str, opts: d
         before = _parse_sysctl(run(f"{sudo}sysctl -e {keys}", "적용 전 값 읽기").stdout)
         res["before"] = before
         diff = [k for k in sorted(values) if before.get(k) != values[k]]
-        log.log("info", f"[{node}] 바뀔 값 {len(diff)}개" + (": " + ", ".join(f"{k} {before.get(k, '없음')}→{values[k]}" for k in diff[:8]) if diff else ""))
+        log.log("info", f"[{node}] 바뀔 값 {len(diff):,}개" + (": " + ", ".join(f"{k} {before.get(k, '없음')}→{values[k]}" for k in diff[:8]) if diff else ""))
         if opts.get("persist", True):
             run(f"{sudo}sh -c 'test -f {sysctl_file} && cp -p {sysctl_file} {backup} || true'", "백업")
             log.log("info", f"[{node}] 백업 {sysctl_file} → {backup}(있을 때만)")
             run(f"{sudo}tee {sysctl_file} >/dev/null <<'PEP_SYSCTL_EOF'\n{content}PEP_SYSCTL_EOF", "관리 파일 기록")
-            log.log("info", f"[{node}] 기록 {sysctl_file} ({len(values)}개 키)")
+            log.log("info", f"[{node}] 기록 {sysctl_file} ({len(values):,}개 키)")
             out = run(f"{sudo}sysctl -p {sysctl_file}", "sysctl -p")
-            log.log("info", f"[{node}] 실행 sysctl -p {sysctl_file} — {len((out.stdout or '').splitlines())}줄 반영")
+            log.log("info", f"[{node}] 실행 sysctl -p {sysctl_file} — {len((out.stdout or '').splitlines()):,}줄 반영")
         else:
             pairs = " ".join(f"{k}='{v}'" for k, v in sorted(values.items()))
             run(f"{sudo}sysctl -w {pairs}", "sysctl -w")
-            log.log("info", f"[{node}] 실행 sysctl -w ({len(values)}개, 영구 파일 기록 안 함 — 재부팅 시 원복)")
+            log.log("info", f"[{node}] 실행 sysctl -w ({len(values):,}개, 영구 파일 기록 안 함 — 재부팅 시 원복)")
         after = _parse_sysctl(run(f"{sudo}sysctl -e {keys}", "적용 후 값 읽기").stdout)
         res["after"] = after
         mismatch = [k for k in sorted(values) if after.get(k) != values[k]]
         if mismatch:
             raise RuntimeError("다시 읽은 값이 다릅니다: " + ", ".join(f"{k}={after.get(k, '없음')}(기대 {values[k]})" for k in mismatch[:8]))
         res["status"] = "ok"
-        log.log("info", f"[{node}] 확인 {len(values)}/{len(values)} 일치 — 완료")
+        log.log("info", f"[{node}] 확인 {len(values):,}/{len(values):,} 일치 — 완료")
         log.step(node, node, "done")
     except Exception as exc:  # noqa: BLE001 — 노드 하나의 실패가 실행 전체를 죽이지 않는다
         res["error"] = str(exc)[:500]
@@ -636,8 +636,8 @@ async def run_os(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan
     targets = plan["targets"]
     batch = max(1, min(int(opts.get("batch_size") or 1), 50))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
-    log.log("info", f"시작 — LINUX(OS) {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
-                    f" · 대기 {pause}초 · 실패 시 {'중단' if opts.get('stop_on_failure', True) else '계속'}"
+    log.log("info", f"시작 — LINUX(OS) {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets):,}개 · {batch:,}대씩"
+                    f" · 대기 {pause:,}초 · 실패 시 {'중단' if opts.get('stop_on_failure', True) else '계속'}"
                     f" · {'영구 파일 기록 ' + sysctl_file if opts.get('persist', True) else 'sysctl -w 만'}")
     results: list[dict[str, Any]] = []
     loop = asyncio.get_running_loop()
@@ -652,7 +652,7 @@ async def run_os(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan
                 results.append({"node": t["node"], "host": t["host"], "status": "skipped", "before": {}, "after": {},
                                 "error": "중지" if stopped else "앞 노드 실패로 중단", "duration_ms": 0})
             if not stopped:
-                log.log("warn", f"앞 배치에서 실패 — 남은 {len(targets) - i}개 노드는 건너뜁니다.")
+                log.log("warn", f"앞 배치에서 실패 — 남은 {len(targets) - i:,}개 노드는 건너뜁니다.")
             break
         chunk = targets[i:i + batch]
         done = await asyncio.gather(*[
@@ -664,7 +664,7 @@ async def run_os(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan
         _flush(db, run, log, results)
         will_stop = opts.get("stop_on_failure", True) and any(r["status"] == "failed" for r in results)
         if i + batch < len(targets) and pause and not will_stop:  # 어차피 멈출 거면 기다리지 않는다
-            log.log("info", f"대기 {pause}초 (배치 사이)")
+            log.log("info", f"대기 {pause:,}초 (배치 사이)")
             await asyncio.sleep(pause)
     # 감시 규칙은 범위 전체에 적용했을 때만 갱신한다 — 일부 노드만 바꿨으면 나머지 노드가 위반으로 잡히므로.
     if (opts.get("update_watch_rules", True) and run.target_mode == "scope" and not stopped
@@ -712,8 +712,8 @@ def update_watch_rules(db: Session, cluster: Cluster, plan: dict[str, Any], log:
         rule.description = f"서비스 구성 적용 값({VL.display(plan.get('version_label'), plan['version_no'])}, {plan['group']['name']}) — 다음 적용 때 갱신된다."
         n += 1
     db.commit()
-    log.log("info", f"OS 파라미터 감시 규칙 {n}개를 적용 값으로 갱신"
-                    + (f" · 그룹이 재정의한 {len(skipped)}개는 건너뜀({', '.join(skipped[:5])})" if skipped else ""))
+    log.log("info", f"OS 파라미터 감시 규칙 {n:,}개를 적용 값으로 갱신"
+                    + (f" · 그룹이 재정의한 {len(skipped):,}개는 건너뜀({', '.join(skipped[:5])})" if skipped else ""))
     return n
 
 
@@ -765,7 +765,7 @@ async def run_cilium(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, 
                 log.log("info", f"변경 {k}: {data.get(k, '(없음)')} → {v}")
             await loop.run_in_executor(None, lambda: core.patch_namespaced_config_map(
                 cm_name, ns, {"data": patch}, _request_timeout=15))
-            log.log("info", f"ConfigMap patch 완료 ({len(patch)}개 키)")
+            log.log("info", f"ConfigMap patch 완료 ({len(patch):,}개 키)")
             log.step("configmap", "ConfigMap 변경", "done")
             if opts.get("restart", True):
                 step[:] = ["rollout", "cilium 롤링 재시작"]
@@ -785,7 +785,7 @@ async def run_cilium(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, 
 
         if W.store_and_watch(db, cluster, "cilium_config", "cni", version, {"data": data2}, datetime.utcnow(), "apply"):
             db.commit()
-        log.log("info", f"확인 {len(want)}/{len(want)} 일치 · 현재 값 스냅샷 갱신")
+        log.log("info", f"확인 {len(want):,}/{len(want):,} 일치 · 현재 값 스냅샷 갱신")
         res["status"] = "ok" if not stopped else "failed"
         if stopped:
             res["error"] = "롤아웃 대기 중 중지"
@@ -806,7 +806,7 @@ async def _cilium_rollout(db: Session, run: ServiceConfigApplyRun, log: RunLog, 
     now = datetime.now(timezone.utc).isoformat()
     body = {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": now}}}}}
     await loop.run_in_executor(None, lambda: apps.patch_namespaced_daemon_set(ds_name, ns, body, _request_timeout=15))
-    log.log("info", f"DaemonSet {ns}/{ds_name} 재시작 요청 — 롤아웃 완료를 기다립니다(최대 {timeout}초)")
+    log.log("info", f"DaemonSet {ns}/{ds_name} 재시작 요청 — 롤아웃 완료를 기다립니다(최대 {timeout:,}초)")
     deadline = time.monotonic() + timeout
     last = ""
     while True:
@@ -817,7 +817,7 @@ async def _cilium_rollout(db: Session, run: ServiceConfigApplyRun, log: RunLog, 
         avail = int(getattr(st, "number_available", 0) or 0)
         observed = int(getattr(st, "observed_generation", 0) or 0)
         gen = int(getattr(ds.metadata, "generation", 0) or 0)
-        line = f"롤아웃 {updated}/{desired} 갱신 · {avail}/{desired} 사용 가능"
+        line = f"롤아웃 {updated:,}/{desired:,} 갱신 · {avail:,}/{desired:,} 사용 가능"
         if line != last:
             log.log("info", line)
             last = line
@@ -827,7 +827,7 @@ async def _cilium_rollout(db: Session, run: ServiceConfigApplyRun, log: RunLog, 
             log.log("warn", "중지 요청 — 롤아웃 대기를 멈춥니다(쿠버네티스 롤아웃은 계속 진행됩니다).")
             return True
         if time.monotonic() > deadline:
-            raise RuntimeError(f"롤아웃이 {timeout}초 안에 끝나지 않았습니다 ({line}) — cilium 파드 상태를 확인하세요.")
+            raise RuntimeError(f"롤아웃이 {timeout:,}초 안에 끝나지 않았습니다 ({line}) — cilium 파드 상태를 확인하세요.")
         _flush(db, run, log, [res])
         await asyncio.sleep(float(opts.get("poll_sec") or 5))
 

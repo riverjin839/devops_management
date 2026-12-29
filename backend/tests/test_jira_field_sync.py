@@ -8,7 +8,6 @@ from app.services.jira_service import (
     extract_confluence_url,
     extract_epic_parts,
     extract_parent_parts,
-    extract_sprint_name,
     map_jira_issue,
 )
 
@@ -346,28 +345,6 @@ def test_map_jira_issue_maps_due_date():
 
 def test_map_jira_issue_due_date_none_when_unset():
     assert map_jira_issue(_issue(), BASE)["due_date"] is None
-
-
-# ── extract_sprint_name ───────────────────────────────────────────────────────
-def test_extract_sprint_name_from_greenhopper_string():
-    raw = (
-        "com.atlassian.greenhopper.service.sprint.Sprint@1a2b3c4d[id=5,rapidViewId=1,"
-        "state=ACTIVE,name=Sprint 12,startDate=2026-08-01,endDate=2026-08-14]"
-    )
-    assert extract_sprint_name({"customfield_10007": [raw]}, "customfield_10007") == "Sprint 12"
-
-
-def test_extract_sprint_name_from_dict_list_uses_last():
-    fields = {"customfield_10007": [{"id": 4, "name": "Sprint 11"}, {"id": 5, "name": "Sprint 12"}]}
-    assert extract_sprint_name(fields, "customfield_10007") == "Sprint 12"
-
-
-def test_extract_sprint_name_empty_without_field_configured():
-    assert extract_sprint_name({"customfield_10007": [{"name": "Sprint 1"}]}, "") == ""
-
-
-def test_extract_sprint_name_missing_value():
-    assert extract_sprint_name({}, "customfield_10007") == ""
 
 
 # ── _resolve_epic_chain — Epic→Task→Sub-task 체인 해석, 형제 Sub-task 공유 상위 dedup ──

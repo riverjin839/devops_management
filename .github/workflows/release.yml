@@ -29,6 +29,7 @@ env:
   IMAGE_NAME_BACKEND: ${{ github.repository }}/backend
   IMAGE_NAME_FRONTEND: ${{ github.repository }}/frontend
   IMAGE_NAME_AGENT: ${{ github.repository }}/node-agent
+  IMAGE_NAME_REPORTER: ${{ github.repository }}/build-reporter
 
 jobs:
   build-and-push:
@@ -174,6 +175,27 @@ jobs:
           labels: ${{ steps.meta-agent.outputs.labels }}
           cache-from: type=gha,scope=agent
           cache-to: type=gha,mode=max,scope=agent
+
+      - name: Extract metadata for build reporter
+        id: meta-reporter
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME_REPORTER }}
+          tags: |
+            type=raw,value=${{ needs.build-and-push.outputs.version }}
+            type=raw,value=${{ steps.tags.outputs.major_minor }}
+            type=raw,value=latest,enable=${{ !contains(needs.build-and-push.outputs.tag, '-') }}
+
+      - name: Build and push build reporter image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./build-reporter-rs
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-reporter.outputs.tags }}
+          labels: ${{ steps.meta-reporter.outputs.labels }}
+          cache-from: type=gha,scope=reporter
+          cache-to: type=gha,mode=max,scope=reporter
 
   github-release:
     needs: build-and-push

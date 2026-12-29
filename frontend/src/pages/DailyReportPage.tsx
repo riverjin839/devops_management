@@ -17,6 +17,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
 import type { DailyReportRankBy } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const ICON_BTN = 'inline-flex items-center justify-center w-8 h-8 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
@@ -356,11 +357,11 @@ export function DailyReportPage() {
                 </MacCard>
 
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  request·limit 은 당일 샘플 평균, 사용량은 평균/최소/최대, 사용률은 샘플별 사용량 ÷ request 의 평균과 범위다.
-                  사용률 30% 미만은 강조 표시한다. 랭킹 제외 — CPU request {cores(data.thresholds.minCpuReqM)} 미만 ·
+                  랭킹 제외 — CPU request {cores(data.thresholds.minCpuReqM)} 미만 ·
                   메모리 request {gi(data.thresholds.minMemReqB)} 미만{data.thresholds.excludeSystemNamespaces ? ' · 시스템 네임스페이스' : ''}
-                  {data.noUsageNamespaces > 0 ? ` · 사용량 미수집 ${data.noUsageNamespaces}개` : ''}. GPU 는 수집 경로 추가 예정.
-                  {data.computedAt ? ` 롤업 계산 ${new Date(`${data.computedAt}Z`).toLocaleString()}.` : ''}
+                  {data.noUsageNamespaces > 0 ? ` · 사용량 미수집 ${data.noUsageNamespaces}개` : ''}
+                  {data.computedAt ? ` · 롤업 계산 ${new Date(`${data.computedAt}Z`).toLocaleString()}` : ''}
+                  {' '}<InfoHint text="request·limit 은 당일 샘플 평균, 사용량은 평균/최소/최대, 사용률은 샘플별 사용량 ÷ request 의 평균과 범위다. 사용률 30% 미만은 강조한다. GPU 는 아직 수집하지 않는다." />
                 </p>
               </>
             )}

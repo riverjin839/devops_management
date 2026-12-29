@@ -25,6 +25,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
+from app.services.number_format import fmt_num
 
 _log = logging.getLogger(__name__)
 
@@ -127,7 +128,7 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
     os_extra = A.os_summary(db, cluster, node_list)
     os_reasons = list(os_extra["reasons"]) + [r for row in os_rows if row["level"] != "ok" for r in row["reasons"]]
     if insp and insp["level"] != "ok":
-        os_reasons.append(f"노드 인스펙터 #{insp['seq']} 실패 {insp['fail']} · 경고 {insp['warn']}")
+        os_reasons.append(f"노드 검사 #{insp['seq']} 실패 {fmt_num(insp['fail'])} · 경고 {fmt_num(insp['warn'])}")
     os_level = worst([r["level"] for r in os_rows] + ([insp["level"]] if insp else []) + [os_extra["level"]])
     app_rows = apps or []
     apps_level = worst([a["level"] for a in app_rows])
@@ -157,10 +158,11 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
 def overview(db: Session, visible) -> dict[str, Any]:
     """볼 수 있는 클러스터 전부 — ``visible(cluster_id) -> bool``."""
     from app.services import manager_apps as A
+    from app.services.cluster_build import live_clusters
 
     now = time.monotonic()
     out: list[dict[str, Any]] = []
-    clusters = [c for c in db.query(Cluster).order_by(Cluster.seq.asc(), Cluster.name.asc()).all() if visible(c.id)]
+    clusters = sorted((c for c in live_clusters(db) if visible(c.id)), key=lambda c: (c.seq, c.name))
     with _cache_lock:
         hits = {str(c.id): _cache[str(c.id)][1] for c in clusters if str(c.id) in _cache and _cache[str(c.id)][0] > now}
     misses = [c for c in clusters if str(c.id) not in hits]

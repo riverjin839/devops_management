@@ -356,11 +356,11 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         NodeInspectorChecker,
         DeepCheckTypeSpec(
             check_type="node_inspector",
-            display_name="노드 인스펙터",
+            display_name="K8S 인스펙터 노드 검사",
             description=(
-                "노드 인스펙터(K8S 허브 ▸ 점검 ▸ 노드 인스펙터)와 같은 엔진으로 노드 OS 기준 준수·노드 간 일관성"
+                "K8S 인스펙터 노드 보기(K8S 허브 ▸ K8S 인스펙터 ▸ 노드)와 같은 엔진으로 노드 OS 기준 준수·노드 간 일관성"
                 "(버전·커널·OS·sysctl)을 판정한다. SSH 접속 정보를 저장하지 않으므로 K8S API·노드 에이전트 사실만 "
-                "읽고 SSH 검사는 해당 없음. 실행마다 노드 인스펙터 이력에 남는다(조회 전용)."
+                "읽고 SSH 검사는 해당 없음. 실행마다 노드 보기 이력에 남는다(조회 전용)."
             ),
             threshold_fields=[
                 DeepCheckFieldSpec("error_status", "string", "수집 실패만 있을 때 상태 (healthy|warning|critical)",
@@ -639,7 +639,7 @@ STEP_PLANS: dict[str, list[tuple[str, str]]] = {
     "cni_flow": [("locate", "CNI 파드 탐색"), ("probe", "flow/연결 점검"), ("verdict", "판정")],
     "external_to_pod": [("resolve", "외부→파드 경로 해석"), ("probe", "도달성 프로브"), ("verdict", "판정")],
     "kernel_param_drift": [("collect", "노드 sysctl 수집"), ("compare", "기준값 대비 드리프트"), ("verdict", "판정")],
-    "node_inspector": [("inspect", "노드 인스펙터 실행 (K8S API·에이전트 사실)")],
+    "node_inspector": [("inspect", "노드 검사 실행 (K8S API·에이전트 사실)")],
     "minio_health": [("connect", "MinIO 연결"), ("probe", "health/버킷 점검"), ("verdict", "판정")],
     "isilon_nfs": [
         ("ssh_connect", "Isilon 서버 조회 · SSH 수집(캐시)"),

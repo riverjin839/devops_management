@@ -39,7 +39,20 @@ export const minDuration = (t: TcpdumpTestSpec) => Math.ceil(t.count * (5 + t.ga
 /** 쓴 출발 포트는 TIME_WAIT(약 60초) 동안 다시 못 쓴다 — 다음 실행은 다음 구간에서 시작한다. */
 export const nextSport = (t: TcpdumpTestSpec, used: number) => (t.sport + used + t.count > 65000 ? 40000 : t.sport + used);
 
-/** 화면용 도착지 — nc 의 `주소 포트` 는 `주소:포트` 로. */
+const NC_TARGET = /^[A-Za-z0-9][A-Za-z0-9.-]{0,252}(?::|\s+)(\d+)$/;
+const CURL_TARGET = /^https?:\/\/[A-Za-z0-9][A-Za-z0-9.-]{0,252}(?::\d{1,5})?(?:\/[^\s'"`$;|&<>]*)?$/;
+
+/** 보내기 전에 알 수 있는 명령 오류 — 서버 `parse_target` 과 같은 규칙. 비었으면 오류가 아니다. */
+export function targetError({ method, target }: TcpdumpTestSpec): string {
+  const v = target.trim();
+  if (!v || method === 'custom') return '';
+  if (method === 'curl') return CURL_TARGET.test(v) ? '' : 'http(s)://주소[:포트][/경로] 로 적으세요 — 공백과 특수 문자(& ; | $)는 「직접」으로';
+  const port = NC_TARGET.exec(v)?.[1];
+  if (!port) return '주소와 포트를 함께 적으세요 — 예: 10.0.0.10:443';
+  return Number(port) >= 1 && Number(port) <= 65535 ? '' : '포트는 1~65535 입니다';
+}
+
+/** 화면용 도착지 — nc 의 `주소 포트` 도 `주소:포트` 로. */
 export const targetLabel = (t: TcpdumpTestSpec) => (t.method === 'nc' ? t.target.trim().replace(/\s+/, ':') : t.target.trim());
 
 export const nodeIp = (n: NodeSummary) => n.internalIp || n.externalIp || n.name;

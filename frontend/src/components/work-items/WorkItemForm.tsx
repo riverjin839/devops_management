@@ -127,11 +127,10 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   const fid = useId();
   const f = (k: string) => `${fid}-${k}`;
 
-  // 프로젝트/스프린트 배정은 등록 폼에서 뺐다(효율화) — 기존 값은 수정 시 유지되도록
+  // 프로젝트 배정은 등록 폼에서 뺐다(효율화) — 기존 값은 수정 시 유지되도록
   // state 는 남겨두되 선택 UI 는 제공하지 않는다.
   const [projectId, setProjectId] = useState(initial?.projectId ?? '');
   const [tenantId, setTenantId] = useState<string | null>(initial?.tenantId ?? null);
-  const [sprintId, setSprintId] = useState(initial?.sprintId ?? '');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [primaryList, setPrimaryList] = useState<string[]>(
     !initial && !parentItem && defaultAssignee ? [defaultAssignee] : [],
@@ -198,7 +197,6 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
     if (isEdit && initial) {
       setProjectId(initial.projectId ?? '');
       setTenantId(initial.tenantId ?? null);
-      setSprintId(initial.sprintId ?? '');
       setTitle(initial.title ?? '');
       setType(initial.type);
       setPrimaryList(parseAssignees(initial.primaryAssignee ?? initial.assignee));
@@ -283,7 +281,6 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
       clusterIds: clusterIds.length ? clusterIds : undefined,
       projectId: projectId || undefined,
       tenantId,
-      sprintId: sprintId || null,
       title: title.trim() || undefined,
       category: resolvedCategory,
       content,
@@ -336,7 +333,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   const formInner = (
     <form id="item-form" onSubmit={handleSubmit} className="space-y-2.5">
       {/* 업무/이슈 구분 폐지 — type 선택 토글 제거. '이슈 대응' 은 분류(category)로 선택한다. */}
-      {/* ── 기본 설정 — 한 줄 그리드. 우선순위/보드상태/프로젝트/스프린트는 등록 폼에서 제외
+      {/* ── 기본 설정 — 한 줄 그리드. 우선순위/보드상태/프로젝트는 등록 폼에서 제외
            (우선순위·보드상태는 목록/칸반에서 바로 편집 가능). ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10 gap-x-2 gap-y-2">
         {/* 업무 분류 — 옵션 */}

@@ -44,13 +44,14 @@ class RunCtx:
     """실행 1회 문맥 — DB·클러스터·로그·실행기 설정·SSH 접속 정보(요청에만) + K8S 노드 목록 캐시."""
 
     def __init__(self, db: Session, cluster: Cluster, cfg: dict[str, dict[str, Any]], log: Log,
-                 creds: Any = None, watch: Optional[RunWatch] = None) -> None:
+                 creds: Any = None, watch: Optional[RunWatch] = None, options: Optional[dict[str, Any]] = None) -> None:
         self.db = db
         self.cluster = cluster
         self.cfg = cfg
         self.log = log
         self.creds = creds
         self.watch = watch
+        self.options = options or {}   # 구축 화면이 시작한 실행의 작업·대상 노드
         self._nodes: Optional[tuple[dict[str, dict], Optional[str]]] = None
 
     def check_cancel(self) -> None:
@@ -59,12 +60,16 @@ class RunCtx:
 
     def nodes(self) -> tuple[dict[str, dict], Optional[str]]:
         """{노드: K8S 사실} — 첫 호출 때만 조회한다."""
+        if self._nodes is None and self.options.get("build_run"):
+            from app.services.inspector.cluster_build import inventory_nodes
+
+            self._nodes = inventory_nodes(self)
         if self._nodes is None:
             from app.services.node_inspector.collect import fetch_api_nodes
 
             api, err = fetch_api_nodes(self.cluster, "all")
             self._nodes = (api or {}, err)
-            self.log("info", f"대상 노드 {len(api or {})}대" if api else (err or "노드 없음"))
+            self.log("info", f"대상 노드 {len(api or {}):,}대" if api else (err or "노드 없음"))
         return self._nodes
 
 
@@ -134,7 +139,7 @@ def run_bash(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
                     out.setdefault(it.key, []).append({"name": node, "error": "출력 없음(스크립트 중단)"})
                 else:
                     out.setdefault(it.key, []).append({"name": node, "raw": p.get("out") or "", "rc": p.get("rc")})
-            ctx.log("info", f"{node}: 항목 {len(its)}개 수집")
+            ctx.log("info", f"{node}: 항목 {len(its):,}개 수집")
     return out
 
 
@@ -280,8 +285,8 @@ def _ansible_once(ctx: RunCtx, cfg: dict[str, Any], binary: str, it: Any, tasks:
                 f.write(body)
         os.chmod(paths["vars"], 0o600)
         cmd = [binary, "-i", paths["inv"], paths["play"], "-e", "@" + paths["vars"], "-f", str(cfg["forks"])]
-        command_trace.record("ansible", f"노드 {len(hosts)}대 · {it.key}",
-                             [f"ansible-playbook -i <노드 {len(hosts)}대> play.yml  # 작업:"]
+        command_trace.record("ansible", f"노드 {len(hosts):,}대 · {it.key}",
+                             [f"ansible-playbook -i <노드 {len(hosts):,}대> play.yml  # 작업:"]
                              + [f"  {_module_of(t)}: {json.dumps(t.get(_module_of(t)), ensure_ascii=False)[:200]}"
                                 for t in tasks])
         env = {**os.environ, "ANSIBLE_STDOUT_CALLBACK": "default", "ANSIBLE_HOST_KEY_CHECKING": "False",
@@ -373,7 +378,7 @@ def run_python(ctx: RunCtx, items: list[Any]) -> dict[str, Any]:
         spec = it.spec or {}
         if spec.get("builtin"):
             if pctx is None:
-                pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log)
+                pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log, ctx.options)
             # 이 클러스터만 다른 기준 값은 공통 값 위에 덮는다.
             own = next((c.get("params") or {} for c in spec.get("cluster_params") or []
                         if str(c.get("cluster_id")) == str(ctx.cluster.id)), {})

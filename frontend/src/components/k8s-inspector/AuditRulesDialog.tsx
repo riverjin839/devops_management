@@ -1,5 +1,6 @@
 // 권장 설정 점검 규칙 — 규칙 켜고 끄기·제외 네임스페이스(AppSetting `k8s_audit.settings`, 저장은 관리자).
 import { useState } from 'react';
+import { BusyLabel } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ErrorState, InfoHint, LoadingState, useToast } from '@/components/common';
 import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
@@ -69,7 +70,7 @@ function RulesForm({ initial, onClose }: { initial: K8sAuditSettings; onClose: (
       <DialogFooter>
         <button type="button" className={BTN} onClick={onClose}>닫기</button>
         <button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || saveM.isPending}
-          title={isAdmin ? undefined : '관리자 전용'}>저장</button>
+          title={isAdmin ? undefined : '관리자 전용'} aria-busy={saveM.isPending}><BusyLabel busy={saveM.isPending}>저장</BusyLabel></button>
       </DialogFooter>
     </>
   );

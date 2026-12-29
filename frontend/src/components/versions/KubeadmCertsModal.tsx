@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useToast } from '@/components/common/Toast';
 import { useRunLog } from '@/hooks/useRunLog';
+import { RunProgress } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect, toastCollected } from './collectRunLog';
@@ -19,6 +20,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface Props {
   open: boolean;
@@ -106,7 +108,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <ShieldCheck className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
-            <h2 id={titleId} className="text-sm font-semibold">kubeadm 인증서 만료 수집</h2>
+            <h2 id={titleId} className="text-base font-semibold">kubeadm 인증서 만료 수집 <InfoHint text="파드 이미지에는 kubeadm 이 없어 kubectl exec 로는 만료를 볼 수 없습니다. SSH 로 호스트의 kubeadm 을 실행해 수집하면 K8S 인스펙터의 「K8S 인증서 만료」 점검이 이 스냅샷으로 판정합니다." /></h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               컨트롤 플레인 노드에 SSH 접속 → <span className="font-mono">kubeadm certs check-expiration</span>
             </p>
@@ -118,12 +120,6 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
         </div>
 
         <div className="px-5 py-4 max-h-[520px] overflow-y-auto space-y-4">
-          <p className="text-xs text-muted-foreground bg-muted/30 border border-border rounded-lg px-3 py-2">
-            kube-apiserver 파드 이미지에는 쉘/kubeadm 바이너리가 없어 kubectl exec 로는
-            인증서 만료를 확인할 수 없습니다 — 여기서 SSH 로 호스트에 설치된 kubeadm 을
-            직접 실행해 수집하면, K8S 인스펙터의 &quot;K8S 인증서 만료&quot; 점검이 이 스냅샷을
-            읽어 판정합니다.
-          </p>
 
           {/* 자격증명 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -270,6 +266,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
+          {collectMut.isPending && <RunProgress progress={runLog.progress} className="mr-auto min-w-40 self-center" />}
           <button onClick={onClose} disabled={collectMut.isPending}
             className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             닫기

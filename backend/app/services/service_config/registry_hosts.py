@@ -20,6 +20,7 @@ import shlex
 from datetime import datetime
 from typing import Any, Iterable, Optional
 
+from app.services.number_format import fmt_num
 from app.services.service_config import current as C
 
 DEFAULT_DIR = "/etc/containerd/certs.d"
@@ -388,7 +389,7 @@ def _short(info: Optional[dict[str, Any]]) -> Optional[str]:
     if info is None:
         return None
     if info.get("private"):
-        return f"키 {info.get('size')}B {info.get('mode') or ''}".strip()
+        return f"키 {fmt_num(info.get('size'))}B {info.get('mode') or ''}".strip()
     return f"{(info.get('sha256') or '')[:12]} {info.get('mode') or ''}".strip()
 
 

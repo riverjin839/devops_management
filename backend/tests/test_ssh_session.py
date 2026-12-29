@@ -12,6 +12,7 @@ from app.auth.security import create_access_token, decode_access_token, hash_pas
 from app.config import settings
 from app.database import Base, SessionLocal, engine
 from app.main import _ensure_pgvector_extension, _run_migrations, app
+from app.models.cluster import Cluster
 from app.models.management_server import ManagementServer
 from app.models.user import User
 from app.schemas.playbook import PlaybookRunRequest
@@ -110,6 +111,20 @@ def test_success_is_kept_encrypted_and_reused(client, ssh, registered):
     assert ssh[-1] == (registered, SECRET)
     # 성공했던 서버는 등록돼 있지 않아도 다시 쓸 수 있다
     assert _try(client, "10.9.9.1", SENTINEL)["status"] == "ok"
+
+
+def test_collected_cluster_nodes_are_registered(client, ssh, db):
+    c = Cluster(name=f"reg-{uuid.uuid4().hex[:8]}", api_endpoint="https://x:6443",
+                node_ips=json.dumps([{"name": "reg-node-1", "ip": "10.66.0.1", "ips": ["10.66.0.1", "127.0.0.1"]}]))
+    db.add(c)
+    db.commit()
+    try:
+        _try(client, "10.9.9.1", SECRET)
+        assert _try(client, "10.66.0.1", SENTINEL)["status"] == "ok"
+        assert _try(client, "127.0.0.1", SENTINEL)["status"] != "ok"
+    finally:
+        db.delete(c)
+        db.commit()
 
 
 def test_failed_password_is_not_kept(client, ssh):

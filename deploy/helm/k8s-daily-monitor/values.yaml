@@ -235,6 +235,11 @@ hpa:
 # ============================================
 # RBAC
 # ============================================
+# K8S 구축 — 설치 Job 이 도는 네임스페이스와 권한. 화면의 구축 설정 「네임스페이스」와 같은 값이어야 한다.
+clusterBuild:
+  enabled: true
+  namespace: pep-build
+
 serviceAccount:
   create: true
   name: k8s-monitor-sa

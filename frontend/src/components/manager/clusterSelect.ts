@@ -1,0 +1,4 @@
+/** 상단바 클러스터 셀렉트의 모양 — 운영·점검(`ManagerClusterSelect`)과 구축(`BuildClusterSelect`)이 함께 쓴다. */
+export const CLUSTER_SELECT_ITEM = 'flex cursor-pointer select-none items-center gap-2 rounded-lg py-1.5 pl-2.5 pr-5 text-foreground outline-none data-[highlighted]:bg-secondary';
+export const CLUSTER_SELECT_TRIGGER = 'inline-flex h-8 min-w-0 items-center whitespace-nowrap gap-2 rounded-xl border border-transparent px-2 text-base text-foreground hover:border-border hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border data-[state=open]:bg-secondary';
+export const CLUSTER_SELECT_BOX = 'z-50 max-h-[70vh] w-max min-w-32 overflow-y-auto rounded-home border border-border/80 bg-card/70 p-1 text-sm shadow-xl ring-1 ring-inset ring-card/60 backdrop-blur-md';

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MessageSquarePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import { ConfirmDialog, EmptyState, InfoHint, PageHeader, PageShell, SwitchToggle, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -306,7 +307,7 @@ function ProjectDialog({ project, onClose }: { project: AssistantProject | null;
         </div>
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>
-          <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={save.isPending}>저장</button>
+          <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={save.isPending} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -113,7 +113,7 @@ def build(checks: list[dict[str, Any]], peers: list[str], *, token: str,
     """
     lines = [
         "#!/bin/bash",
-        "# PEP 노드 인스펙터 — 조회 전용 묶음 스크립트",
+        "# PEP K8S 인스펙터 노드 검사 — 조회 전용 묶음 스크립트",
         "export LC_ALL=C LANG=C",
         "PEP_T=''",
         f"if command -v timeout >/dev/null 2>&1; then PEP_T='timeout {int(section_timeout)}'; fi",

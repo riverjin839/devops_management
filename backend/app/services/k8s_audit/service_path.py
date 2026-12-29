@@ -96,8 +96,8 @@ def chain(svc_name: str, port_ref: str, ctx: dict[str, Any]) -> dict[str, Any]:
     sel_text = ",".join(f"{k}={v}" for k, v in selector.items()) or "selector 없음"
     ep_result = "pass" if ready else "fail"
     ep_reason = "" if ready else ("준비된 엔드포인트가 없습니다" if total else "엔드포인트가 없습니다")
-    hops.append(_hop("Service → Endpoint", ep_result, f"{sel_text} · 준비 {ready} / {total}", ep_reason))
-    nodes.append({"kind": "EndpointSlice", "label": f"{ready} / {total} 준비", "result": ep_result})
+    hops.append(_hop("Service → Endpoint", ep_result, f"{sel_text} · 준비 {ready:,} / {total:,}", ep_reason))
+    nodes.append({"kind": "EndpointSlice", "label": f"{ready:,} / {total:,} 준비", "result": ep_result})
 
     pods = [p for p in ctx["pods"] if matches(selector, ((p.get("metadata") or {}).get("labels") or {}))]
     if not selector:
@@ -108,8 +108,8 @@ def chain(svc_name: str, port_ref: str, ctx: dict[str, Any]) -> dict[str, Any]:
         hops.append(_hop("Endpoint → Pod", "fail", f"{sel_text} 와 맞는 Pod 0개", "라벨이 맞는 Pod 가 없습니다"))
     else:
         reason = ", ".join(f"{(p.get('metadata') or {}).get('name')}: {s}" for p, s in not_ok[:3])
-        hops.append(_hop("Endpoint → Pod", "warn" if not_ok else "pass", f"Pod {len(pods) - len(not_ok)} / {len(pods)} 정상", reason))
-    nodes.append({"kind": "Pod", "label": f"{len(pods)}개", "result": "fail" if not pods else ("warn" if not_ok else "pass")})
+        hops.append(_hop("Endpoint → Pod", "warn" if not_ok else "pass", f"Pod {len(pods) - len(not_ok):,} / {len(pods):,} 정상", reason))
+    nodes.append({"kind": "Pod", "label": f"{len(pods):,}개", "result": "fail" if not pods else ("warn" if not_ok else "pass")})
 
     if sport and pods:
         target = sport.get("targetPort", sport.get("port"))
@@ -133,7 +133,7 @@ def chain(svc_name: str, port_ref: str, ctx: dict[str, Any]) -> dict[str, Any]:
                         or matches(((n.get("spec") or {}).get("podSelector") or {}).get("matchLabels") or {}, labels))]
         names = ", ".join((n.get("metadata") or {}).get("name") or "" for n in applied[:5])
         hops.append(_hop("NetworkPolicy", "info" if applied else "pass",
-                         f"적용 {len(applied)}개" + (f" — {names}" if names else ""),
+                         f"적용 {len(applied):,}개" + (f" — {names}" if names else ""),
                          "허용 규칙을 직접 확인하세요" if applied else ""))
     return {"service": svc_name, "port": port_ref, "hops": hops, "nodes": nodes}
 

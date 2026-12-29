@@ -41,6 +41,8 @@ BACKUP_VERSION = "1.0"
 
 # 대용량/로그성 — 옵션으로 제외 가능
 LOG_TABLES: frozenset[str] = frozenset({
+    "cluster_build_probes",  # K8S 구축 ▸ 실행 클러스터 확인 — 하루 뒤 지운다
+    "cluster_build_logs",  # K8S 구축 ▸ 설치 출력(gzip) — 작업 기록(cluster_build_runs)은 백업한다
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
     "check_logs",
     "drop_trace_runs",  # TCPDUMP ▸ 드롭 추적 실행 기록
@@ -398,7 +400,7 @@ def iter_export_json(
                 pass
             msg = f"{type(e).__name__}: {str(e)[:300]}"
             if n:
-                msg = f"partial ({n} rows written) — {msg}"
+                msg = f"partial ({n:,} rows written) — {msg}"
             _log.warning("backup: export %s failed — %s", t.name, msg)
             errors[t.name] = msg
             skipped.append(t.name)
@@ -538,7 +540,7 @@ class _ErrorLog(list):
     def finish(self) -> list[str]:
         out = list(self)
         if self.dropped:
-            out.append(f"… 외 {self.dropped}건 생략 (앞쪽 {self._limit}건만 표시)")
+            out.append(f"… 외 {self.dropped:,}건 생략 (앞쪽 {self._limit:,}건만 표시)")
         return out
 
 
