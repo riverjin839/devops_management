@@ -15,12 +15,12 @@ from app.auth.deps import require_operator
 from app.schemas.bulk_exec import (
     BulkExecRequest, BulkExecResponse, BulkExecResultItem,
     FetchFileRequest, FetchFileResponse,
-    NodeListResponse, NodeSummary,
+    NodeListResponse, NodeMaintenance, NodeSummary,
 )
 from app.services.kubeconfig import ensure_kubeconfig_file
 from app.services.script_wrap import wrap_script_for_language
 from app.services.ssh_runner import SSHTarget, fetch_remote_file, run_bulk
-from app.services import audit_logger
+from app.services import audit_logger, maintenance
 from app.services.cluster_access import arequire_hosts_scope
 from app.services.command_mask import audit_command, audit_error, audit_hosts
 from app.services.k8s_client_pool import get_api_client_for_path
@@ -97,11 +97,33 @@ def list_cluster_nodes(cluster_id: UUID, db: Session = Depends(get_db)):
             kubelet_version=getattr(ni, "kubelet_version", None),
         ))
 
+    excluded = maintenance.bulk_exclusions(db, cluster_id, [i.name for i in items])
+    for i in items:
+        w = excluded.get(i.name)
+        if w:
+            i.maintenance = NodeMaintenance(reason=w.reason, ends_at=w.ends_at)
+
     return NodeListResponse(
         cluster_id=cluster_id,
         cluster_name=cluster.name,
         nodes=sorted(items, key=lambda x: x.name),
     )
+
+
+def _ensure_no_unconfirmed_maintenance(db: Session, payload: BulkExecRequest) -> None:
+    """화면을 연 뒤에 걸린 유지보수도 막는다 — 다시 넣겠다고 표시한 노드만 통과."""
+    by_cluster: dict[UUID, list[str]] = {}
+    for t in payload.targets:
+        cid = t.cluster_id or payload.cluster_id
+        if cid and not t.include_maintenance:
+            by_cluster.setdefault(cid, []).append(t.name or t.host)
+    blocked = [n for cid, names in by_cluster.items() for n in maintenance.bulk_exclusions(db, cid, names)]
+    if blocked:
+        shown = ", ".join(blocked[:5]) + (f" 외 {len(blocked) - 5}대" if len(blocked) > 5 else "")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"유지보수 중인 노드가 있어 실행하지 않았습니다: {shown}. 꼭 필요하면 노드 목록에서 다시 체크하세요.",
+        )
 
 
 # ── Bulk Exec ────────────────────────────────────────────────────────────────
@@ -136,6 +158,8 @@ async def bulk_exec_run(
     if not payload.password and not payload.private_key:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                             detail="password 또는 private_key 중 하나는 필수입니다.")
+
+    _ensure_no_unconfirmed_maintenance(db, payload)
 
     targets = [
         SSHTarget(

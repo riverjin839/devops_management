@@ -108,6 +108,16 @@ def test_active_window_and_is_under_maintenance(db, cluster):
         M.end_window(w, "tester")
 
 
+def test_bulk_exclusions_only_uses_windows_with_effect(db, cluster):
+    ends = datetime.utcnow() + timedelta(hours=2)
+    M.create_window(db, cluster.id, scope="node", target="w-1", reason="제외", starts_at=None, ends_at=ends)
+    M.create_window(db, cluster.id, scope="node", target="w-2", reason="알림만", starts_at=None, ends_at=ends,
+                    exclude_bulk=False)
+    db.commit()
+    out = M.bulk_exclusions(db, cluster.id, ["w-1", "w-2", "w-3"])
+    assert {n: w.reason for n, w in out.items()} == {"w-1": "제외"}
+
+
 def test_scheduled_window_is_not_active_yet(db, cluster):
     M.create_window(db, cluster.id, scope="cluster", target=None, reason="야간 작업",
                     starts_at=datetime.utcnow() + timedelta(hours=1), ends_at=datetime.utcnow() + timedelta(hours=3))
@@ -209,3 +219,33 @@ def test_node_overview_api_survives_k8s_failure(db, cluster, client_for, monkeyp
     assert r.json()["k8s_error"] == "K8S 노드 조회 실패: boom"
     assert r.json()["items"] == []
     assert client_for("viewer").get(f"/api/v1/clusters/{uuid.uuid4()}/node-overview").status_code == 404
+
+
+def test_bulk_exec_blocks_unconfirmed_maintenance_nodes(client_for, db, cluster, monkeypatch):
+    import app.routers.bulk_exec as mod
+    from app.services.ssh_runner import SSHResult
+
+    ran = []
+
+    async def fake_run(targets, **_):
+        ran.append([t.name for t in targets])
+        return [SSHResult(host=t.host, status="ok", exit_code=0, stdout="", stderr="", duration_ms=1, error=None)
+                for t in targets]
+
+    monkeypatch.setattr(mod, "run_bulk", fake_run)
+    M.create_window(db, cluster.id, scope="node", target="w-maint", reason="보드 교체", starts_at=None,
+                    ends_at=datetime.utcnow() + timedelta(hours=1))
+    db.commit()
+    c = client_for("admin")
+
+    def run(**maint):
+        return c.post("/api/v1/bulk-exec/run", json={
+            "action": "ssh", "command": "uptime", "password": "x",
+            "targets": [{"host": "10.0.0.1", "name": "w-ok", "cluster_id": str(cluster.id)},
+                        {"host": "10.0.0.2", "name": "w-maint", "cluster_id": str(cluster.id), **maint}]})
+
+    r = run()
+    assert r.status_code == 409 and "w-maint" in r.json()["detail"] and "w-ok" not in r.json()["detail"]
+    assert ran == []
+    assert run(include_maintenance=True).status_code == 200
+    assert ran == [["w-ok", "w-maint"]]

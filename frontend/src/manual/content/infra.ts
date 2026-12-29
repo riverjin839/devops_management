@@ -564,6 +564,7 @@ export const INFRA_TOPICS: ManualTopic[] = [
         notes: [
           { kind: 'warn', text: '실행은 operator 이상.' },
           { kind: 'warn', text: '변경 명령, python, 업로드는 확인 창 표시.' },
+          { kind: 'tip', text: '「유지보수」 노드는 「전체 선택」에서 빠짐. 필요하면 하나씩 체크.' },
           { kind: 'tip', text: '개인키는 저장하지 않음.' },
         ],
       },

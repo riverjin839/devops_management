@@ -6,6 +6,7 @@ import { RichTextEditor, assigneeWorkTableTemplate } from '@/components/editor';
 import { DateTimePicker } from '@/components/ui/DateTimePicker';
 import { useAssignees } from '@/hooks/useAssignees';
 import { ConfluenceUrlInput, TenantScopeSelect, useToast } from '@/components/common';
+import { ProjectSelect } from './ProjectSelect';
 import { formatApiError, cn } from '@/lib/utils';
 import { useClusters } from '@/hooks/useCluster';
 import { useClusterStore } from '@/stores/clusterStore';
@@ -127,8 +128,6 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   const fid = useId();
   const f = (k: string) => `${fid}-${k}`;
 
-  // 프로젝트 배정은 등록 폼에서 뺐다(효율화) — 기존 값은 수정 시 유지되도록
-  // state 는 남겨두되 선택 UI 는 제공하지 않는다.
   const [projectId, setProjectId] = useState(initial?.projectId ?? '');
   const [tenantId, setTenantId] = useState<string | null>(initial?.tenantId ?? null);
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -233,6 +232,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
       setPrimaryList(parseAssignees(parentItem.primaryAssignee ?? parentItem.assignee));
       setSecondaryList(parseAssignees(parentItem.secondaryAssignee));
       setTaskCategory(parentItem.category);
+      setProjectId(parentItem.projectId ?? '');
       setHydrated(true);
     }
   }, [isEdit, initial, parentItem, hydrated]);
@@ -279,7 +279,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
       clusterId: clusterIds[0] || undefined,
       clusterName: primaryCluster?.name,
       clusterIds: clusterIds.length ? clusterIds : undefined,
-      projectId: projectId || undefined,
+      projectId: projectId || null,
       tenantId,
       title: title.trim() || undefined,
       category: resolvedCategory,
@@ -333,7 +333,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   const formInner = (
     <form id="item-form" onSubmit={handleSubmit} className="space-y-2.5">
       {/* 업무/이슈 구분 폐지 — type 선택 토글 제거. '이슈 대응' 은 분류(category)로 선택한다. */}
-      {/* ── 기본 설정 — 한 줄 그리드. 우선순위/보드상태/프로젝트는 등록 폼에서 제외
+      {/* ── 기본 설정 — 한 줄 그리드. 우선순위/보드상태는 등록 폼에서 제외
            (우선순위·보드상태는 목록/칸반에서 바로 편집 가능). ── */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 2xl:grid-cols-10 gap-x-2 gap-y-2">
         {/* 업무 분류 — 옵션 */}
@@ -413,6 +413,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
             ))}
           </select>
         </div>
+        <ProjectSelect id={f('project')} value={projectId} onChange={setProjectId} labelClassName={labelClass} selectClassName={inputClass} />
         {/* 업무 시작일 — 등록 시점 자동, 수정 가능 */}
         <div>
           <label htmlFor={f('startedAt')} className={labelClass}>업무 시작일</label>

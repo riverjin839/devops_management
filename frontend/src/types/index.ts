@@ -1382,7 +1382,7 @@ export interface WorkItemCreate {
   clusterName?: string;
   clusterIds?: string[];
   customValues?: Record<string, unknown> | null;
-  projectId?: string;
+  projectId?: string | null;
   title?: string;
   category: string;
   content: string;

@@ -9,6 +9,7 @@ export interface SelectedHost {
   host: string;
   clusterId: string;
   clusterName: string;
+  inMaintenance: boolean;
 }
 
 /** SCP "다른 노드에서 불러오기" 원본 후보 */

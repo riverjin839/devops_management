@@ -1,9 +1,15 @@
+from datetime import datetime
 from typing import Any, Literal, Optional
 from uuid import UUID
 
 from pydantic import BaseModel, Field
 
 from app.services.ssh_session import SshPassword
+
+
+class NodeMaintenance(BaseModel):
+    reason: str
+    ends_at: datetime
 
 
 class NodeSummary(BaseModel):
@@ -14,6 +20,8 @@ class NodeSummary(BaseModel):
     ready: bool = True
     os: Optional[str] = None
     kubelet_version: Optional[str] = None
+    # 「일괄 작업 대상에서 기본 제외」가 켜진 진행 중 유지보수 — 화면이 「모두 선택」에서 뺀다.
+    maintenance: Optional[NodeMaintenance] = None
 
 
 class NodeListResponse(BaseModel):
@@ -30,6 +38,7 @@ class SSHTargetIn(BaseModel):
     # 아래 인증 정보는 target 별로 override 가능. 빈 값이면 요청 루트의 기본값을 사용.
     username: Optional[str] = None
     port: Optional[int] = None
+    include_maintenance: bool = Field(default=False, description="유지보수 중인 노드임을 알고 다시 넣었다")
 
 
 class BulkExecRequest(BaseModel):
