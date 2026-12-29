@@ -50,6 +50,56 @@ def test_etcdctl_pass_and_fail_lines():
         P.etcd_perf("Error: context deadline exceeded\n")
 
 
+KUBESTR_FIO = """PVC created kubestr-fio-pvc-l5fj5
+FIO test results:
+
+JobName: read_iops
+  blocksize=4K filesize=2G iodepth=64 rw=randread
+read:
+  IOPS=7968.748047 BW(KiB/s)=31891
+JobName: write_iops
+  blocksize=4K filesize=2G iodepth=64 rw=randwrite
+write:
+  IOPS=4169.076172 BW(KiB/s)=16693
+"""
+KUBESTR_LIST = """Available Storage Provisioners:
+
+  rancher.io/local-path:
+    Unknown driver type.
+
+    Storage Classes:
+      * local-path
+"""
+BURNER = """time="2026-12-29 12:35:20" level=info msg="pep-bench: ContainersReady 99th: 1900 ms max: 2000 ms avg: 1800 ms"
+time="2026-12-29 12:35:20" level=info msg="pep-bench: Ready 99th: 2000 ms max: 2100 ms avg: 1900 ms"
+"""
+
+
+def test_kubestr_tells_failed_storage_from_failed_tool():
+    assert P.kubestr_provisioner(KUBESTR_LIST, "local-path") == {"provisioner_found": 1}
+    assert P.kubestr_provisioner(KUBESTR_LIST, "local") == {"provisioner_found": 0}
+    assert P.kubestr_fio(KUBESTR_FIO) == {"pvc_ok": 1, "kubestr_read_iops": 7969, "kubestr_write_iops": 4169}
+    assert P.kubestr_fio("PVC created x\nFIO test results:\n  pod not ready: timeout  -  Error\n")["pvc_ok"] == 0
+    with pytest.raises(ValueError, match="forbidden"):
+        P.kubestr_fio('Error: persistentvolumeclaims is forbidden: User "x" cannot create\n')
+    assert P.kubestr_snapshot("CSI application successfully snapshotted and restored.  -  OK") == {"snapshot_ok": 1}
+
+
+def _api_metrics(server: str, fast: int, slow: int) -> str:
+    line = 'apiserver_request_sli_duration_seconds_bucket{resource="pods",scope="%s",subresource="%s",verb="%s",le="%s"} %s'
+    rows = [line % ("resource", "", "POST", "0.1", fast), line % ("resource", "", "POST", "1", fast + slow), line % ("resource", "", "POST", "+Inf", fast + slow),
+            line % ("resource", "exec", "POST", "+Inf", 999), line % ("cluster", "", "WATCH", "+Inf", 999)]
+    return "\n".join([*rows, f"process_start_time_seconds {server}"])
+
+
+def test_api_latency_uses_only_requests_during_the_run():
+    server, before = P.api_latency(_api_metrics("1.7e+09", 1000, 500))
+    _, after = P.api_latency(_api_metrics("1.7e+09", 1098, 502))
+    assert server == "1.7e+09"
+    assert P.p99(before["api_mutating_p99_s"], after["api_mutating_p99_s"]) == 0.55          # 100건 중 99번째 = 0.1~1초 구간의 절반
+    assert P.p99(before["api_get_p99_s"], after["api_get_p99_s"]) is None
+
+
 def test_custom_values_from_json_path_and_regex():
     doc, _ = P.split_json(_fio())
     assert P.custom("jobs/0/read/clat_ns/percentile/99.900000", doc, "") == 4_000_000
@@ -88,16 +138,29 @@ class FakeK8s:
 
     def __init__(self) -> None:
         self.pods: dict[str, dict] = {}
-        self.log, self.outputs, self.on_wait = [], {"fio": _fio(), "etcdctl": ETCD_PASS}, None
+        self.log, self.on_wait, self.free, self.ready, self.snapshot = [], None, 1000, 30, None
+        self.outputs = {"fio": _fio(), "etcdctl": ETCD_PASS, "/bin/kube-burner": BURNER, "/kubestr": KUBESTR_LIST, "/kubestr fio": KUBESTR_FIO,
+                        "/kubestr csicheck": "CSI application successfully snapshotted and restored."}
+        self.api = iter([_api_metrics("1", 100, 0), _api_metrics("2", 5, 0), _api_metrics("1", 200, 0)])
 
     def install(self, mp) -> None:
         core = NS(list_namespaced_pod=lambda *_a, **_k: NS(items=[]), create_namespaced_pod=self._create, create_namespace=lambda _b: None, create_namespaced_persistent_volume_claim=lambda _ns, b: self.log.append(("pvc", b)))
         mp.setattr(R, "get_api_client", lambda _c: NS())
         mp.setattr(R.K.k8s, "CoreV1Api", lambda _c=None: core)
         mp.setattr(R.K, "wait", self._wait)
-        mp.setattr(R.K, "log", lambda _c, _ns, name: self.outputs[self.pods[name]["spec"]["containers"][0]["command"][0]])
+        mp.setattr(R.K, "log", self._output)
+        mp.setattr(R.K, "free_pods", lambda _c: self.free)
+        mp.setattr(R.K, "snapshot_class", lambda _c, _sc: self.snapshot)
+        mp.setattr(R.K, "metrics", lambda _c: next(self.api))
+        mp.setattr(R.K, "load_pods", lambda _c, _id: (self.ready and 30, self.ready))
+        mp.setattr(R.K, "own_namespace", lambda _c, _cfg, ns, _id, kind, files: self.log.append(("own", ns, kind, sorted(files))))
+        mp.setattr(R.K, "clean_own", lambda _c, run, _s, _b: self.log.append(("clean_own", run)) or [])
         mp.setattr(R.K, "delete_pod", lambda _c, _ns, name: self.log.append(("delete", name)))
         mp.setattr(R.K, "clean", lambda _c, _ns, run: self.log.append(("clean", run)) or [])
+
+    def _output(self, _c, _ns, name):
+        cmd = self.pods[name]["spec"]["containers"][0]["command"]
+        return self.outputs.get(" ".join(cmd[:2]), self.outputs.get(cmd[0]))
 
     def _create(self, _ns, body):
         self.pods[body["metadata"]["name"]] = body
@@ -183,6 +246,44 @@ def test_storage_run_reports_judges_and_cleans(site):
     assert {r["metric"]: r["previous"] for r in _execute(site, again["id"])["results"]}["randread_iops"] == 1000
 
 
+def _load(site, **kw):
+    return {"kind": "cluster_load", "level": "light", "confirm": site.name, **kw}
+
+
+def test_cluster_load_measures_pods_and_api(site):
+    run = site.call("POST", f"{site.path}/runs", _load(site), 202)
+    assert "jobIterations: 30" in run["steps"][0]["command"] and run["id"][:8] in run["steps"][0]["command"]
+    got = _execute(site, run["id"])
+    rows = {r["metric"]: r for r in got["results"]}
+    assert (rows["pod_ready_p99_s"]["value"], rows["failed_pods"]["value"], got["verdict"]) == (2, 0, "pass")
+    assert rows["api_mutating_p99_s"]["value"] == 0.099 and rows["api_get_p99_s"]["value"] is None      # 다른 API 서버(2)의 값과는 견주지 않는다
+    assert site.fake.log[0] == ("own", f"pep-bench-{run['id'][:8]}", "cluster_load", ["config.yml", "pod.yml"]) and site.fake.log[-1] == ("clean_own", run["id"])
+    assert next(iter(site.fake.pods.values()))["spec"]["serviceAccountName"] == "bench"
+
+
+def test_cluster_load_counts_pods_that_never_got_ready(site):
+    site.fake.ready = 20
+    got = _execute(site, site.call("POST", f"{site.path}/runs", _load(site), 202)["id"])
+    assert got["verdict"] == "fail" and next(r for r in got["results"] if r["metric"] == "failed_pods")["value"] == 10
+    site.fake.ready, site.fake.outputs["/bin/kube-burner"] = 0, "namespaces is forbidden\n"
+    got = _execute(site, site.call("POST", f"{site.path}/runs", _load(site), 202)["id"])
+    assert got["status"] == "failed" and "forbidden" in got["error"]
+
+
+def test_cluster_load_stays_within_free_pods(site):
+    site.fake.free = 30
+    assert "24개까지" in site.call("POST", f"{site.path}/runs", _load(site), 422)["detail"]
+    site.call("POST", f"{site.path}/runs", _load(site, params=[{"key": "pods", "value": "24"}]), 202)
+
+
+@pytest.mark.parametrize("snapshot,steps,value", [(None, 2, 0), ("ceph-snap", 3, 1)])
+def test_kubestr_checks_snapshot_only_with_a_class(site, snapshot, steps, value):
+    site.fake.snapshot = snapshot
+    got = _execute(site, site.call("POST", f"{site.path}/runs", _storage(site, kind="storage_check", storage_class="local-path"), 202)["id"])
+    assert len(got["steps"]) == steps and got["verdict"] == "pass"
+    assert {r["metric"]: r["value"] for r in got["results"]} == {"provisioner_found": 1, "pvc_ok": 1, "kubestr_read_iops": 7969, "kubestr_write_iops": 4169, "snapshot_ok": value}
+
+
 def test_production_and_unset_level_need_admin(site):
     for level in ("production", None):
         site.edit(cluster={"operation_level": level})
@@ -248,7 +349,7 @@ def test_criteria_templates_delete_restore_and_validation(site):
     assert site.call("POST", "/criteria/restore")["added"] == 1
     ok = {"kind": "etcd_perf", "metric": "x", "label": "x", "op": "<=", "extract": r"x ([\d.]+)"}
     site.call("POST", "/criteria", ok, 201)
-    for bad in ({"extract": "no group"}, {"extract": "("}, {"op": "<"}, {"metric": "slowest_s"}, {"extract": None}):
+    for bad in ({"extract": "no group"}, {"extract": "("}, {"op": "<"}, {"metric": "slowest_s"}, {"extract": None}, {"source_url": "javascript:alert(1)"}):
         site.call("POST", "/criteria", {**ok, **bad}, 422)
 
 

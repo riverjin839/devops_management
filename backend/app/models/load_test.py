@@ -20,7 +20,7 @@ class BenchRun(Base):
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="SET NULL"), nullable=True, index=True)
     cluster_name = Column(String(100), nullable=False)
     seq = Column(Integer, nullable=False)
-    kind = Column(String(16), nullable=False)               # etcd_disk | storage | network | etcd_perf
+    kind = Column(String(16), nullable=False)               # etcd_disk | storage | network | etcd_perf | storage_check | cluster_load
     level = Column(String(8), nullable=False)               # light | standard | heavy
     target = Column(JSONB, nullable=False, default=dict)    # {storage_class?, nodes[]}
     params = Column(JSONB, nullable=False, default=dict)
@@ -63,5 +63,7 @@ class BenchCriterion(Base):
     extract = Column(String(300), nullable=True)            # JSON 경로(a/0/b) 또는 정규식(괄호 1개)
     enabled = Column(Boolean, nullable=False, default=True)
     template_key = Column(String(64), nullable=True)        # 기본 템플릿에서 온 항목
+    source = Column(String(60), nullable=False, default="")     # 기준의 출처. 자세한 말은 note
+    source_url = Column(String(300), nullable=False, default="")
     note = Column(String(500), nullable=False, default="")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

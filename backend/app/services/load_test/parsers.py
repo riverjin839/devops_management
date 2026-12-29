@@ -72,6 +72,85 @@ def etcd_perf(text: str) -> dict[str, Any]:
             "stddev_s": num(r"Stddev (?:is|too high:) ([\d.]+)s"), "tool_pass": 1 if verdict.group(1) == "PASS" else 0}
 
 
+# 도구가 시험을 해 보지도 못한 경우 — 「안 됨」으로 판정하지 않고 실패로 끝낸다
+_TOOL_ERROR = re.compile(r"forbidden|unable to load|failed to load|connection refused|unauthorized", re.I)
+
+
+def _tool_ran(text: str) -> None:
+    line = next((ln.strip() for ln in text.splitlines() if _TOOL_ERROR.search(ln)), None)
+    if line:
+        raise ValueError(line[:300])
+
+
+def kubestr_provisioner(text: str, storage_class: str) -> dict[str, Any]:
+    if "Available Storage Provisioners" not in text:
+        raise ValueError("kubestr 결과에 provisioner 목록이 없습니다")
+    return {"provisioner_found": 1 if re.search(rf"^\s+\* {re.escape(storage_class)}\s*$", text, re.M) else 0}
+
+
+def kubestr_fio(text: str) -> dict[str, Any]:
+    _tool_ran(text)
+
+    def iops(job: str) -> Optional[int]:
+        m = re.search(rf"JobName: {job}\b.*?IOPS=([\d.]+)", text, re.S)
+        return round(float(m.group(1))) if m else None
+
+    read, write = iops("read_iops"), iops("write_iops")
+    return {"pvc_ok": 1 if read is not None and write is not None else 0, "kubestr_read_iops": read, "kubestr_write_iops": write}
+
+
+def kubestr_snapshot(text: str) -> dict[str, Any]:
+    _tool_ran(text)
+    return {"snapshot_ok": 1 if "successfully snapshotted and restored" in text else 0}
+
+
+def kube_burner(text: str) -> dict[str, Any]:
+    m = re.search(r"\bReady 99th: ([\d.]+) ?ms", text)
+    return {"pod_ready_p99_s": round(float(m.group(1)) / 1000, 3) if m else None}
+
+
+_API_LINE = re.compile(r'^apiserver_request_(?:sli_)?duration_seconds_bucket\{(.*)\} ([\d.e+]+)$')
+_LABEL = re.compile(r'(\w+)="([^"]*)"')
+_NOT_SLO = ("log", "exec", "attach", "portforward", "proxy")
+Histogram = dict[str, dict[float, float]]
+
+
+def api_latency(text: str) -> tuple[str, Histogram]:
+    """API 서버 ``/metrics`` → (서버를 알아볼 값, 요청 종류별 누적 히스토그램). SLO 처럼 WATCH 와 연결을 붙드는 요청은 뺀다."""
+    metric = "apiserver_request_sli_duration_seconds_bucket"
+    if metric not in text:
+        metric = "apiserver_request_duration_seconds_bucket"
+    out: Histogram = {"api_mutating_p99_s": {}, "api_get_p99_s": {}, "api_list_p99_s": {}}
+    server = ""
+    for line in text.splitlines():
+        if line.startswith("process_start_time_seconds "):
+            server = line.split()[1]
+        if not line.startswith(metric) or not (m := _API_LINE.match(line)):
+            continue
+        labels = dict(_LABEL.findall(m.group(1)))
+        verb, scope = labels.get("verb"), labels.get("scope")
+        if labels.get("subresource") in _NOT_SLO or not scope:
+            continue
+        key = "api_mutating_p99_s" if verb in ("POST", "PUT", "PATCH", "DELETE") else "api_get_p99_s" if verb == "GET" else "api_list_p99_s" if verb == "LIST" else None
+        if key:
+            le = float(labels["le"].replace("+Inf", "inf"))
+            out[key][le] = out[key].get(le, 0) + float(m.group(2))
+    return server, out
+
+
+def p99(before: dict[float, float], after: dict[float, float]) -> Optional[float]:
+    """두 시점 사이에 들어온 요청의 p99(초) — PromQL ``histogram_quantile`` 과 같은 선형 보간."""
+    diff = [(le, after[le] - before.get(le, 0)) for le in sorted(after)]
+    if not diff or diff[-1][1] <= 0:
+        return None
+    rank, low, seen = diff[-1][1] * 0.99, 0.0, 0.0
+    for le, count in diff:
+        if count >= rank:
+            return round(low if le == float("inf") else low + (le - low) * (rank - seen) / (count - seen), 3)
+        low, seen = le, count
+    return None
+
+
 def custom(extract: str, doc: Optional[dict[str, Any]], text: str) -> Optional[float]:
     """운영자가 직접 지정한 값 — JSON 출력이면 ``a/0/b`` 경로, 글 출력이면 괄호 1개짜리 정규식."""
     try:

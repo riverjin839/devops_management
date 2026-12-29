@@ -17,9 +17,9 @@
     - 점검: 「조치 필요」(대상·사유와 기준·조치)와 항목별 결과. 「예외」는 관리자만, 사유 필수.
     - 실행: 세부 단계(Ansible 플레이) → 호스트별 결과와 로그(D-346 — 단계를 눌렀을 때만).
   - **구성**: 서버·변수 시트(연필 = 값 고쳐 MR), 「비교」(지난 커밋·다른 클러스터), 「원문 고치기」(인벤토리·extra vars 를 고쳐 MR), 「대조」(Git 과 실제 클러스터). 오른쪽 「등록 정보」(브랜치·경로·버전)·「등록 해제」(관리자).
-  - **시험**(D-353~D-355): 시험 4종(etcd 디스크·스토리지·네트워크·etcd 부하)의 마지막 결과와 「실행」, 아래 이력. 실행 창은 대상·강도(가벼움·표준·강함)·고급 값·명령 미리보기·클러스터 이름 입력.
+  - **시험**(D-353~D-356): 시험 6종(etcd 디스크·스토리지·네트워크·etcd 부하·스토리지 진단·클러스터 부하)의 마지막 결과와 「실행」, 아래 이력. 실행 창은 대상·강도(가벼움·표준·강함)·고급 값·명령 미리보기·클러스터 이름 입력.
     `?bench=<id>` 는 결과 — 지표(값·기준·이전·변화·판정), 단계(누르면 로그), 「중지」·「다시 실행」, 지우지 못한 자원.
-  - **합격 기준**: 항목 추가·수정·사용·삭제·「기본 항목」 되살리기. 값이 비면 판정하지 않는다. 「직접 지정」은 도구 출력의 JSON 경로(etcdctl 은 정규식)로 새 지표를 만든다.
+  - **합격 기준**: 항목 추가·수정·사용·삭제·「기본 항목」 되살리기. 값이 비면 판정하지 않는다. 근거는 「출처」(링크)로 보이고 설명은 항목 이름 hover 다. 「직접 지정」은 도구 출력의 JSON 경로(글로 출력하는 도구는 정규식)로 새 지표를 만든다.
   - 상단바: 등록한 클러스터 셀렉트, 「운영 | 점검 | 구축」 전환(설치 전이면 숨김).
 - **Backend**: `routers/cluster_build.py`(`/cluster-build`, Job 보고용 `/cluster-build-report` 는 작업마다 다른 토큰) · `routers/cluster_build_plan.py`(서버 목록·추천·검사·접속 확인) → `services/cluster_build/`(`plan` 추천과 검사 · `servers` 서버 목록 · `probe` 준비·접속 확인 Job · `inventory` 인벤토리·변수 읽기 · `source` Git·MR · `versions` 버전 규칙 · `job` K8S Job · `runs` 상태 전이 · `settings`), 점검 항목 `services/inspector/cluster_build.py`.
   모델 `cluster_builds`·`cluster_build_runs`·`cluster_build_logs`·`cluster_build_probes`. 부하 시험은 `routers/load_test.py`(`/load-test`) → `services/load_test/`, 모델 `bench_runs`·`bench_logs`·`bench_criteria`, Celery `run_load_test`. beat `cluster-build-watch`. 설정 AppSetting `cluster_build.settings`. Job 안 보고기는 `build-reporter-rs/`(Rust).
@@ -31,7 +31,7 @@
   - 작업은 시작할 때의 실행 클러스터를 끝까지 쓴다. 접속 확인은 PEP 와 실행 클러스터 두 곳에서 한다. 파드 대역이 노드 수보다 작으면 다음으로 갈 수 없다.
   - PEP Job 이 도는 클러스터는 작업할 수 없다. 설치 전 클러스터는 정기 수집·점검에서 빠진다.
   - 부하 시험은 클러스터마다 하나씩이고, 구축 작업과 동시에 하지 않는다. 운영레벨이 보호(운영·DR)이거나 비어 있으면 관리자만 실행한다.
-  - 시험은 등록된 kubeconfig 로 `pep-bench` 네임스페이스에 파드·PVC·Service 를 만들고, 끝·실패·중지 모두 지운다. etcdctl 이 남긴 키는 파드가 끝난 뒤 지운다.
+  - 시험은 등록된 kubeconfig 로 `pep-bench` 네임스페이스에 파드·PVC·Service 를 만들고, 끝·실패·중지 모두 지운다. etcdctl 이 남긴 키는 파드가 끝난 뒤 지운다. kubestr·kube-burner 는 `pep-bench-<시험 id>` 네임스페이스와 임시 ClusterRole 을 따로 만들고 통째로 지운다.
 - **배포**: 설치 Job 네임스페이스와 권한은 `kubectl apply -k deploy/k8s/cluster-build`(Helm 은 `clusterBuild.enabled`).
 - **요청사항 (수정 요청)**:
   - _(여기에 적어주세요)_

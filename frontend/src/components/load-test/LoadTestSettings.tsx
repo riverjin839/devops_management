@@ -17,6 +17,8 @@ type TextKey = { [K in keyof BenchSettings]: BenchSettings[K] extends string ? K
 const COMMON: [TextKey, string, string][] = [
   ['namespace', '네임스페이스', '시험 대상 클러스터에 만드는 시험 전용 네임스페이스'], ['imagePullSecret', '이미지 Secret', '사내 저장소 인증이 필요하면 시험 네임스페이스의 Secret 이름'],
   ['fioImage', 'fio 이미지', '폐쇄망이면 사내 저장소 주소'], ['iperfImage', 'iperf3 이미지', '폐쇄망이면 사내 저장소 주소'], ['etcdImage', 'etcdctl 이미지', '클러스터의 etcd 와 비슷한 버전'],
+  ['kubestrImage', 'kubestr 이미지', '폐쇄망이면 사내 저장소 주소. kubestr 가 띄우는 파드도 이 이미지를 씁니다'], ['burnerImage', 'kube-burner 이미지', '폐쇄망이면 사내 저장소 주소'],
+  ['loadPodImage', '부하 파드 이미지', '「클러스터 부하」가 띄우는 파드. 노드에 이미 있는 pause 이미지면 pull 시간이 섞이지 않습니다'],
   ['etcdDiskDir', 'etcd 디스크 위치', '노드에서 etcd 데이터와 같은 디스크에 있는 디렉터리. 없으면 만듭니다'], ['etcdEndpoint', 'etcd 주소', '컨트롤 플레인 노드에서 본 주소'],
 ];
 const CERTS = {
@@ -31,7 +33,7 @@ function Form({ settings }: { settings: BenchSettings }) {
   const [d, setD] = useState(settings);
   const dirty = JSON.stringify(d) !== JSON.stringify(settings);
   const text = (key: TextKey, label: string, hint?: string) => <Field key={key} label={label} hint={hint}><input className={INPUT} value={d[key]} spellCheck={false} onChange={(e) => setD({ ...d, [key]: e.target.value })} /></Field>;
-  const minutes = (key: 'stepTimeoutMin' | 'startTimeoutMin', label: string, hint: string) => (
+  const number = (key: 'stepTimeoutMin' | 'startTimeoutMin' | 'loadMaxPercent', label: string, hint: string) => (
     <Field label={label} hint={hint}><input className={INPUT} type="number" min={1} value={d[key]} onChange={(e) => setD({ ...d, [key]: Number(e.target.value) })} /></Field>
   );
   const rows = [...new Map(d.levels.map((v) => [`${v.kind}/${v.key}`, v])).values()];
@@ -44,8 +46,9 @@ function Form({ settings }: { settings: BenchSettings }) {
       )}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {COMMON.map(([k, l, h]) => text(k, l, h))}
-          {minutes('startTimeoutMin', '파드 대기(분)', '시험 파드가 이 시간 안에 뜨지 않으면 실패로 끝냅니다')}
-          {minutes('stepTimeoutMin', '단계 제한(분)', '단계 하나가 이 시간을 넘으면 실패로 끝냅니다')}
+          {number('loadMaxPercent', '파드 자리 한도(%)', '클러스터에 남은 파드 자리의 이만큼까지만 부하 파드를 띄웁니다')}
+          {number('startTimeoutMin', '파드 대기(분)', '시험 파드가 이 시간 안에 뜨지 않으면 실패로 끝냅니다')}
+          {number('stepTimeoutMin', '단계 제한(분)', '단계 하나가 이 시간을 넘으면 실패로 끝냅니다')}
           <Field label="etcd 구성" hint="auto: kube-system 에 etcd 파드가 있으면 kubeadm, 없으면 Kubespray 로 봅니다">
             <select className={INPUT} value={d.etcdLayout} onChange={(e) => setD({ ...d, etcdLayout: e.target.value })}>{['auto', 'kubespray', 'kubeadm'].map((x) => <option key={x}>{x}</option>)}</select>
           </Field>

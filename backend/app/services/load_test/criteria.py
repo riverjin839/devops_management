@@ -35,7 +35,7 @@ def seed(db: Session, *, restore: bool = False) -> int:
 
 def out(c: BenchCriterion) -> dict[str, Any]:
     return {"id": str(c.id), "kind": c.kind, "metric": c.metric, "label": c.label, "op": c.op, "value": c.value, "unit": c.unit,
-            "step": c.step, "extract": c.extract, "enabled": c.enabled, "builtin": bool(c.template_key), "note": c.note}
+            "step": c.step, "extract": c.extract, "enabled": c.enabled, "builtin": bool(c.template_key), "source": c.source, "source_url": c.source_url, "note": c.note}
 
 
 def check(data: dict[str, Any]) -> dict[str, Any]:
@@ -49,7 +49,7 @@ def check(data: dict[str, Any]) -> dict[str, Any]:
             raise LoadTestError(422, "지표 이름은 영문 소문자·숫자·_ 로 적습니다")
         if data["metric"] in CAT.METRICS[kind]:
             raise LoadTestError(422, "이미 있는 지표 이름입니다 — 지표 목록에서 고르세요")
-        if kind == "etcd_perf":
+        if kind in CAT.TEXT_OUTPUT:
             try:
                 if re.compile(data["extract"]).groups != 1:
                     raise LoadTestError(422, "정규식에는 값을 뽑는 괄호가 1개 있어야 합니다")

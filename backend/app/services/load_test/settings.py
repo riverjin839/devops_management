@@ -14,6 +14,11 @@ SETTINGS_KEY = "load_test.settings"
 DEFAULTS: dict[str, Any] = {
     "namespace": "pep-bench", "image_pull_secret": "", "step_timeout_min": 20, "start_timeout_min": 5,
     "fio_image": "xridge/fio:latest", "iperf_image": "networkstatic/iperf3:latest", "etcd_image": "gcr.io/etcd-development/etcd:v3.5.21",
+    "kubestr_image": "ghcr.io/kastenhq/kubestr:v0.4.49", "burner_image": "quay.io/kube-burner/kube-burner:v2.9.0",
+    # 클러스터 부하가 띄우는 파드 — 노드에 이미 있는 이미지면 pull 시간이 섞이지 않는다
+    "load_pod_image": "registry.k8s.io/pause:3.10",
+    # 남은 파드 자리의 이만큼까지만 부하 파드를 띄운다
+    "load_max_percent": 80,
     # etcd 디스크 시험이 파일을 쓰는 노드 디렉터리 — etcd 데이터와 같은 디스크여야 뜻이 있다
     "etcd_disk_dir": "/var/lib/pep-bench",
     # auto: kube-system 에 etcd 파드가 있으면 kubeadm, 없으면 kubespray(호스트 서비스)
@@ -59,15 +64,17 @@ def coerce_params(kind: str, base: dict[str, Any], patch: dict[str, Any]) -> dic
         out[key] = value
     if "size_gb" in out and out["size_gb"] >= out["pvc_gb"]:
         raise ValueError("시험 파일은 PVC 보다 작아야 합니다")
+    if kind == "storage_check" and out["pvc_gb"] < 10:
+        raise ValueError("kubestr 는 2GB 파일을 4개 씁니다 — PVC 는 10 GiB 이상이어야 합니다")
     return out
 
 
 def set_settings(db: Session, patch: dict[str, Any], levels: list[dict[str, Any]]) -> dict[str, Any]:
     cfg = get_settings(db)
     cfg.update({k: v.strip() if isinstance(v, str) else v for k, v in patch.items() if k in DEFAULTS})
-    if not _NAME.fullmatch(cfg["namespace"]) or cfg["namespace"] in ("default", "kube-system", "kube-public"):
-        raise ValueError("네임스페이스는 시험 전용 이름이어야 합니다(영문 소문자·숫자·-)")
-    for key in ("fio_image", "iperf_image", "etcd_image"):
+    if not _NAME.fullmatch(cfg["namespace"]) or len(cfg["namespace"]) > 40 or cfg["namespace"] in ("default", "kube-system", "kube-public"):
+        raise ValueError("네임스페이스는 시험 전용 이름이어야 합니다(영문 소문자·숫자·-, 40자까지)")
+    for key in ("fio_image", "iperf_image", "etcd_image", "kubestr_image", "burner_image", "load_pod_image"):
         if not cfg[key] or " " in cfg[key]:
             raise ValueError("도구 이미지 주소를 넣으세요")
     for key in ("etcd_disk_dir", "kubeadm_cert_dir", "kubespray_cert_dir"):

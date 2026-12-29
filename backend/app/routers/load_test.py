@@ -76,10 +76,10 @@ def _run_out(run: BenchRun, detail: bool = True) -> dict[str, Any]:
     out = {"id": str(run.id), "seq": run.seq, "kind": run.kind, "title": CAT.KINDS[run.kind]["title"], "tool": CAT.KINDS[run.kind]["tool"], "level": run.level,
            "status": run.status, "verdict": run.verdict, "error": run.error, "requested_by": run.requested_by, "created_at": run.created_at, "started_at": run.started_at,
            "finished_at": end, "seconds": round((end - run.started_at).total_seconds()) if end and run.started_at else None,
-           "target": run.target.get("storage_class") or ", ".join(run.target.get("nodes") or []), "headline": (bad or run.results or [None])[0]}
+           "target": run.target.get("storage_class") or ", ".join(run.target.get("nodes") or []) or f"파드 {run.params.get('pods')}개", "headline": (bad or run.results or [None])[0]}
     if detail:
         out |= {"cluster_id": str(run.cluster_id), "params": _params_out(run.kind, run.params), "results": run.results, "leftovers": run.leftovers,
-                "steps": [{"no": s["no"], "title": s["title"], "command": PLAN.shown(s["command"]), "status": s["status"], "seconds": s["seconds"], "error": s["error"]} for s in run.steps]}
+                "steps": [{"no": s["no"], "title": s["title"], "command": PLAN.shown(s), "status": s["status"], "seconds": s["seconds"], "error": s["error"]} for s in run.steps]}
     return out
 
 
@@ -95,6 +95,8 @@ class CriterionInput(BaseModel):
     step: Optional[str] = Field(default=None, max_length=32)
     extract: Optional[str] = Field(default=None, max_length=300)
     enabled: bool = True
+    source: str = Field(default="", max_length=60)
+    source_url: str = Field(default="", max_length=300, pattern=r"^(https?://\S+)?$")
     note: str = Field(default="", max_length=500)
 
 
@@ -105,7 +107,7 @@ def list_criteria(db: Session = Depends(get_db), _: User = Depends(get_current_u
     rows = sorted(db.query(BenchCriterion).order_by(BenchCriterion.created_at, BenchCriterion.label), key=lambda c: order.get(c.kind, 99))
     steps = {"storage": [{"key": k, "label": label} for k, _rw, _bs, label in CAT.FIO_PATTERNS]}
     return {"items": [CR.out(c) for c in rows],
-            "kinds": [{"kind": k, "title": v["title"], "tool": v["tool"], "runnable": v["runnable"], "steps": steps.get(k, []),
+            "kinds": [{"kind": k, "title": v["title"], "tool": v["tool"], "text_output": k in CAT.TEXT_OUTPUT, "steps": steps.get(k, []),
                        "metrics": [{"metric": m, "label": label, "unit": unit} for m, (label, unit) in CAT.METRICS[k].items()]} for k, v in CAT.KINDS.items()]}
 
 
@@ -177,6 +179,10 @@ class SettingsInput(BaseModel):
     fio_image: str = Field(max_length=300)
     iperf_image: str = Field(max_length=300)
     etcd_image: str = Field(max_length=300)
+    kubestr_image: str = Field(max_length=300)
+    burner_image: str = Field(max_length=300)
+    load_pod_image: str = Field(max_length=300)
+    load_max_percent: int = Field(ge=1, le=100)
     etcd_disk_dir: str = Field(max_length=300)
     etcd_layout: str = Field(max_length=16)
     etcd_endpoint: str = Field(max_length=300, pattern=r"^https?://[^\s,]+$")
@@ -210,7 +216,7 @@ def put_settings(body: SettingsInput, request: Request, db: Session = Depends(ge
     except ValueError as e:
         db.rollback()
         raise HTTPException(status_code=422, detail=str(e)) from e
-    _audit(db, request, user, "settings", ST.SETTINGS_KEY, {k: data[k] for k in ("namespace", "fio_image", "iperf_image", "etcd_image", "etcd_layout")}, "app_setting")
+    _audit(db, request, user, "settings", ST.SETTINGS_KEY, {k: v for k, v in data.items() if k == "namespace" or k.endswith("_image")}, "app_setting")
     return _settings_out(cfg)
 
 
@@ -224,7 +230,7 @@ def overview(cluster_id: UUID, db: Session = Depends(get_db), user: User = Depen
     admin_only = _admin_only(db, cluster)
     return {"name": cluster.name, "admin_only": admin_only, "can_run": user.role == "admin" or not admin_only, "live_run_id": str(live.id) if live else None,
             "kinds": [{"kind": k, "title": v["title"], "tool": v["tool"], "target": v["target"], "last": _run_out(last[k], False) if k in last else None}
-                      for k, v in CAT.KINDS.items() if v["runnable"]]}
+                      for k, v in CAT.KINDS.items()]}
 
 
 @router.get("/clusters/{cluster_id}/options")
@@ -251,7 +257,9 @@ class PlanInput(BaseModel):
     params: list[ParamInput] = Field(default_factory=list, max_length=10)
 
     def target(self) -> dict[str, Any]:
-        return {"storage_class": self.storage_class} if self.kind == "storage" else {"nodes": list(dict.fromkeys(self.nodes))}
+        if self.kind == "cluster_load":
+            return {}
+        return {"storage_class": self.storage_class} if CAT.KINDS[self.kind]["target"] == "storage_class" else {"nodes": list(dict.fromkeys(self.nodes))}
 
     def patch(self) -> dict[str, Any]:
         return {p.key: p.value for p in self.params}
@@ -269,7 +277,7 @@ def preview(cluster_id: UUID, body: PlanInput, db: Session = Depends(get_db), us
         params, steps = R.prepare(db, cluster, body.kind, body.level, body.target(), body.patch())
     except LoadTestError as e:
         raise _http(e) from e
-    return {"steps": [{"title": s["title"], "command": PLAN.shown(s["command"])} for s in steps], "seconds": PLAN.estimate_seconds(body.kind, params, len(steps)),
+    return {"steps": [{"title": s["title"], "command": PLAN.shown(s)} for s in steps], "seconds": PLAN.estimate_seconds(body.kind, params, len(steps)),
             "impact": PLAN.impact(body.kind, params, body.target())}
 
 

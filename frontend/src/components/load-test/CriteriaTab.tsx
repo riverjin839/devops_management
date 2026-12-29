@@ -1,6 +1,6 @@
 // K8S 구축 ▸ 합격 기준 — 시험 지표마다의 기준값. 기본 템플릿을 고치고, 끄고, 새 항목을 더한다. 값이 비면 판정하지 않는다.
 import { useState } from 'react';
-import { Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ExternalLink, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { ErrorState, LoadingState, SegTabs, useToast } from '@/components/common';
 import { Field, FormDialog, INPUT } from '@/components/cluster-build/Field';
 import { BTN, BTN_ICON, BTN_PRIMARY } from '@/components/manager/shared';
@@ -13,14 +13,15 @@ import { cn, formatApiError } from '@/lib/utils';
 import type { BenchCriterion, BenchCriterionInput, BenchKind, BenchKindMeta, BenchOp } from '@/types';
 import { OP_NAME, limitText } from './benchMeta';
 
-const EXTRACT_HINT: Partial<Record<BenchKind, string>> = {
-  etcd_perf: '값을 괄호 1개로 뽑는 정규식. 예: Slowest request took ([\\d.]+)s',
+const PATH_EXAMPLE = 'jobs/0/read/clat_ns/percentile/99.900000';
+const REGEX_EXAMPLE: Partial<Record<BenchKind, string>> = {
+  etcd_perf: 'Stddev is ([\\d.]+)s', storage_check: 'write_iops[\\s\\S]*?avg=([\\d.]+)', cluster_load: 'PodScheduled 99th: ([\\d.]+) ms',
 };
 
 function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null; kinds: BenchKindMeta[]; onClose: () => void }) {
   const save = useSaveCriterion();
   const toast = useToast();
-  const [d, setD] = useState<BenchCriterionInput>(() => item ?? { kind: 'storage', metric: kinds.find((k) => k.kind === 'storage')?.metrics[0]?.metric ?? '', label: '', op: '>=', value: null, unit: '', step: null, extract: null, enabled: true, note: '' });
+  const [d, setD] = useState<BenchCriterionInput>(() => item ?? { kind: 'storage', metric: kinds.find((k) => k.kind === 'storage')?.metrics[0]?.metric ?? '', label: '', op: '>=', value: null, unit: '', step: null, extract: null, enabled: true, source: '', sourceUrl: '', note: '' });
   const [text, setText] = useState(item?.value === null || !item ? '' : String(item.value));
   const custom = d.extract !== null;
   const meta = kinds.find((k) => k.kind === d.kind)!;
@@ -30,7 +31,7 @@ function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null
   };
   const shown = custom || d.label ? d : { ...d, ...pick(d.metric, meta) };
   const bad = text.trim() !== '' && !Number.isFinite(Number(text));
-  const submit = () => save.mutate({ id: item?.id ?? null, body: { kind: shown.kind, metric: shown.metric, label: shown.label, op: shown.op, value: text.trim() === '' ? null : Number(text), unit: shown.unit, step: shown.step, extract: shown.extract, enabled: shown.enabled, note: shown.note } },
+  const submit = () => save.mutate({ id: item?.id ?? null, body: { kind: shown.kind, metric: shown.metric, label: shown.label, op: shown.op, value: text.trim() === '' ? null : Number(text), unit: shown.unit, step: shown.step, extract: shown.extract, enabled: shown.enabled, source: shown.source, sourceUrl: shown.sourceUrl, note: shown.note } },
     { onSuccess: onClose, onError: (e) => toast.error('기준 저장 실패', formatApiError(e)) });
   return (
     <FormDialog title={item ? '기준 수정' : '기준 추가'} ok="저장" busy={save.isPending} disabled={bad || !shown.label.trim() || !shown.metric || (custom && !shown.extract?.trim())} onSubmit={submit} onClose={onClose}>
@@ -46,8 +47,8 @@ function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null
         <>
           <Field label="지표 이름" hint="영문 소문자·숫자·_"><input className={INPUT} value={d.metric} spellCheck={false} placeholder="randread_p999_ns" onChange={(e) => setD({ ...d, metric: e.target.value })} /></Field>
           {meta.steps.length > 0 && <Field label="단계"><select className={INPUT} value={d.step ?? ''} onChange={(e) => setD({ ...d, step: e.target.value || null })}><option value="">모든 단계</option>{meta.steps.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></Field>}
-          <Field label="출력에서 읽을 곳" hint={EXTRACT_HINT[d.kind] ?? 'JSON 출력 안의 경로. 예: jobs/0/read/clat_ns/percentile/99.900000'}>
-            <input className={cn(INPUT, 'font-mono text-xs')} value={d.extract ?? ''} spellCheck={false} placeholder={d.kind === 'etcd_perf' ? 'Stddev is ([\\d.]+)s' : 'jobs/0/read/clat_ns/percentile/99.900000'} onChange={(e) => setD({ ...d, extract: e.target.value })} />
+          <Field label="출력에서 읽을 곳" hint={meta.textOutput ? '값을 괄호 1개로 뽑는 정규식' : 'JSON 출력 안의 경로'}>
+            <input className={cn(INPUT, 'font-mono text-xs')} value={d.extract ?? ''} spellCheck={false} placeholder={REGEX_EXAMPLE[d.kind] ?? PATH_EXAMPLE} onChange={(e) => setD({ ...d, extract: e.target.value })} />
           </Field>
         </>
       ) : !item && <Field label="지표"><select className={INPUT} value={d.metric} onChange={(e) => setD({ ...d, ...pick(e.target.value, meta) })}>{meta.metrics.map((m) => <option key={m.metric} value={m.metric}>{m.label}</option>)}</select></Field>}
@@ -57,7 +58,11 @@ function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null
         <Field label="단위"><input className={INPUT} value={shown.unit} disabled={!custom} onChange={(e) => setD({ ...d, unit: e.target.value })} /></Field>
         <Field label="비교"><select className={INPUT} value={d.op} onChange={(e) => setD({ ...shown, op: e.target.value as BenchOp })}>{(Object.keys(OP_NAME) as BenchOp[]).map((o) => <option key={o} value={o}>{OP_NAME[o]}</option>)}</select></Field>
       </div>
-      <Field label="근거"><input className={INPUT} value={d.note} onChange={(e) => setD({ ...shown, note: e.target.value })} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="출처" hint="기준을 정한 곳. 예: 사내 표준, etcd 문서"><input className={INPUT} value={d.source} maxLength={60} onChange={(e) => setD({ ...shown, source: e.target.value })} /></Field>
+        <Field label="링크"><input className={INPUT} type="url" value={d.sourceUrl} placeholder="https://" spellCheck={false} onChange={(e) => setD({ ...shown, sourceUrl: e.target.value })} /></Field>
+      </div>
+      <Field label="설명" hint="표에서는 항목 이름에 마우스를 올리면 보입니다"><input className={INPUT} value={d.note} maxLength={500} onChange={(e) => setD({ ...shown, note: e.target.value })} /></Field>
     </FormDialog>
   );
 }
@@ -76,7 +81,7 @@ export function CriteriaTab() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <LoadingState />;
   const { items, kinds } = q.data;
-  const toggle = (c: BenchCriterion, enabled: boolean) => save.mutate({ id: c.id, body: { kind: c.kind, metric: c.metric, label: c.label, op: c.op, value: c.value, unit: c.unit, step: c.step, extract: c.extract, enabled, note: c.note } },
+  const toggle = (c: BenchCriterion, enabled: boolean) => save.mutate({ id: c.id, body: { kind: c.kind, metric: c.metric, label: c.label, op: c.op, value: c.value, unit: c.unit, step: c.step, extract: c.extract, enabled, source: c.source, sourceUrl: c.sourceUrl, note: c.note } },
     { onError: (e) => toast.error('기준 저장 실패', formatApiError(e)) });
   return (
     <>
@@ -91,7 +96,7 @@ export function CriteriaTab() {
           <table className="w-full min-w-[860px] text-sm">
             <thead><tr>
               <th scope="col" className={SHEET_TH}>시험</th><th scope="col" className={SHEET_TH}>도구</th><th scope="col" className={SHEET_TH}>항목</th>
-              <th scope="col" className={cn(SHEET_TH, 'text-right')} title="비어 있으면 값만 보이고 판정하지 않습니다">기준</th><th scope="col" className={SHEET_TH}>근거</th><th scope="col" className={SHEET_TH}>사용</th>
+              <th scope="col" className={cn(SHEET_TH, 'text-right')} title="비어 있으면 값만 보이고 판정하지 않습니다">기준</th><th scope="col" className={SHEET_TH}>출처</th><th scope="col" className={SHEET_TH}>사용</th>
               <th scope="col" className={SHEET_TH}><span className="sr-only">동작</span></th>
             </tr></thead>
             <tbody>{items.filter((c) => !undo.hidden.has(c.id)).map((c) => {
@@ -99,10 +104,10 @@ export function CriteriaTab() {
               return (
                 <tr key={c.id} className={undo.restoredClass(c.id)}>
                   <td className={SHEET_TD}>{k.title}</td>
-                  <td className={cn(SHEET_TD, !k.runnable && 'text-muted-foreground')} title={k.runnable ? undefined : '실행은 다음 단계에서 붙습니다'}>{k.tool}{!k.runnable && ' · 준비 중'}</td>
-                  <td className={cn(SHEET_TD, 'font-semibold')} title={c.extract ? `${c.metric} — ${c.extract}` : c.metric}>{c.label}</td>
-                  <td className={cn(SHEET_TD, 'text-right tabular-nums', c.value === null && 'text-muted-foreground')}>{c.value === null ? '—' : `${limitText({ op: c.op, limit: c.value })}${c.unit ? ` (${c.unit})` : ''}`}</td>
-                  <td className={cn(SHEET_TD, 'text-muted-foreground')}>{c.note || '—'}</td>
+                  <td className={SHEET_TD}>{k.tool}</td>
+                  <td className={cn(SHEET_TD, 'font-semibold')} title={[c.note, c.extract].filter(Boolean).join('\n') || undefined}>{c.label}</td>
+                  <td className={cn(SHEET_TD, 'text-right tabular-nums', c.value === null && 'text-muted-foreground')}>{limitText({ op: c.op, limit: c.value, unit: c.unit })}</td>
+                  <td className={SHEET_TD}>{c.sourceUrl ? <a className="inline-flex items-center gap-1 text-primary hover:underline" href={c.sourceUrl} target="_blank" rel="noopener noreferrer">{c.source || '링크'}<ExternalLink className="h-3 w-3" aria-hidden /></a> : <span className="text-muted-foreground">{c.source || '—'}</span>}</td>
                   <td className={SHEET_TD}><label className="inline-grid h-7 w-7 cursor-pointer place-items-center" title={withHint(c.enabled ? '끄면 판정에 쓰지 않습니다' : '켜면 다음 시험부터 판정합니다')}><input type="checkbox" checked={c.enabled} aria-label={`${c.label} 사용`} disabled={!canOperate} onChange={(e) => toggle(c, e.target.checked)} /></label></td>
                   <td className={cn(SHEET_TD, 'text-right')}><span className="inline-flex gap-3">
                     <button type="button" className={cn(BTN_ICON, 'h-7 w-7')} aria-label={`${c.label} 수정`} title={withHint('수정')} disabled={!canOperate} onClick={() => setOpen(c)}><Pencil className="h-4 w-4" aria-hidden /></button>

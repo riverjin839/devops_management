@@ -8211,7 +8211,7 @@ export interface BenchRunRow {
 }
 export interface BenchStep { no: number; title: string; command: string; status: 'wait' | 'running' | 'done' | 'failed' | 'stopped'; seconds: number; error: string | null }
 export interface BenchRun extends BenchRunRow { clusterId: string; params: BenchParam[]; results: BenchResultRow[]; leftovers: string[]; steps: BenchStep[] }
-export interface BenchKindRow { kind: BenchKind; title: string; tool: string; target: 'control_plane' | 'storage_class' | 'nodes'; last: BenchRunRow | null }
+export interface BenchKindRow { kind: BenchKind; title: string; tool: string; target: 'control_plane' | 'storage_class' | 'nodes' | 'cluster'; last: BenchRunRow | null }
 export interface BenchOverview { name: string; adminOnly: boolean; canRun: boolean; liveRunId: string | null; kinds: BenchKindRow[] }
 export interface BenchOptions {
   nodes: { name: string; controlPlane: boolean; ready: boolean }[];
@@ -8220,15 +8220,15 @@ export interface BenchOptions {
 export interface BenchPlanInput { kind: BenchKind; level: BenchLevel; storageClass?: string; nodes?: string[]; params: { key: string; value: string }[] }
 export interface BenchPlan { steps: { title: string; command: string }[]; seconds: number; impact: string }
 export interface BenchCriterionInput {
-  kind: BenchKind; metric: string; label: string; op: BenchOp; value: number | null; unit: string; step: string | null; extract: string | null; enabled: boolean; note: string;
+  kind: BenchKind; metric: string; label: string; op: BenchOp; value: number | null; unit: string; step: string | null; extract: string | null; enabled: boolean; source: string; sourceUrl: string; note: string;
 }
 export interface BenchCriterion extends BenchCriterionInput { id: string; builtin: boolean }
 export interface BenchKindMeta {
-  kind: BenchKind; title: string; tool: string; runnable: boolean; steps: { key: string; label: string }[]; metrics: { metric: string; label: string; unit: string }[];
+  kind: BenchKind; title: string; tool: string; textOutput: boolean; steps: { key: string; label: string }[]; metrics: { metric: string; label: string; unit: string }[];
 }
 export interface BenchLevelValue extends BenchParam { kind: BenchKind; title: string; level: BenchLevel }
 export interface BenchSettings {
-  namespace: string; imagePullSecret: string; stepTimeoutMin: number; startTimeoutMin: number; fioImage: string; iperfImage: string; etcdImage: string; etcdDiskDir: string;
+  namespace: string; imagePullSecret: string; stepTimeoutMin: number; startTimeoutMin: number; fioImage: string; iperfImage: string; etcdImage: string; kubestrImage: string; burnerImage: string; loadPodImage: string; loadMaxPercent: number; etcdDiskDir: string;
   etcdLayout: string; etcdEndpoint: string; kubeadmCertDir: string; kubeadmCacert: string; kubeadmCert: string; kubeadmKey: string;
   kubesprayCertDir: string; kubesprayCacert: string; kubesprayCert: string; kubesprayKey: string; levels: BenchLevelValue[];
 }

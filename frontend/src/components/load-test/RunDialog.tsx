@@ -24,15 +24,16 @@ function Form({ clusterId, name, kind, options, settings, onStarted, onClose }: 
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [confirm, setConfirm] = useState('');
   const byClass = kind.target === 'storage_class';
-  const plan: BenchPlanInput | null = (byClass ? !sc : nodes.length === 0) ? null : {
-    kind: kind.kind, level, ...(byClass ? { storageClass: sc } : { nodes }), params: defaults.filter((v) => edits[v.key] !== undefined && edits[v.key] !== v.value).map((v) => ({ key: v.key, value: edits[v.key] })),
+  const whole = kind.target === 'cluster';
+  const plan: BenchPlanInput | null = (byClass ? !sc : !whole && nodes.length === 0) ? null : {
+    kind: kind.kind, level, ...(byClass ? { storageClass: sc } : whole ? {} : { nodes }), params: defaults.filter((v) => edits[v.key] !== undefined && edits[v.key] !== v.value).map((v) => ({ key: v.key, value: edits[v.key] })),
   };
   const preview = useBenchPreview(clusterId, plan);
   const toggle = (n: string) => setPicked(single ? [n] : nodes.includes(n) ? nodes.filter((x) => x !== n) : [...nodes, n]);
   return (
     <FormDialog wide title={`${kind.title} 시험`} ok="시작" busy={start.isPending} disabled={!plan || preview.isError || !preview.data || confirm !== name} onClose={onClose}
       onSubmit={() => start.mutate({ ...plan!, confirm }, { onSuccess: onStarted, onError: (e) => toast.error('시험 시작 실패', formatApiError(e)) })}>
-      {byClass ? (
+      {whole ? null : byClass ? (
         <Field label="StorageClass">
           <select className={INPUT} value={sc} onChange={(e) => setSc(e.target.value)}>
             {options.storageClasses.length === 0 && <option value="">없음</option>}
@@ -68,7 +69,7 @@ function Form({ clusterId, name, kind, options, settings, onStarted, onClose }: 
           <dl className="detail-section"><dt>예상</dt><dd>약 {duration(preview.data.seconds)}</dd><dt>영향</dt><dd>{preview.data.impact}</dd></dl>
           <div className="text-sm">
             <span className="mb-1 block font-semibold">명령</span>
-            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-secondary p-2 font-mono text-xs">{preview.data.steps.map((s) => s.command).join('\n')}</pre>
+            <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-lg border border-border bg-secondary p-2 font-mono text-xs">{preview.data.steps.map((s) => s.command).join('\n\n')}</pre>
           </div>
         </>
       )}

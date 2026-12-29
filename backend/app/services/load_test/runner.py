@@ -6,6 +6,7 @@ import gzip
 import logging
 import re
 import time
+import uuid
 from datetime import datetime, timedelta
 from typing import Any, Optional
 
@@ -29,6 +30,8 @@ LIVE = ("queued", "running", "cancelling")
 QUEUE_TIMEOUT = timedelta(minutes=10)
 STALE = timedelta(minutes=3)
 MAX_LOG = 2_000_000
+CLEAN_SECONDS = 600
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 class Cancelled(Exception):
@@ -39,22 +42,30 @@ def live_run(db: Session, cluster_id: Any) -> Optional[BenchRun]:
     return db.query(BenchRun).filter(BenchRun.cluster_id == cluster_id, BenchRun.status.in_(LIVE)).first()
 
 
-def prepare(db: Session, cluster: Cluster, kind: str, level: str, target: dict[str, Any], patch: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def prepare(db: Session, cluster: Cluster, kind: str, level: str, target: dict[str, Any], patch: dict[str, Any], run_id: str = "x" * 8) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """화면에서 고른 것 → (강도값, 단계). 미리보기와 실행이 함께 쓴다."""
-    if not CAT.KINDS.get(kind, {}).get("runnable") or level not in CAT.LEVELS:
+    if kind not in CAT.KINDS or level not in CAT.LEVELS:
         raise LoadTestError(422, "실행할 수 없는 시험입니다")
     cfg = get_settings(db)
     try:
         params = coerce_params(kind, cfg["levels"][kind][level], patch)
     except ValueError as e:
         raise LoadTestError(422, str(e)) from e
-    layout = cfg["etcd_layout"]
-    if kind == "etcd_perf" and layout == "auto":
-        try:
-            layout = K.etcd_layout(get_api_client(cluster))
-        except Exception as e:  # noqa: BLE001
-            raise LoadTestError(502, f"etcd 구성을 읽을 수 없음 — {K.reason(e)}") from e
-    return params, PLAN.build(cfg, kind, params, target, layout=layout)
+    facts: dict[str, Any] = {}
+    try:
+        if kind == "etcd_perf":
+            facts["layout"] = K.etcd_layout(get_api_client(cluster)) if cfg["etcd_layout"] == "auto" else cfg["etcd_layout"]
+        elif kind == "storage_check" and target.get("storage_class"):
+            facts["snapshot_class"] = K.snapshot_class(get_api_client(cluster), target["storage_class"])
+        elif kind == "cluster_load":
+            free = K.free_pods(get_api_client(cluster))
+            if params["pods"] > (most := max(free, 0) * cfg["load_max_percent"] // 100):
+                raise LoadTestError(422, f"파드 {params['pods']}개를 띄울 자리가 없습니다 — 남은 자리 {free}개의 {cfg['load_max_percent']}%인 {most}개까지 됩니다")
+    except LoadTestError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise LoadTestError(502, f"클러스터를 읽을 수 없음 — {K.reason(e)}") from e
+    return params, PLAN.build(cfg, kind, params, target, ns=f"{cfg['namespace']}-{run_id[:8]}", label=(K.LABEL, run_id), **facts)
 
 
 def create(db: Session, cluster: Cluster, kind: str, level: str, target: dict[str, Any], patch: dict[str, Any], actor: str) -> BenchRun:
@@ -68,9 +79,10 @@ def create(db: Session, cluster: Cluster, kind: str, level: str, target: dict[st
         raise LoadTestError(409, f"시험 #{cur.seq} 이 실행 중입니다")
     if (work := BUILD.open_run(db, cluster.id)) and work.status in BUILD.ACTIVE:
         raise LoadTestError(409, f"구축 작업 #{work.seq} 이 실행 중입니다")
-    params, steps = prepare(db, cluster, kind, level, target, patch)
+    run_id = uuid.uuid4()
+    params, steps = prepare(db, cluster, kind, level, target, patch, str(run_id))
     rows = db.query(BenchCriterion).filter(BenchCriterion.kind == kind, BenchCriterion.enabled.is_(True)).all()
-    run = BenchRun(cluster_id=cluster.id, cluster_name=cluster.name, seq=run_control.next_seq(db, BenchRun, cluster.id), kind=kind, level=level, target=target, params=params,
+    run = BenchRun(id=run_id, cluster_id=cluster.id, cluster_name=cluster.name, seq=run_control.next_seq(db, BenchRun, cluster.id), kind=kind, level=level, target=target, params=params,
                    steps=[{**s, "no": i, "status": "wait", "seconds": 0, "error": None} for i, s in enumerate(steps, 1)], criteria=[CR.out(c) for c in rows], requested_by=actor)
     db.add(run)
     db.commit()
@@ -90,6 +102,7 @@ class _Runner:
         self.db, self.run, self.client, self.cfg, self.ns = db, run, client, cfg, cfg["namespace"]
         self.id = str(run.id)
         self.results: list[dict[str, Any]] = []
+        self.extra: dict[str, Any] = {}                      # 도구 출력 밖에서 잰 값
         self.steps: list[dict[str, Any]] = copy.deepcopy(run.steps)
         self._beat = 0.0
 
@@ -138,7 +151,32 @@ class _Runner:
             return cmd, *self.run_pod(name, self.cfg["fio_image"], cmd, node=step["node"], host_dir=self.cfg["etcd_disk_dir"])
         if kind == "etcd_perf":
             return cmd, *self.run_pod(name, self.cfg["etcd_image"], cmd, node=step["node"], certs=step["cert_dir"], host_network=True)
+        if kind == "storage_check":
+            return cmd, *self.run_pod(name, self.cfg["kubestr_image"], cmd, account="bench")
+        if kind == "cluster_load":
+            return self.load(cmd, name)
         return self.network(step, name)
+
+    def api_histogram(self) -> tuple[str, P.Histogram]:
+        try:
+            return P.api_latency(K.metrics(self.client))
+        except Exception as e:  # noqa: BLE001 — /metrics 권한이 없어도 파드 시작 시간은 잴 수 있다
+            _log.warning("API 서버 지표를 읽을 수 없음: %s", K.reason(e))
+            return "", {}
+
+    def load(self, cmd: list[str], name: str) -> tuple[list[str], str, bool]:
+        server, before = self.api_histogram()
+        text, ok = self.run_pod(name, self.cfg["burner_image"], cmd, account="bench", config_dir=PLAN.CONFIG_DIR)
+        made, ready = K.load_pods(self.client, self.id)
+        if not made:
+            return cmd, text, False
+        self.extra = {"failed_pods": self.run.params["pods"] - ready}
+        for _ in range(4):                                   # API 서버가 여러 대면 같은 서버의 앞뒤 값을 견줘야 한다
+            now, after = self.api_histogram()
+            if server and now == server:
+                self.extra |= {k: P.p99(before[k], after[k]) for k in after}
+                break
+        return cmd, text, True
 
     def network(self, step: dict[str, Any], name: str) -> tuple[list[str], str, bool]:
         server, core = f"{name}-s", K.k8s.CoreV1Api(self.client)
@@ -161,10 +199,18 @@ class _Runner:
     def collect(self, step: dict[str, Any], text: str) -> str:
         """출력에서 지표를 읽고, 화면에 보일 로그(JSON 덩이를 뺀 글)를 돌려준다."""
         kind = self.run.kind
-        text = re.sub(r"[^\n]*\r(?!\n)", "", text)           # etcdctl 진행 막대 — 줄마다 마지막 모습만
-        doc, rest = (None, text) if kind == "etcd_perf" else P.split_json(text)
+        text = _ANSI.sub("", re.sub(r"[^\n]*\r(?!\n)", "", text))  # etcdctl 진행 막대 — 줄마다 마지막 모습만
+        doc, rest = (None, text) if kind in CAT.TEXT_OUTPUT else P.split_json(text)
         if kind == "etcd_perf":
             values = P.etcd_perf(text)
+        elif kind == "cluster_load":
+            if not self.extra:
+                raise ValueError("부하 파드를 하나도 만들지 못했습니다")
+            values = P.kube_burner(text) | self.extra
+        elif kind == "storage_check":
+            values = {"provisioner": lambda t: P.kubestr_provisioner(t, step["target"]), "pvc": P.kubestr_fio, "snapshot": P.kubestr_snapshot}[step["key"]](text)
+            if step["key"] == "provisioner" and all(s["key"] != "snapshot" for s in self.steps):
+                values["snapshot_ok"] = 0                    # 이 스토리지의 VolumeSnapshotClass 가 없다
         elif doc is None:
             raise ValueError("도구 출력에 결과(JSON)가 없습니다")
         else:
@@ -179,7 +225,11 @@ class _Runner:
         return P.iperf_text(doc) if kind == "network" else rest
 
     def go(self) -> None:
-        K.ensure_namespace(self.client, self.ns)
+        if self.run.kind in CAT.OWN_NAMESPACE:
+            self.ns = f"{self.cfg['namespace']}-{self.id[:8]}"
+            K.own_namespace(self.client, self.cfg, self.ns, self.id, self.run.kind, self.steps[0].get("files") or {})
+        else:
+            K.ensure_namespace(self.client, self.ns)
         if self.run.kind == "storage":
             K.k8s.CoreV1Api(self.client).create_namespaced_persistent_volume_claim(self.ns, {
                 "metadata": {"name": f"bench-{self.id[:8]}", "labels": {K.LABEL: self.id}},
@@ -191,7 +241,7 @@ class _Runner:
             took = lambda: round(time.monotonic() - at)  # noqa: E731, B023
             try:
                 cmd, text, ok = self.execute(step)
-                shown = f"$ {PLAN.shown(cmd)}\n"
+                shown = f"$ {PLAN.shown(step, cmd)}\n"
                 try:
                     body = self.collect(step, text)
                 except (ValueError, KeyError, IndexError, TypeError) as e:
@@ -231,6 +281,12 @@ def finish(db: Session, run: BenchRun, status: str, error: Optional[str], result
     db.commit()
 
 
+def _clean(client: Any, cfg: dict[str, Any], run: BenchRun, seconds: float, beat: Any) -> list[str]:
+    if run.kind in CAT.OWN_NAMESPACE:
+        return K.clean_own(client, str(run.id), seconds, beat)
+    return K.clean(client, cfg["namespace"], str(run.id))
+
+
 def execute(db: Session, run_id: Any) -> None:
     run = db.get(BenchRun, run_id, with_for_update=True)
     if run is None or run.status not in ("queued", "cancelling"):
@@ -259,7 +315,7 @@ def execute(db: Session, run_id: Any) -> None:
                 runner.purge_etcd_keys()
             except Exception as e:  # noqa: BLE001
                 left.append(f"etcd 키 {PLAN.ETCD_PREFIX} — {e.message if isinstance(e, LoadTestError) else K.reason(e)}")
-        left += K.clean(client, cfg["namespace"], str(run.id))
+        left += _clean(client, cfg, run, CLEAN_SECONDS, runner.beat if runner else lambda: None)
     finish(db, run, status, error, runner.results if runner else [], left)
 
 
@@ -274,7 +330,7 @@ def watch(db: Session) -> int:
         left = []
         if seen:
             try:
-                left = K.clean(get_api_client(db.get(Cluster, run.cluster_id)), get_settings(db)["namespace"], str(run.id))
+                left = _clean(get_api_client(db.get(Cluster, run.cluster_id)), get_settings(db), run, 0, lambda: None)
             except Exception as e:  # noqa: BLE001
                 left = [f"시험 자원 — {K.reason(e)}"]
         finish(db, run, "cancelled" if run.status == "cancelling" else "failed", "시험을 돌리던 워커가 멈췄습니다" if seen else "Celery 워커가 시험을 가져가지 않았습니다", [], left)

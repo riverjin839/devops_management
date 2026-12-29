@@ -8,7 +8,7 @@ export const OP_NAME: Record<BenchOp, string> = { '<=': '이하', '>=': '이상'
 
 const num = (v: number) => (Number.isInteger(v) ? formatNumber(v) : v.toLocaleString('ko-KR', { maximumFractionDigits: 3 }));
 export const valueText = (v: number | null, unit = '') => (v === null ? '—' : `${num(v)}${unit ? ` ${unit}` : ''}`);
-export const limitText = (r: Pick<BenchResultRow, 'op' | 'limit'>) => (r.op && r.limit !== null ? `${num(r.limit)} ${OP_NAME[r.op]}` : '—');
+export const limitText = (r: Pick<BenchResultRow, 'op' | 'limit' | 'unit'>) => (r.op && r.limit !== null ? `${valueText(r.limit, r.unit)}${r.op === '==' ? '' : ` ${OP_NAME[r.op]}`}` : '—');
 /** 끝난 시험은 판정, 아니면 상태. */
 export const verdictText = (r: BenchRunRow) => (r.status !== 'done' ? BENCH_STATUS[r.status] : r.verdict === 'fail' ? '미달' : r.verdict === 'pass' ? '정상' : '기준 없음');
 export const isBadBench = (r: BenchRunRow) => r.status === 'failed' || r.verdict === 'fail';

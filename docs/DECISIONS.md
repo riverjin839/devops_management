@@ -417,3 +417,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-353 | K8S 부하 시험은 구축 클러스터 화면의 「시험」 탭이고, PEP 가 대상 클러스터의 전용 네임스페이스에 시험 파드를 띄워 돌린다(SSH 없음). 도구가 아니라 확인하려는 것으로 고르고, 스토리지 속도는 fio 로 직접 재며 kubestr 는 진단에 쓴다. 대상은 설치를 마친 구축 클러스터만 | 유효 | 2026-12-29 | `docs/02-design/load-test/README.md` · `docs/screens/build.md` |
 | D-354 | 부하 시험 로그는 **단계를 눌렀을 때만** 연다 — D-346 과 같은 D-261 의 예외 | 유효 | 2026-12-29 | `docs/screens/build.md` · `frontend/src/components/load-test/BenchResult.tsx` |
 | D-355 | 부하 시험은 보호 운영레벨(운영·DR)이거나 운영레벨이 비어 있는 클러스터에서 **관리자만** 실행한다. 합격 기준은 항목으로 관리하고, 공식 기준이 없는 항목은 값을 비워 판정하지 않는다 | 유효 | 2026-12-29 | `docs/02-design/load-test/README.md` · `backend/app/routers/load_test.py` |
+| D-356 | 자원을 스스로 만드는 도구(kubestr·kube-burner)는 시험마다 전용 네임스페이스와 임시 ClusterRole 을 주고, 끝·실패·중지 모두 통째로 지운다. 부하 파드는 남은 파드 자리의 설정한 비율(기본 80%)까지만 띄우고, API 지연은 Prometheus 없이 API 서버 히스토그램의 앞뒤 차이로 잰다 | 유효 | 2026-12-29 | `docs/02-design/load-test/README.md` §4 · `backend/app/services/load_test/kube.py` |
