@@ -8205,3 +8205,12 @@ export interface BenchSettings {
   etcdLayout: string; etcdEndpoint: string; kubeadmCertDir: string; kubeadmCacert: string; kubeadmCert: string; kubeadmKey: string;
   kubesprayCertDir: string; kubesprayCacert: string; kubesprayCert: string; kubesprayKey: string; levels: BenchLevelValue[];
 }
+
+/** 사용 매뉴얼 한 화면 — `updated*` 는 화면에서 고친 저장본에만 있다. */
+export interface ManualDoc {
+  title: string;
+  summary: string;
+  sections: { id: string; title: string; html: string }[];
+  updatedAt?: string;
+  updatedBy?: string;
+}

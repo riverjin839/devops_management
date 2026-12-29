@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { EmptyState, ErrorState, LoadingState, ManualLink, PageShell, PageTabs } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageShell, PageTabs } from '@/components/common';
 import { RegisterDialog, SettingsTab } from '@/components/cluster-build';
 import { STATUS_LABEL, isBad, target } from '@/components/cluster-build/buildMeta';
 import { CriteriaTab, LoadTestSettings } from '@/components/load-test';
@@ -68,7 +68,6 @@ export function BuildPage() {
       <h1 className="sr-only">K8S 구축</h1>
       <PageTabs label="K8S 구축" tabs={TABS} value={tab} onChange={(t) => setParams({ tab: t })} actions={(
         <div className="mb-1.5 flex items-center gap-3">
-          <ManualLink topic="cluster-build" />
           {tab === 'clusters' && (
             <>
               <button type="button" className={BTN} disabled={off} title={hint('Kubespray 로 설치해 이미 쓰고 있는 클러스터')} onClick={() => setOpen(true)}>기존 클러스터 등록</button>
