@@ -6,16 +6,15 @@
 from __future__ import annotations
 
 import ipaddress
-import json
 
 from typing import Any, Callable, Optional
 
 import yaml
 
-from app.models.cluster import Cluster
 from app.models.cluster_build import ClusterBuild, ClusterBuildRun
 from app.services.cluster_build import BuildError, source
 from app.services.cluster_build import inventory as INV
+from app.services.cluster_build import plan as PLAN
 from app.services.cluster_build import versions as V
 from app.services.cluster_build.settings import get_settings
 from app.services.gitlab_sync.client import GitlabError
@@ -122,61 +121,20 @@ def p_approved(b: Build, params: dict[str, Any]) -> Result:
 
 def p_hosts(b: Build, params: dict[str, Any]) -> Result:
     c = b.conf()
-    nodes, bad = c.nodes(), []
-    cp, etcd = c.role(INV.CP), c.role(INV.ETCD)
-    if not cp:
-        bad.append(_row("kube_control_plane", "호스트 없음"))
-    if len(etcd) % 2 == 0:
-        bad.append(_row("etcd", f"{len(etcd)}대 — 홀수여야 함"))
-    for h in c.inventory.duplicates:
-        bad.append(_row(h, "주소를 다르게 두 번 적음"))
-    seen: dict[str, str] = {}
-    for h, n in nodes.items():
-        if h != h.lower() or "_" in h:
-            bad.append(_row(h, "노드 이름에 쓸 수 없는 글자"))
-        for ip in {n["internal_ip"], n["node_ip"]}:
-            if seen.setdefault(ip, h) != h:
-                bad.append(_row(h, f"{seen[ip]} 과 같은 주소 {ip}"))
-    ips = {ip for n in nodes.values() for ip in (n["internal_ip"], n["node_ip"])}
-    for other in b.db.query(Cluster).filter(Cluster.id != b.ctx.cluster.id):
-        try:
-            theirs = set(json.loads(other.node_ips or "[]"))
-        except ValueError:
-            theirs = set()
-        for ip in sorted(ips & {str(x) for x in theirs}):
-            bad.append(_row(seen.get(ip, ip), f"{ip} 은 {other.name} 의 노드"))
-    if bad:
-        return _r("fail", f"문제 {len(bad)}개", bad)
-    return _r("pass", f"{len(nodes)}대 — 컨트롤 플레인 {len(cp)} · etcd {len(etcd)} · 워커 {len(c.role(INV.NODE))}")
-
-
-def _nets(text: Any) -> list[Any]:
-    return [ipaddress.ip_network(p.strip(), strict=False) for p in str(text or "").split(",") if p.strip() and "{{" not in p]
-
-
-# Kubespray 가 정한 기본 대역 — Git 에 적지 않으면 이 값으로 설치된다
-DEFAULT_NETS = {"kube_pods_subnet": "10.233.64.0/18", "kube_service_addresses": "10.233.0.0/18"}
+    if bad := PLAN.host_problems(b.db, c, b.ctx.cluster.id):
+        return _r("fail", f"문제 {len(bad)}개", [_row(*x) for x in bad])
+    return _r("pass", f"{len(c.nodes())}대 — 컨트롤 플레인 {len(c.role(INV.CP))} · etcd {len(c.role(INV.ETCD))} · 워커 {len(c.role(INV.NODE))}")
 
 
 def p_networks(b: Build, params: dict[str, Any]) -> Result:
-    c, bad = b.conf(), []
-    nets = {k: _nets(c.vars.get(k) or d) for k, d in DEFAULT_NETS.items()}
-    pods, svcs = nets["kube_pods_subnet"], nets["kube_service_addresses"]
-    for p in pods:
-        for s in svcs:
-            if p.version == s.version and p.overlaps(s):
-                bad.append(_row(f"파드 {p}", f"서비스 {s} 와 겹침"))
-    for h, n in c.nodes().items():
-        for ip in {n["internal_ip"], n["node_ip"]}:
-            try:
-                addr = ipaddress.ip_address(ip)
-            except ValueError:
-                continue
-            for label, group in (("파드", pods), ("서비스", svcs)):
-                bad += [_row(h, f"{ip} 이 {label} 대역 {net} 안에 있음") for net in group if addr in net]
-    if bad:
-        return _r("fail", f"겹침 {len(bad)}개", bad)
-    return _r("pass", f"파드 {', '.join(map(str, pods))} · 서비스 {', '.join(map(str, svcs))}")
+    c = b.conf()
+    if bad := PLAN.net_problems(c):
+        return _r("fail", f"문제 {len(bad)}개", [_row(*x) for x in bad])
+    return _r("pass", f"파드 {_net(c, 'kube_pods_subnet')} · 서비스 {_net(c, 'kube_service_addresses')}")
+
+
+def _net(c: INV.Config, key: str) -> str:
+    return str(c.vars.get(key) or PLAN.DEFAULT_NETS[key])
 
 
 def p_version(b: Build, params: dict[str, Any]) -> Result:
@@ -281,8 +239,8 @@ def _etcd(b: Build) -> set[str]:
 # Git 변수 → (Kubespray 기본값, 실제 값 읽기). 기본값이 None 이면 Git 에 없을 때 비교하지 않는다
 VARS: dict[str, tuple[Optional[str], Callable[[Build], str]]] = {
     "kube_version": (None, lambda b: V.clean(b.get("/version")["gitVersion"])),
-    "kube_pods_subnet": (DEFAULT_NETS["kube_pods_subnet"], lambda b: str((_kubeadm(b).get("networking") or {}).get("podSubnet") or "없음")),
-    "kube_service_addresses": (DEFAULT_NETS["kube_service_addresses"], lambda b: str((_kubeadm(b).get("networking") or {}).get("serviceSubnet") or "없음")),
+    "kube_pods_subnet": (PLAN.DEFAULT_NETS["kube_pods_subnet"], lambda b: str((_kubeadm(b).get("networking") or {}).get("podSubnet") or "없음")),
+    "kube_service_addresses": (PLAN.DEFAULT_NETS["kube_service_addresses"], lambda b: str((_kubeadm(b).get("networking") or {}).get("serviceSubnet") or "없음")),
     "kube_network_plugin": ("calico", _cni),
     "container_manager": ("containerd", lambda b: ", ".join(sorted({n["status"]["nodeInfo"]["containerRuntimeVersion"].split(":")[0] for n in b.items("/api/v1/nodes")}))),
     "kube_proxy_mode": ("ipvs", _proxy_mode),

@@ -23,18 +23,20 @@ PLUGIN = Path(__file__).with_name("pep_build.py")
 TTL_SECONDS = 3600
 LABEL = "pep.io/build-run"
 _WORK = "/work/config"
+_SMALL = {"requests": {"cpu": "10m", "memory": "16Mi"}, "limits": {"memory": "64Mi"}}
 
 
-def api_client(db: Any, cfg: dict[str, Any]) -> Any:
+def api_client(db: Any, runner: dict[str, Any]) -> Any:
+    """``runner`` 는 구축 설정의 실행 클러스터이거나 작업에 적어 둔 것(둘 다 ``cluster_id``)."""
     try:
-        if cfg["runner_cluster_id"]:
-            cluster = db.get(Cluster, cfg["runner_cluster_id"])
+        if runner["cluster_id"]:
+            cluster = db.get(Cluster, runner["cluster_id"])
             if cluster is None:
-                raise BuildError(422, "설치 Job 을 띄울 클러스터가 없습니다 — 구축 설정에서 다시 고르세요")
+                raise BuildError(422, "실행 클러스터가 PEP 에 없습니다 — 다시 고르세요")
             return get_api_client(cluster)
         return get_incluster_api_client()
     except K8sClientError as e:
-        raise BuildError(502, f"설치 Job 을 띄울 클러스터에 접속할 수 없음 — {str(e)[:200]}") from e
+        raise BuildError(502, f"실행 클러스터에 접속할 수 없음 — {str(e)[:200]}") from e
 
 
 def _reason(e: ApiException) -> str:
@@ -50,6 +52,27 @@ def cluster_uid(client: Any) -> Optional[str]:
         return k8s.CoreV1Api(client).read_namespace("kube-system").metadata.uid
     except Exception:  # noqa: BLE001 — 읽지 못하면 비교하지 않는다
         return None
+
+
+def node_ips(client: Any) -> set[str]:
+    try:
+        nodes = k8s.CoreV1Api(client).list_node().items
+    except Exception:  # noqa: BLE001 — 읽지 못하면 비교하지 않는다
+        return set()
+    return {a.address for n in nodes for a in n.status.addresses or [] if a.type in ("InternalIP", "ExternalIP")}
+
+
+def denied(client: Any, ns: str) -> Optional[str]:
+    """설치 Job 에 필요한 권한 중 없는 것."""
+    for verb, group, resource in (("create", "batch", "jobs"), ("delete", "batch", "jobs"), ("create", "", "secrets"), ("list", "", "pods")):
+        ask = k8s.V1SelfSubjectAccessReview(spec=k8s.V1SelfSubjectAccessReviewSpec(
+            resource_attributes=k8s.V1ResourceAttributes(namespace=ns, verb=verb, group=group, resource=resource)))
+        try:
+            if not k8s.AuthorizationV1Api(client).create_self_subject_access_review(ask).status.allowed:
+                return f"{ns} 에서 {resource} {verb} 권한 없음"
+        except Exception as e:  # noqa: BLE001
+            return f"접속할 수 없음 — {_reason(e) if isinstance(e, ApiException) else str(e)[:200]}"
+    return None
 
 
 def commands(kind: str, params: dict[str, Any], inventory: str, extra_vars: Optional[str], *, user: str, port: int,
@@ -83,7 +106,29 @@ def commands(kind: str, params: dict[str, Any], inventory: str, extra_vars: Opti
     raise BuildError(422, f"모르는 작업: {kind}")
 
 
-def manifests(cfg: dict[str, Any], *, name: str, run_id: str, image: str, plan: dict[str, Any], archive: bytes, token: str, ssh_key: Optional[str],
+def _reporter(runner: dict[str, Any]) -> dict[str, Any]:
+    return {"name": "reporter", "image": runner["reporter_image"], "args": ["install", "/pep/reporter"], "volumeMounts": [{"name": "pep", "mountPath": "/pep"}],
+            "resources": _SMALL, "securityContext": {"runAsUser": 0, "allowPrivilegeEscalation": False}}
+
+
+def probe_manifests(runner: dict[str, Any], *, name: str, image: str, plan: dict[str, Any], token: str, deadline: int) -> tuple[dict[str, Any], dict[str, Any]]:
+    """접속만 해 보고 끝나는 Job. ``image`` 를 실제로 받아 그 안에서 보고기를 돌린다."""
+    b64 = lambda v: base64.b64encode(v.encode()).decode()  # noqa: E731
+    meta = {"name": name, "namespace": runner["namespace"], "labels": {"app.kubernetes.io/name": "pep-build-probe"}}
+    secret = {"apiVersion": "v1", "kind": "Secret", "metadata": meta, "type": "Opaque", "data": {"plan.json": b64(json.dumps(plan)), "token": b64(token)}}
+    pod = {"restartPolicy": "Never", "automountServiceAccountToken": False, "enableServiceLinks": False, "terminationGracePeriodSeconds": 5,
+           "nodeSelector": node_selector(runner["node_selector"]), "imagePullSecrets": [{"name": runner["image_pull_secret"]}] if runner["image_pull_secret"] else [],
+           "initContainers": [_reporter(runner)],
+           "containers": [{"name": "probe", "image": image, "command": ["/pep/reporter", "probe", "/in/plan/plan.json"], "resources": _SMALL,
+                           "terminationMessagePolicy": "FallbackToLogsOnError",
+                           "securityContext": {"runAsUser": 0, "allowPrivilegeEscalation": False},
+                           "volumeMounts": [{"name": "pep", "mountPath": "/pep", "readOnly": True}, {"name": "plan", "mountPath": "/in/plan", "readOnly": True}]}],
+           "volumes": [{"name": "pep", "emptyDir": {}}, {"name": "plan", "secret": {"secretName": name, "defaultMode": 0o400}}]}
+    return secret, {"apiVersion": "batch/v1", "kind": "Job", "metadata": meta,
+                    "spec": {"backoffLimit": 0, "activeDeadlineSeconds": deadline, "ttlSecondsAfterFinished": 600, "template": {"metadata": {"labels": meta["labels"]}, "spec": pod}}}
+
+
+def manifests(cfg: dict[str, Any], *, forks: int, name: str, run_id: str, image: str, plan: dict[str, Any], archive: bytes, token: str, ssh_key: Optional[str],
               ssh_password: Optional[str], vault_password: Optional[str]) -> tuple[dict[str, Any], dict[str, Any]]:
     b64 = lambda v: base64.b64encode(v if isinstance(v, bytes) else v.encode()).decode()  # noqa: E731
     labels = {"app.kubernetes.io/name": "pep-build", LABEL: run_id}
@@ -98,15 +143,13 @@ def manifests(cfg: dict[str, Any], *, name: str, run_id: str, image: str, plan: 
     secret = {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": name, "namespace": cfg["namespace"], "labels": labels},
               "type": "Opaque", "data": {**data, **{f"ssh-{k}": v for k, v in ssh.items()}}}
     env = {"ANSIBLE_CALLBACK_PLUGINS": "/in/plan", "ANSIBLE_CALLBACKS_ENABLED": "pep_build", "ANSIBLE_FORCE_COLOR": "0", "ANSIBLE_NOCOLOR": "1",
-           "ANSIBLE_DISPLAY_SKIPPED_HOSTS": "0", "PYTHONUNBUFFERED": "1", "PYTHONDONTWRITEBYTECODE": "1", "HOME": "/work"}
+           "ANSIBLE_DISPLAY_SKIPPED_HOSTS": "0", "PYTHONUNBUFFERED": "1", "PYTHONDONTWRITEBYTECODE": "1", "HOME": "/work",
+           "ANSIBLE_FORKS": str(forks)}
     pod = {
         "restartPolicy": "Never", "automountServiceAccountToken": False, "enableServiceLinks": False, "terminationGracePeriodSeconds": 20,
         "nodeSelector": node_selector(cfg["node_selector"]),
         "imagePullSecrets": [{"name": cfg["image_pull_secret"]}] if cfg["image_pull_secret"] else [],
-        "initContainers": [{"name": "reporter", "image": cfg["reporter_image"], "args": ["install", "/pep/reporter"],
-                            "volumeMounts": [{"name": "pep", "mountPath": "/pep"}],
-                            "resources": {"requests": {"cpu": "10m", "memory": "16Mi"}, "limits": {"memory": "64Mi"}},
-                            "securityContext": {"runAsUser": 0, "allowPrivilegeEscalation": False}}],
+        "initContainers": [_reporter(cfg)],
         "containers": [{
             "name": "kubespray", "image": image, "workingDir": "/kubespray", "command": ["/pep/reporter", "run", "/in/plan/plan.json"],
             "env": [{"name": k, "value": v} for k, v in env.items()],
@@ -134,7 +177,7 @@ def start(client: Any, secret: dict[str, Any], job: dict[str, Any]) -> None:
     except ApiException as e:
         raise BuildError(502, f"설치 Job 을 만들 수 없음 — {_reason(e)}") from e
     except Exception as e:  # noqa: BLE001
-        raise BuildError(502, f"설치 Job 을 띄울 클러스터에 접속할 수 없음 — {str(e)[:200]}") from e
+        raise BuildError(502, f"실행 클러스터에 접속할 수 없음 — {str(e)[:200]}") from e
     owner = {"apiVersion": "batch/v1", "kind": "Job", "name": name, "uid": made.metadata.uid}
     try:
         core.create_namespaced_secret(ns, {**secret, "metadata": {**secret["metadata"], "ownerReferences": [owner]}})

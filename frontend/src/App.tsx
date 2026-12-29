@@ -46,6 +46,7 @@ import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { BuildClusterPage } from '@/pages/BuildClusterPage';
+import { BuildNewPage } from '@/pages/BuildNewPage';
 import { BuildPage } from '@/pages/BuildPage';
 import { InspectPage } from '@/pages/InspectPage';
 import { ManagerPage } from '@/pages/ManagerPage';
@@ -207,6 +208,7 @@ function AppShell() {
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
               {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
               <Route path="/build" element={<BuildPage />} />
+              <Route path="/build/new" element={<BuildNewPage />} />
               <Route path={BUILD_BASE} element={<Navigate to={BUILD_HOME} replace />} />
               <Route path={`${BUILD_BASE}/:clusterId`} element={<BuildClusterPage />} />
               <Route path="/k8s" element={<RedirectLegacyK8s />} />

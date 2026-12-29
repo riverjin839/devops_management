@@ -24,6 +24,8 @@ class ClusterBuild(Base):
     kubespray_version = Column(String(32), nullable=False)
     # 아직 설치 전 — 정기 수집·점검에서 뺀다. 설치가 끝나 kubeconfig 를 등록하면 내린다
     preparing = Column(Boolean, nullable=False, default=False)
+    runner = Column(String(36), nullable=True)              # 실행 클러스터 id. NULL 은 구축 설정의 우선 선택, 빈 값은 PEP 가 있는 클러스터
+    forks = Column(Integer, nullable=True)                  # 동시 작업. NULL 은 구축 설정을 따른다
     created_by = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
@@ -55,6 +57,7 @@ class ClusterBuildRun(Base):
     issue = Column(JSONB, nullable=True)                    # 처음 실패한 태스크 — {host, task, message}
     error = Column(Text, nullable=True)
     job_name = Column(String(63), nullable=True)
+    runner = Column(JSONB, nullable=True)                   # Job 을 띄운 곳 {cluster_id, name, namespace} — 설정이 바뀌어도 이 작업은 여기를 본다
     token_hash = Column(String(64), nullable=True)          # 이 실행의 보고기만 쓰는 토큰
     report_seq = Column(Integer, nullable=False, default=0)
     watch_until = Column(DateTime, nullable=True)           # 로그를 열어 둔 사람이 있는 동안만 진행 중인 단계의 로그를 받는다
@@ -79,3 +82,19 @@ class ClusterBuildLog(Base):
     content = Column(LargeBinary, nullable=False)
     lines = Column(Integer, nullable=False, default=0)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class ClusterBuildProbe(Base):
+    """실행 클러스터에서 잠깐 도는 확인 Job — 준비 확인(prepare)과 설치할 노드의 SSH 포트 확인(ssh)."""
+    __tablename__ = "cluster_build_probes"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    kind = Column(String(16), nullable=False)
+    runner = Column(JSONB, nullable=False)                  # 확인할 때의 설정 그대로
+    status = Column(String(16), nullable=False, default="running")  # running | done | failed
+    step = Column(String(32), nullable=False, default="권한")
+    results = Column(JSONB, nullable=False, default=list)   # [{address, ok, error}]
+    error = Column(Text, nullable=True)
+    token_hash = Column(String(64), nullable=True)
+    requested_by = Column(String(128), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

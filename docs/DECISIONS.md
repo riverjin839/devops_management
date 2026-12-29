@@ -45,6 +45,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-319 인스펙터 정기 실행 (2026-12-22) | D-313 의 「자동 점검 엔진(check-matrix)은 남긴다」 · D-062~D-066 · D-084 (점검 매트릭스 화면) | `docs/screens/manager-clusters-inspector.md` |
 | D-312 박스 입체감 (2026-12-22, 사용자 결정) | D-262 의 테마 모양 중 모서리 3px·그림자 없음 · D-309 의 「다크는 그림자 없음」 | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.17 |
 | D-329 고스트 그레이 바탕 (2026-12-25, 사용자 결정) | D-309 의 라이트 바탕 색(무채색 `0 0% 97%`) | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.1 |
+| D-350 연한 바탕 (2026-12-29, 사용자 결정) | D-329 의 바탕 색 `#F1F1F6`·상단바 색 | `frontend/src/index.css` `html.manager` |
 | D-330 버튼 테두리 = 입력칸 테두리 (2026-12-25, 사용자 결정) | D-322 의 기본 버튼 테두리 `#8f9094` | `frontend/src/index.css` `--button-border` · `DESIGN_SYSTEM.md` §12.18 |
 | D-331 표 머리글은 값과 같은 정렬 (2026-12-27, 사용자 결정) | D-309·D-311 의 항목명 가운데 정렬 | `frontend/src/index.css` `.sheet-head` · `DESIGN_SYSTEM.md` §12.12.4 |
 | D-338 허브 왼쪽 끝선 84px (2026-12-28, 사용자 결정) | D-123 의 허브 좌우 여백 `px-6` | `frontend/src/components/common/PageShell.tsx` |
@@ -389,7 +390,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-326 | 노드 에이전트는 Rust(`agent-rs`) 하나로 한다 — backend 이미지의 Python 에이전트(1.x)와 그 매니페스트 렌더를 지운다. 두 구현의 읽기 규칙을 맞춰 유지하는 비용만 남았고, Python 쪽은 메트릭을 보내지 않았다. 보고 API 는 그대로라 떠 있는 1.x 도 계속 보고한다. backend 이미지는 에이전트 이미지로 저장할 수 없다 | 유효 | 2026-12-24 | `docs/NODE_AGENT_GUIDE.md` · `agent-rs/` |
 | D-327 | TCPDUMP 「드롭 추적」 — 캡처에서 유실된 호출을 **같은 설정으로 다시 보내** 버린 노드와 계층(Cilium·커널)을 가른다. 실행은 Celery 가 아니라 요청 안 SSE 로 한다(SSH 자격증명을 큐·DB 에 싣지 않으려고). 두 번 보내 SYN 이 온 노드에만 pwru 를 걸고, pwru 는 특권 파드로 하되 못 띄우면 SSH 로 바꾼다. 클러스터마다 한 번에 하나, 최대 120초, 추적 파드는 끝나면 지우고 남은 것은 5분마다 정리한다. 명령·이미지·네임스페이스는 화면에서 바꾸고 저장은 관리자만 한다. 노드 설정은 바꾸지 않는다 | 유효 | 2026-12-24 | `backend/app/services/drop_trace/` · `docs/screens/manager-clusters-tcpdump.md` |
 | D-328 | 표·범례의 실시간 수치는 바뀐 자리만 밀려 바뀌는 `MorphText`(300ms)로 보여 준다 — 노드 메트릭 현황, 추이 범례, 인스펙터 실행 진행·서비스 구성 적용 진행(2026-12-28). 요약 타일은 `CountUp` 그대로 두고, 문장 속 숫자·경과 시간·TCPDUMP 패킷 수에는 쓰지 않는다 | 유효 | 2026-12-24 | `DESIGN_SYSTEM.md` §7 · `frontend/src/components/common/MorphText.tsx` |
-| D-329 | 라이트 바탕은 고스트 그레이 `#F1F1F6` — 상단바·머리 줄·시트 머리글·행 공백·묶음 행도 같은 색조(240°)로 맞추고, 입력 상자 테두리는 새 바탕에서 3:1 이상이 되게 한 단계 진하게 한다. 다크는 그대로 | 유효 | 2026-12-25 | `docs/design/audits/R4-17.md` §13 · `DESIGN_SYSTEM.md` §12.1 · `frontend/src/index.css` `html.manager` |
+| D-329 | 라이트 바탕은 고스트 그레이 `#F1F1F6` — 상단바·머리 줄·시트 머리글·행 공백·묶음 행도 같은 색조(240°)로 맞추고, 입력 상자 테두리는 새 바탕에서 3:1 이상이 되게 한 단계 진하게 한다. 다크는 그대로 | 유효 (일부 →D-350: 바탕·상단바 색) | 2026-12-25 | `docs/design/audits/R4-17.md` §13 · `DESIGN_SYSTEM.md` §12.1 · `frontend/src/index.css` `html.manager` |
 | D-330 | 기본 버튼 테두리는 입력칸과 같은 색(`--input`)을 쓴다 — 고스트 그레이 바탕에서 3:1 이상 | 유효 | 2026-12-25 | `docs/design/audits/R4-17.md` §13 · `DESIGN_SYSTEM.md` §12.18 · `frontend/src/index.css` |
 | D-331 | 표 머리글은 그 열의 값과 같은 쪽에 맞춘다 — 글자 열은 왼쪽(기본), 숫자 열은 오른쪽, 여러 열을 묶는 머리글과 체크박스·버튼 열은 가운데 | 유효 | 2026-12-27 | `docs/design/audits/R4-17.md` §14 · `DESIGN_SYSTEM.md` §12.12.4 |
 | D-332 | 페이지 제목(h1)은 라이트에서도 굵기 600 — 카드 제목(16px·600)보다 먼저 읽히게 한다. 홈 제목은 예외(D-259) | 유효 | 2026-12-27 | `docs/design/audits/R4-17.md` §14 · `DESIGN_SYSTEM.md` §3.1 |
@@ -410,4 +411,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-347 | 구축 점검이 실패하면 작업을 막고, **관리자만** 사유를 적고 통과시킨다. 점검은 그 커밋에만, 정한 시간 동안만 유효하다 | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §9 |
 | D-348 | PEP 의 Job 이 도는 클러스터는 PEP 로 작업하지 않고, 컨트롤 플레인·etcd 노드의 추가·삭제는 열지 않는다. 노드 삭제만 MR 승인 → 삭제 → 병합 순서다(노드가 인벤토리에 있어야 지울 수 있다) | 유효 | 2026-12-28 | `docs/02-design/cluster-build/README.md` §5.5·§5.6 |
 | D-349 | DevOps 홈 카드는 7장 — 첫 줄에 K8S 운영·점검·구축 3장, 둘째 줄에 나머지 4장. D-305 의 6장(3열 2줄)을 바꾼다 | 유효 | 2026-12-28 | `docs/screens/home.md` · `frontend/src/pages/DevopsHomePage.tsx` |
-| D-350 | 사용 매뉴얼은 화면에서 고친다(operator 이상) — 기본 내용은 코드, 저장본이 있으면 저장본이 우선하고 「기본값」으로 되돌린다. 「사용법」 진입은 화면마다 두지 않고 상단바 한 곳에서 현재 라우트로 찾는다. 문장은 짧게 끊는다 | 유효 | 2026-12-29 | `docs/screens/manual.md` |
+| D-350 | 라이트 바탕은 한 단계 연한 `#F7F7FA` — 상단바·행 공백도 함께 밝힌다 | 유효 | 2026-12-29 | `docs/design/audits/R4-17.md` §18 · `frontend/src/index.css` `html.manager` |
+| D-351 | 구축을 실행하는 클러스터는 여러 개 둘 수 있고, 관리자가 「준비 확인」을 통과시킨 것만 고를 수 있다. 작업은 시작할 때의 실행 클러스터를 끝까지 쓴다 — 설치 중 설정을 바꿔도 중지와 접속 정보 삭제가 다른 클러스터로 가지 않게 | 유효 | 2026-12-29 | `docs/02-design/cluster-build/README.md` §13.8 |
+| D-352 | 구축 추천(역할·API 주소·파드 대역·동시 작업)은 정해진 규칙으로만 하고 LLM 을 쓰지 않는다. 인벤토리는 원문이 기준이고 표에서 고치면 해당 줄만 바꾼다 | 유효 | 2026-12-29 | `docs/02-design/cluster-build/README.md` §13.3·§13.4 · `backend/app/services/cluster_build/plan.py` |
+| D-353 | 사용 매뉴얼은 화면에서 고친다(operator 이상) — 기본 내용은 코드, 저장본이 있으면 저장본이 우선하고 「기본값」으로 되돌린다. 「사용법」 진입은 화면마다 두지 않고 상단바 한 곳에서 현재 라우트로 찾는다. 문장은 짧게 끊는다 | 유효 | 2026-12-29 | `docs/screens/manual.md` |
