@@ -103,11 +103,29 @@ class FakeGitlab:
             self.protected.append(body["name"])
             return {}
         if path == "/repository/tree":
-            sha = self.branches.get(q["ref"], q["ref"])
-            return page([{"path": p, "id": s, "type": "blob"} for p, s in sorted(self.commits[sha]["tree"].items())])
+            sha, under = self.branches.get(q["ref"], q["ref"]), q.get("path", "")
+            rows = [{"path": p, "id": s, "type": "blob"} for p, s in sorted(self.commits[sha]["tree"].items()) if not under or p.startswith(under + "/")]
+            return page(rows) if rows or not under else None
+        if path == "/repository/branches" and method == "POST":
+            self.branches[body["branch"]] = body["ref"]
+            return {"name": body["branch"]}
         if path.startswith("/repository/branches/"):
             sha = self.branches.get(path.removeprefix("/repository/branches/"))
             return {"commit": {"id": sha}} if sha else None
+        if part[:2] == ["repository", "commits"] and part[3:] == ["refs"]:
+            def has(tip: str | None) -> bool:
+                while tip and tip != part[2]:
+                    tip = self.commits[tip]["parent"]
+                return bool(tip)
+            return page([{"type": "branch", "name": b} for b, tip in self.branches.items() if has(tip)])
+        if part[0] == "merge_requests" and len(part) == 2:
+            return next((m for m in self.mrs if m["iid"] == int(part[1])), None)
+        if part[0] == "merge_requests" and part[2:] == ["merge"]:
+            m = next(m for m in self.mrs if m["iid"] == int(part[1]))
+            if m["state"] != "opened" or m["sha"] != body["sha"]:
+                return httpx.Response(409, json={"message": "SHA does not match HEAD of source branch"})
+            self.merge(m["iid"])
+            return m
         if part[:2] == ["repository", "blobs"]:
             return httpx.Response(200, content=self.blobs[part[2]].encode()) if part[2] in self.blobs else None
         if path == "/repository/commits" and method == "POST":

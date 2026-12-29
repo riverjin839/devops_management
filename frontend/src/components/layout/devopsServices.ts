@@ -1,8 +1,8 @@
-// DevOps 홈(`/`)과 메인 레일이 함께 쓰는 서비스 6종 — 이름·한 줄 설명·진입 경로·아이콘·구분색(--chart-N).
-// 진입 화면은 이미 있는 화면이다: K8S 운영 = `/manager`, K8S 점검 = `/inspect`, CI/CD·Nexus·Keycloak = 공통 서비스(`?service=`),
+// DevOps 홈(`/`)과 메인 레일이 함께 쓰는 서비스 7종 — 이름·한 줄 설명·진입 경로·아이콘·구분색(--chart-N).
+// 진입 화면은 이미 있는 화면이다: K8S 운영 = `/manager`, K8S 점검 = `/inspect`, K8S 구축 = `/build`, CI/CD·Nexus·Keycloak = 공통 서비스(`?service=`),
 // 문서 = 문서함. 홈의 NEXUS 카드는 등록된 Nexus 웹 화면을 새 탭으로 연다(`webService`). 관측(OBSERVABILITY)은 관측 지표 화면을 지우며 뺐다(2026-12-19).
 import {
-  Check, ClipboardCheck, Download, FileText, GitBranch, KeyRound, Package, Play, Search, ShipWheel, User, type LucideIcon,
+  Check, ClipboardCheck, Download, FileText, GitBranch, Hammer, KeyRound, Package, Play, Plus, Search, ShipWheel, User, type LucideIcon,
 } from 'lucide-react';
 
 export interface DevopsService {
@@ -30,6 +30,8 @@ export const DEVOPS_SERVICES: DevopsService[] = [
     tone: 'bg-chart-1/55', Badge: Play, badgeLabel: '운영', match: (p) => p === '/manager' || p.startsWith('/manager/') },
   { key: 'inspect', title: 'K8S 점검', desc: '인스펙터·AI 진단·장애 분석', to: '/inspect', Icon: ClipboardCheck,
     tone: 'bg-chart-5/55', Badge: Check, badgeLabel: '점검', match: (p) => p === '/inspect' || p.startsWith('/inspect/') },
+  { key: 'build', title: 'K8S 구축', desc: '신규 구축·업그레이드·노드', to: '/build', Icon: Hammer,
+    tone: 'bg-chart-3/55', Badge: Plus, badgeLabel: '구축', match: (p) => p === '/build' || p.startsWith('/build/') },
   { key: 'cicd', title: 'CICD', desc: 'Jenkins·ArgoCD 빌드와 배포', to: '/common-services?service=jenkins', Icon: GitBranch,
     tone: 'bg-chart-2/55', Badge: Play, badgeLabel: '배포 실행', match: (p, s) => commonService('jenkins')(p, s) || commonService('argocd')(p, s) },
   { key: 'nexus', title: 'NEXUS', desc: '이미지·패키지 저장소', to: '/common-services?service=nexus', Icon: Package,

@@ -12,6 +12,7 @@ from typing import Any, NamedTuple, Optional
 from sqlalchemy.orm import Session
 
 from app.services import cluster_defs as CD
+from app.services.inspector.cluster_build import VARS as BUILD_VARS
 
 AREAS = {"linux": "LINUX OS", "k8s": "K8S", "hw": "OS HW", "core": "코어 서비스", "ops": "운영 체계"}
 EXECUTOR_LABEL = {"bash": "Bash", "ansible": "Ansible", "python": "Python", "k8s_api": "K8S API"}
@@ -35,6 +36,11 @@ DEFAULT_GROUPS: list[dict[str, Any]] = [
     {"key": "prejoin", "name": "노드 추가 전", "stage": None, "hint": "새 노드를 붙이기 전 OS·HW 확인"},
     {"key": "regular", "name": "정기 점검", "stage": None, "hint": "운영 중 주기적으로 보는 항목"},
     {"key": "cilium", "name": "Cilium", "stage": None, "hint": "CNI — 에이전트·노드 간 연결·IP·정책"},
+    {"key": "build_install", "name": "구축 · 설치 전", "stage": None, "hint": "신규 구축과 노드 추가 — 구성(Git)과 새 서버. swap·IP 포워딩·SELinux 는 설치가 맞추므로 넣지 않는다"},
+    {"key": "build_upgrade", "name": "구축 · 업그레이드 전", "stage": None, "hint": "버전 순서, 비울 수 없는 파드, 남는 자원, 없어지는 API"},
+    {"key": "build_remove", "name": "구축 · 노드 삭제 전", "stage": None, "hint": "대상 노드가 MR 과 같은지, 함께 사라지는 파드와 볼륨"},
+    {"key": "build_conform", "name": "구성 대조", "stage": None, "hint": "Git 에 적은 구성과 실제 클러스터의 차이"},
+    {"key": "build_after", "name": "구축 · 작업 후", "stage": None, "hint": "작업이 끝난 뒤 노드·컴포넌트·구성 대조"},
 ]
 
 
@@ -243,6 +249,63 @@ CILIUM_ITEMS: list[dict[str, Any]] = [
 ]
 
 
+def _built(key: str, title: str, hint: str, groups: list[str], *, severity: str = "fail", remediation: Optional[str] = None,
+           area: str = "k8s", **params: Any) -> dict[str, Any]:
+    return {"key": "build." + key, "title": title, "area": area, "executor": "python", "spec": {"builtin": "build." + key, "params": params},
+            "target": "cluster", "parse": "text", "parse_arg": None, "op": "not_empty", "expected": None,
+            "severity": severity, "groups": groups, "hint": hint, "remediation": remediation}
+
+
+_PRE, _UP, _DEL = "build_install", "build_upgrade", "build_remove"
+
+# K8S 구축 — 구축 화면이 그룹째 돌린다. Kubespray 가 설치 중에 맞추는 값(swap·ip_forward·SELinux)은 설치 전에 보지 않는다.
+BUILD_ITEMS: list[dict[str, Any]] = [
+    _built("approved", "MR 승인", "이 커밋을 넣은(노드 삭제는 넣을) MR 의 승인 수가 구축 설정의 값 이상. 만든 사람과 요청한 사람은 세지 않는다.", [_PRE, _UP, _DEL]),
+    _built("hosts", "호스트와 주소", "컨트롤 플레인 있음, etcd 홀수, 호스트·IP 중복, 다른 클러스터의 노드.", [_PRE, _UP]),
+    _built("networks", "네트워크 대역", "파드·서비스·노드 대역이 서로 겹치지 않으면 통과.", [_PRE]),
+    _built("version", "버전", "kube_version 이 Kubespray 버전이 설치할 수 있는 범위에 있고 마이너를 한 단계만 올리면 통과.", [_PRE, _UP]),
+    _built("secrets", "평문 비밀값", "Git 에 평문 비밀값이나 설치할 때 생긴 credentials/·artifacts/ 가 있으면 실패.", [_PRE, _UP, _DEL], allow="",
+           remediation="ansible-vault encrypt_string '<값>' --name '<변수>'"),
+    _built("target", "대상 노드", "노드 추가·삭제 — 고른 노드가 워커이고 Git·MR·실제 클러스터와 맞으면 통과.", [_PRE, _DEL]),
+    _built("api_empty", "기존 K8S 없음", "신규 구축 — 컨트롤 플레인 주소의 API 포트가 응답하지 않으면 통과.", [_PRE]),
+    _built("conform", "구성 대조", "노드·역할·etcd·버전·대역·CNI·런타임이 Git 과 같으면 통과. 서버에서 직접 고친 값을 찾는다.",
+           [_PRE, _UP, _DEL, "build_conform", "build_after"], variables=",".join(BUILD_VARS), extra=""),
+    _built("nodes_ready", "노드 준비", "모든 노드가 Ready. 노드 추가 뒤에는 새 노드가 있고, 삭제 뒤에는 그 노드가 없어야 통과.", [_PRE, _UP, _DEL, "build_after"]),
+    _built("maintenance", "유지보수 창", "클러스터 유지보수 창이 걸려 있으면 통과.", [_UP],
+           remediation="운영 → 노드 화면에서 유지보수 시작(범위: 클러스터 전체)"),
+    _built("pdb", "비울 수 없는 파드", "PodDisruptionBudget 여유가 0 이라 노드를 비울 때 멈추는 파드.", [_UP, _DEL]),
+    _built("unmanaged", "컨트롤러 없는 파드", "노드를 비우면 사라지고 다시 만들어지지 않는 파드.", [_UP, _DEL], severity="warn"),
+    _built("local_volumes", "로컬 볼륨", "대상 노드에만 있는 local·hostPath 볼륨. 노드를 삭제하면 쓸 수 없다.", [_DEL]),
+    _built("capacity", "남는 자원", "노드 1대를 비운 뒤 남은 워커의 CPU·메모리 요청 합계.", [_UP, _DEL], max_pct=90),
+    _built("removed_api", "없어지는 API", "올릴 버전에서 없어지는 API 를 쓰는 리소스와 Helm 릴리스.", [_UP]),
+    _bash("build.sudo", "sudo", "linux", "id -u", "first_number", "eq", "0", [_PRE, _UP], "접속한 사용자가 비밀번호를 다시 묻지 않고 root 로 실행할 수 있으면 통과."),
+    _bash("build.python", "Python 3", "linux", "for p in python3 /usr/libexec/platform-python; do command -v $p && break; done || echo", "first_line",
+          "not_empty", None, [_PRE], "Ansible 이 서버에서 쓰는 Python."),
+    _bash("build.cert", "인증서 남은 날", "linux",
+          "for f in /etc/kubernetes/ssl/*.crt /etc/kubernetes/pki/*.crt /etc/ssl/etcd/ssl/*.pem; do e=$(openssl x509 -enddate -noout -in \"$f\" 2>/dev/null) "
+          "&& date -d \"${e#*=}\" +%s; done | sort -n | head -1 | awk -v n=$(date +%s) '{printf \"%d\", ($1-n)/86400}'",
+          "first_number", "ge", "7", [_UP], "서버마다 K8S·etcd 인증서 중 가장 먼저 끝나는 것. 업그레이드가 갱신하지만 이미 끝났으면 업그레이드할 수 없다.",
+          remediation="kubeadm certs renew all"),
+    _bash("build.leftover", "이전 설치 흔적", "linux", "ls -d /etc/kubernetes/admin.conf /etc/kubernetes/kubelet.conf /var/lib/etcd/member 2>/dev/null | wc -l",
+          "first_number", "eq", "0", [_PRE], "이전 K8S 설정이나 etcd 데이터가 남아 있으면 실패.",
+          remediation="서버를 새로 설치하거나 kubeadm reset 후 /etc/kubernetes, /var/lib/etcd 를 정리"),
+    _bash("build.ports", "K8S 포트", "linux",
+          "ss -Hltn 2>/dev/null | awk '{n=split($4,a,\":\"); print a[n]}' | grep -cxE '6443|2379|2380|10250|10257|10259' || true",
+          "first_number", "eq", "0", [_PRE], "6443·2379·2380·10250·10257·10259 를 이미 쓰는 프로그램 수."),
+    _bash("build.disk_free", "/var/lib 여유(GiB)", "linux", "df -Pk /var/lib | awk 'NR==2{printf \"%d\", $4/1048576}'", "first_number", "ge", "20",
+          [_PRE, _UP], "이미지와 etcd 데이터가 들어가는 곳의 빈 공간."),
+    _bash("build.cgroup", "cgroup v2", "linux", "stat -fc %T /sys/fs/cgroup", "first_line", "eq", "cgroup2fs", [_PRE, _UP],
+          "K8S 1.35 부터 cgroup v1 서버에는 설치되지 않는다. 1.34 이하면 경고로 두고 진행해도 된다.", severity="warn",
+          remediation="커널 옵션 systemd.unified_cgroup_hierarchy=1 을 넣고 재부팅(RHEL 9 이상은 기본값)"),
+]
+# 이미 있던 기본 항목 중 구축 그룹에 함께 넣는 것
+BUILD_SHARED: dict[str, list[str]] = {
+    "os.time_sync": [_PRE, _UP], "os.disk_varlib": [_PRE, _UP], "hw.mem": [_PRE], "hw.cpu": [_PRE], "hw.disk_io_error": [_PRE],
+    "k8s.readyz": [_UP, "build_after"], "k8s.kubelet_same": ["build_after"], "k8s.pending_pods": ["build_after"],
+    "core.kube_system": ["build_after"], "core.coredns": ["build_after"],
+}
+
+
 def lifecycle_items() -> list[dict[str, Any]]:
     from app.services.lifecycle.catalog import DEFAULT_CHECKS
 
@@ -265,7 +328,8 @@ def lifecycle_items() -> list[dict[str, Any]]:
 def all_default_items() -> list[dict[str, Any]]:
     from app.services.inspector.checks import default_items
 
-    return DEFAULT_ITEMS + lifecycle_items() + default_items() + CILIUM_ITEMS
+    out = DEFAULT_ITEMS + lifecycle_items() + default_items() + CILIUM_ITEMS + BUILD_ITEMS
+    return [{**it, "groups": [*it["groups"], *BUILD_SHARED[it["key"]]]} if it["key"] in BUILD_SHARED else it for it in out]
 
 
 def _seeded(db: Session) -> tuple[Any, set[str]]:
@@ -312,6 +376,10 @@ def seed_defaults(db: Session) -> int:
             db.add(InspectorItem(**{"enabled": True, **spec}, origin="builtin", sort_order=(i + 1) * 10))
             added += 1
         seeded.add(spec["key"])
+    if "shared:build" not in seeded:
+        seeded.add("shared:build")
+        for it in db.query(InspectorItem).filter(InspectorItem.key.in_(BUILD_SHARED)):
+            it.groups = list(dict.fromkeys([*(it.groups or []), *BUILD_SHARED[it.key]]))
     _replace_old_defaults(db, seeded)
     if row:
         row.value = sorted(seeded)

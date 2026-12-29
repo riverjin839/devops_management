@@ -20,6 +20,7 @@ from app.models.cluster import Cluster
 from app.services import command_trace
 from app.services.inspector.checks import probes as registered_probes
 from app.services.inspector.cilium import PROBES as CILIUM_PROBES
+from app.services.inspector.cluster_build import PROBES as BUILD_PROBES
 from app.services.number_format import fmt_num
 
 _log = logging.getLogger(__name__)
@@ -35,10 +36,12 @@ def R(status: str, evidence: str, nodes: Optional[list[dict[str, str]]] = None) 
 class Ctx:
     """판정 1회분 문맥 — DB·클러스터·로그 + K8S 노드·에이전트 사실 캐시(한 실행에서 한 번만 조회)."""
 
-    def __init__(self, db: Session, cluster: Cluster, log: Optional[Log] = None) -> None:
+    def __init__(self, db: Session, cluster: Cluster, log: Optional[Log] = None,
+                 options: Optional[dict[str, Any]] = None) -> None:
         self.db = db
         self.cluster = cluster
         self.log: Log = log or (lambda _lvl, _msg: None)
+        self.options = options or {}
         self.cache: dict[Any, Any] = {}  # 판정기 묶음이 한 실행 동안 나눠 쓰는 조회 결과
         self._facts: Optional[tuple[dict[str, dict], Optional[str], Optional[str]]] = None
 
@@ -511,6 +514,7 @@ PROBES: dict[str, Callable[..., Result]] = {
     "node.sysctl_min": p_node_sysctl_min,
     **registered_probes(),
     **CILIUM_PROBES,
+    **BUILD_PROBES,
 }
 
 

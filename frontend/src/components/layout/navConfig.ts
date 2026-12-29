@@ -8,6 +8,7 @@ import {
   ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse,
   Radio,
   CandlestickChart,
+  Hammer,
 } from 'lucide-react';
 import type { NavGroupDescKey, NavGroupKey, NavPageKey } from '@/i18n/resources/ko';
 
@@ -34,6 +35,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/':                   { labelKey: 'devopsManager', defaultLabel: 'DevOps Manager', icon: LayoutDashboard },
   '/manager':            { labelKey: 'k8sManager', defaultLabel: 'K8S 운영', icon: Boxes },
   '/inspect':            { labelKey: 'k8sInspect', defaultLabel: 'K8S 점검', icon: ClipboardCheck },
+  '/build':              { labelKey: 'k8sBuild', defaultLabel: 'K8S 구축', icon: Hammer },
   '/notices':            { labelKey: 'notices', defaultLabel: '공지사항', icon: Megaphone },
   '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8S 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
   '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8S 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },

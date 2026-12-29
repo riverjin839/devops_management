@@ -622,6 +622,11 @@ button[aria-disabled="true"] {
 @keyframes fetch-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 /* 처리 중인 버튼은 못 누르는 버튼과 다르게 보인다. */
 button[aria-busy="true"]:disabled { opacity: 0.85; cursor: progress; }
+/* K8S 구축 진행 막대 — 진행 중임을 알리는 빛 */
+@keyframes build-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.build-sheen { background: linear-gradient(90deg, transparent, hsl(var(--primary-foreground) / 0.45), transparent); animation: build-sheen 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .build-sheen { animation: none; } }
+
 @keyframes skeleton-shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }

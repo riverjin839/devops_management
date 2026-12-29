@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.k8s_change import K8sResourceChange, K8sResourceState
+from app.services.cluster_build import live_clusters
 from app.services.k8s_changes import normalize as N
 from app.services.number_format import fmt_num
 
@@ -143,7 +144,7 @@ def watched(cfg: dict[str, Any], cluster: Cluster) -> bool:
 def due_clusters(db: Session, now: datetime, last_runs: dict[str, float]) -> list[Cluster]:
     cfg = get_settings(db)
     out = []
-    for c in db.query(Cluster).all() if cfg["enabled"] else []:
+    for c in live_clusters(db) if cfg["enabled"] else []:
         if not watched(cfg, c):
             continue
         last = last_runs.get(str(c.id))

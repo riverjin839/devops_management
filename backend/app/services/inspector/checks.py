@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from app.services.inspector.cluster_build import FIELDS as BUILD_FIELDS
 from app.services.registered_checks.registry import REGISTRY
 
 PREFIX = "check."
@@ -87,7 +88,7 @@ def field_specs() -> list[dict[str, Any]]:
     """화면 폼용 — 판정기별 기준 값 필드(이름·종류·라벨·기본값·도움말)."""
     return [{"key": PREFIX + t, "label": spec.display_name, "fields": [
         {"name": f.name, "type": f.type, "label": f.label, "default": f.default, "help": f.help}
-        for f in (*spec.threshold_fields, *spec.param_fields)]} for t, (_, spec) in REGISTRY.items()]
+        for f in (*spec.threshold_fields, *spec.param_fields)]} for t, (_, spec) in REGISTRY.items()] + BUILD_FIELDS
 
 
 def default_params(check_type: str) -> dict[str, Any]:

@@ -18,7 +18,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 ## 목차
 
 1. [홈 / 인증 / 시스템](#홈--인증--시스템) — 9화면
-2. [클러스터 — 모니터링 / 리소스 관리](#클러스터--모니터링--리소스-관리) — 16화면
+2. [클러스터 — 모니터링 / 리소스 관리](#클러스터--모니터링--리소스-관리) — 17화면
 3. [클러스터 — 운영 점검 / 로그·분석](#클러스터--운영-점검--로그분석) — 7화면
 4. [클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM](#클러스터--관리--버전--실행-콘솔--lake--apm) — 13화면
 5. [서버·인프라 / 네트워크 / 스토리지](#서버인프라--네트워크--스토리지) — 17화면
@@ -58,6 +58,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 앱 서비스 상세 | `/manager/apps/:appId` | [`manager-apps-detail.md`](screens/manager-apps-detail.md) |
 | 노드 OS 서비스 | `/manager/os/:clusterId` | [`manager-os-legacy.md`](screens/manager-os-legacy.md) |
 | K8S 클러스터 화면(운영·점검) | `/manager/clusters/:clusterId/:view?` · `/inspect/clusters/:clusterId/:view?` · `/k8s` | [`manager-clusters.md`](screens/manager-clusters.md) |
+| K8S 구축 — 신규 구축·노드 추가·업그레이드·노드 삭제 | `/build` · `/build/clusters/:clusterId` | [`build.md`](screens/build.md) |
 | K8s 상세 관리 | `/k8s-manage` · `/k8s-manage/:clusterId` | [`k8s-manage.md`](screens/k8s-manage.md) |
 | K8s 자원 관리 | `/k8s-allocation` · `/k8s-allocation/:clusterId` | [`k8s-allocation.md`](screens/k8s-allocation.md) |
 | 일일 자원 리포트 | `/daily-report` | [`daily-report.md`](screens/daily-report.md) |
