@@ -15,7 +15,7 @@ import { CheckPanel } from './CheckPanel';
 import { Field, FormDialog, INPUT } from './Field';
 import { StepsPanel } from './StepsPanel';
 import { CheckDialog, FilesDialog, NewRunDialog, StartDialog } from './dialogs';
-import { KIND_META, editFor, isBad, short, target } from './buildMeta';
+import { k8sText, KIND_META, editFor, isBad, short, target } from './buildMeta';
 
 const MR_STATE: Record<string, string> = { opened: '열림', merged: '병합됨', closed: '닫힘' };
 
@@ -122,7 +122,7 @@ function RunView({ build, run, readAt, past }: { build: BuildCluster; run: Build
   );
   const side: [string, string | null | undefined, string?][] = [
     ['Kubespray', run.params.fromKubespray && run.params.fromKubespray !== run.params.kubesprayVersion ? `${run.params.fromKubespray} → ${run.params.kubesprayVersion}` : run.params.kubesprayVersion],
-    ['K8S', run.params.fromK8s ? `${run.params.fromK8s} → ${run.params.k8sVersion}` : run.params.k8sVersion],
+    ['K8S', k8sText(run.params)],
     ['대상', run.params.nodes?.join(', ')], ['플레이북', meta.playbook], ['브랜치', run.branch], ['커밋', run.commitSha && short(run.commitSha), run.commitSha ?? undefined],
     ['MR', run.mr && `!${run.mr.iid} · ${MR_STATE[run.mr.state] ?? run.mr.state}`], ['승인', run.mr?.approvers.join(', ')], ['요청', run.requestedBy], ['실행', run.startedBy],
     ['저장', run.savedSha && `${short(run.savedSha)} · ${run.savedAt ? formatDateTime(run.savedAt) : ''}`, run.savedSha ? `${run.branch} 브랜치에서 ${run.savedSha} 확인` : undefined], ['메모', run.note],

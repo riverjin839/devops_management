@@ -92,6 +92,7 @@ class SettingsInput(BaseModel):
     extra_vars_path: str = Field(default="", max_length=300)
     approvals: int = Field(ge=0, le=10)
     check_ttl_min: int = Field(ge=5, le=10080)
+    after_wait_min: int = Field(ge=0, le=120)
     versions: list[VersionRow] = Field(max_length=50)
     image: str = Field(max_length=300)
     reporter_image: str = Field(default="", max_length=300)

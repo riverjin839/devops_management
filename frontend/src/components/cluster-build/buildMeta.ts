@@ -38,8 +38,10 @@ export function progressOf(run: BuildRun): number | null {
   return Math.min(0.99, run.seconds / run.expectedSeconds);
 }
 
-export const target = (run: Pick<BuildRun, 'params'>) =>
-  run.params.nodes?.join(', ') || (run.params.fromK8s ? `${run.params.fromK8s} → ${run.params.k8sVersion}` : run.params.kubesprayVersion);
+/** 업그레이드는 「지금 → 올릴 버전」, 나머지는 그 클러스터의 버전. */
+export const k8sText = ({ fromK8s, k8sVersion }: BuildRun['params']) => (fromK8s && k8sVersion ? `${fromK8s} → ${k8sVersion}` : k8sVersion ?? fromK8s);
+export const target = (run: Pick<BuildRun, 'kind' | 'params'>) =>
+  run.params.nodes?.join(', ') || (run.kind === 'upgrade' && k8sText(run.params)) || run.params.kubesprayVersion;
 export const short = (sha: string | null | undefined) => sha?.slice(0, 8) ?? '—';
 
 /** 이 작업이 Git 에 필요한 변경 — 이미 들어 있으면 null. */

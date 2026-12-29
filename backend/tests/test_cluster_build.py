@@ -5,6 +5,7 @@ import gzip
 import json
 import subprocess
 import uuid
+from datetime import timedelta
 from types import SimpleNamespace as NS
 
 import pytest
@@ -329,7 +330,12 @@ def test_add_node_checks_and_limits_to_new_node(world):
     assert scale[-1] == "scale.yml" and scale[scale.index("--limit") + 1] == "w3"
     s.report("done", 2)
     world.db.expire_all()
-    R.execute_after(world.db, world.db.get(ClusterBuildRun, uuid.UUID(s.run["id"])))
+    run = world.db.get(ClusterBuildRun, uuid.UUID(s.run["id"]))
+    R.execute_after(world.db, run)
+    assert s.call("GET", s.path)["status"] == "post" and "아직 준비되지 않음" in run.error      # 막 끝났으면 기다린다
+    run.finished_at -= timedelta(minutes=11)
+    world.db.commit()
+    R.execute_after(world.db, run)
     bad = s.call("GET", s.path)                     # 노드가 실제로는 붙지 않았다
     assert bad["status"] == "review" and {i["key"] for i in bad["postcheck"]["items"] if i["status"] == "fail"} == {"build.nodes_ready", "build.conform"}
     world.nodes["w3"] = False

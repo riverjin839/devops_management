@@ -104,6 +104,7 @@ export function SettingsTab({ settings }: { settings: BuildSettings }) {
           {text('extraVarsPath', 'extra vars', '새로 등록할 때의 기본 경로. 비우면 group_vars 만 씁니다')}
           {number('approvals', '필요한 승인', 'MR 을 만든 사람을 뺀 승인 수. 모자라면 점검에서 막힙니다', 0, 10)}
           {number('checkTtlMin', '점검 유효(분)', '점검한 지 이보다 오래되면 다시 점검해야 시작할 수 있습니다', 5, 10080)}
+          {number('afterWaitMin', '사후 점검 대기(분)', '작업이 끝난 뒤 파드가 뜰 때까지 1분마다 다시 점검하는 시간. 0 이면 한 번만 점검합니다', 0, 120)}
           {number('logKeepDays', '로그 보관(일)', '단계별 상세 로그. 작업 이력은 지우지 않습니다', 30, 3650)}
         </MacCard>
         <MacCard title="버전" bodyPadding="p-0" actions={<button type="button" className={BTN_ICON} title={why ?? '버전 추가'} aria-label="버전 추가" onClick={() => set({ versions: [{ kubespray: '', k8sMin: '', k8sMax: '' }, ...d.versions] })}><Plus className="h-4 w-4" aria-hidden /></button>}>

@@ -15,7 +15,7 @@ DEFAULTS: dict[str, Any] = {
     "url": "", "project": "", "verify_tls": True, "ca_cert": "", "token_encrypted": None, "token_expires_at": None,
     "branch": "{cluster}", "work_branch": "pep-build/{cluster}/{time}",
     "inventory_path": "inventory/{cluster}/inventory.ini", "extra_vars_path": "inventory/{cluster}/extravars.yml",
-    "approvals": 1, "check_ttl_min": 120,
+    "approvals": 1, "check_ttl_min": 120, "after_wait_min": 10,
     "versions": V.DEFAULT_VERSIONS,
     "image": "quay.io/kubespray/kubespray:{version}", "reporter_image": "", "image_pull_secret": "",
     # 비우면 PEP 가 떠 있는 클러스터. 다른 등록 클러스터를 고르면 그 클러스터에 Job 을 띄운다

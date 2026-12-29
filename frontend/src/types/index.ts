@@ -8060,6 +8060,7 @@ export interface BuildSettingsInput {
   extraVarsPath: string;
   approvals: number;
   checkTtlMin: number;
+  afterWaitMin: number;
   versions: BuildVersionRow[];
   image: string;
   reporterImage: string;

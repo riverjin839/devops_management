@@ -205,8 +205,12 @@ def settle(db: Session, run: ClusterBuildRun) -> None:
     if field == "precheck":
         run.status = "blocked" if bad else "ready"
         db.commit()
+    elif bad and run.finished_at and run.finished_at > _now() - timedelta(minutes=get_settings(db)["after_wait_min"]):
+        # 막 끝난 클러스터는 파드가 아직 뜨는 중 — 결과를 비워 두면 watch 가 1분마다 다시 점검한다
+        run.postcheck, run.error = None, f"아직 준비되지 않음: {', '.join(i['title'] for i in bad)} — 1분마다 다시 점검합니다"
+        db.commit()
     elif bad or not run.saved_sha:
-        run.status = "review"
+        run.status, run.error = "review", None
         db.commit()
     else:
         finish(db, run)
