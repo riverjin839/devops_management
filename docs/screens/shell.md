@@ -3,6 +3,8 @@
 > `docs/SCREENS.md` 머리말에서 옮겼다(2026-12-18). 화면별 명세는 [`docs/SCREENS.md`](../SCREENS.md) 색인에서 찾는다.
 
 
+> **[2026-12-29] 상단바 「사용법」(D-350)** — 현재 라우트에 매뉴얼이 있으면 어시스턴트 왼쪽에 책 아이콘(`ManualLink`, 새 탭).
+
 > **[2026-12-28] K8S 구축(D-345)** — 레일에서 K8S 점검 아래에 「K8S 구축」. 펼치면 구축에 등록한 클러스터가 나온다. `/build` 화면의 상단바 셀렉트는 `BuildClusterSelect`(등록한 클러스터만), 클러스터 화면의 전환은 `ModeTabs`(운영 · 점검 · 구축).
 
 > **[2026-12-28] 화면 머리는 상단바(D-343)** — 1280px 이상이면 `PageHeader` 의 제목·하위 탭(`tabs`)·동작 버튼이 상단바 자리(`lib/topbar.ts` `TOPBAR_PAGE_SLOT_ID`, `hooks/useTopbarPageSlot.ts`)로 들어간다. 머리만 감싼 sticky 줄은 `[&:not(:has(header))]:hidden` 으로 숨긴다.

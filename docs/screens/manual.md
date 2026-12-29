@@ -2,9 +2,9 @@
 
 > 화면 명세 — 그룹 「홈 / 인증 / 시스템」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-- **파일**: `frontend/src/pages/ManualPage.tsx` + `frontend/src/manual/manuals.ts`(내용 원천) + `components/common/ManualLink.tsx`
-- **목적 / UX**: 화면 안에 설명 문장을 두지 않고, 각 화면 헤더의 「사용법」 링크(`PageHeader` `manual="<key>"` prop, 새 탭)로 연결하는 화면별 설명서. 터미널 세션·입력 중인 폼을 잃지 않도록 새 탭으로 연다.
-- **UI 구성**: `PageShell density="doc"`. `/manual` 은 매뉴얼 목록, `/manual/:topic` 은 목차(앵커) + 섹션별 `MacCard`(절차·목록·참고/주의). `#section-id` 앵커로 특정 섹션을 바로 연다. 없는 topic 은 EmptyState.
-- **Frontend**: 서버 호출 없음 — 정적 데이터(`MANUALS`). 새 매뉴얼은 `manuals.ts` 에 항목을 추가하고 해당 화면 `PageHeader` 에 `manual` 을 준다. 현재 `k9s`·`k8s-rbac`·`cluster-build`.
-- **Backend**: 없음. 사이드바 메뉴에는 넣지 않는다(화면 헤더 링크로만 진입).
-- **핵심 기능**: 화면 설명을 화면 밖으로 분리, 섹션 딥링크, 화면 → 매뉴얼 / 매뉴얼 → 화면 양방향 이동.
+- **파일**: `pages/ManualPage.tsx` · `components/manual/ManualEditor.tsx` · `manual/`(`content/*.ts` 기본 내용, `manuals.ts` 라우트 매칭) · `components/common/ManualLink.tsx`
+- **목적 / UX**: 화면 안 설명 문장 대신 화면별 설명서. 상단바 「사용법」(책 아이콘)이 현재 라우트의 매뉴얼을 새 탭으로 연다(D-350). 문장은 짧게 끊는다.
+- **UI 구성**: `PageShell density="doc"`. `/manual` 은 영역별 목록, `/manual/:topic` 은 목차 + 섹션별 `MacCard`(`RichContent`). 머리에 「편집」·「화면 열기」, 저장본이 있으면 「기본값」과 수정자·날짜.
+- **편집**: 제목·요약·섹션 추가/삭제/순서, 본문은 `RichTextEditor`. viewer 는 버튼 비활성. 저장 안 하고 나가면 경고, 그사이 다른 사람이 저장했으면 409.
+- **Frontend**: `hooks/useManuals.ts` → `manualsApi`. 새 화면은 `content/*.ts` 에 토픽(`paths`)을 더한다.
+- **Backend**: `routers/manuals.py` — `GET /manuals`, `PUT`·`DELETE /manuals/{key}`(operator 이상). 저장본은 `app_settings` `manual:<key>`(백업에 포함).

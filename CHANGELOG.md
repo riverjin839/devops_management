@@ -11,6 +11,13 @@
 
 2.52.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **사용 매뉴얼 편집** — operator 이상이 `/manual/:topic` 에서 「편집」으로 제목·요약·섹션(추가·삭제·순서·본문 서식·이미지)을 고쳐 저장하고, 「기본값」으로 되돌린다(D-350). Backend: `routers/manuals.py`. Frontend: `pages/ManualPage.tsx`, `components/manual/ManualEditor.tsx`.
+- **전 화면 매뉴얼** — k9s·접근 권한·K8S 구축 3개뿐이던 매뉴얼을 주요 화면 전체로 넓히고, 문장을 짧게 끊었다. 목록은 영역별로 묶는다.
+
+### Changed
+- 「사용법」 링크를 화면 머리에서 **상단바**로 옮겼다 — 지금 보는 화면의 매뉴얼이 새 탭으로 열린다.
+
 ## [2.52.2] - 2026-12-29
 
 ### Added

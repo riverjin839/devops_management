@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { EmptyState, ErrorState, LoadingState, ManualLink, PageShell, PageTabs } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageShell, PageTabs } from '@/components/common';
 import { RegisterDialog, SettingsTab } from '@/components/cluster-build';
 import { STATUS_LABEL, isBad, target } from '@/components/cluster-build/buildMeta';
 import { BTN_PRIMARY } from '@/components/manager/shared';
@@ -64,7 +64,6 @@ export function BuildPage() {
       <h1 className="sr-only">K8S 구축</h1>
       <PageTabs label="K8S 구축" tabs={TABS} value={tab} onChange={(t) => setParams({ tab: t })} actions={(
         <div className="mb-1.5 flex items-center gap-3">
-          <ManualLink topic="cluster-build" />
           {tab === 'clusters' && <button type="button" className={BTN_PRIMARY} disabled={!canOperate || !settings.data?.configured} title={settings.data?.configured ? withHint('구축할 클러스터를 등록') : '먼저 설정에서 GitLab 을 연결하세요'} onClick={() => setOpen(true)}>
           <Plus className="h-4 w-4" aria-hidden />구축 등록</button>}
         </div>
