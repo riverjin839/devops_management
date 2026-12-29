@@ -8,7 +8,7 @@ import { useK8sAuditSettings, useSaveK8sAuditSettings } from '@/hooks/useK8sAudi
 import { cn, formatApiError } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { K8sAuditSettings } from '@/types';
-import { INPUT, ROW, TABLE } from './inspectorMeta';
+import { INPUT, ROW, TABLE } from '@/components/k8s-inspector/inspectorMeta';
 
 export function AuditRulesDialog({ onClose }: { onClose: () => void }) {
   const q = useK8sAuditSettings();
