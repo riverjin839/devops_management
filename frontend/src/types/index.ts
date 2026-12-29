@@ -8016,19 +8016,41 @@ export interface BuildSettingsInput {
   checkTtlMin: number;
   afterWaitMin: number;
   versions: BuildVersionRow[];
+  timeoutMin: number;
+  logKeepDays: number;
+  forks: number;
+  podSparePct: number;
+  podsPool: string;
+  cpMinCpu: number;
+  cpMinMemoryGb: number;
+  runners: BuildRunner[];
+  defaultRunner: string;
+}
+/** 실행 클러스터 — Kubespray 이미지를 Job 으로 띄우는 이미 있는 K8S. `clusterId` 가 비면 PEP 가 있는 클러스터. */
+export interface BuildRunner {
+  clusterId: string;
+  namespace: string;
   image: string;
   reporterImage: string;
   imagePullSecret: string;
-  runnerClusterId: string;
-  namespace: string;
   reportUrl: string;
   cpuRequest: string;
   memoryRequest: string;
   memoryLimit: string;
   nodeSelector: string;
-  timeoutMin: number;
   maxParallel: number;
-  logKeepDays: number;
+  ready: BuildReady | null;
+}
+export interface BuildReady { ok: boolean; at: string; error: string | null }
+export interface BuildRunnerRow { clusterId: string; name: string; namespace: string; ready: BuildReady | null; preferred: boolean; busy: number; maxParallel: number }
+export interface BuildProbe {
+  id: string;
+  kind: 'prepare' | 'ssh';
+  status: 'running' | 'done' | 'failed';
+  step: string | null;
+  steps: string[];
+  error: string | null;
+  results: { address: string; ok: boolean; error: string | null }[] | null;
 }
 export interface BuildSettings extends BuildSettingsInput { tokenSaved: boolean; tokenExpiresAt: string | null; configured: boolean }
 
@@ -8097,6 +8119,8 @@ export interface BuildRunRow {
   seconds: number;
 }
 export interface BuildRun extends BuildRunRow {
+  /** 이 작업을 실행한 클러스터 — 시작할 때 정해진다. */
+  runner: { clusterId: string; name: string; namespace: string } | null;
   steps: BuildStep[];
   hosts: { host: string; ok: number; changed: number; failed: number; unreachable: number }[];
   precheck: BuildCheck | null;
@@ -8117,6 +8141,10 @@ export interface BuildClusterRow {
   extraVarsPath: string | null;
   kubesprayVersion: string;
   preparing: boolean;
+  /** 고른 실행 클러스터. null 이면 구축 설정의 우선 선택. */
+  runner: string | null;
+  /** 한꺼번에 작업할 서버 수. null 이면 노드 수로 정한다. */
+  forks: number | null;
   lastRun: BuildRunRow | null;
 }
 export interface BuildCluster extends BuildClusterRow {
@@ -8135,12 +8163,27 @@ export interface BuildConfig {
   issues: { text: string; file: string }[];
   mrs: BuildMr[];
 }
-export interface BuildConfigState { head: string; mrs: BuildMr[]; merged: BuildMr | null; todo: string | null; nodes: number; k8sVersion: string }
+export interface BuildConfigState { head: string | null; mrs: BuildMr[]; merged: BuildMr | null; todo: string | null; nodes: number; k8sVersion: string }
 export interface BuildCommit { sha: string; title: string; author: string | null; at: string | null; runSeq: number | null }
 export interface BuildDiffRow { name: string; before: string | null; after: string | null }
 export interface BuildConformRow { name: string; kind: 'host' | 'var'; git: string; real: string; same: boolean }
 export interface BuildHost { name: string; address: string }
-export interface BuildFilesInput { controlPlane: BuildHost[]; workers: BuildHost[]; k8sVersion: string; networkPlugin: string; podsSubnet: string; serviceSubnet: string }
+export interface BuildSource { inventory: string; extraVars: string }
+export interface BuildServer { name: string; address: string | null; rack: string | null; cpu: number | null; memoryGb: number | null; os: string | null; usedBy: string | null }
+export interface BuildLogin { name: string; ok: boolean; error: string | null; cpu: number | null; memoryGb: number | null; os: string | null }
+export type BuildApiMode = 'vip' | 'lb' | 'cp';
+export interface BuildApiOptions {
+  recommended: BuildApiMode;
+  options: { mode: BuildApiMode; address: string | null; off: string | null; need: string }[];
+  problem: string | null;
+}
+export interface BuildPlanCheck {
+  issues: { file: 'inventory' | 'extra_vars'; line: number | null; text: string }[];
+  nodes: { name: string; address: string; roles: string[]; line: number | null }[];
+  recommend: { key: string; title: string; now: string; to: string; why: string }[];
+  /** 파드 대역으로 둘 수 있는 노드 수. */
+  room: number | null;
+}
 export interface BuildEditInput { addNodes?: BuildHost[]; removeNode?: string; variable?: string; value?: string }
 export interface BuildSsh { username: string; port: number; password?: string; privateKey?: string; useSudo: boolean }
 export interface BuildRunInput { kind: BuildKind; nodes?: string[]; kubesprayVersion?: string; k8sVersion?: string; serial?: number; ungraceful?: boolean; note?: string }
@@ -8153,4 +8196,5 @@ export interface BuildRegisterInput {
   inventoryPath?: string;
   extraVarsPath?: string;
   kubesprayVersion: string;
+  runner?: string | null;
 }

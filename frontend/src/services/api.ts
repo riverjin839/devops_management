@@ -2938,11 +2938,11 @@ type BuildRunDetail = import('@/types').BuildRun;
 export const clusterBuildApi = {
   settings: () => api.get<import('@/types').BuildSettings>('/cluster-build/settings'),
   saveSettings: (body: import('@/types').BuildSettingsInput & { token: string | null }) => api.put<import('@/types').BuildSettings>('/cluster-build/settings', body),
-  test: () => api.post<Record<'gitlab' | 'runner', { ok: boolean; message: string }>>('/cluster-build/settings/test'),
+  test: () => api.post<{ project: string }>('/cluster-build/settings/test'),
   projects: () => api.get<string[]>('/cluster-build/projects'),
   list: () => api.get<{ items: import('@/types').BuildClusterRow[]; unregistered: { id: string; name: string }[] }>('/cluster-build/clusters'),
   register: (body: import('@/types').BuildRegisterInput) => api.post<import('@/types').BuildClusterRow>('/cluster-build/clusters', body),
-  update: (id: string, body: { project: string; branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string }) => api.put(buildPath(id), body),
+  update: (id: string, body: { project: string; branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string; runner: string | null; forks: number | null }) => api.put(buildPath(id), body),
   unregister: (id: string) => api.delete(buildPath(id)),
   get: (id: string) => api.get<import('@/types').BuildCluster>(buildPath(id)),
   config: (id: string) => api.get<import('@/types').BuildConfig>(`${buildPath(id)}/config`),
@@ -2950,7 +2950,24 @@ export const clusterBuildApi = {
   diff: (id: string, params: { base?: string; other?: string }) =>
     api.get<{ base: string; head: string; rows: import('@/types').BuildDiffRow[] }>(`${buildPath(id)}/diff`, { params }),
   conform: (id: string) => api.get<{ sha: string; rows: import('@/types').BuildConformRow[] }>(`${buildPath(id)}/conform`),
-  createFiles: (id: string, body: import('@/types').BuildFilesInput) => api.post<import('@/types').BuildMr>(`${buildPath(id)}/files`, body),
+  createFiles: (id: string, body: import('@/types').BuildSource & { apiEndpoint?: string }) => api.post<import('@/types').BuildMr>(`${buildPath(id)}/files`, body),
+  source: (id: string) => api.get<{ head: string; inventory: string; extraVars: string | null }>(`${buildPath(id)}/source`),
+  checkSource: (id: string, body: import('@/types').BuildSource & { head: string }) => api.post<import('@/types').BuildPlanCheck>(`${buildPath(id)}/source/check`, body),
+  saveSource: (id: string, body: import('@/types').BuildSource & { head: string }) => api.put<import('@/types').BuildMr>(`${buildPath(id)}/source`, body),
+  runners: () => api.get<import('@/types').BuildRunnerRow[]>('/cluster-build/runners'),
+  startProbe: (body: { kind: 'prepare' | 'ssh'; runner: string; hosts?: string[]; port?: number }) => api.post<import('@/types').BuildProbe>('/cluster-build/probes', body),
+  probe: (id: string) => api.get<import('@/types').BuildProbe>(`/cluster-build/probes/${id}`),
+  servers: () => api.get<import('@/types').BuildServer[]>('/cluster-build/servers'),
+  checkServers: (hosts: import('@/types').BuildHost[], ssh: import('@/types').BuildSsh) =>
+    api.post<import('@/types').BuildLogin[]>('/cluster-build/servers/check', { hosts, ssh }, { timeout: 120_000 }),
+  planRoles: (hosts: { name: string; rack: string | null; cpu: number | null; memoryGb: number | null }[]) => api.post<{ controlPlane: string[] }>('/cluster-build/plan/roles', { hosts }),
+  planApi: (body: { controlPlane: import('@/types').BuildHost[]; taken: string[]; vip: string | null }) => api.post<import('@/types').BuildApiOptions>('/cluster-build/plan/api', body),
+  planDraft: (body: {
+    kubesprayVersion: string; k8sVersion: string; networkPlugin: string; controlPlane: import('@/types').BuildHost[]; workers: import('@/types').BuildHost[];
+    api: { mode: import('@/types').BuildApiMode; address: string };
+  }) => api.post<import('@/types').BuildSource>('/cluster-build/plan/draft', body),
+  planCheck: (body: import('@/types').BuildSource & { kubesprayVersion: string; runner: string | null; clusterId?: string; apply?: string[]; roles?: Record<string, boolean> }) =>
+    api.post<import('@/types').BuildPlanCheck & import('@/types').BuildSource & { forks: number }>('/cluster-build/plan/check', body),
   edit: (id: string, body: import('@/types').BuildEditInput) => api.post<import('@/types').BuildMr>(`${buildPath(id)}/edits`, body),
   runs: (id: string) => api.get<{ total: number; items: import('@/types').BuildRunRow[] }>(`${buildPath(id)}/runs`, { params: { limit: 200 } }),
   upgradePath: (id: string) =>
