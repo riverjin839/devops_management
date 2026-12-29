@@ -125,6 +125,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 |---|---|---|
 | Ansible Playbooks | `/playbooks` | [`playbooks.md`](screens/playbooks.md) |
 | 스크립트 라이브러리 | `/scripts` | [`scripts.md`](screens/scripts.md) |
+| K8S 인젝터 | `/injector` | [`injector.md`](screens/injector.md) |
 
 ## 업무 관리 그룹 — 업무 관리 게시판 / 워크플로우
 

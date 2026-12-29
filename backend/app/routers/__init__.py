@@ -73,6 +73,7 @@ from app.routers.manager import router as manager_router
 from app.routers.node_inspector import router as node_inspector_router
 from app.routers.lifecycle import router as lifecycle_router
 from app.routers.inspector import router as inspector_router
+from app.routers.injector import router as injector_router
 from app.routers.cluster_build import report_router as cluster_build_report_router
 from app.routers.cluster_build import router as cluster_build_router
 from app.routers.cluster_build_plan import router as cluster_build_plan_router
@@ -128,6 +129,7 @@ __all__ = [
     "node_inspector_router",
     "lifecycle_router",
     "inspector_router",
+    "injector_router",
     "cluster_build_report_router",
     "cluster_build_router",
     "cluster_build_plan_router",

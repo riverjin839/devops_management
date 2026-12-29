@@ -2931,6 +2931,28 @@ export const mcpApi = {
   revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
 };
 
+export const injectorApi = {
+  meta: () => api.get<import('@/types').InjectorMeta>('/injector/meta'),
+  saveExecutor: (key: import('@/types').InjectorExecutor, body: import('@/types').InjectorExecutorSettings) =>
+    api.put(`/injector/executors/${key}`, body),
+  jobs: (clusterId: string) => api.get<{ jobs: import('@/types').InjectorJob[] }>(`/injector/clusters/${clusterId}/jobs`),
+  createJob: (clusterId: string, body: import('@/types').InjectorJobInput) =>
+    api.post<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs`, body),
+  updateJob: (clusterId: string, jobId: string, body: import('@/types').InjectorJobInput) =>
+    api.put<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs/${jobId}`, body),
+  deleteJob: (clusterId: string, jobId: string) => api.delete(`/injector/clusters/${clusterId}/jobs/${jobId}`),
+  nodes: (clusterId: string) => api.get<{ nodes: import('@/types').InjectorNode[] }>(`/injector/clusters/${clusterId}/nodes`),
+  plan: (clusterId: string, jobId: string) => api.get<import('@/types').InjectorPlan>(`/injector/clusters/${clusterId}/jobs/${jobId}/plan`),
+  runs: (clusterId: string) => api.get<{ runs: import('@/types').InjectorRun[] }>(`/injector/clusters/${clusterId}/runs`),
+  run: (clusterId: string, runId: string) => api.get<import('@/types').InjectorRun>(`/injector/clusters/${clusterId}/runs/${runId}`),
+  cancelRun: (clusterId: string, runId: string) => api.post(`/injector/clusters/${clusterId}/runs/${runId}/cancel`),
+  saveSchedule: (clusterId: string, jobId: string, body: { cron: string; enabled: boolean; ssh?: import('@/types').InspectorSshAuth; clearSsh?: boolean }) =>
+    api.put<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs/${jobId}/schedule`, body),
+  check: (clusterId: string, executor: import('@/types').InjectorExecutor, body: { node?: string; ssh?: import('@/types').InspectorSshAuth }) =>
+    api.post<{ rows: import('@/types').InjectorCheckRow[] }>(`/injector/clusters/${clusterId}/executors/${executor}/check`, body),
+  runStreamUrl: (clusterId: string, jobId: string) => `/api/v1/injector/clusters/${clusterId}/jobs/${jobId}/runs`,
+};
+
 const buildPath = (clusterId: string) => `/cluster-build/clusters/${clusterId}`;
 type BuildRunDetail = import('@/types').BuildRun;
 
