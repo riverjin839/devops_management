@@ -33,6 +33,11 @@ celery_app.conf.update(
     broker_connection_timeout=3,
     broker_transport_options={"socket_timeout": 10, "socket_connect_timeout": 3},
     task_publish_retry_policy={"max_retries": 2, "interval_start": 0, "interval_step": 0.5, "interval_max": 1},
+    # 큐잉할 때 결과 백엔드(Redis)도 결과 채널을 구독한다. 기본 재시도가 20회·1초 간격이라 Redis 가
+    # 죽어 있으면 문서·업무 저장 같은 요청이 약 19초 멈췄다 — 발행과 같은 수준(약 1초)에서 포기한다.
+    result_backend_transport_options={
+        "retry_policy": {"max_retries": 2, "interval_start": 0, "interval_step": 0.5, "interval_max": 1},
+    },
     redis_socket_timeout=5,
     redis_socket_connect_timeout=3,
 )
