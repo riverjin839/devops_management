@@ -24,6 +24,14 @@ def connect(cfg: dict[str, Any]) -> Gitlab:
     return Gitlab(cfg)
 
 
+def for_build(cfg: dict[str, Any], b: ClusterBuild) -> dict[str, Any]:
+    """그 클러스터의 프로젝트를 가리키는 연결 설정."""
+    project = b.project or cfg["project"]
+    if not project:
+        raise BuildError(409, "GitLab 프로젝트가 없습니다 — 구성 탭의 「등록 정보」에서 고르세요")
+    return {**cfg, "project": project}
+
+
 def fill(pattern: str, cluster: str, **extra: str) -> str:
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", cluster).strip("-.") or "cluster"
     for k, v in {"cluster": slug, **extra}.items():

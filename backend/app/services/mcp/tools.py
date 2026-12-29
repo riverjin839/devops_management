@@ -69,7 +69,7 @@ def service_path(db: Session, user: User, args: dict[str, Any]) -> Any:
 _STR = {"type": "string"}
 TOOLS: dict[str, Tool] = {
     "list_clusters": Tool("inspect", "볼 수 있는 클러스터 목록", schema(), list_clusters),
-    "best_practices": Tool("inspect", "워크로드 모범 사례 감사 결과(위험·주의)", schema(("cluster",), cluster=CLUSTER),
+    "best_practices": Tool("inspect", "워크로드 권장 설정 점검 결과(위험·주의)", schema(("cluster",), cluster=CLUSTER),
                            best_practices),
     "upgrade_impact": Tool(
         "inspect", "목표 버전까지 올릴 때 제거되는 API 사용·kubelet 버전 차이",

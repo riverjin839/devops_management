@@ -42,6 +42,9 @@ class WorkGuide(Base):
     # synced(동일) / modified(PEP 수정 후 미게시) / error(마지막 동기화 실패) — 미연결이면 NULL
     confluence_sync_status = Column(String(20), nullable=True)
     confluence_sync_error = Column(Text, nullable=True)
+    # Confluence 원본 작성자·마지막 수정자(표시 이름) — author 는 가져온 PEP 사용자로 남는다.
+    confluence_owner = Column(String(100), nullable=True)
+    confluence_last_editor = Column(String(100), nullable=True)
     # 유사 문서 검색용 임베딩(제목+본문) — Celery 비동기로 계산·저장 (동기 쓰기 경로에 없음).
     # deferred() — 기본 SELECT 에 포함되지 않도록 지연 로딩 (work_item.py 의 동일 컬럼 참고).
     embedding = deferred(Column(Vector(settings.embedding_dim), nullable=True))

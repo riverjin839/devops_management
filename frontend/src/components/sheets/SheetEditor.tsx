@@ -776,7 +776,10 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, colla
         }
       }
     } else {
-      const table = html ? parseHtmlTable(html) : null;
+      const tsv = parseTsv(text);
+      // HTML 표가 글자보다 행이 적으면(잘린 HTML·웹 페이지 일부) 글자 쪽을 쓴다 — 서식보다 값이 먼저다
+      const parsed = html ? parseHtmlTable(html) : null;
+      const table = parsed && parsed.length >= tsv.length ? parsed : null;
       if (table) {
         table.forEach((row, i) => row.forEach((x, j) => {
           const r = r0 + i;
@@ -786,7 +789,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, colla
           out.push({ r, c, cell: f !== undefined ? { r, c, f, s } : v !== undefined ? { r, c, v, s } : s !== undefined ? { r, c, s } : undefined });
         }));
       } else {
-        parseTsv(text).forEach((row, i) => row.forEach((raw, j) => {
+        tsv.forEach((row, i) => row.forEach((raw, j) => {
           const r = r0 + i;
           const c = c0 + j;
           out.push({ r, c, cell: commitValue(r, c, raw) });

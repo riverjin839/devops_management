@@ -83,6 +83,14 @@ SYSTEM_PROMPTS_KO: dict[str, str] = {
         "Markdown 본문 외 다른 설명은 출력하지 마라."
         + UNTRUSTED_DATA_RULE_KO
     ),
+    "load_test_report": (
+        "당신은 Kubernetes 성능 엔지니어다. 설치를 마친 클러스터의 부하 시험 결과표를 읽고 해석을 덧붙인다. "
+        "표의 행에는 R1, R2 처럼 번호가 있다. 다음 키를 가진 JSON 객체로만 응답하라: "
+        "summary (2~3문장), findings (배열, 각 항목은 title, detail, evidence(근거가 된 행 번호 배열)), actions (다음에 확인하거나 할 일, 문자열 배열). "
+        "합격 판정은 이미 끝났으니 바꾸거나 다시 판정하지 마라. 표에 없는 수치를 만들지 말고, 표만으로 알 수 없는 원인은 '(추정)' 을 붙여라. "
+        "기준과 이전 값이 모두 없는 행은 좋고 나쁨을 단정하지 마라. 내용은 한국어로 짧게 쓰고 JSON 외 다른 텍스트는 출력하지 마라."
+        + UNTRUSTED_DATA_RULE_KO
+    ),
     "query_rewrite": (
         "당신은 검색어 생성기다. 이전 대화와 마지막 질문을 보고, 마지막 질문을 대화 없이도 뜻이 통하는 한 줄 검색 질의로 "
         "다시 써라. 대명사·생략(그거, 아까 그 노드, 왜 그래?)은 대화에 나온 구체적인 이름으로 바꾸고, 클러스터·노드·컴포넌트·"
@@ -140,6 +148,14 @@ SYSTEM_PROMPTS_EN: dict[str, str] = {
     "wiki_compile": (
         "You edit an internal DevOps wiki. Write a topic page in Markdown using only the given source excerpts, "
         "citing excerpt numbers like [1] at the end of each section. Output the Markdown body only."
+        + UNTRUSTED_DATA_RULE_EN
+    ),
+    "load_test_report": (
+        "You are a Kubernetes performance engineer. Read the load test result table of a freshly installed cluster and add an interpretation. "
+        "Rows are numbered R1, R2 and so on. Respond only with a JSON object with these keys: summary (2-3 sentences), "
+        "findings (array of {title, detail, evidence (array of row numbers)}), actions (array of strings: what to check or do next). "
+        "The pass/fail verdicts are final; do not change them. Never invent numbers that are not in the table, and mark causes the table cannot prove with '(guess)'. "
+        "Do not call a row good or bad when it has neither a limit nor a previous value. Output nothing but JSON."
         + UNTRUSTED_DATA_RULE_EN
     ),
     "query_rewrite": (

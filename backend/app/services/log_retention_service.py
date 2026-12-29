@@ -22,6 +22,7 @@ from app.models.node_nic_daily import NodeNicDailySnapshot
 from app.models.node_health import NodeHealthEvent, NodeHealthSpan
 from app.models.node_inspector import NodeInspectRun
 from app.models.inspector import InspectorRun
+from app.models.injector import InjectorRun
 from app.models.drop_trace import DropTraceRun
 from app.models.llm_ops import LlmOpsReport, LlmOpsRun
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigChange
@@ -69,6 +70,7 @@ RETENTION_DAYS: dict[str, int] = {
     # 라이프사이클·K8S 인스펙터 실행 이력 — 단계 전환 근거라 1년.
     # K8S 인스펙터 실행 이력 — DAY 전환 근거라 1년.
     "inspector_runs": 365,
+    "injector_runs": 365,
     # K8S LLM OPS 실행 로그(AI 진단·리포트·위키 동기화) — 진단용이라 90일, 운영 점검 리포트는 회고용 1년.
     "llm_ops_runs": 90,
     "llm_ops_reports": 365,
@@ -137,6 +139,7 @@ def purge_all(db: Session) -> dict[str, Any]:
         ("node_health_spans", NodeHealthSpan, NodeHealthSpan.ended_at),
         ("node_inspect_runs", NodeInspectRun, NodeInspectRun.started_at),
         ("inspector_runs", InspectorRun, InspectorRun.started_at),
+        ("injector_runs", InjectorRun, InjectorRun.started_at),
         ("drop_trace_runs", DropTraceRun, DropTraceRun.started_at),
         ("llm_ops_runs", LlmOpsRun, LlmOpsRun.started_at),
         ("llm_ops_reports", LlmOpsReport, LlmOpsReport.created_at),

@@ -5,6 +5,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { formatNumber } from '@/lib/utils';
 import type { BuildRunnerRow, BuildVersionRow } from '@/types';
 import { INPUT } from '../Field';
+import { ProjectField } from '../ProjectField';
 import type { Draft } from './draft';
 
 const CNI = ['calico', 'cilium', 'flannel', 'kube-ovn'];
@@ -33,6 +34,7 @@ export function StepCluster({ draft, patch, versions, runners, branch }: {
         </Row>
         <Row label="K8S 버전" hint={range && `${range.kubespray} 은 ${range.k8sMin}–${range.k8sMax} 를 설치합니다`}><input className={INPUT} value={draft.k8s} spellCheck={false} onChange={(e) => patch({ k8s: e.target.value.trim() })} /></Row>
         <Row label="CNI" hint="파드 네트워크를 만드는 구성요소"><select className={INPUT} value={draft.cni} onChange={(e) => patch({ cni: e.target.value })}>{CNI.map((x) => <option key={x}>{x}</option>)}</select></Row>
+        <div className="max-w-[33.5rem] px-4 py-2"><ProjectField value={draft.project} disabled={fixed} onChange={(project) => patch({ project })} /></div>
         <Row label="브랜치" hint="설정의 규칙으로 정합니다. 등록한 뒤 「등록 정보」에서 바꿀 수 있습니다"><span className="truncate text-muted-foreground">{branch || '—'}</span></Row>
       </MacCard>
       <MacCard title="실행 클러스터" bodyPadding="py-2">

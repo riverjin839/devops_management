@@ -202,6 +202,7 @@ async def search_docs(
             space_key=i.get("space_key", ""),
             url=i.get("url", ""),
             updated=i.get("updated", ""),
+            owner=i.get("created_by", ""),
             linked=str(i.get("id", "")) in linked,
             linked_guide_id=linked.get(str(i.get("id", ""))),
         )
@@ -234,6 +235,13 @@ async def _inline_attachment_images(
         needle = f"/download/attachments/{page_id}/{quote(fn)}"
         html = re.sub(r'src="[^"]*' + re.escape(needle) + '"', f'src="{data_uri}"', html)
     return html
+
+
+def _set_confluence_people(guide: WorkGuide, page: dict) -> None:
+    """원본 작성자·마지막 수정자를 채운다 — 응답에 없으면(권한·구버전) 기존 값을 지우지 않는다."""
+    for attr, key in (("confluence_owner", "created_by"), ("confluence_last_editor", "updated_by")):
+        if page.get(key):
+            setattr(guide, attr, page[key][:100])
 
 
 def _import_changes(guide: WorkGuide, title: str, version) -> list[ConfluenceDocFieldChange]:
@@ -336,7 +344,7 @@ async def import_docs(
 
             previews.append(ConfluenceDocImportPreview(
                 page_id=pid, title=title, space_key=page.get("space_key", ""),
-                version=version, action=action, warnings=warnings, changes=changes,
+                version=version, owner=page.get("created_by", ""), action=action, warnings=warnings, changes=changes,
                 overwrites_local=overwrites_local))
 
             if payload.dry_run:
@@ -345,6 +353,9 @@ async def import_docs(
                 skipped += 1
                 continue
             if action == "unchanged":
+                # 원본 작성자 칸이 생기기 전에 가져온 문서도 다시 가져오기 한 번으로 채운다.
+                if existing.confluence_owner is None:
+                    _set_confluence_people(existing, page)
                 skipped += 1
                 continue
 
@@ -367,6 +378,7 @@ async def import_docs(
                     confluence_sync_status="synced",
                     confluence_sync_error=None,
                 )
+                _set_confluence_people(guide, page)
                 db.add(guide)
                 imported += 1
             else:
@@ -378,6 +390,7 @@ async def import_docs(
                 existing.confluence_synced_at = now
                 existing.confluence_sync_status = "synced"
                 existing.confluence_sync_error = None
+                _set_confluence_people(existing, page)
                 updated += 1
         except Exception as exc:  # noqa: BLE001 — 한 페이지 실패가 배치를 중단시키지 않는다
             logger.exception("Confluence import failed for page %s", pid)
@@ -582,6 +595,7 @@ async def pull_doc(
     guide.confluence_space_key = page.get("space_key") or guide.confluence_space_key
     guide.confluence_url = page.get("url") or guide.confluence_url
     guide.confluence_version = page.get("version")
+    _set_confluence_people(guide, page)
     guide.confluence_synced_at = datetime.utcnow()
     guide.confluence_sync_status = "synced"
     guide.confluence_sync_error = None

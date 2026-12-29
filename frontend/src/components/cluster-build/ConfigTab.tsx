@@ -139,6 +139,7 @@ export function ConfigTab({ build }: { build: BuildCluster }) {
   const [editing, setEditing] = useState(false);
   const config = useBuildConfig(build.clusterId).data;
   const sha = config?.sha;
+  const projectUrl = config?.projectUrl;
   const { canOperate, withHint } = useCanOperate(build.clusterId);
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const off = useUnregisterBuild(build.clusterId);
@@ -150,7 +151,7 @@ export function ConfigTab({ build }: { build: BuildCluster }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <SegTabs mode="tabs" size="md" label="구성 보기" value={view} onChange={setView} options={[['now', '구성'], ['diff', '비교', '지난 커밋이나 다른 클러스터와 다른 값'], ['real', '대조', 'Git 의 값과 실제 클러스터']] as const} />
-        {build.projectUrl && <a className="inline-flex items-center gap-1 text-sm text-primary hover:underline" href={`${build.projectUrl}/-/tree/${build.branch}`} target="_blank" rel="noopener noreferrer">{build.branch}{sha && ` · ${short(sha)}`}<ExternalLink className="h-3.5 w-3.5" aria-hidden /></a>}
+        {projectUrl && <a className="inline-flex items-center gap-1 text-sm text-primary hover:underline" href={`${projectUrl}/-/tree/${build.branch}`} target="_blank" rel="noopener noreferrer">{build.branch}{sha && ` · ${short(sha)}`}<ExternalLink className="h-3.5 w-3.5" aria-hidden /></a>}
         <div className="ml-auto flex gap-4">
           <button type="button" className={BTN} disabled={!canOperate || !config || !!config.missing} title={withHint('인벤토리와 extra vars 원문을 고쳐 MR 로 올립니다')} onClick={() => setEditing(true)}><FilePen className="h-4 w-4" aria-hidden />원문 고치기</button>
           <button type="button" className={BTN} disabled={!canOperate || !!busy} title={busy ?? withHint('브랜치·파일 경로·버전')} onClick={() => setDialog('edit')}>등록 정보</button>

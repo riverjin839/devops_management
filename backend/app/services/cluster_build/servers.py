@@ -27,7 +27,7 @@ def catalog(db: Session, visible: Callable[[Any], bool]) -> list[dict[str, Any]]
     """[{name, address, rack, cpu, memory_gb, os, used_by}] — 이름순. ``used_by`` 가 있으면 다른 클러스터가 쓰는 서버."""
     clusters = {c.id: c for c in db.query(Cluster)}
     label = lambda cid: clusters[cid].name if visible(cid) else "다른 클러스터"  # noqa: E731
-    node_of = {ip: c.id for c in clusters.values() for ip in PLAN._ips(c.node_ips)}
+    node_of = {ip: c.id for c in clusters.values() for ip in PLAN.node_addresses(c.node_ips)}
     racks = dict(db.query(DcRack.id, DcRack.name).all())
     ips: dict[Any, tuple[int, str]] = {}
     for device, purpose, role, address in db.query(DcInterface.device_id, DcInterface.purpose, DcIpAddress.role, DcIpAddress.address) \

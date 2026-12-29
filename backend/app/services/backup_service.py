@@ -41,6 +41,7 @@ BACKUP_VERSION = "1.0"
 
 # 대용량/로그성 — 옵션으로 제외 가능
 LOG_TABLES: frozenset[str] = frozenset({
+    "bench_logs",          # K8S 부하 시험 ▸ 단계 출력(gzip) — 결과(bench_runs)는 백업한다
     "cluster_build_probes",  # K8S 구축 ▸ 실행 클러스터 확인 — 하루 뒤 지운다
     "cluster_build_logs",  # K8S 구축 ▸ 설치 출력(gzip) — 작업 기록(cluster_build_runs)은 백업한다
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
@@ -96,6 +97,7 @@ LOG_TABLES: frozenset[str] = frozenset({
     "node_inspect_runs",
     # K8S 인스펙터 실행 이력 — 항목별 결과·단계·로그(로그성, 365일). 항목·그룹·최신 결과는 설정이라 포함.
     "inspector_runs",
+    "injector_runs",
     # K8S LLM OPS 실행 로그(로그성, 90일)·위키 청크(문서에서 다시 만드는 파생 데이터, 임베딩 대용량).
     "llm_ops_runs",
     "llm_wiki_chunks",
@@ -133,6 +135,7 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
     "isilon_servers": ["encrypted_password", "encrypted_private_key"],
     # 인스펙터 정기 실행 SSH 접속 정보 — 암호문이지만 export 기본 마스킹.
     "inspector_schedules": ["encrypted_password", "encrypted_private_key"],
+    "injector_jobs": ["encrypted_password", "encrypted_private_key"],
     # 사내 LLM 서비스 API 키 — 암호문이지만 export 기본 마스킹 (SECRET_KEY 유출 대비).
     "llm_credentials": ["api_key"],
     # 공통 서비스 접속 정보(앱 API 토큰·SSH·LDAP 바인드) — EncryptedText 라 export 시 평문이 되므로 기본 마스킹.

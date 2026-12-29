@@ -267,6 +267,10 @@ def start(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, cluster
     """설치 Job 을 띄운다. 점검한 커밋과 지금 브랜치가 같을 때만."""
     db.execute(func.pg_advisory_xact_lock(func.hashtextextended("cluster_build:start", 0)).select())
     locked(db, run, "ready")
+    from app.services.load_test.runner import live_run
+
+    if bench := live_run(db, cluster.id):
+        raise BuildError(409, f"부하 시험 #{bench.seq} 이 실행 중입니다")
     to = runner(cfg, b.runner)
     if not to["reporter_image"]:
         raise BuildError(422, "구축 설정의 실행 클러스터에 보고기 이미지를 넣으세요")
@@ -455,7 +459,7 @@ def after(db: Session, run: ClusterBuildRun) -> Optional[InspectorRun]:
         db.rollback()
         _log.info("cluster build node basics skipped: %s", str(e)[:200])
     try:
-        with source.connect(cfg) as gl:
+        with source.connect(source.for_build(cfg, b)) as gl:
             _confirm_saved(db, gl, run)
     except (GitlabError, BuildError) as e:
         return _review(db, run, e.message)
