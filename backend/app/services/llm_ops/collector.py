@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 SEV_RANK = {"info": 1, "warning": 2, "critical": 3}
 SOURCES = ("inspector", "node")
-SOURCE_LABELS = {"inspector": "K8S 인스펙터", "node": "노드 인스펙터"}
+SOURCE_LABELS = {"inspector": "K8S 인스펙터", "node": "노드 검사"}
 MAX_EVIDENCE = 600
 
 
@@ -84,7 +84,7 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
         if not sev:
             continue
         rem = f.get("remediation") or {}
-        checks = [{"kind": "ssh", "command": c, "description": "노드 인스펙터 조치 참고", "readonly": False}
+        checks = [{"kind": "ssh", "command": c, "description": "노드 검사 조치 참고", "readonly": False}
                   for c in (rem.get("commands") or [])[:3] if isinstance(c, str)]
         nodes = f.get("nodes") or []
         snap.signals.append({
