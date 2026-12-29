@@ -169,7 +169,7 @@ export function DocumentsPage() {
   );
 
   return (
-    <PageShell density="hub" className="space-y-4">
+    <PageShell density="console" sidebar={false} className="space-y-4">
       <PageHeader
         title="문서 관리"
         titleExtra={<InfoHint label="문서 관리" text={'흩어진 문서(문서·시트·운영 노트·명령어·위키·운영 리포트)를 한 표로 봅니다.\n문서는 Confluence 와 동기화하고, 가져온 문서는 AI 검색·LLM 학습 소스로 편입됩니다.\n트렌드는 종류에서 골랐을 때만 보입니다.'} />}

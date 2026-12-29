@@ -425,7 +425,7 @@ export function WorkGuidePage() {
     if (isNewMode) {
       return (
         <div className="flex-1 overflow-y-auto">
-          <PageShell density="doc" as="div">
+          <PageShell density="console" sidebar={false} as="div">
             <PageHeader
               title="새 페이지"
               description="제목과 본문을 입력하고 저장하면 트리에 추가됩니다."
@@ -448,7 +448,7 @@ export function WorkGuidePage() {
     if (isEditMode && selectedGuide) {
       return (
         <div className="flex-1 overflow-y-auto">
-          <PageShell density="doc" as="div">
+          <PageShell density="console" sidebar={false} as="div">
             <PageHeader
               title="페이지 수정"
               description="필요한 항목을 수정한 뒤 저장 버튼을 누르세요."

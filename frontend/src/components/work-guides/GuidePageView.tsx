@@ -74,7 +74,7 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <PageShell density="doc" as="div">
+      <PageShell density="console" sidebar={false} as="div">
         <Breadcrumb guide={guide} allGuides={allGuides} onSelect={onSelect} />
 
         <div className="flex items-start justify-between gap-4 mb-5">
