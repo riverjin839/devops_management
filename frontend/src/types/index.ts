@@ -7839,7 +7839,41 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
-// ── 상세 서랍 「경로」·「조사」 · MCP ──
+// ── 「권장 설정 점검」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
+export type K8sAuditLevel = 'crit' | 'warn';
+export interface K8sAuditRule { key: string; label: string; category: string; help: string }
+export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }
+export interface K8sAuditFinding extends K8sAuditTarget {
+  rule: string; label: string; category: string; level: K8sAuditLevel; evidence: string;
+}
+export interface K8sAuditResponse {
+  findings: K8sAuditFinding[];
+  passed: (K8sAuditTarget & { rules: number })[];
+  rules: K8sAuditRule[];
+  activeRules: number;
+  errors: string[];
+  scannedAt: string;
+}
+export interface K8sAuditSettings {
+  excludedNamespaces: string[];
+  disabledRules: string[];
+  rules: K8sAuditRule[];
+}
+export interface K8sUpgradeFinding {
+  level: K8sAuditLevel; kind: string; namespace: string; name: string; apiVersion: string;
+  replacement: string; removedIn: string; source: 'live' | 'helm'; release: string;
+}
+export interface K8sUpgradeResponse {
+  current: string;
+  gitVersion: string;
+  target: string;
+  choices: string[];
+  path: string[];
+  findings: K8sUpgradeFinding[];
+  steps: { from: string; to: string; removedApis: string[]; found: number }[];
+  nodes: { total: number; allowedSkew: number; incompatible: { name: string; version: string }[] };
+  errors: string[];
+}
 export type K8sPathResult = 'pass' | 'fail' | 'warn' | 'info';
 export interface K8sPathChain {
   service: string;
