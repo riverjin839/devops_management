@@ -20,6 +20,11 @@ import httpx
 logger = logging.getLogger(__name__)
 
 
+def _created_by(content: dict) -> str:
+    """`expand=history` 의 원본 작성자 표시 이름. Server/DC·Cloud 모두 displayName 이 있다."""
+    return (((content.get("history") or {}).get("createdBy") or {}).get("displayName")) or ""
+
+
 class ConfluenceService:
     """사용자별 세션 쿠키(또는 PAT)로 인스턴스화되는 Confluence 프록시."""
 
@@ -100,7 +105,7 @@ class ConfluenceService:
                     f"{self.base_url}/rest/api/content/search",
                     headers=self._headers(),
                     params={"cql": cql, "limit": max(1, min(int(limit), 100)),
-                            "expand": "space,version"},
+                            "expand": "space,version,history"},
                 )
                 if resp.status_code == 400:
                     detail = ""
@@ -124,6 +129,7 @@ class ConfluenceService:
                         "space_key": ((r.get("space") or {}).get("key") or ""),
                         "url": f"{self.base_url}{webui}" if webui else "",
                         "updated": (((r.get("version") or {}).get("when")) or ""),
+                        "created_by": _created_by(r),
                     })
                 return {"status": "ok", "items": items, "total": data.get("totalSize", len(items))}
         except httpx.ConnectError:
@@ -464,7 +470,7 @@ class ConfluenceService:
                 resp = await client.get(
                     f"{self.base_url}/rest/api/content/{page_id}",
                     headers=self._headers(),
-                    params={"expand": "body.storage,version,space"},
+                    params={"expand": "body.storage,version,space,history"},
                 )
                 if resp.status_code == 404:
                     return {"status": "error", "detail": f"페이지 {page_id} 없음 (404)"}
@@ -485,6 +491,7 @@ class ConfluenceService:
                         # 마지막 수정 시각·수정자 — 게시/가져오기 충돌 확인 화면에 보여 준다.
                         "updated_at": ((data.get("version") or {}).get("when") or ""),
                         "updated_by": ((((data.get("version") or {}).get("by") or {}).get("displayName")) or ""),
+                        "created_by": _created_by(data),
                         "url": f"{self.base_url}{webui}" if webui else "",
                     },
                 }

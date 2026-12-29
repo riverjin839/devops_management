@@ -1,11 +1,11 @@
-// K8S 인스펙터 「업그레이드 영향」 — 목표 버전까지 올리면 제거되는 API 를 쓰는 리소스·Helm 릴리스, kubelet 버전 차이(조회 전용).
+// K8S 구축 ▸ 클러스터 ▸ 업그레이드 영향 — 목표 버전까지 올리면 제거되는 API 를 쓰는 리소스·Helm 릴리스, kubelet 버전 차이(조회 전용).
 import { useState } from 'react';
 import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/common';
+import { INPUT, ROW, TABLE } from '@/components/k8s-inspector/inspectorMeta';
 import { LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { useK8sUpgradeImpact, usePartialErrorsToast } from '@/hooks/useK8sAudit';
 import { cn, formatNumber } from '@/lib/utils';
-import { INPUT, ROW, TABLE } from './inspectorMeta';
 
 const MONO = 'font-mono text-xs';
 

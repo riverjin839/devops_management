@@ -18,6 +18,7 @@ class ClusterBuild(Base):
     __tablename__ = "cluster_builds"
 
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), primary_key=True)
+    project = Column(String(300), nullable=True)            # 설정의 그룹에서 고른 GitLab 프로젝트. 비우면 설정의 프로젝트
     branch = Column(String(200), nullable=False)
     inventory_path = Column(String(300), nullable=False)
     extra_vars_path = Column(String(300), nullable=True)

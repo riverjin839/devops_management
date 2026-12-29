@@ -7,6 +7,8 @@ export interface Draft {
   /** 등록까지 끝났으면 그 클러스터. 이름·버전·실행 클러스터는 더 바꾸지 않는다. */
   clusterId?: string;
   name: string;
+  /** 설정의 GitLab 그룹에서 고른 프로젝트. 비우면 설정의 프로젝트. */
+  project: string;
   kubespray: string;
   k8s: string;
   cni: string;
@@ -23,7 +25,7 @@ export interface Draft {
   step: number;
 }
 
-const EMPTY: Draft = { name: '', kubespray: '', k8s: '', cni: 'calico', runner: null, nodes: [], added: [], api: { mode: null, vip: '', lb: '' }, source: null, madeFrom: '', step: 0 };
+const EMPTY: Draft = { name: '', project: '', kubespray: '', k8s: '', cni: 'calico', runner: null, nodes: [], added: [], api: { mode: null, vip: '', lb: '' }, source: null, madeFrom: '', step: 0 };
 const key = (clusterId: string | null) => `pep:build-draft:${clusterId ?? 'new'}`;
 
 export function useDraft(clusterId: string | null, initial: Partial<Draft>) {

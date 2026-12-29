@@ -51,6 +51,7 @@ celery_app.conf.task_routes = {
     "app.celery_app.run_llm_ops_analysis": {"queue": "llm"},
     "app.celery_app.run_llm_ops_report": {"queue": "llm"},
     "app.celery_app.sync_llm_wiki_source": {"queue": "llm"},
+    "app.celery_app.run_load_test_analysis": {"queue": "llm"},
 }
 
 # Beat 스케줄 설정
@@ -90,6 +91,12 @@ celery_app.conf.beat_schedule = {
     # K8S 인스펙터 정기 실행 — (클러스터, 그룹)별 cron 을 매분 평가해 때가 된 그룹을 run_inspector_job 으로 큐잉.
     "inspector-schedule-dispatcher": {
         "task": "app.celery_app.dispatch_inspector_schedules",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
+    # K8S 인젝터 정기 실행 — 작업별 cron 을 매분 평가해 run_injector_job 으로 큐잉.
+    "injector-schedule-dispatcher": {
+        "task": "app.celery_app.dispatch_injector_schedules",
         "schedule": crontab(minute="*"),
         "options": {"expires": 55},
     },
@@ -341,6 +348,26 @@ def run_inspector_job(self, run_id: str, schedule_id: str):
             schedule.execute(db, run_id, schedule_id)
         except schedule.ClusterBusy:
             raise self.retry(countdown=15) from None
+
+
+@celery_app.task(name="app.celery_app.dispatch_injector_schedules", ignore_result=True)
+def dispatch_injector_schedules():
+    """때가 된 인젝터 정기 실행을 큐에 넣는다."""
+    from app.database import SessionLocal
+    from app.services.injector import schedule
+
+    with SessionLocal() as db:
+        return {"queued": schedule.dispatch(db)}
+
+
+@celery_app.task(name="app.celery_app.run_injector_job", ignore_result=True)
+def run_injector_job(run_id: str):
+    """인젝터 정기 실행 1회."""
+    from app.database import SessionLocal
+    from app.services.injector import schedule
+
+    with SessionLocal() as db:
+        schedule.execute(db, run_id)
 
 
 @celery_app.task(bind=True, name="app.celery_app.run_cluster_item_dispatcher", ignore_result=True)
@@ -1531,10 +1558,38 @@ def dispatch_llm_wiki_sync():
 def watch_cluster_builds():
     from app.database import SessionLocal
     from app.services.cluster_build import probe, runs
+    from app.services.load_test import runner
 
     with SessionLocal() as db:
         probe.sweep(db)
-        return runs.watch(db)
+        out = runs.watch(db)
+        for run_id in runner.watch(db):
+            run_load_test.delay(run_id)
+        return out
+
+
+@celery_app.task(name="app.celery_app.run_load_test", ignore_result=True, time_limit=10_800, soft_time_limit=10_500)
+def run_load_test(run_id: str):
+    """K8S 부하 시험 1번 — 대상 클러스터에 시험 파드를 차례로 띄우고 결과를 남긴 뒤 지운다. 묶음이면 다음 시험을 넣는다."""
+    from app.database import SessionLocal
+    from app.models.load_test import BenchRun
+    from app.services.load_test import runner
+
+    with SessionLocal() as db:
+        runner.execute(db, run_id)
+        run = db.get(BenchRun, run_id)
+        if run is not None and run.suite_id and (following := runner.next_in_suite(db, run.suite_id)):
+            run_load_test.delay(following)
+
+
+@celery_app.task(name="app.celery_app.run_load_test_analysis", ignore_result=True, time_limit=900)
+def run_load_test_analysis(subject_id: str):
+    """부하 시험 결과의 AI 분석 — 결과만 읽고 클러스터에는 닿지 않는다."""
+    from app.database import SessionLocal
+    from app.services.load_test import ai
+
+    with SessionLocal() as db:
+        _run_async(ai.analyze(db, subject_id))
 
 
 @celery_app.task(name="app.celery_app.run_cluster_build_after", ignore_result=True)

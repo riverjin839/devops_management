@@ -8,6 +8,7 @@ const LIVE: readonly BuildStatus[] = ['check', 'queued', 'running', 'post'];
 export const isLive = (s: BuildStatus | undefined) => !!s && LIVE.includes(s);
 
 export const useBuildSettings = () => useQuery({ queryKey: [...ROOT, 'settings'], queryFn: async () => (await buildApi.settings()).data });
+export const useBuildProjects = (enabled: boolean) => useQuery({ queryKey: [...ROOT, 'projects'], queryFn: async () => (await buildApi.projects()).data, enabled, retry: false, staleTime: 60_000 });
 export const useBuildRunners = () => useQuery({ queryKey: [...ROOT, 'runners'], queryFn: async () => (await buildApi.runners()).data });
 export const useBuildServers = () => useQuery({ queryKey: [...ROOT, 'servers'], queryFn: async () => (await buildApi.servers()).data, staleTime: 60_000 });
 /** 고칠 원문 — 고치는 동안 저절로 다시 읽지 않는다. */

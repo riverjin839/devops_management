@@ -1,0 +1,65 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>K8S 부하 시험 목업</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F7F7FA;color:#000;font:14px/1.5 Pretendard,"Noto Sans KR","WenQuanYi Zen Hei",sans-serif;padding:24px}
+h2{font-size:13px;color:#5D6B80;margin:28px 0 8px}h2:first-child{margin-top:0}
+.wrap{max-width:1080px;margin:auto}
+.tabs{display:flex;gap:20px;border-bottom:1px solid #ddd;margin-bottom:12px;align-items:center}.tabs span:not(.btn){padding:8px 0}.tabs .btn{margin-bottom:6px}.tabs .on{border-bottom:2px solid #5c51d6;font-weight:700}
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 2px rgb(0 0 0/.1),0 1px 4px rgb(0 0 0/.06);overflow:hidden;margin-bottom:12px}
+.head{background:#e4e4ea;padding:8px 12px;font-weight:700;display:flex;gap:8px;align-items:center}.head .r{margin-left:auto;display:flex;gap:8px}
+table{width:100%;border-collapse:separate;border-spacing:0 3px}th,td{padding:7px 12px;text-align:left}th{font-weight:700}.n{text-align:right;font-variant-numeric:tabular-nums}
+.link{color:#0369a1;font-weight:600}.mut{color:#5D6B80}.bad{color:#c62828;font-weight:600}
+.btn{display:inline-block;height:32px;padding:0 12px;border:1px solid #cfd0d8;border-radius:6px;background:#fff;line-height:30px;box-shadow:0 1px 2px rgb(0 0 0/.1);margin-left:auto}
+.btn.p{background:#5c51d6;border-color:#5c51d6;color:#fff}
+.seg{display:inline-flex;border:1px solid #cfd0d8;border-radius:6px;overflow:hidden}.seg span{padding:4px 16px}.seg .on{background:#5c51d6;color:#fff}
+.field{border:1px solid #cfd0d8;border-radius:6px;padding:5px 10px;min-width:260px;display:inline-block}
+.modal{max-width:560px;margin:auto;background:#fff;border-radius:8px;box-shadow:0 8px 30px rgb(0 0 0/.18);padding:20px}
+dl{display:grid;grid-template-columns:96px 1fr;gap:10px 12px;margin:12px 0;align-items:center}dt{font-weight:700}dd{margin:0}
+pre{background:#14151a;color:#e6e6e6;border-radius:6px;padding:10px 12px;font-size:12px;margin:0;white-space:pre-wrap}
+.split{display:grid;grid-template-columns:260px 1fr}.steps{border-right:1px solid #e5e5ea;padding:8px}.steps div{padding:5px 8px;border-radius:6px;display:flex;justify-content:space-between}.steps .on{background:#eeecfb;font-weight:700}
+.pad{padding:12px}
+</style>
+<div class="wrap">
+
+<h2>① 시험 탭</h2>
+<div class="tabs"><span>진행</span><span>구성</span><span class="on">시험</span><span>이력</span><span class="btn p">설치 후 시험</span></div>
+<div class="card"><div class="head">시험</div><table>
+<tr><th>시험</th><th>도구</th><th>대상</th><th>마지막 결과</th><th>판정</th><th class="n">시각</th><th></th></tr>
+<tr><td class="link">etcd 디스크</td><td>fio</td><td>cp-1, cp-2, cp-3</td><td>fdatasync p99 4.2 ms</td><td>정상</td><td class="n mut">2시간 전</td><td class="n"><span class="btn">실행</span></td></tr>
+<tr><td class="link">스토리지</td><td>fio</td><td>ceph-rbd</td><td>4k 읽기 8,120 IOPS</td><td class="bad">미달</td><td class="n mut">2시간 전</td><td class="n"><span class="btn">실행</span></td></tr>
+<tr><td class="link">스토리지 진단</td><td>kubestr</td><td>ceph-rbd</td><td>스냅샷 지원</td><td>정상</td><td class="n mut">어제</td><td class="n"><span class="btn">실행</span></td></tr>
+<tr><td class="link">네트워크</td><td>iperf3</td><td>노드 3대</td><td>최저 9.1 Gbps</td><td>정상</td><td class="n mut">어제</td><td class="n"><span class="btn">실행</span></td></tr>
+<tr><td>클러스터 부하</td><td>kube-burner</td><td>—</td><td class="mut">—</td><td class="mut">—</td><td class="n mut">—</td><td class="n"><span class="btn">실행</span></td></tr>
+</table></div>
+
+<h2>② 실행 창</h2>
+<div class="modal"><b style="font-size:16px">스토리지 시험</b>
+<dl>
+<dt>StorageClass</dt><dd><span class="field">ceph-rbd ▾</span></dd>
+<dt>강도</dt><dd><span class="seg"><span>가벼움</span><span class="on">표준</span><span>강함</span></span></dd>
+<dt>예상</dt><dd>약 6분 · PVC 10 GiB · 스토리지 부하 발생</dd>
+<dt>고급</dt><dd class="mut">▸</dd>
+<dt>명령</dt><dd><pre>fio --name=randread --filename=/data/pep.fio --size=8G --direct=1
+    --rw=randread --bs=4k --iodepth=32 --runtime=60 --time_based
+    --output-format=json
+  … 랜덤 쓰기 · 순차 읽기 · 순차 쓰기</pre></dd>
+<dt>클러스터 이름</dt><dd><span class="field mut">prod-k8s</span></dd>
+</dl>
+<div style="display:flex;justify-content:flex-end;gap:8px"><span class="btn" style="margin:0">취소</span><span class="btn p" style="margin:0">시작</span></div></div>
+
+<h2>③ 결과</h2>
+<div class="card"><div class="head">스토리지 #4 · ceph-rbd · 표준<span class="mut" style="font-weight:400">6분 12초 · admin</span><span class="r"><span class="btn">AI 분석</span><span class="btn">내보내기</span><span class="btn">다시 실행</span></span></div>
+<table><tr><th>항목</th><th class="n">값</th><th class="n">기준</th><th class="n">이전</th><th class="n">p99 지연</th><th>판정</th></tr>
+<tr><td>랜덤 읽기 4k</td><td class="n">8,120 IOPS</td><td class="n">10,000 이상</td><td class="n">11,340</td><td class="n">18.4 ms</td><td class="bad">미달</td></tr>
+<tr><td>랜덤 쓰기 4k</td><td class="n">5,480 IOPS</td><td class="n">3,000 이상</td><td class="n">5,610</td><td class="n">22.1 ms</td><td>정상</td></tr>
+<tr><td>순차 읽기 1M</td><td class="n">612 MB/s</td><td class="n">—</td><td class="n">640</td><td class="n">41.0 ms</td><td class="mut">—</td></tr>
+<tr><td>순차 쓰기 1M</td><td class="n">388 MB/s</td><td class="n">—</td><td class="n">402</td><td class="n">66.2 ms</td><td class="mut">—</td></tr></table></div>
+<div class="card"><div class="head">단계</div><div class="split"><div class="steps">
+<div><span>✓ 사전 확인</span><span class="mut">4초</span></div><div><span>✓ PVC 생성</span><span class="mut">11초</span></div><div class="on"><span>✓ 랜덤 읽기</span><span class="mut">1분</span></div><div><span>✓ 랜덤 쓰기</span><span class="mut">1분</span></div><div><span>✓ 순차 읽기</span><span class="mut">1분</span></div><div><span>✓ 순차 쓰기</span><span class="mut">1분</span></div><div><span>✓ 정리</span><span class="mut">14초</span></div></div>
+<div class="pad"><pre>$ fio --name=randread --filename=/data/pep.fio --size=8G …
+randread: (g=0): rw=randread, bs=4k, ioengine=libaio, iodepth=32
+  read: IOPS=8120, BW=31.7MiB/s
+    clat percentiles (usec): 50.00th=[ 3261], 99.00th=[18482]</pre></div></div></div>
+<div class="card"><div class="head" title="LLM 해석 — 판정에는 쓰지 않음">AI 분석</div><div class="pad">
+<b>랜덤 읽기가 이전보다 28% 낮습니다.</b> 쓰기와 순차 처리량은 거의 같아 읽기 경로를 먼저 확인할 만합니다.<br>
+확인할 것: Ceph OSD 복구·리밸런스 진행 여부, 시험 파드가 뜬 노드의 NIC 사용률.</div></div>
+</div></html>

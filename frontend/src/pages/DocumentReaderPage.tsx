@@ -94,7 +94,7 @@ function InfoPanel({ doc, guide }: { doc: DocDetail; guide?: WorkGuide }) {
       ['서비스', serviceLabel(guide.serviceKey) || null],
       ['공개 범위', guide.visibility === 'private' ? '나만 보기' : '파트 공유'],
     ] as Array<[string, string | null]> : [['분류', doc.category]] as Array<[string, string | null]>),
-    ['상태', doc.status], ['작성자', doc.author ?? (guide?.authorHidden ? '비공개' : null)],
+    ['상태', doc.status], ['작성자', doc.sourceOwner || (doc.author ?? (guide?.authorHidden ? '비공개' : null))],
     ['출처', doc.source], ['수정일', (doc.updatedAt || '').slice(0, 16).replace('T', ' ')],
     ...doc.info.map((i): [string, string] => [i.label, i.value]),
   ];
@@ -140,10 +140,10 @@ export function DocumentReaderPage() {
   };
 
   const back = { to: '/documents', label: '문서 관리' };
-  if (isLoading) return <PageShell density="hub"><LoadingState /></PageShell>;
+  if (isLoading) return <PageShell density="console" sidebar={false}><LoadingState /></PageShell>;
   if (isError || !doc) {
     return (
-      <PageShell density="hub" className="space-y-4">
+      <PageShell density="console" sidebar={false} className="space-y-4">
         <PageHeader title="문서" back={back} />
         <ErrorState error={error} title="문서를 열지 못했습니다" onRetry={() => { void refetch(); }} />
       </PageShell>
@@ -152,7 +152,7 @@ export function DocumentReaderPage() {
   const editUrl = EDIT_URL[doc.kind]?.(doc.id);
 
   return (
-    <PageShell density="hub" className="space-y-4">
+    <PageShell density="console" sidebar={false} className="space-y-4">
       <PageHeader
         title={doc.title}
         back={back}
@@ -205,8 +205,8 @@ export function DocumentReaderPage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-        <MacCard bodyPadding="px-6 py-5">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+        <MacCard bodyPadding="px-4 py-3">
           {!doc.body.trim()
             ? <EmptyState title="본문 없음" />
             : doc.bodyFormat === 'html' ? <RichContent content={doc.body} /> : <Markdown text={doc.body} />}

@@ -50,7 +50,8 @@ def world(db):
     old = datetime.utcnow() - timedelta(days=3)
     db.add_all([
         WorkGuide(title=f"공유 {tag}", status="active", category="k8s", updated_at=datetime.utcnow()),
-        WorkGuide(title=f"재게시 {tag}", status="active", confluence_page_id="1",
+        WorkGuide(title=f"재게시 {tag}", status="active", confluence_page_id="1", author="tester",
+                  confluence_owner="정보안", confluence_last_editor="최네트",
                   confluence_sync_status="modified", updated_at=old),
         WorkGuide(title=f"비공개 {tag}", status="active", tenant_id=tenant.id, content="<p>비밀 절차</p>"),
     ])
@@ -92,6 +93,22 @@ def test_problem_rows_come_first_with_reason(db, world):
     assert rows[0]["source"] == "confluence"
     assert rows[0]["open_url"] == f"/documents/guide/{rows[0]['id']}"
     assert rows[0]["origin_url"] == f"/documents/guide/{rows[0]['id']}"
+    assert (rows[0]["author"], rows[0]["source_owner"], rows[0]["source_last_editor"]) == ("tester", "정보안", "최네트")
+    doc = doc_index.detail(db, TenantScope(is_admin=True, tenant_ids=frozenset()), ClusterScope(frozenset()),
+                           "guide", rows[0]["id"])
+    assert {"label": "마지막 수정", "value": "최네트"} in doc["info"]
+    assert {"label": "가져옴", "value": "tester"} in doc["info"]
+
+
+def test_hidden_author_also_hides_confluence_people(db, world):
+    tag = world["tag"]
+    guide = db.query(WorkGuide).filter(WorkGuide.title == f"재게시 {tag}").one()
+    guide.show_author, guide.created_by = False, "someone-else"
+    db.commit()
+    outsider = TenantScope(is_admin=False, tenant_ids=frozenset(), username="tester")
+    row = next(r for r in doc_index.collect(db, outsider, ClusterScope(frozenset()), kinds=("guide",), q=tag)
+               if r["title"] == f"재게시 {tag}")
+    assert (row["author"], row["source_owner"], row["source_last_editor"]) == (None, None, None)
 
 
 def test_cluster_scoped_kinds_hide_hidden_clusters(db, world):

@@ -1,7 +1,7 @@
 // K8S 신규 구축(`/build/new`) — 클러스터 정보 → 설치할 노드 → 인벤토리 확인 → 등록. `?cluster=` 면 등록만 해 둔 클러스터를 이어서 한다.
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { EmptyState, ErrorState, LoadingState, ManualLink, PageHeader, PageShell, StepSlide, useToast } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageHeader, PageShell, StepSlide, useToast } from '@/components/common';
 import { BusyLabel } from '@/components/ui/button';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { StepDot } from '@/components/cluster-build/BuildStepper';
@@ -25,7 +25,7 @@ const STEPS = ['클러스터 정보', '설치할 노드', '인벤토리 확인',
 function Wizard({ settings, runners, build }: { settings: BuildSettings; runners: BuildRunnerRow[]; build: BuildCluster | null }) {
   const first = settings.versions[0];
   const range = (v: string) => settings.versions.find((x) => x.kubespray === v);
-  const { draft: saved, patch, clear } = useDraft(build?.clusterId ?? null, build ? { clusterId: build.clusterId, name: build.name, kubespray: build.kubesprayVersion, runner: build.runner } : {});
+  const { draft: saved, patch, clear } = useDraft(build?.clusterId ?? null, build ? { clusterId: build.clusterId, name: build.name, project: build.project, kubespray: build.kubesprayVersion, runner: build.runner } : {});
   // 저장된 초안의 버전이 설정에서 빠졌으면 첫 버전으로 되돌린다
   const kubespray = build || range(saved.kubespray) ? saved.kubespray : first?.kubespray ?? '';
   const draft: Draft = { ...saved, kubespray, k8s: saved.k8s || range(kubespray)?.k8sMax || '' };
@@ -54,7 +54,7 @@ function Wizard({ settings, runners, build }: { settings: BuildSettings; runners
   const cps = cpsOf(draft).length;
   const bad = draft.nodes.filter((n) => nodeCheck.state[n.name]?.error).length;
   const why = [
-    () => (!draft.name ? '이름을 넣으세요' : !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(draft.name) ? '이름에 쓸 수 없는 글자가 있습니다' : !draft.k8s ? 'K8S 버전을 넣으세요' : !runner?.ready?.ok ? '준비된 실행 클러스터가 없습니다 — 설정에서 준비 확인' : null),
+    () => (!draft.name ? '이름을 넣으세요' : !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(draft.name) ? '이름에 쓸 수 없는 글자가 있습니다' : !draft.k8s ? 'K8S 버전을 넣으세요' : !draft.project && !settings.project ? 'GitLab 프로젝트를 고르세요' : !runner?.ready?.ok ? '준비된 실행 클러스터가 없습니다 — 설정에서 준비 확인' : null),
     () => (!draft.nodes.length ? '노드를 고르세요' : !cps ? '컨트롤 플레인을 정하세요 — 「역할 추천」' : cps % 2 === 0 ? '컨트롤 플레인은 홀수여야 합니다' : nodeCheck.busy ? '접속 확인 중' : bad ? `접속에 실패한 서버 ${formatNumber(bad)}대` : api.error ? 'API 주소를 추천하지 못했습니다' : api.busy ? 'API 주소를 찾는 중' : api.problem),
     () => (!checked ? '검사 중' : checked.issues.length ? `고칠 곳 ${formatNumber(checked.issues.length)}` : null),
     () => null,
@@ -87,7 +87,7 @@ function Wizard({ settings, runners, build }: { settings: BuildSettings; runners
     const address = `https://${choice!.address.includes(':') ? choice!.address : `${choice!.address}:6443`}`;
     try {
       if (at === 0) {
-        id = (await register.mutateAsync({ name: draft.name, apiEndpoint: address, kubesprayVersion: draft.kubespray, runner: draft.runner })).clusterId;
+        id = (await register.mutateAsync({ name: draft.name, project: draft.project, apiEndpoint: address, kubesprayVersion: draft.kubespray, runner: draft.runner })).clusterId;
         patch({ clusterId: id });
         setProgress({ at: ++at, failed: false, notes });
       }
@@ -157,7 +157,7 @@ export function BuildNewPage() {
   const error = settings.error ?? runners.error;
   return (
     <PageShell density="hub" className="flex flex-col gap-3">
-      <PageHeader title="신규 구축" actions={<ManualLink topic="cluster-build" />} />
+      <PageHeader title="신규 구축" />
       {error ? <ErrorState error={error} onRetry={() => { void settings.refetch(); void runners.refetch(); }} />
         : !settings.data || !runners.data ? <LoadingState />
           : !settings.data.configured ? <EmptyState title="GitLab 연결 전" action={{ label: '설정', onClick: () => navigate('/build?tab=settings') }} />

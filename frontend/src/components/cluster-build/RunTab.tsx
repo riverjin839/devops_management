@@ -1,6 +1,6 @@
 // 진행 — 지금 작업(없으면 마지막 작업)의 큰 단계와, 고른 단계의 내용.
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ExternalLink, FilePlus2, GitPullRequestArrow, Plus } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, useToast } from '@/components/common';
 import { BusyLabel } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { useBuildAction, useBuildConfig, useBuildConfigState, useBuildRun, useEditBuildConfig } from '@/hooks/useClusterBuild';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { BUILD_NEW } from '@/lib/clusterHref';
+import { BUILD_NEW, buildHref } from '@/lib/clusterHref';
 import { cn, formatApiError, formatDateTime, formatNumber } from '@/lib/utils';
 import type { BuildCluster, BuildMr, BuildRun } from '@/types';
 import { BuildProgress, BuildStepper } from './BuildStepper';
@@ -119,6 +119,7 @@ function RunView({ build, run, readAt, past }: { build: BuildCluster; run: Build
       {(s === 'ready' || s === 'blocked') && !run.checkExpired && btn(meta.start, () => setDialog('start'), s === 'ready' ? BTN_PRIMARY : BTN, s !== 'ready', s === 'ready' ? meta.start : '조치 필요 항목이 남아 있습니다')}
       {(s === 'queued' || s === 'running') && btn('중지', () => setDialog('stop'), cn(BTN, 'text-status-critical'))}
       {s === 'review' && btn('다시 확인', () => go('recheck'), BTN_PRIMARY, false, '사후 점검과 브랜치 저장 확인을 다시 합니다')}
+      {s === 'done' && run.kind === 'install' && <Link className={BTN} to={buildHref(build.clusterId, '?tab=bench&ask=suite')} title="설치한 클러스터의 디스크·네트워크·etcd·파드 성능을 차례로 시험합니다">부하 시험</Link>}
       {(s === 'done' || s === 'closed') && !build.currentRunId && btn('새 작업', () => setDialog('new'), BTN_PRIMARY)}
     </>
   );

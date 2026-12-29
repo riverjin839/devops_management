@@ -2931,6 +2931,55 @@ export const mcpApi = {
   revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
 };
 
+const benchPath = (clusterId: string) => `/load-test/clusters/${clusterId}`;
+
+/** K8S 부하 시험 — 시험·합격 기준·설정. */
+export const loadTestApi = {
+  overview: (id: string) => api.get<import('@/types').BenchOverview>(benchPath(id)),
+  options: (id: string) => api.get<import('@/types').BenchOptions>(`${benchPath(id)}/options`),
+  preview: (id: string, body: import('@/types').BenchPlanInput) => api.post<import('@/types').BenchPlan>(`${benchPath(id)}/preview`, body),
+  start: (id: string, body: import('@/types').BenchPlanInput & { confirm: string }) => api.post<import('@/types').BenchRun>(`${benchPath(id)}/runs`, body),
+  runs: (id: string) => api.get<{ total: number; items: import('@/types').BenchRunRow[] }>(`${benchPath(id)}/runs`),
+  run: (id: string, runId: string) => api.get<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}`),
+  log: (id: string, runId: string, step: number) => api.get<{ text: string }>(`${benchPath(id)}/runs/${runId}/log`, { params: { step } }),
+  stop: (id: string, runId: string) => api.post<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}/stop`),
+  previewSuite: (id: string, body: { level: string; storageClass?: string }) => api.post<{ items: import('@/types').BenchSuiteItem[] }>(`${benchPath(id)}/suites/preview`, body),
+  startSuite: (id: string, body: { level: string; storageClass?: string; kinds: string[]; confirm: string }) => api.post<import('@/types').BenchSuite>(`${benchPath(id)}/suites`, body),
+  suite: (id: string, suiteId: string) => api.get<import('@/types').BenchSuite>(`${benchPath(id)}/suites/${suiteId}`),
+  analyze: (id: string, subject: import('@/types').BenchSubject, subjectId: string) => api.post<import('@/types').BenchAnalysis>(`${benchPath(id)}/${subject}/${subjectId}/analysis`),
+  exportReport: (id: string, subject: import('@/types').BenchSubject, subjectId: string, format: 'html' | 'csv') =>
+    api.get<Blob>(`${benchPath(id)}/${subject}/${subjectId}/export`, { params: { format }, responseType: 'blob' }),
+  criteria: () => api.get<{ items: import('@/types').BenchCriterion[]; kinds: import('@/types').BenchKindMeta[] }>('/load-test/criteria'),
+  saveCriterion: (id: string | null, body: import('@/types').BenchCriterionInput) =>
+    (id ? api.put<import('@/types').BenchCriterion>(`/load-test/criteria/${id}`, body) : api.post<import('@/types').BenchCriterion>('/load-test/criteria', body)),
+  deleteCriterion: (id: string) => api.delete(`/load-test/criteria/${id}`),
+  restoreCriteria: () => api.post<{ added: number }>('/load-test/criteria/restore'),
+  settings: () => api.get<import('@/types').BenchSettings>('/load-test/settings'),
+  saveSettings: (body: import('@/types').BenchSettings) => api.put<import('@/types').BenchSettings>('/load-test/settings', body),
+};
+
+export const injectorApi = {
+  meta: () => api.get<import('@/types').InjectorMeta>('/injector/meta'),
+  saveExecutor: (key: import('@/types').InjectorExecutor, body: import('@/types').InjectorExecutorSettings) =>
+    api.put(`/injector/executors/${key}`, body),
+  jobs: (clusterId: string) => api.get<{ jobs: import('@/types').InjectorJob[] }>(`/injector/clusters/${clusterId}/jobs`),
+  createJob: (clusterId: string, body: import('@/types').InjectorJobInput) =>
+    api.post<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs`, body),
+  updateJob: (clusterId: string, jobId: string, body: import('@/types').InjectorJobInput) =>
+    api.put<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs/${jobId}`, body),
+  deleteJob: (clusterId: string, jobId: string) => api.delete(`/injector/clusters/${clusterId}/jobs/${jobId}`),
+  nodes: (clusterId: string) => api.get<{ nodes: import('@/types').InjectorNode[] }>(`/injector/clusters/${clusterId}/nodes`),
+  plan: (clusterId: string, jobId: string) => api.get<import('@/types').InjectorPlan>(`/injector/clusters/${clusterId}/jobs/${jobId}/plan`),
+  runs: (clusterId: string) => api.get<{ runs: import('@/types').InjectorRun[] }>(`/injector/clusters/${clusterId}/runs`),
+  run: (clusterId: string, runId: string) => api.get<import('@/types').InjectorRun>(`/injector/clusters/${clusterId}/runs/${runId}`),
+  cancelRun: (clusterId: string, runId: string) => api.post(`/injector/clusters/${clusterId}/runs/${runId}/cancel`),
+  saveSchedule: (clusterId: string, jobId: string, body: { cron: string; enabled: boolean; ssh?: import('@/types').InspectorSshAuth; clearSsh?: boolean }) =>
+    api.put<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs/${jobId}/schedule`, body),
+  check: (clusterId: string, executor: import('@/types').InjectorExecutor, body: { node?: string; ssh?: import('@/types').InspectorSshAuth }) =>
+    api.post<{ rows: import('@/types').InjectorCheckRow[] }>(`/injector/clusters/${clusterId}/executors/${executor}/check`, body),
+  runStreamUrl: (clusterId: string, jobId: string) => `/api/v1/injector/clusters/${clusterId}/jobs/${jobId}/runs`,
+};
+
 const buildPath = (clusterId: string) => `/cluster-build/clusters/${clusterId}`;
 type BuildRunDetail = import('@/types').BuildRun;
 
@@ -2939,9 +2988,10 @@ export const clusterBuildApi = {
   settings: () => api.get<import('@/types').BuildSettings>('/cluster-build/settings'),
   saveSettings: (body: import('@/types').BuildSettingsInput & { token: string | null }) => api.put<import('@/types').BuildSettings>('/cluster-build/settings', body),
   test: () => api.post<{ project: string }>('/cluster-build/settings/test'),
+  projects: () => api.get<string[]>('/cluster-build/projects'),
   list: () => api.get<{ items: import('@/types').BuildClusterRow[]; unregistered: { id: string; name: string }[] }>('/cluster-build/clusters'),
   register: (body: import('@/types').BuildRegisterInput) => api.post<import('@/types').BuildClusterRow>('/cluster-build/clusters', body),
-  update: (id: string, body: { branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string; runner: string | null; forks: number | null }) => api.put(buildPath(id), body),
+  update: (id: string, body: { project: string; branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string; runner: string | null; forks: number | null }) => api.put(buildPath(id), body),
   unregister: (id: string) => api.delete(buildPath(id)),
   get: (id: string) => api.get<import('@/types').BuildCluster>(buildPath(id)),
   config: (id: string) => api.get<import('@/types').BuildConfig>(`${buildPath(id)}/config`),
@@ -2978,4 +3028,11 @@ export const clusterBuildApi = {
   act: (id: string, runId: string, action: string, body?: unknown) => api.post<BuildRunDetail>(`${buildPath(id)}/runs/${runId}/${action}`, body),
   log: (id: string, runId: string, params: { step: number; attempt: number; after: number }) =>
     api.get<{ lines: string[]; total: number; start: number }>(`${buildPath(id)}/runs/${runId}/log`, { params }),
+};
+
+export const manualsApi = {
+  list: () => api.get<Record<string, import('@/types').ManualDoc>>('/manuals'),
+  save: (key: string, data: import('@/types').ManualDoc & { baseUpdatedAt: string | null }) =>
+    api.put<import('@/types').ManualDoc>(`/manuals/${key}`, data),
+  reset: (key: string) => api.delete(`/manuals/${key}`),
 };

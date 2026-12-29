@@ -89,6 +89,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 노드 | `/manager/clusters/:clusterId/nodes` · `/nodes` | [`manager-clusters-nodes.md`](screens/manager-clusters-nodes.md) |
 | 노드 메트릭 | `/manager/clusters/:clusterId/node-metrics` | [`manager-clusters-node-metrics.md`](screens/manager-clusters-node-metrics.md) |
 | GitLab | `/manager/clusters/:clusterId/gitlab` | [`manager-clusters-gitlab.md`](screens/manager-clusters-gitlab.md) |
+| 권장 설정 점검 | `/manager/clusters/:clusterId/audit` | [`manager-clusters-audit.md`](screens/manager-clusters-audit.md) |
 | K8S 노드 라벨 | `/node-labels` | [`node-labels.md`](screens/node-labels.md) |
 | K8S 접근 권한 | `/k8s-rbac` | [`k8s-rbac.md`](screens/k8s-rbac.md) |
 | NS 마이그레이션 | `/ns-migration` | [`ns-migration.md`](screens/ns-migration.md) |
@@ -124,6 +125,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 |---|---|---|
 | Ansible Playbooks | `/playbooks` | [`playbooks.md`](screens/playbooks.md) |
 | 스크립트 라이브러리 | `/scripts` | [`scripts.md`](screens/scripts.md) |
+| K8S 인젝터 | `/injector` | [`injector.md`](screens/injector.md) |
 
 ## 업무 관리 그룹 — 업무 관리 게시판 / 워크플로우
 
