@@ -67,7 +67,7 @@ class Cluster(Base):
     # cilium CI image tag) 에서 초과 → StringDataRightTruncation 발생. 128 로 확장.
     k8s_version = Column(String(128), nullable=True)               # 예: v1.29.3+rke2r1, v1.30.0-eks-1234567
     cilium_version = Column(String(128), nullable=True)            # 예: v1.16.3-ci-abcdef1234567890
-    node_ips = Column(Text, nullable=True)                         # JSON 배열 (InternalIP 목록)
+    node_ips = Column(Text, nullable=True)                         # JSON 배열 — 읽기는 cluster_access.stored_nodes
     # 사용자 정의 컬럼 값 — ClusterCustomField 의 key 에 대응
     custom_values = Column(JSONB, nullable=True)                   # {field_key: value, ...}
     # 사용자 지정 사이드바 아이콘 — lucide-react 컴포넌트 이름 (예: "Server") /
