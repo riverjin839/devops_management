@@ -49,6 +49,7 @@ import { BuildClusterPage } from '@/pages/BuildClusterPage';
 import { BuildNewPage } from '@/pages/BuildNewPage';
 import { BuildPage } from '@/pages/BuildPage';
 import { InspectPage } from '@/pages/InspectPage';
+import { K8sInjectorPage } from '@/pages/K8sInjectorPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
@@ -206,7 +207,7 @@ function AppShell() {
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
-              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
+              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·업그레이드 영향·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
               <Route path="/build" element={<BuildPage />} />
               <Route path="/build/new" element={<BuildNewPage />} />
               <Route path={BUILD_BASE} element={<Navigate to={BUILD_HOME} replace />} />
@@ -250,6 +251,7 @@ function AppShell() {
               <Route path="/versions" element={<RedirectToHub view="services" />} />
               <Route path="/versions/:clusterId/graph" element={<RedirectToHub view="services" />} />
               <Route path="/bulk-exec" element={<BulkExecPage />} />
+              <Route path="/injector" element={<K8sInjectorPage />} />
               <Route path="/etcdctl" element={<RedirectToHub view="etcdctl" />} />
               <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />

@@ -1,12 +1,15 @@
 """화면(라우터)과 MCP 도구가 같이 쓰는 진입점 — 조회 실패는 ``AuditError`` 하나로 올린다."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from app.services.k8s_audit import best_practice as B
 from app.services.k8s_audit import investigate as I
 from app.services.k8s_audit import service_path as P
+from app.services.k8s_audit import settings as S
 from app.services.k8s_audit import upgrade as U
 from app.services.k8s_client_pool import K8sClientError, get_api_client
 
@@ -20,6 +23,14 @@ def _client(cluster: Any) -> Any:
         return get_api_client(cluster)
     except K8sClientError as exc:
         raise AuditError(str(exc)[:300]) from exc
+
+
+def best_practices(db: Session, cluster: Any) -> dict[str, Any]:
+    objects, pdbs, errors = B.load(_client(cluster))
+    if errors and not objects:
+        raise AuditError("; ".join(errors)[:300])
+    out = B.audit(objects, pdbs, S.get_settings(db, B.RULE_KEYS))
+    return {**out, "errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat()}
 
 
 def upgrade(cluster: Any, target: Optional[str]) -> dict[str, Any]:

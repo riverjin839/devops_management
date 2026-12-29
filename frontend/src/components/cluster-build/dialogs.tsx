@@ -10,6 +10,7 @@ import { buildHref } from '@/lib/clusterHref';
 import { cn, formatApiError } from '@/lib/utils';
 import type { BuildCluster, BuildKind, BuildRun, BuildRunInput } from '@/types';
 import { Field, FormDialog, INPUT } from './Field';
+import { ProjectField } from './ProjectField';
 import { SshFields } from './SshFields';
 import { useSshForm } from './useSshForm';
 import { KIND_META, editFor, target } from './buildMeta';
@@ -25,6 +26,7 @@ export function RegisterDialog({ existing, clusterId, onClose }: { existing: { i
   const navigate = useNavigate();
   const [id, setId] = useState(clusterId ?? '');
   const [version, setVersion] = useState('');
+  const [project, setProject] = useState('');
   const [branch, setBranch] = useState<string | null>(null);
   const [inv, setInv] = useState<string | null>(null);
   const [extra, setExtra] = useState<string | null>(null);
@@ -32,16 +34,17 @@ export function RegisterDialog({ existing, clusterId, onClose }: { existing: { i
   const fill = (tpl = '') => tpl.replaceAll('{cluster}', cluster);
   const ver = version || settings?.versions[0]?.kubespray || '';
   const submit = () => reg.mutate({
-    clusterId: id, kubesprayVersion: ver, branch: branch ?? fill(settings?.branch), inventoryPath: inv ?? fill(settings?.inventoryPath), extraVarsPath: extra ?? fill(settings?.extraVarsPath),
+    clusterId: id, project, kubesprayVersion: ver, branch: branch ?? fill(settings?.branch), inventoryPath: inv ?? fill(settings?.inventoryPath), extraVarsPath: extra ?? fill(settings?.extraVarsPath),
   }, { onSuccess: (c) => { onClose(); navigate(buildHref(c.clusterId)); }, onError: (e) => toast.error('등록 실패', formatApiError(e)) });
   return (
-    <FormDialog title="기존 클러스터 등록" ok="등록" busy={reg.isPending} disabled={!cluster || !ver} onSubmit={submit} onClose={onClose}>
+    <FormDialog title="기존 클러스터 등록" ok="등록" busy={reg.isPending} disabled={!cluster || !ver || (!project && !settings?.project)} onSubmit={submit} onClose={onClose}>
       <Field label="클러스터" hint="Kubespray 로 설치해 이미 쓰고 있는 클러스터">
         <select className={INPUT} value={id} onChange={(e) => setId(e.target.value)}><option value="">고르기</option>{existing.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       </Field>
       <Field label="Kubespray" hint="이 클러스터를 설치한 버전. 다르게 고르면 설정이 바뀔 수 있습니다">
         <select className={INPUT} value={ver} onChange={(e) => setVersion(e.target.value)}>{settings?.versions.map((v) => <option key={v.kubespray} value={v.kubespray}>{v.kubespray} · K8S {v.k8sMin}–{v.k8sMax}</option>)}</select>
       </Field>
+      <ProjectField value={project} onChange={setProject} />
       <Field label="브랜치" hint="이 클러스터 구성을 담은 GitLab 브랜치"><input className={INPUT} value={branch ?? fill(settings?.branch)} spellCheck={false} onChange={(e) => setBranch(e.target.value)} /></Field>
       <Field label="인벤토리"><input className={INPUT} value={inv ?? fill(settings?.inventoryPath)} spellCheck={false} onChange={(e) => setInv(e.target.value)} /></Field>
       <Field label="extra vars" hint="비우면 인벤토리 옆 group_vars 만 씁니다"><input className={INPUT} value={extra ?? fill(settings?.extraVarsPath)} spellCheck={false} onChange={(e) => setExtra(e.target.value)} /></Field>
@@ -53,12 +56,13 @@ export function RegisterDialog({ existing, clusterId, onClose }: { existing: { i
 export function BuildEditDialog({ build, onClose }: { build: BuildCluster; onClose: () => void }) {
   const save = useUpdateBuild(build.clusterId);
   const toast = useToast();
-  const [v, setV] = useState({ branch: build.branch, inventoryPath: build.inventoryPath, extraVarsPath: build.extraVarsPath ?? '', kubesprayVersion: build.kubesprayVersion, runner: build.runner, forks: build.forks });
+  const [v, setV] = useState({ project: build.project, branch: build.branch, inventoryPath: build.inventoryPath, extraVarsPath: build.extraVarsPath ?? '', kubesprayVersion: build.kubesprayVersion, runner: build.runner, forks: build.forks });
   const runners = useBuildRunners().data ?? [];
   const text = (k: 'branch' | 'inventoryPath' | 'extraVarsPath') => <input className={INPUT} value={v[k]} spellCheck={false} onChange={(e) => setV({ ...v, [k]: e.target.value })} />;
   return (
     <FormDialog title="등록 정보" ok="저장" busy={save.isPending} disabled={!v.branch || !v.inventoryPath} onClose={onClose}
       onSubmit={() => save.mutate(v, { onSuccess: onClose, onError: (e) => toast.error('저장 실패', formatApiError(e)) })}>
+      <ProjectField value={v.project} onChange={(project) => setV({ ...v, project })} />
       <Field label="브랜치">{text('branch')}</Field>
       <Field label="인벤토리">{text('inventoryPath')}</Field>
       <Field label="extra vars">{text('extraVarsPath')}</Field>

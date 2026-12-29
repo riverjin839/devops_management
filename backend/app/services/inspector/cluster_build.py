@@ -59,7 +59,7 @@ class Build:
             raise Skip("K8S 구축에 등록하지 않은 클러스터")
         sha = sha or (self.run.saved_sha or self.run.commit_sha if self.run else None)
         if sha not in self._conf:
-            with source.connect(self.cfg) as gl:
+            with source.connect(source.for_build(self.cfg, self.row)) as gl:
                 self._conf[sha] = source.load(gl, self.row, sha)[0]
         return self._conf[sha]
 
@@ -110,7 +110,7 @@ def p_approved(b: Build, params: dict[str, Any]) -> Result:
     if b.kind == "remove_node":
         mr = b.run.mr or {}
     else:
-        with source.connect(b.cfg) as gl:
+        with source.connect(source.for_build(b.cfg, b.row)) as gl:
             mr = source.merged_mr(gl, b.row.branch, sha) or {}
     if not mr:
         return _r("pass" if need == 0 else "fail", f"{sha[:8]} 은 MR 로 들어온 커밋이 아님")

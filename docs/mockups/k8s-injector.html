@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K8S 인젝터 목업</title>
+<style>
+:root{--bg:#f8fafc;--fg:#0f172a;--mut:#5d6b80;--bd:#e2e8f0;--head:#e3e8ef;--hover:#f1efff;--pri:#5c51d6;--crit:#c81e1e;--warn:#92600a;--ok:#1a7a3c;
+--s1:0 1px 2px rgb(0 0 0/.1);--s2:0 1px 2px rgb(0 0 0/.1),0 1px 4px rgb(0 0 0/.06)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 Pretendard,system-ui,"Noto Sans KR",sans-serif;display:flex;gap:12px;padding:12px}
+aside{width:60px;display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:8px;box-shadow:var(--s2);padding:8px;align-self:flex-start}
+aside span{height:36px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:600;background:#eef1f6}
+aside span.on{outline:2px solid var(--pri)}
+main{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:20px}
+.seg{display:inline-flex;background:#eef1f6;border-radius:6px;padding:2px}
+.seg button{border:0;background:none;padding:4px 14px;font:inherit;color:var(--mut);border-radius:5px;cursor:pointer;min-height:28px}
+.seg button[aria-selected=true]{background:#fff;color:var(--fg);font-weight:600;box-shadow:var(--s1)}
+.card{background:#fff;border-radius:8px;box-shadow:var(--s2);overflow:hidden}
+.ch{background:var(--head);padding:6px 12px;font-weight:600;display:flex;align-items:center;gap:8px;min-height:40px}
+.ch .r{margin-left:auto;display:flex;gap:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 3px}
+th,td{padding:6px 12px;text-align:left;white-space:nowrap}
+th{background:var(--head);font-weight:600}
+tbody tr:hover td{background:var(--hover)}
+tr.sel td{background:var(--hover)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+code{font:12px ui-monospace,monospace}
+.btn{border:1px solid var(--bd);background:#fff;border-radius:6px;box-shadow:var(--s1);padding:0 12px;height:32px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--pri);color:var(--pri)}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+.cols{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:1fr}}
+.foot{padding:8px 12px;display:flex;justify-content:flex-end;gap:8px}
+.steps{display:flex;padding:12px;gap:4px}
+.step{flex:1;text-align:center;font-size:13px;color:var(--mut)}
+.step i{display:block;height:4px;border-radius:2px;background:var(--bd);margin-bottom:6px}
+.step.done i{background:var(--ok)}.step.now i{background:var(--pri)}.step.now{color:var(--fg);font-weight:600}
+.crit{color:var(--crit);font-weight:600}.warn{color:var(--warn);font-weight:600}.mut{color:var(--mut)}.lnk{color:#0369a1}
+pre{font:12px/1.6 ui-monospace,monospace;background:#f1f5f9;border-radius:6px;padding:10px 12px;overflow-x:auto}
+dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;padding:12px}
+dt{font-weight:600}
+[hidden]{display:none!important}
+[title]{cursor:help}
+dialog{border:0;border-radius:8px;box-shadow:0 10px 30px rgb(0 0 0/.25);padding:0;width:min(560px,92vw);margin:auto}
+dialog::backdrop{background:rgb(15 23 42/.4)}
+dialog .body{padding:12px;display:flex;flex-direction:column;gap:10px}
+input[type=text]{height:32px;border:1px solid #8b98aa;border-radius:6px;padding:0 10px;font:inherit;width:100%}
+input[type=checkbox]{width:16px;height:16px}
+.sw{display:flex;gap:6px;align-items:center}
+textarea,select{border:1px solid #8b98aa;border-radius:6px;padding:5px 10px;font:inherit;background:#fff;height:32px}
+textarea{width:100%;resize:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#plist{height:min(360px,45vh);overflow:auto}
+#plist th{position:sticky;top:0}
+#prows tr{cursor:pointer;user-select:none}
+#nodes{align-items:center}
+</style>
+</head>
+<body>
+<aside aria-label="클러스터"><span class="on">prd</span><span>stg</span><span>dev</span></aside>
+<main>
+<header>
+<h1 title="클러스터·노드를 바꾸는 작업 — 조회 점검은 K8S 인스펙터">K8S 인젝터</h1>
+<div class="seg" role="tablist" id="tabs">
+<button role="tab" aria-selected="true" data-v="run">실행</button>
+<button role="tab" aria-selected="false" data-v="jobs">작업</button>
+<button role="tab" aria-selected="false" data-v="sched">정기 실행</button>
+<button role="tab" aria-selected="false" data-v="exec">EXECUTOR</button>
+</div>
+<span class="mut" style="margin-left:auto">예시 데이터</span>
+</header>
+
+<section data-view="run" class="cols">
+<div class="card">
+<div class="ch">작업</div>
+<div class="scroll"><table>
+<thead><tr><th></th><th>작업명</th><th title="주의: 서비스에 영향 가능 · 위험: 되돌리기 어려움">위험</th><th class="n">대상</th></tr></thead>
+<tbody>
+<tr class="sel"><td><input type="checkbox" checked aria-label="etcd 스냅샷 선택"></td><td>etcd 스냅샷</td><td class="mut">낮음</td><td class="n" title="cp-01">선택 1</td></tr>
+<tr><td><input type="checkbox" aria-label="스냅샷 외부 복사 선택"></td><td>스냅샷 외부 복사</td><td class="mut">낮음</td><td class="n" title="cp-01">선택 1</td></tr>
+<tr><td><input type="checkbox" aria-label="Cilium 재시작 선택"></td><td>Cilium 재시작</td><td class="warn">주의</td><td class="n" title="kube-system / DaemonSet cilium">워크로드</td></tr>
+<tr><td><input type="checkbox" aria-label="kubelet 재시작 선택"></td><td>kubelet 재시작</td><td class="warn">주의</td><td class="n">전체 500</td></tr>
+<tr><td><input type="checkbox" aria-label="인증서 갱신 선택"></td><td>인증서 갱신</td><td class="crit">위험</td><td class="n">컨트롤 플레인 3</td></tr>
+</tbody></table></div>
+<div class="foot"><button class="btn p" id="open">실행 · 1개</button></div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="card">
+<div class="ch">etcd 스냅샷 <span class="mut">#128</span><div class="r"><button class="btn">중지</button></div></div>
+<div class="steps">
+<div class="step done"><i></i>대상 확인</div>
+<div class="step done" title="인스펙터 항목: etcd 단편화·알람, /var 디스크 사용률"><i></i>사전 점검 2/2</div>
+<div class="step now"><i></i>실행 0/1</div>
+<div class="step" title="인스펙터 항목: etcd 백업 신선도"><i></i>사후 확인</div>
+</div>
+</div>
+<div class="card">
+<div class="ch">결과</div>
+<div class="scroll"><table>
+<thead><tr><th>대상</th><th>단계</th><th>결과</th><th class="n">소요</th></tr></thead>
+<tbody>
+<tr><td class="lnk">cp-01</td><td>사전 점검</td><td>/var 41%</td><td class="n">1.2s</td></tr>
+<tr><td class="lnk">cp-01</td><td>사전 점검</td><td>etcd 알람 없음</td><td class="n">0.8s</td></tr>
+<tr><td class="lnk">cp-01</td><td>실행</td><td>실행 중</td><td class="n">14s</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</section>
+
+<section data-view="jobs" class="cols" hidden>
+<div class="card">
+<div class="ch">작업<div class="r"><button class="btn">+ 작업</button></div></div>
+<div class="scroll"><table>
+<thead><tr><th>작업명</th><th>EXECUTOR</th><th>켜짐</th></tr></thead>
+<tbody>
+<tr class="sel"><td>etcd 스냅샷</td><td>Bash</td><td>켬</td></tr>
+<tr><td>스냅샷 외부 복사</td><td>Ansible</td><td>켬</td></tr>
+<tr><td>Cilium 재시작</td><td>K8S API</td><td class="mut">끔</td></tr>
+<tr><td>PostgreSQL 덤프</td><td>Pod exec</td><td class="mut">끔</td></tr>
+<tr><td>인증서 갱신</td><td>Ansible</td><td class="mut">끔</td></tr>
+</tbody></table></div>
+</div>
+<div class="card">
+<div class="ch">etcd 스냅샷<div class="r"><button class="btn">수정</button></div></div>
+<dl>
+<dt>대상</dt><dd>
+<div class="seg" role="tablist" id="scope" aria-label="대상 범위">
+<button role="tab" aria-selected="false" data-s="all">전체 노드</button>
+<button role="tab" aria-selected="false" data-s="role">역할</button>
+<button role="tab" aria-selected="true" data-s="pick">노드 선택</button></div>
+<div id="nodes" style="display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px"></div></dd>
+<dt title="여러 노드일 때 한 번에 실행하는 수">동시 실행</dt><dd>1대 · 실패하면 중단</dd>
+<dt>명령</dt><dd><pre>umask 077
+f={backup_dir}/etcd-$(date +%Y%m%d-%H%M).db
+ETCDCTL_API=3 etcdctl --endpoints={endpoint} \
+  --cacert={cacert} --cert={cert} --key={key} snapshot save $f
+find {backup_dir} -name 'etcd-*.db' -mtime +{keep_days} -delete</pre></dd>
+<dt>기준 값</dt><dd>backup_dir <code>/var/backups/etcd</code> · keep_days <code>7</code> · endpoint <code>https://127.0.0.1:2379</code></dd>
+<dt>제한 시간</dt><dd>600초</dd>
+<dt title="하나라도 실패하면 실행하지 않음">사전 점검</dt><dd class="lnk">etcd 단편화·알람, /var 디스크 사용률</dd>
+<dt title="실행 뒤 인스펙터 항목으로 판정">사후 확인</dt><dd class="lnk">etcd 백업 신선도</dd>
+<dt>위험</dt><dd>낮음 · 정기 실행 가능</dd>
+</dl>
+</div>
+</section>
+
+<section data-view="sched" hidden>
+<div class="card">
+<div class="ch">정기 실행<div class="r"><button class="btn">+ 정기 실행</button></div></div>
+<div class="scroll"><table>
+<thead><tr><th>작업명</th><th>주기</th><th>다음 실행</th><th>최근 JOB</th><th class="n">소요</th><th>사후 확인</th><th class="n">성공</th><th>켜짐</th><th></th></tr></thead>
+<tbody>
+<tr><td>etcd 스냅샷</td><td><code>0 2 * * *</code></td><td>12-29 02:00</td><td>성공</td><td class="n">18s</td><td>통과</td><td class="n">14/14</td><td>켬</td><td><button class="btn">지금 실행</button></td></tr>
+<tr><td>스냅샷 외부 복사</td><td><code>30 2 * * *</code></td><td>12-29 02:30</td><td class="crit" title="NFS 마운트 없음: /mnt/backup">실패</td><td class="n">3s</td><td class="crit">실패</td><td class="n">12/14</td><td>켬</td><td><button class="btn">지금 실행</button></td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section data-view="exec" class="cols" hidden>
+<div class="card">
+<div class="ch">EXECUTOR</div>
+<div class="scroll"><table>
+<thead><tr><th>EXECUTOR</th><th>실행 위치</th><th>켜짐</th><th>확인</th></tr></thead>
+<tbody id="exrows"></tbody></table></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+<div class="card">
+<div class="ch"><span id="exname"></span><div class="r"><button class="btn">저장</button></div></div>
+<dl id="exform"></dl>
+</div>
+<div class="card">
+<div class="ch" title="접속·권한만 조회 — 클러스터와 노드를 바꾸지 않음">기능 확인<div class="r"><button class="btn p" id="chk">확인</button></div></div>
+<div class="scroll"><table>
+<thead><tr><th>대상</th><th>항목</th><th>결과</th><th class="n">소요</th></tr></thead>
+<tbody id="chkrows"></tbody></table></div>
+</div>
+</div>
+</section>
+
+<dialog id="confirm" aria-label="실행 확인">
+<div class="ch">실행 확인</div>
+<div class="body">
+<div><b>prd</b> · etcd 스냅샷 · <code>cp-01</code></div>
+<pre>umask 077
+f=/var/backups/etcd/etcd-$(date +%Y%m%d-%H%M).db
+ETCDCTL_API=3 etcdctl --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt \
+  --key=/etc/kubernetes/pki/etcd/server.key snapshot save $f
+find /var/backups/etcd -name 'etcd-*.db' -mtime +7 -delete</pre>
+<div class="warn">7일 지난 스냅샷 2개를 삭제합니다</div>
+<label>클러스터 이름<input type="text" id="name" placeholder="prd" autocomplete="off"></label>
+</div>
+<div class="foot"><button class="btn" id="cancel">취소</button><button class="btn p" id="go" disabled>실행</button></div>
+</dialog>
+<dialog id="picker" aria-label="노드 고르기" style="width:min(820px,94vw)">
+<div class="ch">노드 고르기</div>
+<div class="body">
+<textarea id="q" rows="1" placeholder="이름 · wk-1* · 목록 붙여넣기" aria-label="노드 검색" title="한 단어는 부분 일치, * ? 는 패턴, 여러 이름을 붙여넣으면 그 노드만"></textarea>
+<div class="bar"><select id="frole" aria-label="역할"></select><select id="fpool" aria-label="노드 풀"></select><select id="frack" aria-label="랙"></select><select id="fst" aria-label="상태"></select>
+<label class="sw"><input type="checkbox" id="only">선택만</label><span class="mut" id="found" style="margin-left:auto"></span></div>
+<div class="crit" id="missing"></div>
+<div id="plist"><table>
+<thead><tr><th><input type="checkbox" id="all" aria-label="검색 결과 전체 선택" title="검색 결과 전체"></th><th>노드</th><th>역할</th><th>노드 풀</th><th>랙</th><th>상태</th></tr></thead>
+<tbody id="prows" title="Shift+클릭: 구간 선택"></tbody></table></div>
+</div>
+<div class="foot"><b id="psum" style="margin-right:auto;align-self:center"></b><button class="btn" id="clear">모두 해제</button><button class="btn" id="pcancel">취소</button><button class="btn p" id="apply">적용</button></div>
+</dialog>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+function show(v){document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);
+document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+$('#tabs').onclick=e=>e.target.dataset.v&&show(e.target.dataset.v);
+$('#open').onclick=()=>{$('#name').value='';$('#go').disabled=true;$('#confirm').showModal()};
+$('#cancel').onclick=$('#go').onclick=()=>$('#confirm').close();
+$('#name').oninput=e=>$('#go').disabled=e.target.value!=='prd';
+const EX=[
+{n:'Bash',loc:'노드 (SSH)',on:true,form:[['접속 주소','internal_ip'],['동시 접속','10'],['제한 시간','600초'],['sudo','사용']],
+ checks:[['cp-01','SSH 접속','정상','0.4s'],['cp-01','sudo','정상','0.2s'],['cp-01','etcdctl','3.5.21','0.1s']]},
+{n:'Ansible',loc:'PEP 워커 → 노드',on:true,form:[['바이너리','ansible-playbook'],['forks','10'],['제한 시간','1,800초']],
+ checks:[['PEP 워커','ansible-playbook','정상','0.6s'],['PEP 워커','sshpass','없음 — 키 접속만 가능','0.1s',1],['cp-01','ping','정상','1.3s']]},
+{n:'Pod exec',loc:'파드 컨테이너',on:false,form:[['허용 네임스페이스','database'],['제한 시간','600초']],
+ checks:[['database','pods/exec 권한','없음 — create pods/exec 거부','0.3s',1]]},
+{n:'K8S API',loc:'api-server 쓰기',on:false,form:[['dry-run','먼저 실행'],['제한 시간','60초']],
+ checks:[['api-server','readyz','ok','0.1s'],['kube-system','daemonsets patch 권한','정상','0.2s'],['kube-system','server dry-run','정상','0.3s']]}];
+let cur=0,done={};
+const tr=c=>'<tr>'+c.join('')+'</tr>';
+function renderEx(){const e=EX[cur];
+$('#exrows').innerHTML=EX.map((x,i)=>{const d=done[i],bad=d&&x.checks.filter(c=>c[4]).length;
+return `<tr data-i="${i}" tabindex="0" class="${i===cur?'sel':''}" style="cursor:pointer"><td class="lnk">${x.n}</td><td>${x.loc}</td><td class="${x.on?'':'mut'}">${x.on?'켬':'끔'}</td><td class="${bad?'crit':'mut'}">${d?(bad?'실패 '+bad:'정상'):'—'}</td></tr>`}).join('');
+$('#exname').textContent=e.n;
+$('#exform').innerHTML=e.form.map(f=>`<dt>${f[0]}</dt><dd><code>${f[1]}</code></dd>`).join('');
+$('#chkrows').innerHTML=done[cur]?e.checks.map(c=>tr([`<td>${c[0]}</td>`,`<td>${c[1]}</td>`,`<td class="${c[4]?'crit':''}">${c[2]}</td>`,`<td class="n">${c[3]}</td>`])).join(''):'<tr><td colspan="4" class="mut">확인 전</td></tr>'}
+const pick=e=>{const r=e.target.closest('tr[data-i]');if(r){cur=+r.dataset.i;renderEx()}};
+$('#exrows').onclick=pick;$('#exrows').onkeydown=e=>e.key==='Enter'&&pick(e);
+$('#chk').onclick=()=>{const i=cur,b=$('#chk');b.disabled=true;b.textContent='확인 중';
+setTimeout(()=>{done[i]=true;b.disabled=false;b.textContent='확인';renderEx()},600)};
+renderEx();
+const pad=n=>String(n).padStart(3,'0');
+const NODES=[...[1,2,3].map(i=>({n:'cp-0'+i,r:'컨트롤 플레인',rack:'R0'+i,p:'system',st:'Ready'})),
+...Array.from({length:497},(_,k)=>{const i=k+1;return{n:'wk-'+pad(i),r:'워커',rack:'R'+String(1+(k/25|0)).padStart(2,'0'),p:i>440?'gpu':i>400?'infra':'general',st:i%97===0?'NotReady':'Ready'}})];
+const count=r=>NODES.filter(n=>n.r===r).length;
+let scope='pick',picked=new Set(['cp-01']),role='컨트롤 플레인',temp,shown=[],last=null;
+function renderNodes(){
+document.querySelectorAll('#scope button').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===scope));
+const names=[...picked];
+$('#nodes').innerHTML=scope==='all'?`${NODES.length}대`
+:scope==='role'?['컨트롤 플레인','워커'].map(r=>`<label class="sw"><input type="radio" name="role" value="${r}" ${role===r?'checked':''}>${r} ${count(r)}</label>`).join('')
+:`<b>${names.length}대</b><span title="${names.join(', ')}"><code>${names.slice(0,3).join(', ')}${names.length>3?' …':''}</code></span><button class="btn" id="pickopen">노드 고르기</button>`}
+$('#scope').onclick=e=>{if(e.target.dataset.s){scope=e.target.dataset.s;renderNodes()}};
+$('#nodes').onchange=e=>{role=e.target.value};
+const glob=t=>new RegExp('^'+t.replace(/[.+^${}()|\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
+function renderPick(){
+const tokens=$('#q').value.split(/[\s,]+/).filter(Boolean);
+let match=()=>true,missing=[];
+if(tokens.length===1&&!/[*?\[]/.test(tokens[0]))match=n=>n.n.includes(tokens[0].toLowerCase());
+else if(tokens.length){const res=tokens.map(glob);match=n=>res.some(r=>r.test(n.n));missing=tokens.filter((t,i)=>!NODES.some(n=>res[i].test(n.n)))}
+const f={r:$('#frole').value,p:$('#fpool').value,rack:$('#frack').value,st:$('#fst').value};
+shown=NODES.filter(n=>match(n)&&Object.entries(f).every(([k,v])=>!v||n[k]===v)&&(!$('#only').checked||temp.has(n.n)));
+$('#missing').textContent=missing.length?`없는 노드 ${missing.length}: ${missing.join(', ')}`:'';
+$('#prows').innerHTML=shown.map((n,i)=>`<tr data-i="${i}" class="${temp.has(n.n)?'sel':''}"><td><input type="checkbox" ${temp.has(n.n)?'checked':''} aria-label="${n.n}"></td><td class="lnk">${n.n}</td><td>${n.r}</td><td>${n.p}</td><td>${n.rack}</td><td class="${n.st==='Ready'?'mut':'crit'}">${n.st}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">일치하는 노드 없음</td></tr>';
+const on=shown.filter(n=>temp.has(n.n)).length;
+$('#all').checked=on>0&&on===shown.length;$('#all').indeterminate=on>0&&on<shown.length;
+$('#found').textContent=`검색 ${shown.length}`;$('#psum').textContent=`선택 ${temp.size}`;$('#apply').disabled=!temp.size}
+const set=(n,on)=>on?temp.add(n.n):temp.delete(n.n);
+document.addEventListener('click',e=>{if(e.target.id!=='pickopen')return;temp=new Set(picked);last=null;
+$('#picker').querySelectorAll('select,textarea').forEach(c=>c.value='');$('#only').checked=false;renderPick();$('#picker').showModal()});
+$('#prows').onclick=e=>{const r=e.target.closest('tr[data-i]');if(!r)return;
+const i=+r.dataset.i,on=!temp.has(shown[i].n);
+if(e.shiftKey&&last!==null){const[a,b]=[i,last].sort((x,y)=>x-y);shown.slice(a,b+1).forEach(n=>set(n,on))}else set(shown[i],on);
+last=i;const top=$('#plist').scrollTop;renderPick();$('#plist').scrollTop=top};
+$('#all').onchange=e=>{shown.forEach(n=>set(n,e.target.checked));renderPick()};
+['#q','#frole','#fpool','#frack','#fst','#only'].forEach(q=>$(q).addEventListener('input',()=>{last=null;renderPick()}));
+$('#clear').onclick=()=>{temp.clear();renderPick()};
+$('#pcancel').onclick=()=>$('#picker').close();
+$('#apply').onclick=()=>{picked=new Set([...temp].sort());$('#picker').close();renderNodes()};
+const opts=(sel,label,vals)=>$(sel).innerHTML=`<option value="">${label}</option>`+[...new Set(vals)].map(v=>`<option>${v}</option>`).join('');
+opts('#frole','역할',NODES.map(n=>n.r));opts('#fpool','노드 풀',NODES.map(n=>n.p));opts('#frack','랙',NODES.map(n=>n.rack).sort());opts('#fst','상태',NODES.map(n=>n.st));
+renderNodes();
+if(location.hash)show(location.hash.slice(1));
+</script>
+</body>
+</html>

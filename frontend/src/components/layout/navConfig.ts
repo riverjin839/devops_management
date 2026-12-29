@@ -7,7 +7,7 @@ import {
   ScanSearch, ScrollText, Server, Settings,
   ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse,
   Radio,
-  CandlestickChart,
+  CandlestickChart, Syringe,
   Hammer,
 } from 'lucide-react';
 import type { NavGroupDescKey, NavGroupKey, NavPageKey } from '@/i18n/resources/ko';
@@ -49,6 +49,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/tasks-mgmt':         { labelKey: 'tasksMgmt', defaultLabel: '업무 관리',      icon: ListTodo },
   '/members':            { labelKey: 'members', defaultLabel: '멤버별 업무',    icon: UsersRound },
   '/cluster-manage':     { labelKey: 'clusterManage', defaultLabel: '클러스터 관리',  icon: Server },
+  '/injector':           { labelKey: 'k8sInjector', defaultLabel: 'K8S 인젝터', icon: Syringe },
   '/bulk-exec':          { labelKey: 'bulkExec', defaultLabel: '노드 일괄 실행', icon: Terminal },
   '/node-ssh':           { labelKey: 'nodeSsh', defaultLabel: 'SSH', icon: TerminalSquare },
   '/etcdctl':            { labelKey: 'etcdctl', defaultLabel: 'etcdctl 콘솔',   icon: Database },
@@ -151,7 +152,7 @@ export const GROUPS: NavGroup[] = [
   { id: 'observe',   label: '관측', labelKey: 'observe', descriptionKey: 'observe', icon: Eye,    description: '상태를 본다 — 읽기 전용', domain: 'platform',
     paths: ['/isilon-nfs', '/lake-services'] },
   { id: 'operate',   label: '운영 조작', labelKey: 'operate', descriptionKey: 'operate', icon: Terminal,    description: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것', domain: 'platform', tone: 'danger',
-    paths: ['/ns-migration', '/bulk-exec', '/mc'] },
+    paths: ['/injector', '/ns-migration', '/bulk-exec', '/mc'] },
   { id: 'configure', label: '구성·자산', labelKey: 'configure', descriptionKey: 'configure', icon: Layers,      description: '클러스터 등록·자원·권한·노드 자산을 관리한다', domain: 'platform',
     paths: ['/cluster-manage', '/common-services', '/node-specs', '/dc-inventory', '/links'] },
   { id: 'automate',  label: '자동화·도구', labelKey: 'automate', descriptionKey: 'automate', icon: Cog,  description: '플레이북·스크립트·계산기', domain: 'platform',

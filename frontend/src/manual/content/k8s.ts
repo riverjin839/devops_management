@@ -600,6 +600,34 @@ export const K8S_TOPICS: ManualTopic[] = [
     ],
   },
   {
+    key: 'k8s-audit',
+    group: 'K8S 운영',
+    title: '권장 설정 점검',
+    route: '/manager',
+    paths: ['/manager/clusters/:clusterId/audit'],
+    summary: '워크로드 설정을 보안·안정성·자원 규칙으로 판정.',
+    sections: [
+      {
+        id: 'view',
+        title: '보기',
+        items: [
+          '「구성」 → 「권장 설정 점검」.',
+          '위험·주의가 먼저, 통과한 대상은 「정상 N개」로 접힘.',
+          '네임스페이스·분류·이름으로 거르기.',
+          '규칙 이름에 마우스를 올리면 설명.',
+        ],
+      },
+      {
+        id: 'rules',
+        title: '규칙',
+        items: [
+          '「규칙」에서 규칙 끄기, 제외 네임스페이스 지정.',
+          '저장은 관리자만. 모든 클러스터에 적용.',
+        ],
+      },
+    ],
+  },
+  {
     key: 'gitlab-sync',
     group: 'K8S 운영',
     title: 'GitLab 동기화',
@@ -942,7 +970,7 @@ export const K8S_TOPICS: ManualTopic[] = [
         steps: [
           '「정기 실행」에서 지난 주 실패 JOB 확인.',
           '30일 안 만료 인증서는 갱신 일정.',
-          '「업그레이드 영향」에서 없어지는 API 확인.',
+          '「K8S 구축」 → 「업그레이드 영향」에서 없어지는 API 확인.',
           '「변경」 탭 7일: 기록 없는 변경을 Git 에 반영.',
           '「자원」 탭에서 여유·유휴·request 미설정 확인.',
           'etcd 스냅샷(24시간 안)과 복구 연습 확인.',
@@ -972,8 +1000,8 @@ export const K8S_TOPICS: ManualTopic[] = [
         items: [
           '대상 서버: 설치 Job 클러스터와 PEP 에서 SSH 접속 가능.',
           '접속 계정은 비밀번호 없이 sudo.',
-          'GitLab: 클러스터 구성을 담을 프로젝트.',
-          '프로젝트 액세스 토큰: api 범위, Maintainer 역할.',
+          'GitLab: 클러스터 구성을 담을 프로젝트 또는 프로젝트를 모은 그룹.',
+          '프로젝트 또는 그룹 액세스 토큰: api 범위, Maintainer 역할.',
           '설치 Job 네임스페이스·권한(deploy/k8s/cluster-build 또는 Helm clusterBuild.enabled).',
           'Kubespray 이미지와 보고기 이미지.',
           '폐쇄망은 이미지를 사내 저장소로 복사.',
@@ -989,7 +1017,7 @@ export const K8S_TOPICS: ManualTopic[] = [
         title: '처음 한 번 — 설정',
         steps: [
           '「K8S 구축」 → 「설정」 탭. 고치기는 관리자.',
-          'GitLab 주소·프로젝트·토큰 입력.',
+          'GitLab 주소·토큰, 프로젝트(경로 또는 ID)나 그룹 입력.',
           '사내 인증서면 CA 인증서도 입력.',
           '「저장」 → 「연결 확인」.',
           '「실행 클러스터」 추가: 네임스페이스, 이미지, 보고 주소.',
@@ -1070,6 +1098,7 @@ export const K8S_TOPICS: ManualTopic[] = [
         id: 'upgrade',
         title: '업그레이드',
         steps: [
+          '「업그레이드 영향」 탭에서 목표 버전을 고르고 제거되는 API 먼저 정리.',
           '「새 작업」 → 「업그레이드」.',
           '다음 Kubespray·K8S 버전 자동 계산.',
           '마이너 버전은 한 단계씩.',

@@ -7839,7 +7839,41 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
-// ── 상세 서랍 「경로」·「조사」 · MCP ──
+// ── 「권장 설정 점검」「업그레이드 영향」 · 상세 서랍 「경로」 · MCP ──
+export type K8sAuditLevel = 'crit' | 'warn';
+export interface K8sAuditRule { key: string; label: string; category: string; help: string }
+export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }
+export interface K8sAuditFinding extends K8sAuditTarget {
+  rule: string; label: string; category: string; level: K8sAuditLevel; evidence: string;
+}
+export interface K8sAuditResponse {
+  findings: K8sAuditFinding[];
+  passed: (K8sAuditTarget & { rules: number })[];
+  rules: K8sAuditRule[];
+  activeRules: number;
+  errors: string[];
+  scannedAt: string;
+}
+export interface K8sAuditSettings {
+  excludedNamespaces: string[];
+  disabledRules: string[];
+  rules: K8sAuditRule[];
+}
+export interface K8sUpgradeFinding {
+  level: K8sAuditLevel; kind: string; namespace: string; name: string; apiVersion: string;
+  replacement: string; removedIn: string; source: 'live' | 'helm'; release: string;
+}
+export interface K8sUpgradeResponse {
+  current: string;
+  gitVersion: string;
+  target: string;
+  choices: string[];
+  path: string[];
+  findings: K8sUpgradeFinding[];
+  steps: { from: string; to: string; removedApis: string[]; found: number }[];
+  nodes: { total: number; allowedSkew: number; incompatible: { name: string; version: string }[] };
+  errors: string[];
+}
 export type K8sPathResult = 'pass' | 'fail' | 'warn' | 'info';
 export interface K8sPathChain {
   service: string;
@@ -7962,6 +7996,44 @@ export interface GitlabVersionDetail extends GitlabView<{ path: string; kind: st
 }
 export interface GitlabRollbackResult { version: number; applied: number; iid: number | null; url: string | null; mrError: string | null }
 
+// ── K8S 인젝터 ──
+export type InjectorExecutor = 'bash' | 'ansible' | 'pod_exec' | 'k8s_api';
+export type InjectorRisk = 'low' | 'caution' | 'danger';
+export type InjectorTargetMode = 'all' | 'role' | 'pick';
+export type InjectorRole = 'control-plane' | 'worker';
+export type InjectorRunStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+export interface InjectorParam { name: string; value: string }
+export interface InjectorSpec {
+  command?: string; tasks?: string; namespace?: string; selector?: string; container?: string; kind?: string; name?: string;
+}
+export interface InjectorJobInput {
+  name: string; executor: InjectorExecutor; spec: InjectorSpec; params: InjectorParam[];
+  targetMode: InjectorTargetMode; targetRole: InjectorRole | null; targetNodes: string[];
+  parallel: number; stopOnFail: boolean; timeout: number; risk: InjectorRisk;
+  preChecks: string[]; postChecks: string[]; enabled: boolean;
+}
+export interface InjectorRunRow {
+  target: string; phase: 'pre' | 'run' | 'post'; label: string; status: 'pass' | 'warn' | 'fail' | 'skip'; value: string; ms: number;
+}
+export interface InjectorRun {
+  id: string; seq: number; jobId: string | null; jobName: string; trigger: 'manual' | 'schedule'; status: InjectorRunStatus;
+  targetCount: number; error: string | null; requestedBy: string | null; startedAt: string | null; finishedAt: string | null;
+  results?: InjectorRunRow[];
+}
+export interface InjectorJob extends InjectorJobInput {
+  id: string; cron: string | null; cronEnabled: boolean; lastNote: string | null; nextRunAt: string | null;
+  hasSsh: boolean; sshUsername: string | null; sshPort: number; useSudo: boolean; lastRun: InjectorRun | null;
+}
+export type InjectorExecutorSettings = Record<string, string | number | boolean>;
+export interface InjectorMeta {
+  executors: { value: InjectorExecutor; label: string; settings: InjectorExecutorSettings }[];
+  templates: (Omit<InjectorJobInput, 'targetNodes' | 'enabled'> & { key: string })[];
+  checks: { key: string; title: string }[];
+}
+export interface InjectorNode { name: string; role: InjectorRole; ip: string | null; ready: boolean; labels: string[] }
+export interface InjectorPlan { targets: string[]; missing: string[]; blocked: string[]; command: string }
+export interface InjectorCheckRow { target: string; label: string; ok: boolean; value: string; ms: number }
+
 // ── K8S 구축 ────────────────────────────────────────────────────────────────
 export type BuildKind = 'install' | 'add_node' | 'upgrade' | 'remove_node';
 export type BuildStatus = 'config' | 'check' | 'blocked' | 'ready' | 'queued' | 'running' | 'failed' | 'cancelled' | 'post' | 'review' | 'done' | 'closed';
@@ -7971,6 +8043,7 @@ export interface BuildVersionRow { kubespray: string; k8sMin: string; k8sMax: st
 export interface BuildSettingsInput {
   url: string;
   project: string;
+  group: string;
   verifyTls: boolean;
   caCert: string;
   branch: string;
@@ -8099,6 +8172,8 @@ export interface BuildRun extends BuildRunRow {
 export interface BuildClusterRow {
   clusterId: string;
   name: string;
+  /** 비어 있으면 설정의 프로젝트. */
+  project: string;
   branch: string;
   inventoryPath: string;
   extraVarsPath: string | null;
@@ -8114,12 +8189,12 @@ export interface BuildCluster extends BuildClusterRow {
   currentRunId: string | null;
   approvals: number;
   versions: BuildVersionRow[];
-  projectUrl: string | null;
 }
 
 export interface BuildConfig {
   /** 구성을 만들기 전이면 없는 것(브랜치·인벤토리). */
   missing: string | null;
+  projectUrl: string | null;
   sha: string | null;
   vars: { name: string; value: string; source: string; main: boolean }[];
   hosts: { name: string; address: string; nodeIp: string; roles: string[] }[];
@@ -8152,6 +8227,7 @@ export interface BuildSsh { username: string; port: number; password?: string; p
 export interface BuildRunInput { kind: BuildKind; nodes?: string[]; kubesprayVersion?: string; k8sVersion?: string; serial?: number; ungraceful?: boolean; note?: string }
 export interface BuildRegisterInput {
   clusterId?: string;
+  project?: string;
   name?: string;
   apiEndpoint?: string;
   branch?: string;

@@ -72,6 +72,7 @@ from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
 from app.models.drop_trace import DropTraceRun
 from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun, InspectorSchedule
+from app.models.injector import InjectorJob, InjectorRun
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -203,6 +204,8 @@ __all__ = [
     "InspectorResult",
     "InspectorRun",
     "InspectorSchedule",
+    "InjectorJob",
+    "InjectorRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

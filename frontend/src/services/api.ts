@@ -2909,10 +2909,17 @@ export const llmWikiApi = {
 };
 
 export const k8sAuditApi = {
+  bestPractices: (clusterId: string) =>
+    api.get<import('@/types').K8sAuditResponse>(`/k8s/${clusterId}/audit/best-practices`, { timeout: 90_000 }),
+  upgrade: (clusterId: string, target?: string) =>
+    api.get<import('@/types').K8sUpgradeResponse>(`/k8s/${clusterId}/audit/upgrade`, { params: { target: target || undefined }, timeout: 90_000 }),
   path: (clusterId: string, kind: string, namespace: string, name: string) =>
     api.get<import('@/types').K8sPathResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/path`, { timeout: 60_000 }),
   investigate: (clusterId: string, kind: string, namespace: string, name: string) =>
     api.get<import('@/types').K8sInvestigateResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/investigate`, { timeout: 180_000 }),
+  settings: () => api.get<import('@/types').K8sAuditSettings>('/k8s-audit/settings'),
+  saveSettings: (body: { excludedNamespaces?: string[]; disabledRules?: string[] }) =>
+    api.put<import('@/types').K8sAuditSettings>('/k8s-audit/settings', body),
 };
 
 export const mcpApi = {
@@ -2951,6 +2958,28 @@ export const loadTestApi = {
   saveSettings: (body: import('@/types').BenchSettings) => api.put<import('@/types').BenchSettings>('/load-test/settings', body),
 };
 
+export const injectorApi = {
+  meta: () => api.get<import('@/types').InjectorMeta>('/injector/meta'),
+  saveExecutor: (key: import('@/types').InjectorExecutor, body: import('@/types').InjectorExecutorSettings) =>
+    api.put(`/injector/executors/${key}`, body),
+  jobs: (clusterId: string) => api.get<{ jobs: import('@/types').InjectorJob[] }>(`/injector/clusters/${clusterId}/jobs`),
+  createJob: (clusterId: string, body: import('@/types').InjectorJobInput) =>
+    api.post<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs`, body),
+  updateJob: (clusterId: string, jobId: string, body: import('@/types').InjectorJobInput) =>
+    api.put<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs/${jobId}`, body),
+  deleteJob: (clusterId: string, jobId: string) => api.delete(`/injector/clusters/${clusterId}/jobs/${jobId}`),
+  nodes: (clusterId: string) => api.get<{ nodes: import('@/types').InjectorNode[] }>(`/injector/clusters/${clusterId}/nodes`),
+  plan: (clusterId: string, jobId: string) => api.get<import('@/types').InjectorPlan>(`/injector/clusters/${clusterId}/jobs/${jobId}/plan`),
+  runs: (clusterId: string) => api.get<{ runs: import('@/types').InjectorRun[] }>(`/injector/clusters/${clusterId}/runs`),
+  run: (clusterId: string, runId: string) => api.get<import('@/types').InjectorRun>(`/injector/clusters/${clusterId}/runs/${runId}`),
+  cancelRun: (clusterId: string, runId: string) => api.post(`/injector/clusters/${clusterId}/runs/${runId}/cancel`),
+  saveSchedule: (clusterId: string, jobId: string, body: { cron: string; enabled: boolean; ssh?: import('@/types').InspectorSshAuth; clearSsh?: boolean }) =>
+    api.put<import('@/types').InjectorJob>(`/injector/clusters/${clusterId}/jobs/${jobId}/schedule`, body),
+  check: (clusterId: string, executor: import('@/types').InjectorExecutor, body: { node?: string; ssh?: import('@/types').InspectorSshAuth }) =>
+    api.post<{ rows: import('@/types').InjectorCheckRow[] }>(`/injector/clusters/${clusterId}/executors/${executor}/check`, body),
+  runStreamUrl: (clusterId: string, jobId: string) => `/api/v1/injector/clusters/${clusterId}/jobs/${jobId}/runs`,
+};
+
 const buildPath = (clusterId: string) => `/cluster-build/clusters/${clusterId}`;
 type BuildRunDetail = import('@/types').BuildRun;
 
@@ -2959,9 +2988,10 @@ export const clusterBuildApi = {
   settings: () => api.get<import('@/types').BuildSettings>('/cluster-build/settings'),
   saveSettings: (body: import('@/types').BuildSettingsInput & { token: string | null }) => api.put<import('@/types').BuildSettings>('/cluster-build/settings', body),
   test: () => api.post<{ project: string }>('/cluster-build/settings/test'),
+  projects: () => api.get<string[]>('/cluster-build/projects'),
   list: () => api.get<{ items: import('@/types').BuildClusterRow[]; unregistered: { id: string; name: string }[] }>('/cluster-build/clusters'),
   register: (body: import('@/types').BuildRegisterInput) => api.post<import('@/types').BuildClusterRow>('/cluster-build/clusters', body),
-  update: (id: string, body: { branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string; runner: string | null; forks: number | null }) => api.put(buildPath(id), body),
+  update: (id: string, body: { project: string; branch: string; inventoryPath: string; extraVarsPath: string; kubesprayVersion: string; runner: string | null; forks: number | null }) => api.put(buildPath(id), body),
   unregister: (id: string) => api.delete(buildPath(id)),
   get: (id: string) => api.get<import('@/types').BuildCluster>(buildPath(id)),
   config: (id: string) => api.get<import('@/types').BuildConfig>(`${buildPath(id)}/config`),
