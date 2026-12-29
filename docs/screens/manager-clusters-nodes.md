@@ -18,7 +18,7 @@
   - **랙 지도**: DC 사이트·홀 → 랙(이름 순) → U(위가 높은 U). 칸 색 = 상태(정상은 중립), 파란 테두리 = 유지보수, 점선 = 알 수 없음, 점 = cordon. 랙 이름은 가장 나쁜 상태 색. 위치 미연결 노드는 아래에 따로 + DC 인벤토리 링크.
   - **상세 패널**(`MacCard` 「선택한 노드」): 상태 배지 · 판정 근거 · 역할 · IP · kubelet · CPU/메모리(사용/용량) · 조건 · 테인트 수 · 위치 · 에이전트(+OS 파라미터 위반·불일치 수) · 진행 중 유지보수(종료) · 「유지보수 시작…」(이 노드로 채움) · 메트릭([노드 메트릭](manager-clusters-node-metrics.md)) / SSH / 라벨 / cordon·drain(K8s 상세 관리) 링크.
   - **유지보수** 카드: 진행 중 · 예정 · 최근 7일 종료 표(상태 · 대상 · 사유 · 기간 · 효과 · 등록/종료자 · 종료 버튼) + 「유지보수 시작…」.
-  - **유지보수 시작** 대화상자(`components/ui/dialog`): 범위(노드 / 클러스터 전체) · 대상 glob(쉼표, 일치 노드 미리보기) · 종료 시각(`datetime-local`, 필수, 최대 기간 초과·과거 즉시 경고) · 사유(필수) · 효과(알림 억제 · 일괄 작업 기본 제외).
+  - **유지보수 시작** 대화상자(`components/ui/dialog`): 범위(노드 / 클러스터 전체) · 대상 glob(쉼표, 일치 노드 미리보기) · 종료 시각(`datetime-local`, 필수, 최대 기간 초과·과거 즉시 경고) · 사유(필수) · 효과(알림 억제 · 일괄 작업 기본 제외 — [노드 일괄 실행](bulk-exec.md)·[이미지 배포](node-images.md)의 모두 선택에서 빠진다).
   - 권한: 시작·종료 버튼은 viewer 에게 숨기지 않고 `useCanOperate` + `withHint` 로 비활성. 종료는 `ConfirmDialog`.
 - **URL 상태**: `?view=`(table|rack) · `role` · `q` · `flags`(쉼표) · `node`(선택 노드). 새로고침·공유에서 유지.
 - **Frontend**: `useNodeOverview`(30초 refetch, `keepPreviousData`) · `useRefreshNodeOverview`(`?refresh=true` 결과를 같은 캐시 키에) · `useMaintenanceWindows`(60초) · `useStartMaintenance` · `useEndMaintenance`(둘 다 overview·목록 무효화). api.ts `nodeHubApi`.

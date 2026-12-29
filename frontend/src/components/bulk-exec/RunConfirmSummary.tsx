@@ -21,8 +21,15 @@ export function RunConfirmSummary({
   scpRemotePath: string;
   scpContent: string;
 }) {
+  const inMaintenance = selectedHosts.filter((t) => t.inMaintenance);
   return (
     <div className="space-y-3">
+      {inMaintenance.length > 0 && (
+        <p className="text-sm text-status-critical flex items-start gap-1.5">
+          <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+          유지보수 중인 노드 {formatNumber(inMaintenance.length)}개 포함 — {inMaintenance.map((t) => t.name).join(', ')}
+        </p>
+      )}
       <div>
         <p className="text-xs font-medium text-muted-foreground mb-1">접속 정보</p>
         <p className="font-mono">

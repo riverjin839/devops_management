@@ -959,7 +959,7 @@ export const K8S_TOPICS: ManualTopic[] = [
           '유지보수 「종료」.',
         ],
         notes: [
-          { kind: 'tip', text: '유지보수는 알림만 멈춤. cordon·drain 은 따로.' },
+          { kind: 'tip', text: '유지보수: 알림 멈춤, 일괄 실행·이미지 배포의 전체 선택에서 제외. cordon·drain 은 따로.' },
           { kind: 'warn', text: '두 노드를 동시에 비우지 않기.' },
           { kind: 'warn', text: 'PDB 로 막히면 담당자와 파드 수 먼저 늘리기.' },
         ],

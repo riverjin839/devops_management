@@ -1,5 +1,5 @@
 import { SegTabs } from '@/components/common/SegTabs';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import {
@@ -35,19 +35,21 @@ import {
   makeKey,
   splitKey,
   type Action,
+  type SelectedHost,
 } from '@/components/bulk-exec';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
-import { bulkExecApi, type BulkExecResponse, type FetchFileResponse } from '@/services/api';
+import { bulkExecApi, type BulkExecResponse, type FetchFileResponse, type NodeSummary } from '@/services/api';
 import { formatApiError, cn, formatNumber } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
 import { buttonVariants } from '@/components/ui/button';
 import { useSshLogin } from '@/hooks/useSshLogin';
 
+const errorStatus = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status;
+
 /** 권한 부족(403)만 토스트로 알린다 — 그 밖의 실패는 실행 로그의 error 줄과 실행 바의 알림 한 곳으로 모은다(§12.6.1). */
 function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error: unknown) {
-  const status = (error as { response?: { status?: number } } | null)?.response?.status;
-  if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
+  if (errorStatus(error) === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
 }
 
 export function BulkExecPage() {
@@ -108,34 +110,51 @@ export function BulkExecPage() {
     });
   }, [clusterIds]);
 
-  const toggleNode = (clusterId: string, nodeName: string) => setSelected((prev) => {
-    const next = new Set(prev);
+  // 유지보수 중인 노드(「일괄 작업 기본 제외」)의 키 — 「모두 선택」에서 빼고, 하나씩 체크해야만 들어간다.
+  const maintenanceKeys = useMemo(() => {
+    const keys = new Set<string>();
+    nodeQueries.forEach((q, i) => {
+      for (const n of q.data?.nodes ?? []) if (n.maintenance) keys.add(makeKey(clusterIds[i], n.name));
+    });
+    return keys;
+  }, [nodeQueries, clusterIds]);
+  // 유지보수 표시를 보고 직접 체크한 키 — 고른 뒤에 유지보수가 걸린 노드와 구분한다(그쪽은 선택에서 뺀다).
+  const reincluded = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    setSelected((prev) => {
+      const next = new Set([...prev].filter((k) => !maintenanceKeys.has(k) || reincluded.current.has(k)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [maintenanceKeys]);
+
+  const toggleNode = (clusterId: string, nodeName: string) => {
     const key = makeKey(clusterId, nodeName);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    return next;
-  });
-  const toggleClusterAll = (clusterId: string, nodeNames: string[]) => setSelected((prev) => {
+    const on = !selected.has(key);
+    if (on && maintenanceKeys.has(key)) reincluded.current.add(key);
+    else reincluded.current.delete(key);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
+  const toggleClusterAll = (clusterId: string, nodes: NodeSummary[]) => setSelected((prev) => {
     const next = new Set(prev);
-    const allSelectedHere = nodeNames.every((n) => next.has(makeKey(clusterId, n)));
-    if (allSelectedHere) {
-      for (const n of nodeNames) next.delete(makeKey(clusterId, n));
+    const selectable = nodes.filter((n) => !n.maintenance);
+    if (selectable.every((n) => next.has(makeKey(clusterId, n.name)))) {
+      for (const n of nodes) next.delete(makeKey(clusterId, n.name));
     } else {
-      for (const n of nodeNames) next.add(makeKey(clusterId, n));
+      for (const n of selectable) next.add(makeKey(clusterId, n.name));
     }
     return next;
   });
-  const toggleAllAcrossClusters = () => setSelected((prev) => {
-    // 현재 보여지는 모든 클러스터의 모든 노드
-    const allKeys: string[] = [];
-    nodeQueries.forEach((q, i) => {
-      const cid = clusterIds[i];
-      for (const n of q.data?.nodes ?? []) allKeys.push(makeKey(cid, n.name));
-    });
-    if (allKeys.length === 0) return prev;
-    const everySelected = allKeys.every((k) => prev.has(k));
-    return everySelected ? new Set() : new Set(allKeys);
-  });
+  // 현재 보여지는 모든 클러스터의 노드(유지보수 제외)
+  const selectableKeys = nodeQueries.flatMap((q, i) =>
+    (q.data?.nodes ?? []).filter((n) => !n.maintenance).map((n) => makeKey(clusterIds[i], n.name)));
+  const allSelected = selectableKeys.length > 0 && selectableKeys.every((k) => selected.has(k));
+  const toggleAllAcrossClusters = () =>
+    setSelected((prev) => (allSelected ? new Set() : new Set([...prev, ...selectableKeys])));
 
   // 클러스터별 총 노드 수 / 선택 노드 수
   const totalNodesShown = nodeQueries.reduce((acc, q) => acc + (q.data?.nodes?.length ?? 0), 0);
@@ -176,7 +195,7 @@ export function BulkExecPage() {
   }, [clusterIds, clusterMetaById, nodeQueries]);
 
   const selectedHosts = useMemo(() => {
-    const byKey = new Map<string, { name: string; host: string; clusterId: string; clusterName: string }>();
+    const byKey = new Map<string, SelectedHost>();
     for (const sec of clusterSections) {
       const byName = new Map(sec.nodes.map((n) => [n.name, n]));
       for (const key of selected) {
@@ -189,6 +208,7 @@ export function BulkExecPage() {
           host: n.internalIp || n.name || nodeName,
           clusterId: sec.clusterId,
           clusterName: sec.clusterName,
+          inMaintenance: !!n.maintenance,
         });
       }
     }
@@ -230,6 +250,7 @@ export function BulkExecPage() {
           name: t.name,
           clusterId: t.clusterId,
           clusterName: t.clusterName,
+          includeMaintenance: t.inMaintenance,
         })),
         username,
         port,
@@ -297,6 +318,7 @@ export function BulkExecPage() {
       fn: () => runMutation.mutateAsync()
     });
     if (r.ok) setResults((prev) => ({ ...prev, [runAction]: { response: r.data, label } }));
+    else if (!r.aborted && errorStatus(r.error) === 409) refetchAllNodes(); // 방금 걸린 유지보수 — 목록을 다시 읽으면 선택에서 빠진다
     else if (!r.aborted) toastForbidden(toast, runAction === 'ssh' ? '노드 일괄 SSH 실행' : '노드 일괄 SCP 업로드', r.error);
   };
 
@@ -469,6 +491,8 @@ export function BulkExecPage() {
                 targetSummary={targetSummary}
                 selected={selected}
                 totalNodesShown={totalNodesShown}
+                allSelected={allSelected}
+                canSelectAll={selectableKeys.length > 0}
                 toggleAllAcrossClusters={toggleAllAcrossClusters}
                 clustersError={clustersError}
                 clustersErrorObj={clustersErrorObj}

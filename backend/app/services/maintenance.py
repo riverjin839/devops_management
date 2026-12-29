@@ -112,6 +112,17 @@ def is_under_maintenance(db: Session, cluster_id: Optional[UUID], node: Optional
     return False
 
 
+def bulk_exclusions(db: Session, cluster_id: UUID, nodes: Iterable[str]) -> dict[str, MaintenanceWindow]:
+    """일괄 작업에서 기본 제외할 노드 → 그 창(여럿이면 가장 늦게 끝나는 것)."""
+    windows = [w for w in active_windows(db, cluster_id) if w.exclude_bulk]
+    out: dict[str, MaintenanceWindow] = {}
+    for n in nodes:
+        matched = windows_for_node(windows, n)
+        if matched:
+            out[n] = matched[-1]
+    return out
+
+
 # ── 생성·종료 ────────────────────────────────────────────────────────────────
 
 def create_window(db: Session, cluster_id: UUID, *, scope: str, target: Optional[str], reason: str,
