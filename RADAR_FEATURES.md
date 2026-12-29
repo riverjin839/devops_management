@@ -170,7 +170,7 @@
 - 노드 비용과 추세도 보인다.
 - 호환 데이터를 감지하면 자동으로 나타난다.
 
-### 2.14 Cluster Audit: 모범 사례 점검 [PEP ○]
+### 2.14 Cluster Audit: 권장 설정 점검 [PEP ◐ (9규칙)]
 
 - **48개 점검**을 한다. Polaris · Kubescape · Trivy · NSA/CISA 지침을 참고했다.
 - 클러스터에 설치하는 것 없이 캐시 데이터로 즉시 판정한다.
@@ -194,7 +194,7 @@
 - 선택 사항으로 DNS · TCP · TLS · HTTP 실제 프로브를 노트북이나 클러스터 안에서 실행한다.
 - 화면 위치: 리소스 상세의 **Reachability** 탭.
 
-### 2.16 Kubernetes Upgrade Impact: 업그레이드 영향 [PEP ◐ (제거 API·kubelet)]
+### 2.16 Kubernetes Upgrade Impact: 업그레이드 영향 [PEP ●]
 
 - 위치: **Checks → Upgrade impact**.
 - 목표 minor 버전 기준으로 점검하고, 필요한 조치 순으로 정렬한다.
@@ -236,7 +236,7 @@
 
 ## 3. AI 연동
 
-### 3.1 내장 MCP 서버 [PEP ◐ (조회 19·실행 7, 클러스터 변경 도구 없음)]
+### 3.1 내장 MCP 서버 [PEP ◐ (조회 20·실행 7, 클러스터 변경 도구 없음)]
 
 - UI 와 같은 포트에서 기본으로 켜진다.
 
@@ -327,6 +327,6 @@
 
 | 구분 | 기능 |
 |---|---|
-| PEP 에 있음 ● | 리소스 브라우저 · Timeline(변경 기록) · Helm · 리소스 비교(클러스터 간 포함) · 워크로드 지표 · 인증(OIDC·LDAP·SSO) |
-| 일부만 ◐ | Issues 대기열 · 토폴로지 · TLS 만료 · 트래픽(Cilium/Hubble 중심) · 비용 · 업그레이드 영향(제거 API·kubelet 만) · 경로 진단(프로브·HTTPRoute·Gateway 없음) · MCP(조회 19·실행 7, 클러스터 변경 없음) · GitOps(ArgoCD 수집만) · RBAC(발급 화면만) · 단축키(⌘K 만) |
-| 없음 ○ | 모범 사례 감사 · 이미지 파일 탐색 · Flux · Karpenter · 배포 이미지 취약점(Trivy) · 실효 권한·영향 반경 · AI 조사(Investigate) · 라벨·어노테이션 사용자 열 · 워크로드 이미지 바로 변경 |
+| PEP 에 있음 ● | 리소스 브라우저 · Timeline(변경 기록) · Helm · 리소스 비교(클러스터 간 포함) · 워크로드 지표 · 업그레이드 영향 · 인증(OIDC·LDAP·SSO) |
+| 일부만 ◐ | Issues 대기열 · 토폴로지 · TLS 만료 · 트래픽(Cilium/Hubble 중심) · 비용 · 감사(9규칙 vs 48) · 경로 진단(프로브·HTTPRoute·Gateway 없음) · MCP(조회 20·실행 7, 클러스터 변경 없음) · GitOps(ArgoCD 수집만) · RBAC(발급 화면만) · 단축키(⌘K 만) |
+| 없음 ○ | 이미지 파일 탐색 · Flux · Karpenter · 배포 이미지 취약점(Trivy) · 실효 권한·영향 반경 · AI 조사(Investigate) · 라벨·어노테이션 사용자 열 · 워크로드 이미지 바로 변경 |

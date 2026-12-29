@@ -51,6 +51,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-338 허브 왼쪽 끝선 84px (2026-12-28, 사용자 결정) | D-123 의 허브 좌우 여백 `px-6` | `frontend/src/components/common/PageShell.tsx` |
 | D-339 굵기 400·600 두 단계 (2026-12-28, 사용자 결정) | D-309 의 시트 항목명 굵기 700 · D-254 의 `font-medium`(500) | `frontend/tailwind.config.js` · `frontend/src/index.css` |
 | D-353 실행 탭 기본 선택 = 현재 DAY 그룹 (2026-12-28, 사용자 결정) | D-314 의 「실행 탭은 내가 만든 그룹만 고른다」 | `frontend/src/components/k8s-inspector/RunTab.tsx` · `docs/screens/manager-clusters-inspector.md` |
+| D-366 권장 설정 점검·업그레이드 영향을 옮겨 되살림 (2026-12-29, 사용자 결정) | D-354 의 「두 탭을 없애고 규칙·설정·`best_practices` 를 삭제한다」 | `frontend/src/pages/K8sAuditPage.tsx` · `frontend/src/components/cluster-build/UpgradeTab.tsx` |
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
@@ -417,5 +418,6 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-351 | 구축을 실행하는 클러스터는 여러 개 둘 수 있고, 관리자가 「준비 확인」을 통과시킨 것만 고를 수 있다. 작업은 시작할 때의 실행 클러스터를 끝까지 쓴다 — 설치 중 설정을 바꿔도 중지와 접속 정보 삭제가 다른 클러스터로 가지 않게 | 유효 | 2026-12-29 | `docs/02-design/cluster-build/README.md` §13.8 |
 | D-352 | 구축 추천(역할·API 주소·파드 대역·동시 작업)은 정해진 규칙으로만 하고 LLM 을 쓰지 않는다. 인벤토리는 원문이 기준이고 표에서 고치면 해당 줄만 바꾼다 | 유효 | 2026-12-29 | `docs/02-design/cluster-build/README.md` §13.3·§13.4 · `backend/app/services/cluster_build/plan.py` |
 | D-353 | K8S 인스펙터 실행 탭은 **현재 DAY 그룹을 고른 채로 연다** — `/inspect` 가 현재 DAY 의 실패 수로 클러스터를 골라 열므로, 그 실패가 첫 화면에 바로 보이고 바로 다시 돌릴 수 있어야 한다. 현재 DAY 그룹은 내가 만든 그룹과 함께 늘 목록에 있고, 나머지 기본 그룹은 그룹 탭의 「실행」으로 돌린다. 카드 머리의 실행 번호는 고른 그룹이 들어간 실행만 보인다 | 유효 | 2026-12-28 | `docs/screens/manager-clusters-inspector.md` · `frontend/src/components/k8s-inspector/RunTab.tsx` |
-| D-354 | K8S 인스펙터의 **모범 사례·업그레이드 영향 탭을 없앤다** — 열 때마다 조회만 하고 이력·정기 실행·알림에 이어지지 않았다. 모범 사례 규칙·설정·MCP 도구 `best_practices` 는 삭제하고, 제거 API 검사는 정기 점검 항목 `check.removed_api` 로 옮긴다(목표 버전은 항목의 기준 값). MCP `upgrade_impact` 는 남긴다 | 유효 | 2026-12-28 (사용자 결정) | `docs/screens/manager-clusters-inspector.md` · `backend/app/services/registered_checks/removed_api_checker.py` |
+| D-354 | K8S 인스펙터의 **모범 사례·업그레이드 영향 탭을 없앤다** — 열 때마다 조회만 하고 이력·정기 실행·알림에 이어지지 않았다. 모범 사례 규칙·설정·MCP 도구 `best_practices` 는 삭제하고, 제거 API 검사는 정기 점검 항목 `check.removed_api` 로 옮긴다(목표 버전은 항목의 기준 값). MCP `upgrade_impact` 는 남긴다 | 유효 (일부 →D-366: 두 화면·규칙·`best_practices` 는 되살림. `check.removed_api` 와 인스펙터 탭 제거는 유효) | 2026-12-28 (사용자 결정) | `docs/screens/manager-clusters-inspector.md` · `backend/app/services/registered_checks/removed_api_checker.py` |
 | D-359 | 사용 매뉴얼은 화면에서 고친다(operator 이상) — 기본 내용은 코드, 저장본이 있으면 저장본이 우선하고 「기본값」으로 되돌린다. 「사용법」 진입은 화면마다 두지 않고 상단바 한 곳에서 현재 라우트로 찾는다. 문장은 짧게 끊는다 | 유효 | 2026-12-29 | `docs/screens/manual.md` |
+| D-366 | 권장 설정 점검(옛 모범 사례)은 K8S 운영 ▸ 구성, 업그레이드 영향은 K8S 구축의 클러스터 탭에 둔다 — 인스펙터에는 점검 항목을 실행하는 보기만 남긴다. 업그레이드 영향은 구축에 등록하지 않은 클러스터에서도 본다 | 유효 | 2026-12-29 (사용자 결정) | `docs/screens/manager-clusters-audit.md` · `docs/screens/build.md` |
