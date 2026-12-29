@@ -8,6 +8,8 @@
 
 > **2026-12-18 — 문서 허브 1단계**(설계 `docs/02-design/documents-hub` §5): 문서(WorkGuide)·시트 표를 **문서 종류 전체를 한 표로 보는 색인**으로 바꿨다(`GET /docs/index`). 서비스×유형 매트릭스·`work_guides` 축 컬럼은 §7 결정(서비스 축 출처·유형 목록·본문 모델) 뒤로 미룬다. `/docs` 는 여기로 redirect.
 
+> **2026-12-29 (D-278)**: 폭 제한·큰 여백 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`.
+
 - **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`) · 색인 `hooks/useDocIndex.ts`(`useDocIndex`·`useDocIndexSummary`)
 - **목적 / UX**: 흩어진 문서 종류 — 문서(WorkGuide)·시트·운영 노트·명령어·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트(범위별 최신 1건)·트렌드 — 를 한 시트로 모아 찾고, 문서는 Confluence 가져오기/게시/재동기화를 실행한다. 종류마다 원래 목록 화면과 같은 가시 범위(테넌트·클러스터)를 따른다. 편집은 각 원본 화면(문서는 `/work-guides/:id`)에서 한다.
 - **UI 구성**:

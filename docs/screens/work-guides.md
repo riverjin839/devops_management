@@ -2,6 +2,8 @@
 
 > 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
+> **2026-12-29 (D-278)**: 읽기·작성·수정 본문이 `max-w-4xl` 가운데 정렬 대신 트리 옆부터 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`.
+
 - **파일**: `frontend/src/pages/WorkGuidePage.tsx` (+ `frontend/src/components/work-guides` 의 `GuideForm`, `GuidePageView`; 리치텍스트는 TipTap `RichTextEditor`/`RichContent` 사용)
 - **목적 / UX**: 운영 절차·배포 가이드·트러블슈팅 등 팀 지식을 Notion 스타일 계층형 페이지 트리로 관리하는 화면. 하나의 라우트 트리(`/work-guides`, `/new`, `/:id`, `/:id/edit`)를 URL 패턴으로 판정해 목록/작성/읽기/수정 4가지 모드를 같은 레이아웃 안에서 전환한다.
 - **UI 구성**:

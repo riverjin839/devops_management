@@ -171,7 +171,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-120 | 장식 고정 팔레트 329건(7계열)이 lint 사각지대 | 대체됨→D-277 | 2026-10-15 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-121 | 카드 라운딩이 규칙과 역전 | 유효 (일부 →D-277: 그림자·blur·hover-lift·그라디언트·transition-all 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-122 | 카드가 단일 요소와 카드를 감싼다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
-| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 (일부 →D-278: 문서 관리 화면의 `doc`·`hub` 밀도) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-124 | 공용 `EmptyState` 를 10/72 페이지만 쓴다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-125 | uppercase 아이브로우 177회/74파일 + 전부 대문자 제목 + StatusBadge 2종 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-126 | 이모지 162줄이 상태·아이콘을 대체(DESIGN_SYSTEM §9 금지) | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
@@ -326,3 +326,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-275 | 마인드맵을 지운다 — 화면·API·`mindmaps`·`mindmap_nodes` 테이블 DROP, 문서 관리 색인·테넌트 공유 범위에서도 뺀다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-276 | 피츠의 법칙을 전 화면 공통 규칙으로 — 최소 클릭 영역 24px(기본 32px), 자주 누르는 대상은 크게, 대상 옆에 가깝게, 가장자리·모서리 활용, 관련 버튼은 붙이고 위험한 버튼은 떼기 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.16 |
 | D-277 | 전 화면 공통 규칙 중 「장식 금지(그라디언트·hover-lift·큰 그림자·비모달 blur·`transition-all`)」와 「토큰만 쓰기(raw hex·고정 팔레트·흑백 고정색 금지)」를 문서와 ESLint 에서 걷는다 — 색·장식은 자유, 토큰은 기본값으로 남는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-16.md` · `frontend/.eslintrc.cjs` |
+| D-278 | 문서 관리 화면(`/documents`·`/documents/:kind/:id`·`/work-guides`)은 폭 제한·큰 여백 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}` | 유효 | 2026-12-29 | `docs/design/audits/R4-16.md` |

@@ -4,6 +4,8 @@
 
 > **2026-12-18**: 통합 문서 계획의 `/assistant/docs/:kind/:id`(③ 문서 열람)를 문서 허브로 옮겼다(설계 `docs/02-design/documents-hub` — 문서 집은 `/documents` 하나).
 
+> **2026-12-29 (D-278)**: 폭 제한·큰 여백 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`, 본문 카드 안 여백 `px-4 py-3`, 본문·패널 간격 12px.
+
 - **파일**: `frontend/src/pages/DocumentReaderPage.tsx` · 훅 `hooks/useDocIndex.ts`(`useDocDetail`·`useDocRelated`) · 종류 이름 `components/documents/docKinds.ts`
 - **목적 / UX**: 본문이 있는 문서 종류(문서·운영 노트·명령어·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트)를 한 모양으로 읽고, 이 문서를 근거로 어시스턴트에 묻는다. 편집은 원래 화면에서 한다.
 - **UI 구성**:
