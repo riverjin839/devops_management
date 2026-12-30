@@ -1,4 +1,4 @@
-"""K8S 부하 시험 — 출력 읽기(실제 도구 출력), 권한, 합격 기준 관리, 실행·중지·끊긴 실행 정리(가짜 K8S)."""
+"""K8S 부하 테스트 — 출력 읽기(실제 도구 출력), 권한, 합격 기준 관리, 실행·중지·끊긴 실행 정리(가짜 K8S)."""
 from __future__ import annotations
 
 import json
@@ -139,7 +139,7 @@ class FakeK8s:
 
     def __init__(self) -> None:
         self.pods: dict[str, dict] = {}
-        self.log, self.on_wait, self.free, self.ready, self.snapshot = [], None, 1000, 30, None
+        self.log, self.on_wait, self.free, self.ready, self.snapshot, self.version = [], None, 1000, 30, None, "v1.34.3"
         self.outputs = {"fio": _fio(), "etcdctl": ETCD_PASS, "/bin/kube-burner": BURNER, "/kubestr": KUBESTR_LIST, "/kubestr fio": KUBESTR_FIO,
                         "/kubestr csicheck": "CSI application successfully snapshotted and restored."}
         self.nodes = [{"name": n, "control_plane": n == "m1", "ready": n != "w9"} for n in ("m1", "w1", "w9")]
@@ -151,6 +151,7 @@ class FakeK8s:
         mp.setattr(R.K.k8s, "CoreV1Api", lambda _c=None: core)
         mp.setattr(R.K, "wait", self._wait)
         mp.setattr(R.K, "log", self._output)
+        mp.setattr(R.K, "version", lambda _c: self.version)
         mp.setattr(R.K, "nodes", lambda _c: self.nodes)
         mp.setattr(R.K, "free_pods", lambda _c: self.free)
         mp.setattr(R.K, "snapshot_class", lambda _c, _sc: self.snapshot)
@@ -247,7 +248,7 @@ def test_storage_run_reports_judges_and_cleans(site):
     text = site.call("GET", f"{site.path}/runs/{run['id']}/log?step=1")["text"]
     assert text.startswith("$ fio --name=randread") and "read: IOPS" in text and '"jobs"' not in text
     assert site.fake.log[-1] == ("clean", run["id"])
-    # 다음 시험은 바로 앞 값과 비교한다
+    # 다음 테스트는 바로 앞 값과 비교한다
     again = site.call("POST", f"{site.path}/runs", _storage(site), 202)
     assert {r["metric"]: r["previous"] for r in _execute(site, again["id"])["results"]}["randread_iops"] == 1000
 
@@ -384,7 +385,7 @@ def test_pod_is_locked_down():
     assert "privileged" not in spec["containers"][0]["securityContext"]
 
 
-# ── 한 번에 시험 ─────────────────────────────────────────────────────────────
+# ── 한 번에 테스트 ─────────────────────────────────────────────────────────────
 
 def _start_suite(site, kinds, **kw):
     return site.call("POST", f"{site.path}/suites", {"kinds": kinds, "storage_class": "ceph", "confirm": site.name, **kw}, 202)
@@ -407,7 +408,7 @@ def test_suite_runs_one_by_one_and_goes_on_after_a_failure(site):
     suite = _start_suite(site, ["storage", "etcd_disk", "storage_check"])
     # 순서는 고른 순서가 아니라 정해진 순서다
     assert [(r["kind"], r["status"]) for r in suite["runs"]] == [("etcd_disk", "queued"), ("storage", "waiting"), ("storage_check", "waiting")]
-    assert _next(suite["id"]) is None                                          # 앞 시험이 아직 도는 중
+    assert _next(suite["id"]) is None                                          # 앞 테스트가 아직 도는 중
     site.call("POST", f"{site.path}/runs", _storage(site), 409)
     good, site.fake.outputs["fio"] = site.fake.outputs["fio"], "fio: failed\n"
     assert _execute(site, suite["runs"][0]["id"])["status"] == "failed"
@@ -416,12 +417,13 @@ def test_suite_runs_one_by_one_and_goes_on_after_a_failure(site):
         assert _next(suite["id"]) == run["id"]
         assert _execute(site, run["id"])["status"] == "done"
     assert _next(suite["id"]) is None
-    assert site.call("GET", f"{site.path}/suites/{suite['id']}")["live_run_id"] is None and site.call("GET", site.path)["last_suite_id"] == suite["id"]
+    assert site.call("GET", f"{site.path}/suites/{suite['id']}")["live_run_id"] is None and (last := site.call("GET", site.path)["last_suite"])["id"] == suite["id"]
+    assert (last["total"], last["done"], last["bad"], last["live"]) == (3, 3, 2, False)     # 실패한 etcd 디스크 + ceph 를 못 찾은 스토리지 진단
 
 
 def test_stopping_a_suite_cancels_the_rest_and_watch_resumes_lost_ones(site):
     suite = _start_suite(site, ["etcd_disk", "storage", "network"])
-    with SessionLocal() as db:                                                 # 앞 시험의 워커가 죽었다
+    with SessionLocal() as db:                                                 # 앞 테스트의 워커가 죽었다
         row = db.get(BenchRun, suite["runs"][0]["id"])
         row.status, row.heartbeat_at = "running", datetime.utcnow() - timedelta(hours=1)
         db.commit()
@@ -507,3 +509,45 @@ def test_report_covers_the_suite_and_escapes(site, monkeypatch):
     assert "<script>" not in html and "&lt;script&gt;" in html and "http" not in html.split("</style>")[0]
     csv_text = client.get(base, params={"format": "csv"}).text
     assert csv_text.startswith("\ufeff클러스터") and "'=1+1" in csv_text and "랜덤 읽기 4k IOPS,1000,,이상,5000.0,,미달" in csv_text
+
+
+# ── K8S 버전 ─────────────────────────────────────────────────────────────────
+
+@pytest.mark.parametrize("k8s,etcd,pause", [("v1.29.4", "3.5.21", "3.9"), ("v1.33.2+k3s1", "3.5.24", "3.10"), ("v1.34.0", "3.6.5", "3.10.1"), ("v1.40.1", "3.6.8", "3.10.2")])
+def test_tool_images_follow_the_cluster_version(k8s, etcd, pause):
+    cfg = ST.for_version(ST.DEFAULTS, k8s)
+    assert cfg["etcd_image"].endswith(f":v{etcd}") and cfg["load_pod_image"].endswith(f":{pause}")
+    assert ST.for_version({**ST.DEFAULTS, "etcd_image": "reg.local/etcd:1"}, k8s)["etcd_image"] == "reg.local/etcd:1"
+
+
+def test_untouched_old_image_setting_becomes_versioned(site):
+    with SessionLocal() as db:
+        db.add(AppSetting(key=ST.SETTINGS_KEY, value={"etcd_image": "gcr.io/etcd-development/etcd:v3.5.21", "load_pod_image": "reg.local/pause:3.9"}))
+        db.commit()
+        cfg = ST.get_settings(db)
+    assert cfg["etcd_image"].endswith("v{etcd}") and cfg["load_pod_image"] == "reg.local/pause:3.9"
+
+
+def test_versioned_criterion_replaces_the_general_one(site):
+    base = next(c for c in site.call("GET", "/criteria")["items"] if c["metric"] == "pod_ready_p99_s")
+    site.call("POST", "/criteria", {**base, "label": "1.34 부터", "value": 1, "k8s_min": "1.34"}, 201)
+    site.call("POST", "/criteria", {**base, "k8s_min": "1.35", "k8s_max": "1.34"}, 422)
+    site.call("POST", "/criteria", {**base, "k8s_min": "v1.34"}, 422)
+    limits = []
+    for version in ("v1.33.9", "v1.34.0"):
+        site.fake.version = version
+        run = _execute(site, site.call("POST", f"{site.path}/runs", _load(site), 202)["id"])
+        limits.append((run["k8s_version"], next(r["limit"] for r in run["results"] if r["metric"] == "pod_ready_p99_s"), run["verdict"], run["previous_k8s_version"]))
+        site.fake.api = iter([_api_metrics("1", 100, 0), _api_metrics("1", 200, 0)])
+    assert limits == [("v1.33.9", 5, "pass", None), ("v1.34.0", 1, "fail", "v1.33.9")]
+
+
+def test_overview_lists_installed_clusters_only(site):
+    mine = lambda: next((i for i in site.call("GET", "/overview")["items"] if i["cluster_id"] == str(site.cid)), None)  # noqa: E731
+    assert {t["kind"]: t["last"] for t in mine()["tests"]} == dict.fromkeys(CAT.KINDS)
+    _execute(site, site.call("POST", f"{site.path}/runs", _storage(site), 202)["id"])
+    assert next(t["last"]["status"] for t in mine()["tests"] if t["kind"] == "storage") == "done" and mine()["can_run"] is True
+    site.edit(cluster={"operation_level": None})
+    assert mine()["can_run"] is False
+    site.edit(build={"preparing": True})
+    assert mine() is None

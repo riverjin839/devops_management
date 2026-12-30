@@ -1570,7 +1570,7 @@ def watch_cluster_builds():
 
 @celery_app.task(name="app.celery_app.run_load_test", ignore_result=True, time_limit=10_800, soft_time_limit=10_500)
 def run_load_test(run_id: str):
-    """K8S 부하 시험 1번 — 대상 클러스터에 시험 파드를 차례로 띄우고 결과를 남긴 뒤 지운다. 묶음이면 다음 시험을 넣는다."""
+    """K8S 부하 테스트 1번 — 대상 클러스터에 테스트 파드를 차례로 띄우고 결과를 남긴 뒤 지운다. 묶음이면 다음 테스트를 넣는다."""
     from app.database import SessionLocal
     from app.models.load_test import BenchRun
     from app.services.load_test import runner
@@ -1584,7 +1584,7 @@ def run_load_test(run_id: str):
 
 @celery_app.task(name="app.celery_app.run_load_test_analysis", ignore_result=True, time_limit=900)
 def run_load_test_analysis(subject_id: str):
-    """부하 시험 결과의 AI 분석 — 결과만 읽고 클러스터에는 닿지 않는다."""
+    """부하 테스트 결과의 AI 분석 — 결과만 읽고 클러스터에는 닿지 않는다."""
     from app.database import SessionLocal
     from app.services.load_test import ai
 

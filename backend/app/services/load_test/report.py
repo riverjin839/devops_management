@@ -1,4 +1,4 @@
-"""부하 시험 보고서 — 시험 1번이나 묶음을 파일 하나(HTML·CSV)로. HTML 은 외부 자원 없이 열리고 그대로 인쇄된다."""
+"""부하 테스트 보고서 — 테스트 1번이나 묶음을 파일 하나(HTML·CSV)로. HTML 은 외부 자원 없이 열리고 그대로 인쇄된다."""
 from __future__ import annotations
 
 import csv
@@ -63,10 +63,10 @@ def _safe_cell(v: Any) -> Any:
 def to_csv(runs: list[BenchRun]) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["클러스터", "시험", "번호", "도구", "강도", "시각", "대상", "항목", "값", "단위", "비교", "기준", "이전", "판정"])
+    w.writerow(["클러스터", "K8S", "테스트", "번호", "도구", "강도", "시각", "대상", "항목", "값", "단위", "비교", "기준", "이전", "판정"])
     for run in runs:
         meta = CAT.KINDS[run.kind]
-        head = [run.cluster_name, meta["title"], run.seq, meta["tool"], LEVEL[run.level], _local(run.started_at)]
+        head = [run.cluster_name, run.k8s_version, meta["title"], run.seq, meta["tool"], LEVEL[run.level], _local(run.started_at)]
         for r in run.results:
             w.writerow([_safe_cell(c) for c in [*head, r["target"], r["label"], r["value"], r["unit"], OP.get(r.get("op") or "", ""), r.get("limit"), r.get("previous"),
                                                 {"pass": "정상", "fail": "미달"}.get(r.get("verdict") or "", "")]])
@@ -98,12 +98,12 @@ def _evidence(e: dict[str, Any]) -> str:
 
 
 def to_html(db: Session, runs: list[BenchRun], analysis: Optional[dict[str, Any]]) -> str:
-    title = f"{runs[0].cluster_name} 부하 시험 보고서"
+    title = f"{runs[0].cluster_name} 부하 테스트 보고서"
     bad = sum(run.status == "failed" or run.verdict == "fail" for run in runs)
-    parts = [f"<h1>{escape(title)}</h1><p class='m'>{_local(runs[0].started_at or runs[0].created_at)} · {escape(runs[0].requested_by)} · 시험 {len(runs)}개"
+    parts = [f"<h1>{escape(title)}</h1><p class='m'>{_local(runs[0].started_at or runs[0].created_at)} · K8S {escape(runs[0].k8s_version or '—')} · {escape(runs[0].requested_by)} · 테스트 {len(runs)}개"
              + (f" · <span class='b'>미달·실패 {bad}개</span>" if bad else "") + "</p>"]
     if len(runs) > 1:
-        parts.append(_table([("시험", False), ("도구", False), ("대상", False), ("강도", False), ("판정", False)],
+        parts.append(_table([("테스트", False), ("도구", False), ("대상", False), ("강도", False), ("판정", False)],
                             [[(CAT.KINDS[r.kind]["title"], False), (CAT.KINDS[r.kind]["tool"], False), (target(r), False), (LEVEL[r.level], False),
                               (verdict(r), r.status == "failed" or r.verdict == "fail")] for r in runs]))
     parts.append(_ai(analysis))

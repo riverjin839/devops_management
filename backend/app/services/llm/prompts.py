@@ -84,7 +84,7 @@ SYSTEM_PROMPTS_KO: dict[str, str] = {
         + UNTRUSTED_DATA_RULE_KO
     ),
     "load_test_report": (
-        "당신은 Kubernetes 성능 엔지니어다. 설치를 마친 클러스터의 부하 시험 결과표를 읽고 해석을 덧붙인다. "
+        "당신은 Kubernetes 성능 엔지니어다. 설치를 마친 클러스터의 부하 테스트 결과표를 읽고 해석을 덧붙인다. "
         "표의 행에는 R1, R2 처럼 번호가 있다. 다음 키를 가진 JSON 객체로만 응답하라: "
         "summary (2~3문장), findings (배열, 각 항목은 title, detail, evidence(근거가 된 행 번호 배열)), actions (다음에 확인하거나 할 일, 문자열 배열). "
         "합격 판정은 이미 끝났으니 바꾸거나 다시 판정하지 마라. 표에 없는 수치를 만들지 말고, 표만으로 알 수 없는 원인은 '(추정)' 을 붙여라. "

@@ -1,6 +1,6 @@
 // 진행 — 지금 작업(없으면 마지막 작업)의 큰 단계와, 고른 단계의 내용.
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ExternalLink, FilePlus2, GitPullRequestArrow, Plus } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, useToast } from '@/components/common';
 import { BusyLabel } from '@/components/ui/button';
@@ -9,10 +9,13 @@ import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { useBuildAction, useBuildConfig, useBuildConfigState, useBuildRun, useEditBuildConfig } from '@/hooks/useClusterBuild';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { BUILD_NEW, buildHref } from '@/lib/clusterHref';
+import { BUILD_NEW } from '@/lib/clusterHref';
 import { cn, formatApiError, formatDateTime, formatNumber } from '@/lib/utils';
 import type { BuildCluster, BuildMr, BuildRun } from '@/types';
-import { BuildProgress, BuildStepper } from './BuildStepper';
+import { AfterBuild } from '@/components/load-test';
+import { suiteAfter } from '@/components/load-test/benchMeta';
+import { useBenchOverview } from '@/hooks/useLoadTest';
+import { BENCH_STAGE, BuildProgress, BuildStepper, type Mark } from './BuildStepper';
 import { CheckPanel } from './CheckPanel';
 import { Field, FormDialog, INPUT } from './Field';
 import { StepsPanel } from './StepsPanel';
@@ -93,6 +96,11 @@ function AddHostsDialog({ clusterId, nodes, onClose }: { clusterId: string; node
   );
 }
 
+// 「나중에」를 누른 구축 — 이 브라우저에서만 기억한다. 다시 묻지 않고, 단계는 눌러서 언제든 연다
+const LATER = 'pep-bench-later:';
+const readLater = (id: string) => { try { return localStorage.getItem(LATER + id) === '1'; } catch { return false; } };
+const saveLater = (id: string) => { try { localStorage.setItem(LATER + id, '1'); } catch { /* 저장소를 못 쓰면 다음에 다시 권한다 */ } };
+
 type DialogName = 'check' | 'start' | 'stop' | 'close' | 'new' | 'nodes';
 
 function RunView({ build, run, readAt, past }: { build: BuildCluster; run: BuildRun; readAt: number; past: boolean }) {
@@ -105,7 +113,13 @@ function RunView({ build, run, readAt, past }: { build: BuildCluster; run: Build
   const meta = KIND_META[run.kind];
   const s = run.status;
   // 고른 단계는 상태가 바뀌면 풀려서 지금 단계로 따라간다
-  const now = s === 'closed' ? (run.steps.length ? 2 : run.precheck ? 1 : 0) : Math.min(run.stage, 3);
+  const guided = run.kind === 'install' && s === 'done';
+  const bench = useBenchOverview(build.clusterId, guided).data;
+  const suite = suiteAfter(bench, run.finishedAt);
+  const [later, setLater] = useState(() => readLater(run.id));
+  const step: { mark: Mark; sub: string } | undefined = run.kind !== 'install' ? undefined : !guided ? { mark: 'wait', sub: '권장' } : !suite ? { mark: 'next', sub: '권장' }
+    : suite.live ? { mark: 'now', sub: `${formatNumber(suite.done)}/${formatNumber(suite.total)}` } : suite.bad ? { mark: 'fail', sub: `미달 ${formatNumber(suite.bad)}` } : { mark: 'done', sub: '미달 없음' };
+  const now = guided && !past && (suite || !later) ? BENCH_STAGE : s === 'closed' ? (run.steps.length ? 2 : run.precheck ? 1 : 0) : Math.min(run.stage, 3);
   const view = picked?.status === s ? picked.view : now;
   const go = (action: 'stop' | 'close' | 'recheck', body?: unknown) => act.mutate({ action, body }, { onSuccess: () => setDialog(null), onError: (e) => toast.error('처리 실패', formatApiError(e)) });
   const btn = (label: string, onClick: () => void, cls = BTN, off = false, title = label) => (
@@ -119,8 +133,7 @@ function RunView({ build, run, readAt, past }: { build: BuildCluster; run: Build
       {(s === 'ready' || s === 'blocked') && !run.checkExpired && btn(meta.start, () => setDialog('start'), s === 'ready' ? BTN_PRIMARY : BTN, s !== 'ready', s === 'ready' ? meta.start : '조치 필요 항목이 남아 있습니다')}
       {(s === 'queued' || s === 'running') && btn('중지', () => setDialog('stop'), cn(BTN, 'text-status-critical'))}
       {s === 'review' && btn('다시 확인', () => go('recheck'), BTN_PRIMARY, false, '사후 점검과 브랜치 저장 확인을 다시 합니다')}
-      {s === 'done' && run.kind === 'install' && <Link className={BTN} to={buildHref(build.clusterId, '?tab=bench&ask=suite')} title="설치한 클러스터의 디스크·네트워크·etcd·파드 성능을 차례로 시험합니다">부하 시험</Link>}
-      {(s === 'done' || s === 'closed') && !build.currentRunId && btn('새 작업', () => setDialog('new'), BTN_PRIMARY)}
+      {(s === 'done' || s === 'closed') && !build.currentRunId && btn('새 작업', () => setDialog('new'), view === BENCH_STAGE ? BTN : BTN_PRIMARY)}
     </>
   );
   const side: [string, string | null | undefined, string?][] = [
@@ -134,11 +147,12 @@ function RunView({ build, run, readAt, past }: { build: BuildCluster; run: Build
     <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
       <div className="flex min-w-0 flex-col gap-3">
         <MacCard title={`${meta.label} #${run.seq}`} titleExtra={<span className="truncate text-xs text-muted-foreground">{target(run)}</span>} actions={actions} bodyPadding="p-0">
-          <BuildStepper run={run} view={view} onView={(v) => setPicked({ status: s, view: v })} />
+          <BuildStepper run={run} view={view} onView={(v) => setPicked({ status: s, view: v })} bench={step} />
           <BuildProgress run={run} readAt={readAt} />
         </MacCard>
         {run.error && !run.issue && <p role="alert" className={cn('rounded-lg border p-3 text-sm', isBad(s) ? 'border-status-critical/40 bg-status-critical/10' : 'border-border bg-card')}>{run.error}</p>}
         {run.checkExpired && <p role="alert" className="rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-sm">점검한 지 오래되어 다시 점검해야 시작할 수 있습니다</p>}
+        {view === BENCH_STAGE && <AfterBuild clusterId={build.clusterId} builtAt={run.finishedAt} onLater={() => { saveLater(run.id); setLater(true); setPicked({ status: s, view: 3 }); }} />}
         {view === 0 && <ConfigStage build={build} run={run} onNodes={() => setDialog('nodes')} />}
         {view === 1 && (run.precheck ? <CheckPanel key="pre" run={run} check={run.precheck} title={meta.pre} canWaive={s === 'blocked'} /> : <EmptyState title="점검 전" />)}
         {view === 2 && <StepsPanel key={run.attempt} run={run} />}

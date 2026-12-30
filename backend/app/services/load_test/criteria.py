@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models.app_setting import AppSetting
 from app.models.load_test import BenchCriterion
+from app.services.cluster_build import versions as V
 from app.services.load_test import LoadTestError
 from app.services.load_test import catalog as CAT
 
@@ -35,15 +36,31 @@ def seed(db: Session, *, restore: bool = False) -> int:
 
 def out(c: BenchCriterion) -> dict[str, Any]:
     return {"id": str(c.id), "kind": c.kind, "metric": c.metric, "label": c.label, "op": c.op, "value": c.value, "unit": c.unit,
-            "step": c.step, "extract": c.extract, "enabled": c.enabled, "builtin": bool(c.template_key), "source": c.source, "source_url": c.source_url, "note": c.note}
+            "step": c.step, "extract": c.extract, "k8s_min": c.k8s_min, "k8s_max": c.k8s_max, "enabled": c.enabled, "builtin": bool(c.template_key), "source": c.source, "source_url": c.source_url, "note": c.note}
+
+
+def applies(c: BenchCriterion, k8s: str) -> bool:
+    minor = (V.parse(k8s) or (0, 0, 0))[:2]
+    low, high = V.parse(c.k8s_min), V.parse(c.k8s_max)
+    return (low is None or low[:2] <= minor) and (high is None or minor <= high[:2])
+
+
+def for_version(rows: list[BenchCriterion], k8s: str) -> list[BenchCriterion]:
+    """이 버전에 쓸 기준 — 버전을 정한 기준이 맞으면, 같은 지표·비교의 「모든 버전」 기준을 대신한다."""
+    rows = [c for c in rows if applies(c, k8s)]
+    special = {(c.metric, c.op, c.step) for c in rows if c.k8s_min or c.k8s_max}
+    return [c for c in rows if c.k8s_min or c.k8s_max or (c.metric, c.op, c.step) not in special]
 
 
 def check(data: dict[str, Any]) -> dict[str, Any]:
     kind = data["kind"]
     if kind not in CAT.KINDS:
-        raise LoadTestError(422, "모르는 시험 종류입니다")
+        raise LoadTestError(422, "모르는 테스트 종류입니다")
     if data["op"] not in OPS:
         raise LoadTestError(422, "비교는 <= · >= · == 중 하나입니다")
+    low, high = V.parse(data.get("k8s_min")), V.parse(data.get("k8s_max"))
+    if low and high and low > high:
+        raise LoadTestError(422, "K8S 버전 범위의 시작이 끝보다 높습니다")
     if data.get("extract"):
         if not re.fullmatch(r"[a-z0-9_]{1,64}", data["metric"]):
             raise LoadTestError(422, "지표 이름은 영문 소문자·숫자·_ 로 적습니다")

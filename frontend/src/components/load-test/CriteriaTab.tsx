@@ -1,5 +1,5 @@
-// K8S 구축 ▸ 합격 기준 — 시험 지표마다의 기준값. 기본 템플릿을 고치고, 끄고, 새 항목을 더한다. 값이 비면 판정하지 않는다.
-import { useState } from 'react';
+// K8S 구축 ▸ 합격 기준 — 테스트 지표마다의 기준값. 기본 템플릿을 고치고, 끄고, 새 항목을 더한다. 값이 비면 판정하지 않는다.
+import { useState, type ReactNode } from 'react';
 import { ExternalLink, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { ErrorState, LoadingState, SegTabs, useToast } from '@/components/common';
 import { Field, FormDialog, INPUT } from '@/components/cluster-build/Field';
@@ -21,7 +21,7 @@ const REGEX_EXAMPLE: Partial<Record<BenchKind, string>> = {
 function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null; kinds: BenchKindMeta[]; onClose: () => void }) {
   const save = useSaveCriterion();
   const toast = useToast();
-  const [d, setD] = useState<BenchCriterionInput>(() => item ?? { kind: 'storage', metric: kinds.find((k) => k.kind === 'storage')?.metrics[0]?.metric ?? '', label: '', op: '>=', value: null, unit: '', step: null, extract: null, enabled: true, source: '', sourceUrl: '', note: '' });
+  const [d, setD] = useState<BenchCriterionInput>(() => item ?? { kind: 'storage', metric: kinds.find((k) => k.kind === 'storage')?.metrics[0]?.metric ?? '', label: '', op: '>=', value: null, unit: '', step: null, extract: null, k8sMin: null, k8sMax: null, enabled: true, source: '', sourceUrl: '', note: '' });
   const [text, setText] = useState(item?.value === null || !item ? '' : String(item.value));
   const custom = d.extract !== null;
   const meta = kinds.find((k) => k.kind === d.kind)!;
@@ -31,11 +31,11 @@ function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null
   };
   const shown = custom || d.label ? d : { ...d, ...pick(d.metric, meta) };
   const bad = text.trim() !== '' && !Number.isFinite(Number(text));
-  const submit = () => save.mutate({ id: item?.id ?? null, body: { kind: shown.kind, metric: shown.metric, label: shown.label, op: shown.op, value: text.trim() === '' ? null : Number(text), unit: shown.unit, step: shown.step, extract: shown.extract, enabled: shown.enabled, source: shown.source, sourceUrl: shown.sourceUrl, note: shown.note } },
+  const submit = () => save.mutate({ id: item?.id ?? null, body: { kind: shown.kind, metric: shown.metric, label: shown.label, op: shown.op, value: text.trim() === '' ? null : Number(text), unit: shown.unit, step: shown.step, extract: shown.extract, k8sMin: shown.k8sMin, k8sMax: shown.k8sMax, enabled: shown.enabled, source: shown.source, sourceUrl: shown.sourceUrl, note: shown.note } },
     { onSuccess: onClose, onError: (e) => toast.error('기준 저장 실패', formatApiError(e)) });
   return (
     <FormDialog title={item ? '기준 수정' : '기준 추가'} ok="저장" busy={save.isPending} disabled={bad || !shown.label.trim() || !shown.metric || (custom && !shown.extract?.trim())} onSubmit={submit} onClose={onClose}>
-      <Field label="시험">
+      <Field label="테스트">
         <select className={INPUT} value={d.kind} disabled={!!item} onChange={(e) => {
           const m = kinds.find((k) => k.kind === e.target.value)!;
           setD({ ...d, kind: m.kind, step: null, ...(custom ? {} : pick(m.metrics[0].metric, m)) });
@@ -59,6 +59,10 @@ function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null
         <Field label="비교"><select className={INPUT} value={d.op} onChange={(e) => setD({ ...shown, op: e.target.value as BenchOp })}>{(Object.keys(OP_NAME) as BenchOp[]).map((o) => <option key={o} value={o}>{OP_NAME[o]}</option>)}</select></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
+        <Field label="K8S 버전부터" hint="비우면 모든 버전. 정하면 이 버전에서는 같은 지표의 「모든 버전」 기준 대신 이 기준을 씁니다"><input className={INPUT} value={d.k8sMin ?? ''} placeholder="1.34" spellCheck={false} onChange={(e) => setD({ ...shown, k8sMin: e.target.value.trim() || null })} /></Field>
+        <Field label="K8S 버전까지"><input className={INPUT} value={d.k8sMax ?? ''} placeholder="비우면 이후 모두" spellCheck={false} onChange={(e) => setD({ ...shown, k8sMax: e.target.value.trim() || null })} /></Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <Field label="출처" hint="기준을 정한 곳. 예: 사내 표준, etcd 문서"><input className={INPUT} value={d.source} maxLength={60} onChange={(e) => setD({ ...shown, source: e.target.value })} /></Field>
         <Field label="링크"><input className={INPUT} type="url" value={d.sourceUrl} placeholder="https://" spellCheck={false} onChange={(e) => setD({ ...shown, sourceUrl: e.target.value })} /></Field>
       </div>
@@ -67,7 +71,9 @@ function CriterionDialog({ item, kinds, onClose }: { item: BenchCriterion | null
   );
 }
 
-export function CriteriaTab() {
+const range = (c: { k8sMin: string | null; k8sMax: string | null }) => (c.k8sMin && c.k8sMax ? (c.k8sMin === c.k8sMax ? c.k8sMin : `${c.k8sMin}~${c.k8sMax}`) : c.k8sMin ? `${c.k8sMin} 이상` : c.k8sMax ? `${c.k8sMax} 이하` : '모든 버전');
+
+export function CriteriaTab({ titleExtra }: { titleExtra: ReactNode }) {
   const q = useBenchCriteria();
   const save = useSaveCriterion();
   const del = useDeleteCriterion();
@@ -81,11 +87,11 @@ export function CriteriaTab() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <LoadingState />;
   const { items, kinds } = q.data;
-  const toggle = (c: BenchCriterion, enabled: boolean) => save.mutate({ id: c.id, body: { kind: c.kind, metric: c.metric, label: c.label, op: c.op, value: c.value, unit: c.unit, step: c.step, extract: c.extract, enabled, source: c.source, sourceUrl: c.sourceUrl, note: c.note } },
+  const toggle = (c: BenchCriterion, enabled: boolean) => save.mutate({ id: c.id, body: { kind: c.kind, metric: c.metric, label: c.label, op: c.op, value: c.value, unit: c.unit, step: c.step, extract: c.extract, k8sMin: c.k8sMin, k8sMax: c.k8sMax, enabled, source: c.source, sourceUrl: c.sourceUrl, note: c.note } },
     { onError: (e) => toast.error('기준 저장 실패', formatApiError(e)) });
   return (
     <>
-      <MacCard title="합격 기준" bodyPadding="p-0" actions={(
+      <MacCard title="부하 테스트" titleExtra={titleExtra} bodyPadding="p-0" actions={(
         <>
           <button type="button" className={BTN} disabled={!canOperate || restore.isPending} title={withHint('지운 기본 항목을 되살립니다. 고친 항목은 그대로 둡니다')}
             onClick={() => restore.mutate(undefined, { onSuccess: (r) => toast.success(r.added ? `기본 항목 ${r.added}개 되살림` : '빠진 기본 항목 없음'), onError: (e) => toast.error('되살리기 실패', formatApiError(e)) })}><RotateCcw className="h-4 w-4" aria-hidden />기본 항목</button>
@@ -93,10 +99,10 @@ export function CriteriaTab() {
         </>
       )}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[940px] text-sm">
             <thead><tr>
-              <th scope="col" className={SHEET_TH}>시험</th><th scope="col" className={SHEET_TH}>도구</th><th scope="col" className={SHEET_TH}>항목</th>
-              <th scope="col" className={cn(SHEET_TH, 'text-right')} title="비어 있으면 값만 보이고 판정하지 않습니다">기준</th><th scope="col" className={SHEET_TH}>출처</th><th scope="col" className={SHEET_TH}>사용</th>
+              <th scope="col" className={SHEET_TH}>테스트</th><th scope="col" className={SHEET_TH}>도구</th><th scope="col" className={SHEET_TH}>항목</th>
+              <th scope="col" className={cn(SHEET_TH, 'text-right')} title="비어 있으면 값만 보이고 판정하지 않습니다">기준</th><th scope="col" className={SHEET_TH} title="클러스터 버전에 맞는 기준만 씁니다. 버전을 정한 기준이 있으면 같은 지표의 「모든 버전」 기준을 대신합니다">K8S</th><th scope="col" className={SHEET_TH}>출처</th><th scope="col" className={SHEET_TH}>사용</th>
               <th scope="col" className={SHEET_TH}><span className="sr-only">동작</span></th>
             </tr></thead>
             <tbody>{items.filter((c) => !undo.hidden.has(c.id)).map((c) => {
@@ -107,8 +113,9 @@ export function CriteriaTab() {
                   <td className={SHEET_TD}>{k.tool}</td>
                   <td className={cn(SHEET_TD, 'font-semibold')} title={[c.note, c.extract].filter(Boolean).join('\n') || undefined}>{c.label}</td>
                   <td className={cn(SHEET_TD, 'text-right tabular-nums', c.value === null && 'text-muted-foreground')}>{limitText({ op: c.op, limit: c.value, unit: c.unit })}</td>
+                  <td className={cn(SHEET_TD, 'tabular-nums', !c.k8sMin && !c.k8sMax && 'text-muted-foreground')}>{range(c)}</td>
                   <td className={SHEET_TD}>{c.sourceUrl ? <a className="inline-flex items-center gap-1 text-primary hover:underline" href={c.sourceUrl} target="_blank" rel="noopener noreferrer">{c.source || '링크'}<ExternalLink className="h-3 w-3" aria-hidden /></a> : <span className="text-muted-foreground">{c.source || '—'}</span>}</td>
-                  <td className={SHEET_TD}><label className="inline-grid h-7 w-7 cursor-pointer place-items-center" title={withHint(c.enabled ? '끄면 판정에 쓰지 않습니다' : '켜면 다음 시험부터 판정합니다')}><input type="checkbox" checked={c.enabled} aria-label={`${c.label} 사용`} disabled={!canOperate} onChange={(e) => toggle(c, e.target.checked)} /></label></td>
+                  <td className={SHEET_TD}><label className="inline-grid h-7 w-7 cursor-pointer place-items-center" title={withHint(c.enabled ? '끄면 판정에 쓰지 않습니다' : '켜면 다음 테스트부터 판정합니다')}><input type="checkbox" checked={c.enabled} aria-label={`${c.label} 사용`} disabled={!canOperate} onChange={(e) => toggle(c, e.target.checked)} /></label></td>
                   <td className={cn(SHEET_TD, 'text-right')}><span className="inline-flex gap-3">
                     <button type="button" className={cn(BTN_ICON, 'h-7 w-7')} aria-label={`${c.label} 수정`} title={withHint('수정')} disabled={!canOperate} onClick={() => setOpen(c)}><Pencil className="h-4 w-4" aria-hidden /></button>
                     <button type="button" className={cn(BTN_ICON, 'h-7 w-7')} aria-label={`${c.label} 삭제`} title={withHint('삭제')} disabled={!canOperate} onClick={() => undo.remove(c.id, c.label)}><Trash2 className="h-4 w-4" aria-hidden /></button>

@@ -1,4 +1,4 @@
-"""K8S 부하 시험 라우터 — 시험(실행·묶음·중지·결과·로그·AI 분석·내보내기), 합격 기준 항목, 설정.
+"""K8S 부하 테스트 라우터 — 테스트(실행·묶음·중지·결과·로그·AI 분석·내보내기), 합격 기준 항목, 설정.
 
 대상은 설치를 마친 구축 클러스터만. 실행·중지는 operator, 보호(guarded) 운영레벨이거나 운영레벨이 비어 있는 클러스터는 admin 만이다.
 """
@@ -9,15 +9,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_current_user, require_admin, require_operator
+from app.auth.deps import get_cluster_scope, get_current_user, require_admin, require_operator
 from app.database import get_db
 from app.models.cluster import Cluster
-from app.models.cluster_build import ClusterBuild
+from app.models.cluster_build import ClusterBuild, ClusterBuildRun
 from app.models.load_test import BenchAnalysis, BenchCriterion, BenchRun
 from app.models.user import User
 from app.services import audit_logger
+from app.services.cluster_access import ClusterScope
 from app.services.k8s_client_pool import get_api_client
 from app.services.load_test import LoadTestError
 from app.services.load_test import ai as AI
@@ -46,7 +48,7 @@ def _audit(db: Session, request: Request, user: User, action: str, target: Any, 
 def _cluster(db: Session, cluster_id: UUID) -> Cluster:
     b = db.get(ClusterBuild, cluster_id)
     if b is None or b.preparing:
-        raise HTTPException(status_code=404, detail="설치를 마친 구축 클러스터만 시험할 수 있습니다")
+        raise HTTPException(status_code=404, detail="설치를 마친 구축 클러스터만 테스트할 수 있습니다")
     return db.get(Cluster, cluster_id)
 
 
@@ -57,13 +59,13 @@ def _admin_only(db: Session, cluster: Cluster) -> bool:
 
 def _may_run(db: Session, cluster: Cluster, user: User) -> None:
     if user.role != "admin" and _admin_only(db, cluster):
-        raise HTTPException(status_code=403, detail="운영 클러스터의 부하 시험은 관리자만 할 수 있습니다")
+        raise HTTPException(status_code=403, detail="운영 클러스터의 부하 테스트는 관리자만 할 수 있습니다")
 
 
 def _run(db: Session, cluster_id: UUID, run_id: UUID) -> BenchRun:
     run = db.get(BenchRun, run_id)
     if run is None or run.cluster_id != cluster_id:
-        raise HTTPException(status_code=404, detail="시험을 찾을 수 없습니다")
+        raise HTTPException(status_code=404, detail="테스트를 찾을 수 없습니다")
     return run
 
 
@@ -75,12 +77,12 @@ def _params_out(kind: str, params: dict[str, Any]) -> list[dict[str, Any]]:
 def _run_out(run: BenchRun, detail: bool = True, analysis: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     end = run.finished_at
     bad = [r for r in run.results if r.get("verdict") == "fail"]
-    out = {"id": str(run.id), "suite_id": str(run.suite_id) if run.suite_id else None, "seq": run.seq, "kind": run.kind, "title": CAT.KINDS[run.kind]["title"], "tool": CAT.KINDS[run.kind]["tool"], "level": run.level,
+    out = {"id": str(run.id), "suite_id": str(run.suite_id) if run.suite_id else None, "seq": run.seq, "kind": run.kind, "title": CAT.KINDS[run.kind]["title"], "tool": CAT.KINDS[run.kind]["tool"], "level": run.level, "k8s_version": run.k8s_version,
            "status": run.status, "verdict": run.verdict, "error": run.error, "requested_by": run.requested_by, "created_at": run.created_at, "started_at": run.started_at,
            "finished_at": end, "seconds": round((end - run.started_at).total_seconds()) if end and run.started_at else None,
-           "target": run.target.get("storage_class") or ", ".join(run.target.get("nodes") or []) or f"파드 {run.params.get('pods')}개", "headline": (bad or run.results or [None])[0]}
+           "target": run.target.get("storage_class") or ", ".join(run.target.get("nodes") or []) or f"파드 {run.params.get('pods')}개", "headline": (bad or [r for r in run.results if r.get("verdict")] or run.results or [None])[0]}
     if detail:
-        out |= {"cluster_id": str(run.cluster_id), "params": _params_out(run.kind, run.params), "results": run.results, "analysis": analysis, "leftovers": run.leftovers,
+        out |= {"cluster_id": str(run.cluster_id), "params": _params_out(run.kind, run.params), "previous_k8s_version": run.previous_k8s_version, "results": run.results, "analysis": analysis, "leftovers": run.leftovers,
                 "steps": [{"no": s["no"], "title": s["title"], "command": PLAN.shown(s), "status": s["status"], "seconds": s["seconds"], "error": s["error"]} for s in run.steps]}
     return out
 
@@ -96,6 +98,8 @@ class CriterionInput(BaseModel):
     unit: str = Field(default="", max_length=20)
     step: Optional[str] = Field(default=None, max_length=32)
     extract: Optional[str] = Field(default=None, max_length=300)
+    k8s_min: Optional[str] = Field(default=None, pattern=r"^1\.\d{1,3}$")
+    k8s_max: Optional[str] = Field(default=None, pattern=r"^1\.\d{1,3}$")
     enabled: bool = True
     source: str = Field(default="", max_length=60)
     source_url: str = Field(default="", max_length=300, pattern=r"^(https?://\S+)?$")
@@ -173,6 +177,12 @@ class LevelValue(BaseModel):
     value: str = Field(max_length=20)
 
 
+class ToolVersion(BaseModel):
+    k8s_min: str = Field(max_length=8)
+    etcd: str = Field(max_length=16)
+    pause: str = Field(max_length=16)
+
+
 class SettingsInput(BaseModel):
     namespace: str = Field(max_length=63)
     image_pull_secret: str = Field(default="", max_length=253)
@@ -185,6 +195,7 @@ class SettingsInput(BaseModel):
     burner_image: str = Field(max_length=300)
     load_pod_image: str = Field(max_length=300)
     load_max_percent: int = Field(ge=1, le=100)
+    tool_versions: list[ToolVersion] = Field(max_length=30)
     etcd_disk_dir: str = Field(max_length=300)
     etcd_layout: str = Field(max_length=16)
     etcd_endpoint: str = Field(max_length=300, pattern=r"^https?://[^\s,]+$")
@@ -222,7 +233,28 @@ def put_settings(body: SettingsInput, request: Request, db: Session = Depends(ge
     return _settings_out(cfg)
 
 
-# ── 시험 ─────────────────────────────────────────────────────────────────────
+# ── 전체 현황 ────────────────────────────────────────────────────────────────
+
+@router.get("/overview")
+def all_clusters(db: Session = Depends(get_db), user: User = Depends(get_current_user), scope: ClusterScope = Depends(get_cluster_scope)) -> dict[str, Any]:
+    """설치를 마친 구축 클러스터마다 테스트 종류별 마지막 결과."""
+    rows = [c for c in db.query(Cluster).join(ClusterBuild, ClusterBuild.cluster_id == Cluster.id).filter(ClusterBuild.preparing.is_(False))
+            .order_by(Cluster.seq, Cluster.name) if scope.visible(c.id)]
+    last: dict[Any, dict[str, BenchRun]] = {}
+    for run in db.query(BenchRun).filter(BenchRun.cluster_id.in_([c.id for c in rows])).distinct(BenchRun.cluster_id, BenchRun.kind) \
+            .order_by(BenchRun.cluster_id, BenchRun.kind, BenchRun.seq.desc()):
+        last.setdefault(run.cluster_id, {})[run.kind] = run
+    built = dict(db.query(ClusterBuildRun.cluster_id, func.max(ClusterBuildRun.finished_at)).filter(ClusterBuildRun.kind == "install", ClusterBuildRun.status == "done")
+                 .group_by(ClusterBuildRun.cluster_id))
+    items = []
+    for c in rows:
+        admin_only, mine = _admin_only(db, c), last.get(c.id, {})
+        items.append({"cluster_id": str(c.id), "name": c.name, "operation_level": c.operation_level or "", "can_run": user.role == "admin" or not admin_only, "built_at": built.get(c.id),
+                      "tests": [{"kind": k, "last": _run_out(mine[k], False) if k in mine else None} for k in CAT.KINDS]})
+    return {"kinds": [{"kind": k, "title": v["title"], "what": v["what"]} for k, v in CAT.KINDS.items()], "items": items}
+
+
+# ── 테스트 ─────────────────────────────────────────────────────────────────────
 
 @router.get("/clusters/{cluster_id}")
 def overview(cluster_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
@@ -230,8 +262,11 @@ def overview(cluster_id: UUID, db: Session = Depends(get_db), user: User = Depen
     last = {r.kind: r for r in db.query(BenchRun).filter(BenchRun.cluster_id == cluster_id).distinct(BenchRun.kind).order_by(BenchRun.kind, BenchRun.seq.desc())}
     live = R.live_run(db, cluster_id)
     suite = db.query(BenchRun.suite_id).filter(BenchRun.cluster_id == cluster_id, BenchRun.suite_id.isnot(None)).order_by(BenchRun.seq.desc()).first()
+    runs = db.query(BenchRun).filter(BenchRun.suite_id == suite[0]).all() if suite else []
     admin_only = _admin_only(db, cluster)
-    return {"name": cluster.name, "admin_only": admin_only, "can_run": user.role == "admin" or not admin_only, "live_run_id": str(live.id) if live else None, "last_suite_id": str(suite[0]) if suite else None,
+    return {"name": cluster.name, "operation_level": cluster.operation_level or "", "admin_only": admin_only, "can_run": user.role == "admin" or not admin_only, "live_run_id": str(live.id) if live else None, 
+            "last_suite": {"id": str(suite[0]), "created_at": min(r.created_at for r in runs), "total": len(runs), "live": any(r.status in R.LIVE for r in runs),
+                           "done": sum(r.finished_at is not None for r in runs), "bad": sum(r.status == "failed" or r.verdict == "fail" for r in runs)} if suite else None,
             "kinds": [{"kind": k, "title": v["title"], "tool": v["tool"], "target": v["target"], "last": _run_out(last[k], False) if k in last else None}
                       for k, v in CAT.KINDS.items()]}
 
@@ -277,7 +312,7 @@ def preview(cluster_id: UUID, body: PlanInput, db: Session = Depends(get_db), us
     """실행하지 않고 단계·명령·예상 시간만 만든다."""
     cluster = _cluster(db, cluster_id)
     try:
-        params, steps = R.prepare(db, cluster, body.kind, body.level, body.target(), body.patch())
+        params, steps = R.prepare(db, cluster, body.kind, body.level, body.target(), body.patch(), R.k8s_version(cluster))
     except LoadTestError as e:
         raise _http(e) from e
     return {"steps": [{"title": s["title"], "command": PLAN.shown(s)} for s in steps], "seconds": PLAN.estimate_seconds(body.kind, params, len(steps)),
@@ -315,7 +350,7 @@ def start(cluster_id: UUID, body: RunInput, request: Request, db: Session = Depe
     return _run_out(run)
 
 
-# ── 한 번에 시험 ─────────────────────────────────────────────────────────────
+# ── 한 번에 테스트 ─────────────────────────────────────────────────────────────
 
 class SuitePlanInput(BaseModel):
     level: Literal["light", "standard", "heavy"] = "light"
@@ -344,18 +379,19 @@ def _suite_out(db: Session, runs: list[BenchRun]) -> dict[str, Any]:
 def preview_suite(cluster_id: UUID, body: SuitePlanInput, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> dict[str, Any]:
     cluster = _cluster(db, cluster_id)
     try:
-        items = R.suite_plan(db, cluster, body.level, body.storage_class)
+        k8s = R.k8s_version(cluster)
+        items = R.suite_plan(db, cluster, body.level, body.storage_class, k8s)
     except LoadTestError as e:
         raise _http(e) from e
-    return {"items": [{**i, "target": i["target"].get("storage_class") or ", ".join(i["target"].get("nodes") or []) or "클러스터 전체"} for i in items]}
+    return {"k8s_version": k8s, "items": [{**i, "target": i["target"].get("storage_class") or ", ".join(i["target"].get("nodes") or []) or "클러스터 전체"} for i in items]}
 
 
 @router.post("/clusters/{cluster_id}/suites", status_code=202)
 def start_suite(cluster_id: UUID, body: SuiteInput, request: Request, db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
-    """고른 시험을 하나씩 차례로 돌린다. 하나가 실패해도 다음으로 간다."""
+    """고른 테스트를 하나씩 차례로 돌린다. 하나가 실패해도 다음으로 간다."""
     cluster = _ready_to_start(db, cluster_id, user, body.confirm)
     try:
-        plan = [i for i in R.suite_plan(db, cluster, body.level, body.storage_class) if i["kind"] in body.kinds]
+        plan = [i for i in R.suite_plan(db, cluster, body.level, body.storage_class, R.k8s_version(cluster)) if i["kind"] in body.kinds]
         if bad := next((i for i in plan if i["error"]), None):
             raise LoadTestError(422, f"{bad['title']}: {bad['error']}")
         runs = R.create(db, cluster, [(i["kind"], i["target"], {}) for i in plan], body.level, user.username, suite=True)
@@ -372,7 +408,7 @@ def get_suite(cluster_id: UUID, suite_id: UUID, db: Session = Depends(get_db), _
     return _suite_out(db, _suite(db, cluster_id, suite_id))
 
 
-# ── AI 분석 · 내보내기 — ``subject`` 는 runs(시험 1번) 또는 suites(묶음) ───────
+# ── AI 분석 · 내보내기 — ``subject`` 는 runs(테스트 1번) 또는 suites(묶음) ───────
 
 Subject = Literal["runs", "suites"]
 
@@ -405,7 +441,7 @@ def export(cluster_id: UUID, subject: Subject, subject_id: UUID, format: Literal
            _: User = Depends(get_current_user)) -> Response:
     runs = _subject(db, cluster_id, subject, subject_id)
     if any(r.finished_at is None for r in runs):
-        raise HTTPException(status_code=409, detail="시험이 끝난 뒤에 내보낼 수 있습니다")
+        raise HTTPException(status_code=409, detail="테스트가 끝난 뒤에 내보낼 수 있습니다")
     if format == "csv":
         return Response(REPORT.to_csv(runs), media_type="text/csv; charset=utf-8")
     return Response(REPORT.to_html(db, runs, AI.out(db.get(BenchAnalysis, subject_id))), media_type="text/html; charset=utf-8")

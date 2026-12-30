@@ -1,4 +1,4 @@
-"""시험 파드·PVC·Service — 만들고, 기다리고, 출력을 읽고, 지운다. 이 시험이 만든 것은 모두 라벨로 찾는다."""
+"""테스트 파드·PVC·Service — 만들고, 기다리고, 출력을 읽고, 지운다. 이 테스트가 만든 것은 모두 라벨로 찾는다."""
 from __future__ import annotations
 
 import json
@@ -24,6 +24,10 @@ def reason(e: Exception) -> str:
         except ValueError:
             return str(e.reason)[:300]
     return str(e)[:300]
+
+
+def version(client: Any) -> str:
+    return k8s.VersionApi(client).get_code().git_version
 
 
 def nodes(client: Any) -> list[dict[str, Any]]:
@@ -94,7 +98,7 @@ _RULES: dict[str, list[dict[str, Any]]] = {
 
 
 def own_namespace(client: Any, cfg: dict[str, Any], ns: str, run_id: str, kind: str, files: dict[str, str]) -> None:
-    """이 시험만 쓰는 네임스페이스와 임시 권한. 네임스페이스를 지우면 도구가 만든 것도 함께 사라진다."""
+    """이 테스트만 쓰는 네임스페이스와 임시 권한. 네임스페이스를 지우면 도구가 만든 것도 함께 사라진다."""
     core, rbac, labels = k8s.CoreV1Api(client), k8s.RbacAuthorizationV1Api(client), {LABEL: run_id}
     core.create_namespace({"metadata": {"name": ns, "labels": {**labels, OWN: "true", "pod-security.kubernetes.io/enforce": "privileged"}}})
     pull = []
@@ -120,7 +124,7 @@ def own_namespace(client: Any, cfg: dict[str, Any], ns: str, run_id: str, kind: 
 
 
 def ensure_namespace(client: Any, ns: str) -> None:
-    # 호스트 디렉터리와 호스트 네트워크를 쓰는 시험이 있어 PSA 를 privileged 로 둔다
+    # 호스트 디렉터리와 호스트 네트워크를 쓰는 테스트가 있어 PSA 를 privileged 로 둔다
     body = {"metadata": {"name": ns, "labels": {"app.kubernetes.io/managed-by": "pep", "pod-security.kubernetes.io/enforce": "privileged"}}}
     try:
         k8s.CoreV1Api(client).create_namespace(body)
@@ -174,7 +178,7 @@ def wait(client: Any, ns: str, name: str, until: tuple[str, ...], deadline: floa
         try:
             p = core.read_namespaced_pod(name, ns)
             misses = 0
-        except Exception as e:  # noqa: BLE001 — API 서버가 잠깐 안 받는 것으로 긴 시험을 버리지 않는다
+        except Exception as e:  # noqa: BLE001 — API 서버가 잠깐 안 받는 것으로 긴 테스트를 버리지 않는다
             misses += 1
             if misses > 5 or (isinstance(e, ApiException) and e.status in (401, 403, 404)):
                 raise
@@ -183,15 +187,15 @@ def wait(client: Any, ns: str, name: str, until: tuple[str, ...], deadline: floa
         if p.status.phase in until:
             return p
         if p.status.phase in ("Succeeded", "Failed"):
-            raise LoadTestError(502, f"시험 파드가 먼저 끝났습니다 — {tail(client, ns, name) or p.status.message or p.status.phase}")
+            raise LoadTestError(502, f"테스트 파드가 먼저 끝났습니다 — {tail(client, ns, name) or p.status.message or p.status.phase}")
         for c in p.status.container_statuses or []:
             w = c.state.waiting if c.state else None
             if w and w.reason in _PULL:
-                raise LoadTestError(502, f"시험 파드를 띄울 수 없음 — {w.reason}: {(w.message or '')[:240]}")
+                raise LoadTestError(502, f"테스트 파드를 띄울 수 없음 — {w.reason}: {(w.message or '')[:240]}")
         now = time.monotonic()
         if p.status.phase == "Pending" and now > start_by:
             why = next((c.message for c in p.status.conditions or [] if c.type == "PodScheduled" and c.status == "False"), None)
-            raise LoadTestError(504, f"시험 파드가 {round(start_seconds / 60)}분 안에 뜨지 않음 — {why or _warning(core, ns, name) or '사유 없음'}"[:400])
+            raise LoadTestError(504, f"테스트 파드가 {round(start_seconds / 60)}분 안에 뜨지 않음 — {why or _warning(core, ns, name) or '사유 없음'}"[:400])
         if now > deadline:
             raise LoadTestError(504, "단계 시간 초과 — 설정의 단계 제한 시간을 늘리거나 강도를 낮추세요")
         time.sleep(POLL_SECONDS)
@@ -226,7 +230,7 @@ def delete_pod(client: Any, ns: str, name: str) -> None:
 
 
 def clean(client: Any, ns: str, run_id: str) -> list[str]:
-    """이 시험이 만든 것을 모두 지운다 → 지우지 못한 자원 이름."""
+    """이 테스트가 만든 것을 모두 지운다 → 지우지 못한 자원 이름."""
     core, sel, left = k8s.CoreV1Api(client), f"{LABEL}={run_id}", []
     kinds = (("pod", core.list_namespaced_pod, core.delete_namespaced_pod), ("service", core.list_namespaced_service, core.delete_namespaced_service),
              ("pvc", core.list_namespaced_persistent_volume_claim, core.delete_namespaced_persistent_volume_claim))

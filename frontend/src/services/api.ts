@@ -2937,8 +2937,9 @@ export const mcpApi = {
 
 const benchPath = (clusterId: string) => `/load-test/clusters/${clusterId}`;
 
-/** K8S 부하 시험 — 시험·합격 기준·설정. */
+/** K8S 부하 테스트 — 테스트·합격 기준·설정. */
 export const loadTestApi = {
+  clusters: () => api.get<import('@/types').BenchClusters>('/load-test/overview'),
   overview: (id: string) => api.get<import('@/types').BenchOverview>(benchPath(id)),
   options: (id: string) => api.get<import('@/types').BenchOptions>(`${benchPath(id)}/options`),
   preview: (id: string, body: import('@/types').BenchPlanInput) => api.post<import('@/types').BenchPlan>(`${benchPath(id)}/preview`, body),
@@ -2947,7 +2948,7 @@ export const loadTestApi = {
   run: (id: string, runId: string) => api.get<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}`),
   log: (id: string, runId: string, step: number) => api.get<{ text: string }>(`${benchPath(id)}/runs/${runId}/log`, { params: { step } }),
   stop: (id: string, runId: string) => api.post<import('@/types').BenchRun>(`${benchPath(id)}/runs/${runId}/stop`),
-  previewSuite: (id: string, body: { level: string; storageClass?: string }) => api.post<{ items: import('@/types').BenchSuiteItem[] }>(`${benchPath(id)}/suites/preview`, body),
+  previewSuite: (id: string, body: { level: string; storageClass?: string }) => api.post<import('@/types').BenchSuitePlan>(`${benchPath(id)}/suites/preview`, body),
   startSuite: (id: string, body: { level: string; storageClass?: string; kinds: string[]; confirm: string }) => api.post<import('@/types').BenchSuite>(`${benchPath(id)}/suites`, body),
   suite: (id: string, suiteId: string) => api.get<import('@/types').BenchSuite>(`${benchPath(id)}/suites/${suiteId}`),
   analyze: (id: string, subject: import('@/types').BenchSubject, subjectId: string) => api.post<import('@/types').BenchAnalysis>(`${benchPath(id)}/${subject}/${subjectId}/analysis`),

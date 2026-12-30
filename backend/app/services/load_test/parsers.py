@@ -72,7 +72,7 @@ def etcd_perf(text: str) -> dict[str, Any]:
             "stddev_s": num(r"Stddev (?:is|too high:) ([\d.]+)s"), "tool_pass": 1 if verdict.group(1) == "PASS" else 0}
 
 
-# 도구가 시험을 해 보지도 못한 경우 — 「안 됨」으로 판정하지 않고 실패로 끝낸다
+# 도구가 테스트를 해 보지도 못한 경우 — 「안 됨」으로 판정하지 않고 실패로 끝낸다
 _TOOL_ERROR = re.compile(r"forbidden|unable to load|failed to load|connection refused|unauthorized", re.I)
 
 
