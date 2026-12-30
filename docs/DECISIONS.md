@@ -55,7 +55,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
-- **D-261 의 예외(유효)**: K8S 인스펙터 실행 콘솔(D-370), 저장된 실행 이력 보기 — 인스펙터 실행 이력(`RunHistory`), 적용 이력, K8S 효율화 실행 기록
+- **D-261 의 예외(유효)**: K8S 인스펙터 실행 콘솔(D-371), 저장된 실행 이력 보기 — 인스펙터 실행 이력(`RunHistory`), 적용 이력, K8S 효율화 실행 기록
   (`EfficiencyRunLog` — 저장된 run 을 읽어 단계·결과·롤백을 보인다), 플레이북 실행 기록. 노드·클러스터로 나간 명령은
   `services/command_trace.py` 가 계속 기록한다.
 
@@ -431,4 +431,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-367 | 문서 관리(`/documents`)·문서 열람(`/documents/:kind/:id`)은 폭 제한 없이 화면 끝까지 쓴다 — `PageShell density="console" sidebar={false}`, 열람 본문 카드 안 여백 `px-4 py-3`. 문서 작성·수정 화면은 D-303 그대로 | 유효 | 2026-12-29 (사용자 결정) | `docs/design/audits/R4-17.md` §19 |
 | D-368 | K8S 운영 첫 화면은 지역 표 아래에 **모든 지역의 문제 클러스터 표**를 함께 둔다 — 지역 → 클러스터 순서(D-305)는 그대로 두고, 들어오자마자 원인까지 보이게 한다. 상태를 읽지 못한 클러스터는 「알 수 없음」으로 따로 센다 | 유효 | 2026-12-28 | `docs/screens/manager.md` · `frontend/src/components/manager/ManagerClusterSheet.tsx` |
 | D-369 | CDP 호스트 검사는 **고를 때만** 돈다 — 인스펙터 「CDP」 그룹과 노드 추가 전 마법사의 「CDP 검사」 스위치. DAY·정기 점검 그룹과 기본 실행에는 넣지 않는다. 설치된 노드에서 늘 어긋나는 5개는 마법사에만 둔다 | 유효 | 2026-12-28 | `docs/02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md` §8-4 |
-| D-370 | 인스펙터 실행은 우측 상단에 SSH 터미널 모양의 **실행 콘솔**을 띄워 단계별 명령·값·판정을 보인다 — D-261 의 예외(K8S 인스펙터 실행 탭만). 보호 운영레벨은 경고 띠·칩이고 저절로 접지 않으며, 그 밖은 모두 통과하면 3초 뒤 접는다. 배경만 92% 불투명(마우스·포커스 100%), 명령 줄은 관리자에게만 | 유효 | 2026-12-30 (사용자 결정) | `docs/screens/manager-clusters-inspector.md` · `frontend/src/components/k8s-inspector/RunConsole.tsx` |
+| D-370 | K8S 인젝터의 노드 작업(Bash·Ansible)은 「일괄 작업 기본 제외」가 켜진 유지보수 노드를 실행 시점에 뺀다 — 「노드 선택」으로 고른 노드도 같다. 수동 실행은 확인 창에서 체크한 노드만 다시 넣고, 정기 실행은 늘 뺀다. 정기 실행의 대상이 모두 유지보수 중이면 「중지」로 남기고 실패 알림은 보내지 않는다. 파드 exec·K8S API 작업은 노드 단위가 아니라 그대로다 | 유효 | 2026-12-30 (사용자 결정) | `backend/app/services/injector/service.py` `plan` · `docs/screens/injector.md` |
+| D-371 | 인스펙터 실행은 우측 상단에 SSH 터미널 모양의 **실행 콘솔**을 띄워 단계별 명령·값·판정을 보인다 — D-261 의 예외(K8S 인스펙터 실행 탭만). 보호 운영레벨은 경고 띠·칩이고 저절로 접지 않으며, 그 밖은 모두 통과하면 3초 뒤 접는다. 배경만 92% 불투명(마우스·포커스 100%), 명령 줄은 관리자에게만 | 유효 | 2026-12-30 (사용자 결정) | `docs/screens/manager-clusters-inspector.md` · `frontend/src/components/k8s-inspector/RunConsole.tsx` |

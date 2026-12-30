@@ -837,7 +837,7 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
 > 규칙 적용·공통 서비스 실행 이력)는 기록 화면이라 남는다. 아래 내용은 제거 전 구현 설명이다.
 > 노드·클러스터로 나가는 명령은 계속 `services/command_trace.py` `record()` 로 기록한다(감사·추적용).
 >
-> **예외(D-370)** — K8S 인스펙터 실행 탭만 우측 상단 실행 콘솔(`k8s-inspector/RunConsole`)을 띄운다. 다른 화면에 붙이려면 결정을 새로 받는다.
+> **예외(D-371)** — K8S 인스펙터 실행 탭만 우측 상단 실행 콘솔(`k8s-inspector/RunConsole`)을 띄운다. 다른 화면에 붙이려면 결정을 새로 받는다.
 
 CLAUDE.md 사용자 규칙("모든 실행 버튼에는 상세·실시간 로그 + 사용자가 '로그 보기' 를 정할 수 있어야")을 신규
 화면에서 같은 부품으로 지키기 위한 표준이다. 도메인 전용 패널(`EfficiencyRunLog`, `ProvisionConsole`)이 이미 있는
