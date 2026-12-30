@@ -115,8 +115,11 @@ export function changedInput(f: CheckForm, original: NodeInspectCheck, isAdmin: 
 }
 
 export const GROUP_LABEL: Record<string, string> = {
-  version: '버전', os: 'OS·커널', net: '네트워크', time: '시간', name: '이름 해석', disk: '디스크', pkg: '명령·잔여물',
+  version: '버전', os: 'OS·커널', net: '네트워크', time: '시간', name: '이름 해석', disk: '디스크', pkg: '명령·잔여물', cdp: 'CDP',
 };
+
+/** 고를 때만 도는 검사 그룹(백엔드 `services/cdp_checks.py` GROUP). */
+export const CDP_GROUP = 'cdp';
 
 /** 기본 검사에서 잠긴 필드(서버 snake_case 이름) → 폼 필드. */
 export function isLocked(check: NodeInspectCheck | null, field: keyof CheckForm): boolean {

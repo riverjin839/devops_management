@@ -1,4 +1,4 @@
-// 인스펙터 실행 콘솔 — 우측 상단에 뜨는 SSH 터미널 모양 창(D-368, D-261 의 예외). 단계(EXECUTOR)별 명령·값·판정을 보인다.
+// 인스펙터 실행 콘솔 — 우측 상단에 뜨는 SSH 터미널 모양 창(D-370, D-261 의 예외). 단계(EXECUTOR)별 명령·값·판정을 보인다.
 // 색·글꼴은 터미널 Appearance 프로파일(개발/운영), 보호 운영레벨은 경고 띠·칩. 배경만 92% 이고 마우스·포커스가 오면 불투명.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Check, ChevronDown, ChevronRight, ExternalLink, Minus, X } from 'lucide-react';

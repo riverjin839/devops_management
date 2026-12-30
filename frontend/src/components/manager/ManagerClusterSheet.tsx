@@ -10,11 +10,12 @@ import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useOperationLevels } from '@/hooks/useOperationLevels';
-import type { ManagerCluster, ManagerLevel } from '@/types';
+import { zoneOf } from '@/lib/zones';
+import type { ManagerCluster } from '@/types';
 import { LevelHeadRow } from './LevelHeadRow';
 import { ManagerAppDialog } from './ManagerAppDialog';
-import { checkCell, more, worse, type CellVal } from './checkCell';
-import { LEVEL_RANK, SERVICE_NAME, SHEET_TD, SHEET_TH, appHref, osHref, serviceHref, sortClusters } from './shared';
+import { checkCell, more, type CellVal } from './checkCell';
+import { SERVICE_NAME, SHEET_TD, SHEET_TH, appHref, osHref, serviceHref, sortClusters } from './shared';
 
 const COLS = 7;
 
@@ -59,21 +60,63 @@ function StateCell({ v }: { v: CellVal | null }) {
   );
 }
 
-interface Row { c: ManagerCluster; level: ManagerLevel; check: CellVal }
-
-function ClusterRow({ row: { c, check } }: { row: Row }) {
+function NameCell({ c }: { c: ManagerCluster }) {
   return (
-    <tr>
-      <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
-        <Link to={clusterHref(c.id, 'status')} className="block truncate font-semibold text-primary hover:underline">{c.name}</Link>
-      </th>
+    <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
+      <Link to={clusterHref(c.id, 'status')} className="block truncate font-semibold text-primary hover:underline">{c.name}</Link>
+    </th>
+  );
+}
+
+const STATE_HEADS = ['K8S', '노드 OS', '앱', '점검'];
+
+function StateCells({ c }: { c: ManagerCluster }) {
+  return (
+    <>
       <td className={SHEET_TD}><StateCell v={k8sCell(c)} /></td>
       <td className={SHEET_TD}><StateCell v={c.hasKubeconfig ? osCell(c) : null} /></td>
       <td className={SHEET_TD}><StateCell v={c.hasKubeconfig ? appCell(c) : null} /></td>
-      <td className={SHEET_TD}><StateCell v={check} /></td>
+      <td className={SHEET_TD}><StateCell v={checkCell(c)} /></td>
+    </>
+  );
+}
+
+function ClusterRow({ c }: { c: ManagerCluster }) {
+  return (
+    <tr>
+      <NameCell c={c} />
+      <StateCells c={c} />
       <td className={cn(SHEET_TD, 'text-xs tabular-nums text-muted-foreground')}>{c.k8sVersion ?? '—'}</td>
       <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{formatNumber(c.nodeCount)}</td>
     </tr>
+  );
+}
+
+/** 첫 화면(지역 표 아래) — 모든 지역의 문제 클러스터와 사유. */
+export function ProblemClusterSheet({ clusters }: { clusters: ManagerCluster[] }) {
+  const bad = sortClusters(clusters).filter((c) => c.level !== 'ok');
+  return (
+    <MacCard title="문제 클러스터" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(bad.length)}</span>} bodyPadding="p-0">
+      {bad.length === 0 ? <EmptyState compact title="문제 클러스터 없음" /> : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] table-fixed text-sm">
+            <colgroup><col className="w-[20%]" /><col className="w-24" /><col /><col /><col /><col /></colgroup>
+            <thead>
+              <tr>{['클러스터', '지역', ...STATE_HEADS].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {bad.map((c) => (
+                <tr key={c.id}>
+                  <NameCell c={c} />
+                  <td className={cn(SHEET_TD, 'truncate')}>{zoneOf(c)}</td>
+                  <StateCells c={c} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </MacCard>
   );
 }
 
@@ -85,13 +128,8 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
 
   const groups = useMemo(() => {
     const order = (levels ?? []).map((l) => l.value);
-    const map = new Map<string, Row[]>();
-    // 점검 문제는 c.level 에 들어 있지 않다 — 행 상태·접기는 점검 칸까지 합친 레벨로.
-    for (const c of sortClusters(clusters)) {
-      const check = checkCell(c);
-      const row = { c, check, level: worse(c.level, check.level) };
-      map.set(c.operationLevel ?? '', [...(map.get(c.operationLevel ?? '') ?? []), row]);
-    }
+    const map = new Map<string, ManagerCluster[]>();
+    for (const c of sortClusters(clusters)) map.set(c.operationLevel ?? '', [...(map.get(c.operationLevel ?? '') ?? []), c]);
     const rank = (k: string) => (k === '' ? 999 : order.indexOf(k) === -1 ? 500 : order.indexOf(k));
     return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
   }, [clusters, levels]);
@@ -116,25 +154,20 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
             <thead>
               <tr>
                 <th scope="col" className={SHEET_TH}>클러스터</th>
-                <th scope="col" className={SHEET_TH}>K8S</th>
-                <th scope="col" className={SHEET_TH}>노드 OS</th>
-                <th scope="col" className={SHEET_TH}>앱</th>
-                <th scope="col" className={SHEET_TH}>점검</th>
+                {STATE_HEADS.map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
                 <th scope="col" className={SHEET_TH}>버전</th>
                 <th scope="col" className={cn(SHEET_TH, 'text-right')}>노드</th>
               </tr>
             </thead>
             {groups.map(([lv, list]) => {
               const key = lv || '-';
-              const bad = list.filter((r) => r.level !== 'ok').sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
-              const ok = list.filter((r) => r.level === 'ok');
+              const bad = list.filter((c) => c.level !== 'ok');
+              const ok = list.filter((c) => c.level === 'ok');
               const open = openOk[key] ?? false;
               return (
                 <tbody key={key}>
                   <LevelHeadRow level={lv} count={list.length} cols={COLS} />
-                  {[...bad, ...(open ? ok : [])].map((r) => (
-                    <ClusterRow key={r.c.id} row={r} />
-                  ))}
+                  {[...bad, ...(open ? ok : [])].map((c) => <ClusterRow key={c.id} c={c} />)}
                   {ok.length > 0 && (
                     <tr>
                       <td colSpan={COLS} className="p-0">
@@ -142,7 +175,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
                           className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                           <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-90')} aria-hidden="true" />
                           <span>정상 {ok.length}개</span>
-                          {!open && <span className="truncate">{ok.map((r) => r.c.name).join(' · ')}</span>}
+                          {!open && <span className="truncate">{ok.map((c) => c.name).join(' · ')}</span>}
                         </button>
                       </td>
                     </tr>

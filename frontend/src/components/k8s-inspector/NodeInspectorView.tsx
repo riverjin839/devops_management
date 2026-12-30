@@ -96,9 +96,9 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
 
   const allGroups = useMemo(() => {
     const seen: string[] = [];
-    for (const c of checksQ.data ?? []) if (c.enabled && !seen.includes(c.group)) seen.push(c.group);
+    for (const c of checksQ.data ?? []) if (c.enabled && c.modes.includes(mode) && !seen.includes(c.group)) seen.push(c.group);
     return seen;
-  }, [checksQ.data]);
+  }, [checksQ.data, mode]);
   const selectedChecks = (checksQ.data ?? []).filter((c) => c.enabled && c.modes.includes(mode)
     && (groups.length === 0 || groups.includes(c.group)));
   const enabledCount = selectedChecks.length;
