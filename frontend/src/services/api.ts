@@ -2991,7 +2991,7 @@ type BuildRunDetail = import('@/types').BuildRun;
 /** K8S 구축 — 등록·구성(Git)·작업·설정. */
 export const clusterBuildApi = {
   settings: () => api.get<import('@/types').BuildSettings>('/cluster-build/settings'),
-  saveSettings: (body: import('@/types').BuildSettingsInput & { token: string | null }) => api.put<import('@/types').BuildSettings>('/cluster-build/settings', body),
+  saveSettings: (body: import('@/types').BuildSettingsInput & { token: string | null; nexusPassword: string | null }) => api.put<import('@/types').BuildSettings>('/cluster-build/settings', body),
   test: () => api.post<{ project: string }>('/cluster-build/settings/test'),
   projects: () => api.get<string[]>('/cluster-build/projects'),
   list: () => api.get<{ items: import('@/types').BuildClusterRow[]; unregistered: { id: string; name: string }[] }>('/cluster-build/clusters'),
@@ -3016,7 +3016,14 @@ export const clusterBuildApi = {
     api.post<import('@/types').BuildLogin[]>('/cluster-build/servers/check', { hosts, ssh }, { timeout: 120_000 }),
   planRoles: (hosts: { name: string; rack: string | null; cpu: number | null; memoryGb: number | null }[]) => api.post<{ controlPlane: string[] }>('/cluster-build/plan/roles', { hosts }),
   planApi: (body: { controlPlane: import('@/types').BuildHost[]; taken: string[]; vip: string | null }) => api.post<import('@/types').BuildApiOptions>('/cluster-build/plan/api', body),
+  discoverRepos: () => api.post<{ origin: string; address: string }[]>('/cluster-build/repos/discover', undefined, { timeout: 60_000 }),
+  checkRepos: () => api.post<import('@/types').BuildRepoCheck[]>('/cluster-build/repos/check', undefined, { timeout: 180_000 }),
+  releases: (fresh: boolean) => api.get<{ items: import('@/types').BuildSettingsInput['versions']; error: string | null }>('/cluster-build/releases', { params: { fresh }, timeout: 120_000 }),
+  components: (kubespray: string, k8s: string) => api.get<import('@/types').BuildComponents>('/cluster-build/components', { params: { kubespray, k8s }, timeout: 120_000 }),
+  checkFiles: (body: { kubesprayVersion: string; k8sVersion: string; networkPlugin: string; pins: import('@/types').BuildPin[] }) =>
+    api.post<import('@/types').BuildArtifact[]>('/cluster-build/files/check', body, { timeout: 180_000 }),
   planDraft: (body: {
+    pins: import('@/types').BuildPin[];
     kubesprayVersion: string; k8sVersion: string; networkPlugin: string; controlPlane: import('@/types').BuildHost[]; workers: import('@/types').BuildHost[];
     api: { mode: import('@/types').BuildApiMode; address: string };
   }) => api.post<import('@/types').BuildSource>('/cluster-build/plan/draft', body),

@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 
 from app.models.app_setting import AppSetting
 from app.models.cluster import Cluster
+from app.services import secret_box
 from app.services.cluster_build import BuildError
+from app.services.cluster_build import repos as RP
 from app.services.cluster_build import versions as V
 from app.services.gitlab_sync import settings as GS
 
@@ -24,13 +26,17 @@ DEFAULTS: dict[str, Any] = {
     # 동시 작업 0 은 노드 수에 맞춘다(plan.forks)
     "forks": 0, "pod_spare_pct": 30, "pods_pool": "10.232.0.0/13, 172.16.0.0/12", "cp_min_cpu": 4, "cp_min_memory_gb": 8,
     "runners": [], "default_runner": "",
+    # 받는 곳(D-376). repos 는 {원본: 대신 쓸 주소} — Nexus 방식에서 빈 원본은 직접 받는다
+    "repo_mode": "direct", "nexus_url": "", "nexus_user": "", "nexus_password_encrypted": None, "nexus_verify_tls": True, "repos": {},
 }
 # 실행 클러스터 1개. ``cluster_id`` 가 비면 PEP 가 떠 있는 클러스터. ``ready`` 는 마지막 준비 확인 {ok, at, error}
 RUNNER: dict[str, Any] = {
-    "cluster_id": "", "namespace": "pep-build", "image": "quay.io/kubespray/kubespray:{version}", "reporter_image": "", "image_pull_secret": "", "report_url": "",
+    "cluster_id": "", "namespace": "pep-build", "image": "", "reporter_image": "", "image_pull_secret": "", "report_url": "",
     "cpu_request": "1", "memory_request": "2Gi", "memory_limit": "4Gi", "node_selector": "", "max_parallel": 1, "ready": None,
 }
 OWN = "PEP 가 있는 클러스터"
+# 이미지 칸이 비어 있거나 예전 기본값이면 저장소 설정에서 만든다
+_AUTO_IMAGE = "quay.io/kubespray/kubespray:{version}"
 _NAME = re.compile(r"[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?")
 _QTY = re.compile(r"\d+(\.\d+)?(m|[KMGT]i?)?")
 
@@ -66,6 +72,19 @@ def same_runner(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return all(a[k] == b[k] for k in RUNNER if k != "ready")
 
 
+def images(cfg: dict[str, Any], r: dict[str, Any]) -> dict[str, str]:
+    """실행 클러스터가 실제로 쓸 이미지. 보고기는 지금 PEP 버전을 쓴다."""
+    from app.main import app     # 버전의 원천은 FastAPI(version=…) 하나다(릴리스가 여기를 올린다)
+
+    image = r["image"] if r["image"] not in ("", _AUTO_IMAGE) else f"{RP.base(cfg, 'quay.io')}/kubespray/kubespray:{{version}}"
+    reporter = r["reporter_image"] or f"{RP.base(cfg, 'ghcr.io')}/riverjin839/devops_management/build-reporter:{app.version}"
+    return {"image": image, "reporter_image": reporter}
+
+
+def effective(cfg: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
+    return {**r, **images(cfg, r)}
+
+
 def set_ready(db: Session, checked: dict[str, Any], ready: dict[str, Any]) -> None:
     """준비 확인 결과. 확인하는 동안 설정이 바뀌었으면 버린다."""
     row = db.query(AppSetting).filter(AppSetting.key == SETTINGS_KEY).with_for_update().first()
@@ -87,7 +106,9 @@ def node_selector(text: str) -> dict[str, str]:
 
 def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
     cfg = get_settings(db)
+    before = {**cfg, "repos": dict(cfg["repos"])}
     have = cfg["runners"]
+    _apply_repos(cfg, patch)
     GS.apply_connection(cfg, patch, DEFAULTS)
     cfg["group"] = cfg["group"].strip("/")
     GS.check_branch(cfg["branch"], "클러스터 브랜치", {"cluster"})
@@ -103,7 +124,8 @@ def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
     ids = [r["cluster_id"] for r in cfg["runners"]]
     if not ids or len(set(ids)) != len(ids) or cfg["default_runner"] not in ids:
         raise ValueError("실행 클러스터를 하나 이상, 겹치지 않게 두고 그중 하나를 우선 선택하세요")
-    cfg["runners"] = [{**r, "ready": next((o["ready"] for o in have if same_runner(o, r)), None)} for r in cfg["runners"]]
+    # 받는 곳이 바뀌어 실제 이미지가 달라지면 준비 확인을 다시 해야 한다
+    cfg["runners"] = [{**r, "ready": next((o["ready"] for o in have if same_runner(o, r) and images(before, o) == images(cfg, r)), None)} for r in cfg["runners"]]
     for r in cfg["runners"]:
         _check_runner(db, r)
     if not cfg["versions"]:
@@ -120,7 +142,7 @@ def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
 def _check_runner(db: Session, r: dict[str, Any]) -> None:
     if r["cluster_id"] and db.get(Cluster, r["cluster_id"]) is None:
         raise ValueError("실행 클러스터로 고른 클러스터가 없습니다")
-    if "{version}" not in r["image"]:
+    if r["image"] and "{version}" not in r["image"]:
         raise ValueError("설치 이미지에는 {version} 이 있어야 합니다")
     if not _NAME.fullmatch(r["namespace"]):
         raise ValueError("네임스페이스는 영문 소문자·숫자·- 만 쓸 수 있습니다")
@@ -132,11 +154,40 @@ def _check_runner(db: Session, r: dict[str, Any]) -> None:
     node_selector(r["node_selector"])
 
 
+def _apply_repos(cfg: dict[str, Any], patch: dict[str, Any]) -> None:
+    """Nexus 계정과 원본별 주소. ``patch`` 의 ``repos`` 는 [{origin, address}] 로 온다."""
+    password = patch.pop("nexus_password", None) or ""
+    rows = patch.pop("repos", None)
+    if rows is not None:
+        known = {o for o, *_ in RP.ORIGINS}
+        cfg["repos"] = {r["origin"]: value for r in rows if r["origin"] in known and (value := RP.check_address(r["origin"], r["address"]))}
+    url = patch.get("nexus_url", cfg["nexus_url"]).strip().rstrip("/")
+    if url and not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\d+)?(/[A-Za-z0-9._~-]+)*", url):
+        raise ValueError("Nexus 주소는 https://nexus.example.com 모양이어야 합니다")
+    user = patch.get("nexus_user", cfg["nexus_user"]).strip()
+    if cfg["nexus_password_encrypted"] and not password:
+        off = cfg["nexus_verify_tls"] and not patch.get("nexus_verify_tls", True)
+        if user and (url != cfg["nexus_url"] or off):
+            raise ValueError("Nexus 주소나 인증서 검증을 바꾸려면 암호를 다시 입력하세요 — 저장된 암호를 다른 서버로 보내지 않습니다")
+    patch["nexus_url"], patch["nexus_user"] = url, user
+    if not user:
+        cfg["nexus_password_encrypted"] = None
+    elif password:
+        cfg["nexus_password_encrypted"] = secret_box.encrypt(password)
+    if patch.get("repo_mode") == "nexus" and not url:
+        raise ValueError("Nexus 방식은 Nexus 주소가 있어야 합니다")
+
+
 def check_path(value: str, label: str) -> None:
     if not re.fullmatch(r"(?!/)(?!.*(?:^|/)\.\.(?:/|$))(?!.*//)[A-Za-z0-9._/{}-]+", value) or value.endswith("/"):
         raise ValueError(f"{label} 위치는 저장소 안의 파일 경로여야 합니다 — {value[:80]}")
 
 
 def public(cfg: dict[str, Any]) -> dict[str, Any]:
-    return {**{k: v for k, v in cfg.items() if k != "token_encrypted"}, "token_saved": bool(cfg["token_encrypted"]),
+    hidden = ("token_encrypted", "nexus_password_encrypted", "repos")
+    return {**{k: v for k, v in cfg.items() if k not in hidden}, "token_saved": bool(cfg["token_encrypted"]),
+            "nexus_password_saved": bool(cfg["nexus_password_encrypted"]),
+            "repos": [{"origin": o, "kind": kind, "variable": var, "address": cfg["repos"].get(o, "")} for o, kind, var, _ in RP.ORIGINS],
+            "runners": [{**r, "image": "" if r["image"] == _AUTO_IMAGE else r["image"],
+                         "effective_image": images(cfg, r)["image"], "effective_reporter_image": images(cfg, r)["reporter_image"]} for r in cfg["runners"]],
             "configured": bool(cfg["url"] and (cfg["project"] or cfg["group"]) and cfg["token_encrypted"])}

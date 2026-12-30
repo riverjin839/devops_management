@@ -199,7 +199,9 @@ kube_node
 """
 
 
-def draft(kubespray: str, k8s: str, cni: str, cps: list[dict[str, str]], workers: list[dict[str, str]], api: Optional[dict[str, str]]) -> dict[str, str]:
+def draft(kubespray: str, k8s: str, cni: str, cps: list[dict[str, str]], workers: list[dict[str, str]], api: Optional[dict[str, str]],
+          extra: Optional[list[str]] = None) -> dict[str, str]:
+    """``extra`` 는 저장소 주소(D-376)·고정한 컴포넌트 버전(D-377) 줄."""
     line = lambda h: f"{h['name']} ansible_host={h['address']}"  # noqa: E731
     # Kubespray v2.27 까지는 앞에 v 를 붙인다
     ver = ("v" if (V.parse(kubespray) or (9, 9, 9)) < (2, 28, 0) else "") + V.clean(k8s)
@@ -209,6 +211,7 @@ def draft(kubespray: str, k8s: str, cni: str, cps: list[dict[str, str]], workers
         rows.append(f"loadbalancer_apiserver: {{address: {host}, port: {port or API_PORT}}}")
         if api["mode"] == "vip":
             rows += ["kube_vip_enabled: true", "kube_vip_controlplane_enabled: true", "kube_vip_arp_enabled: true", f"kube_vip_address: {host}", "kube_proxy_strict_arp: true"]
+    rows += extra or []
     return {"inventory": INVENTORY.format(cp="\n".join(map(line, cps)), workers="\n".join(map(line, workers or cps))), "extra_vars": "\n".join(rows) + "\n"}
 
 
