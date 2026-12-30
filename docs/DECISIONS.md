@@ -32,6 +32,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-266 설명 hover·상태 점 없음·굵은 라벨·둥근 기본 (2026-12-19) | D-258 의 「각진 기본값」(설정 선택은 유효) · `DESIGN_SYSTEM.md` §12.12.1 ⓘ 배치 · §12.12.3 행 상태 원(2026-12-15) · §12.12 #8 머리글 굵기 | `DESIGN.md` §2 D-266 행 · `docs/design/audits/R4-16.md` · TCPDUMP 목업 캔버스 검토(2026-12-19) · `common/InfoHint.tsx` · `stores/cornerStore.ts` · CHANGELOG Unreleased |
 | D-261 실행 로그 패널 제거, 오류는 토스트 (2026-12-14) | D-089 · D-108 · D-128 · D-135 · D-136 (실행 버튼에 실시간 로그 + 「로그 보기」) | `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 · `frontend/src/hooks/useRunLog.ts` 머리 주석 · CHANGELOG 1.145.0 |
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
+| D-375 상세 로그는 옵션 (2026-12-30, 사용자 결정) | D-261 의 「실행 로그 화면을 붙이지 않는다」 · D-371 의 우측 상단 자동 표시·3초 접기 | `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 · `frontend/src/components/k8s-inspector/RunConsole.tsx` |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
 | D-377 라이트 상단바 남색 (2026-12-30, 사용자 결정) | D-309·D-350 의 라이트 상단바 회색 | `frontend/src/index.css` `.topbar-page` |
 | D-376 테마 3종 · 라이트 마젠타 (2026-12-30, 사용자 결정) | D-269 의 「테마 2종」 · D-322 의 라이트 액션 보라·링크 색 | `frontend/src/stores/themeStore.ts` `THEME_CLASSES` · `frontend/src/index.css` |
@@ -57,7 +58,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
-- **D-261 의 예외(유효)**: K8S 인스펙터 실행 콘솔(D-371), 저장된 실행 이력 보기 — 인스펙터 실행 이력(`RunHistory`), 적용 이력, K8S 효율화 실행 기록
+- **로그를 보는 곳(D-375)**: K8S 인스펙터 실행 콘솔(D-371, 「로그」를 켠 때), 저장된 실행 이력 보기 — 인스펙터 실행 이력(`RunHistory`), 적용 이력, K8S 효율화 실행 기록
   (`EfficiencyRunLog` — 저장된 run 을 읽어 단계·결과·롤백을 보인다), 플레이북 실행 기록. 노드·클러스터로 나간 명령은
   `services/command_trace.py` 가 계속 기록한다.
 
@@ -326,7 +327,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-258 | 모서리 기본값을 각진(square) 패턴으로 | 유효 (일부 →D-266: 기본값이 둥근 모서리로) | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-259 | 첫 화면 DevOps 홈의 예외 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-260 | 본문 글꼴 Pretendard 번들 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) · `DESIGN_SYSTEM.md` §3 |
-| D-261 | 실행 로그 패널·「로그 보기」 제거, 오류는 토스트 | 유효 | 2026-12-14 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
+| D-261 | 실행 로그 패널·「로그 보기」 제거, 오류는 토스트 | 대체됨→D-375 | 2026-12-14 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
 | D-262 | 기본 바탕 테마 Manager 클래식 | 유효 (일부 →D-312: 모서리 3px·그림자 없음) | 2026-12-11 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
 | D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
@@ -434,9 +435,10 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-368 | K8S 운영 첫 화면은 지역 표 아래에 **모든 지역의 문제 클러스터 표**를 함께 둔다 — 지역 → 클러스터 순서(D-305)는 그대로 두고, 들어오자마자 원인까지 보이게 한다. 상태를 읽지 못한 클러스터는 「알 수 없음」으로 따로 센다 | 유효 | 2026-12-28 | `docs/screens/manager.md` · `frontend/src/components/manager/ManagerClusterSheet.tsx` |
 | D-369 | CDP 호스트 검사는 **고를 때만** 돈다 — 인스펙터 「CDP」 그룹과 노드 추가 전 마법사의 「CDP 검사」 스위치. DAY·정기 점검 그룹과 기본 실행에는 넣지 않는다. 설치된 노드에서 늘 어긋나는 5개는 마법사에만 둔다 | 유효 | 2026-12-28 | `docs/02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md` §8-4 |
 | D-370 | K8S 인젝터의 노드 작업(Bash·Ansible)은 「일괄 작업 기본 제외」가 켜진 유지보수 노드를 실행 시점에 뺀다 — 「노드 선택」으로 고른 노드도 같다. 수동 실행은 확인 창에서 체크한 노드만 다시 넣고, 정기 실행은 늘 뺀다. 정기 실행의 대상이 모두 유지보수 중이면 「중지」로 남기고 실패 알림은 보내지 않는다. 파드 exec·K8S API 작업은 노드 단위가 아니라 그대로다 | 유효 | 2026-12-30 (사용자 결정) | `backend/app/services/injector/service.py` `plan` · `docs/screens/injector.md` |
-| D-371 | 인스펙터 실행은 우측 상단에 SSH 터미널 모양의 **실행 콘솔**을 띄워 단계별 명령·값·판정을 보인다 — D-261 의 예외(K8S 인스펙터 실행 탭만). 보호 운영레벨은 경고 띠·칩이고 저절로 접지 않으며, 그 밖은 모두 통과하면 3초 뒤 접는다. 배경만 92% 불투명(마우스·포커스 100%), 명령 줄은 관리자에게만 | 유효 | 2026-12-30 (사용자 결정) | `docs/screens/manager-clusters-inspector.md` · `frontend/src/components/k8s-inspector/RunConsole.tsx` |
+| D-371 | 인스펙터 실행은 우측 상단에 SSH 터미널 모양의 **실행 콘솔**을 띄워 단계별 명령·값·판정을 보인다 — D-261 의 예외(K8S 인스펙터 실행 탭만). 보호 운영레벨은 경고 띠·칩이고 저절로 접지 않으며, 그 밖은 모두 통과하면 3초 뒤 접는다. 배경만 92% 불투명(마우스·포커스 100%), 명령 줄은 관리자에게만 | 유효 (일부 →D-375: 우측 상단 자동 표시·3초 접기) | 2026-12-30 (사용자 결정) | `docs/screens/manager-clusters-inspector.md` · `frontend/src/components/k8s-inspector/RunConsole.tsx` |
 | D-372 | 문서 열람(`/documents/:kind/:id`)의 묻기·관련·이력·댓글·정보는 오른쪽 끝에 붙는 접는 「어시스턴트」 사이드바에 둔다. 기본은 접힘이고 여닫음은 저장하지 않는다(끌어서 바꾼 폭만 브라우저에 기억). 본문이 남는 폭을 모두 쓴다 | 유효 | 2026-12-30 (사용자 결정) | `docs/screens/documents-view.md` |
 | D-373 | 부하 테스트는 구축 첫 화면의 탭이고(합격 기준은 그 안), 신규 구축에는 여섯 번째 **권장** 단계로 붙는다. 하지 않아도 구축은 완료이고 저절로 시작하지 않는다. 「나중에」를 누르면 다시 묻지 않는다. 비어 있는 운영레벨은 막힌 자리에서 정한다(권한 규칙 D-362 는 그대로). 이름은 「부하 테스트」로 통일한다 | 유효 | 2026-12-30 | `docs/02-design/load-test/entry.md` · `docs/screens/build.md` |
 | D-374 | 부하 테스트의 도구 이미지는 클러스터의 K8S 버전에 맞춰 고르고, 합격 기준은 항목마다 적용할 버전 범위를 둔다. 공식 기준은 버전에 따라 달라지지 않으므로 버전별 기본값은 넣지 않는다 | 유효 | 2026-12-30 | `docs/02-design/load-test/entry.md` §5 · `backend/app/services/load_test/settings.py` |
+| D-375 | 실행 화면은 결과가 기본이고 오류는 토스트다. **상세 로그는 사용자가 옵션으로 켜서 볼 수 있다(기본 꺼짐)** — 켜도 실행하는 메인 화면 내용은 최대한 가리지 않는다. 인스펙터는 결과 카드의 「로그」로 켜고 끄며 창은 우측 하단에 작게 뜬다. 오류 토스트와 「빈 사유 금지」는 D-261 그대로 | 유효 | 2026-12-30 (사용자 결정) | `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
 | D-376 | 바탕 테마는 셋 — `manager`(라이트)·`dark`·`navy-magenta`. 라이트의 액션 색은 보라 대신 마젠타 `#C4127F`(링크는 원색 파랑에서 `#1668B8` 로, 경고 글자는 따뜻한 주황으로, 행 hover 는 옅은 파랑. 상태에 바탕 칩은 두지 않는다). `navy-magenta` 는 다크 위에 남색 바탕·파랑 링크 `#64B5F7`·마젠타 `#ED1F9E` 를 덮어쓴다(버튼 글자는 남색). 자원 막대는 전용 색 `--meter-req`·`--meter-use`(라이트 파랑·마젠타, navy-magenta 파랑·분홍, 다크는 그대로) — 차트 1·2번은 프로젝트 색 「초록」 등에도 쓰여 바꾸지 않는다. 과할당 빨강과 겹치지 않게 마젠타는 사용 막대에만 둔다 | 유효 | 2026-12-30 | `frontend/src/index.css` · `DESIGN_SYSTEM.md` §12.1 |
 | D-377 | 라이트의 전역 상단바는 홈을 빼고 남색 `#04183B` 바탕 + 마젠타 `#ED1F9E` 2px 밑줄. 바 안의 버튼·탭·메뉴는 navy-magenta 와 같은 색을 쓰고 본문·팝업은 라이트 그대로다. 다크·navy-magenta 의 상단바는 그대로 | 유효 | 2026-12-30 | `frontend/src/index.css` `.topbar-page` · `DESIGN_SYSTEM.md` §12.7 |

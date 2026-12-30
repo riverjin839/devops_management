@@ -2,7 +2,7 @@
 // 실행 중에는 SSE `step`·`item` 이벤트로 단계가 대기 → 진행(회전, 강조색) → 완료(채움)·실패(위험색)로 바뀌고,
 // 행은 대기 → 진행 → 결과(레벨 글자, D-266)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Play, Search, Square, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Play, Search, Square, Terminal, X } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useRunCancel } from '@/hooks/useRunCancel';
@@ -25,6 +25,8 @@ import { RunConsole, type RunConsoleState } from './RunConsole';
 import { RunHistory } from './RunHistory';
 import { needsSsh, type RunOptions } from './runOptions';
 
+/** 「로그」를 켰는지 — 브라우저에 남긴다(기본 꺼짐, D-375). */
+const LOG_PREF = 'pep:inspector-log';
 const ORDER: InspectorExecutor[] = ['k8s_api', 'python', 'bash', 'ansible'];
 type RowPhase = 'wait' | 'run' | 'done';
 interface Live extends RunConsoleState { clusterId: string; runId: string | null }
@@ -123,6 +125,8 @@ export function RunTab({ clusterId, clusterName, operationLevel, opts, onGroups 
   const [showOk, setShowOk] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [live, setLive] = useState<Live | null>(null);
+  const [showLog, setShowLog] = useState(() => localStorage.getItem(LOG_PREF) === '1');
+  const toggleLog = (on: boolean) => { localStorage.setItem(LOG_PREF, on ? '1' : '0'); setShowLog(on); };
   const runLog = useRunLog();
   const toast = useToast();
   const { canOperate, withHint } = useCanOperate(clusterId || null);
@@ -320,8 +324,16 @@ export function RunTab({ clusterId, clusterName, operationLevel, opts, onGroups 
         title={selGroups.map((g) => groupNames[g] ?? g).join(' + ') || '결과'}
         titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{runText}</span>}
         rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
-        actions={<SegTabs mode="tabs" label="결과 보기" value={view} onChange={(v) => setParams({ view: v === 'results' ? null : v })}
-          options={[['results', '결과'], ['history', '이력']] as const} />}>
+        actions={(
+          <span className="flex items-center gap-2">
+            <button type="button" className={cn(BTN, showLog && 'border-primary bg-primary/10')} aria-pressed={showLog}
+              title="실행의 단계별 명령·값·판정 창 — 실행하면 우측 하단에 뜹니다" onClick={() => toggleLog(!showLog)}>
+              <Terminal className="h-4 w-4" aria-hidden />로그
+            </button>
+            <SegTabs mode="tabs" label="결과 보기" value={view} onChange={(v) => setParams({ view: v === 'results' ? null : v })}
+              options={[['results', '결과'], ['history', '이력']] as const} />
+          </span>
+        )}>
         {view === 'history' ? (
           runsQ.isLoading ? <LoadingState compact />
             : runsQ.isError ? <ErrorState compact error={runsQ.error} onRetry={() => void runsQ.refetch()} />
@@ -371,8 +383,9 @@ export function RunTab({ clusterId, clusterName, operationLevel, opts, onGroups 
           </>
         )}
       </MacCard>
-      {live && live.clusterId === clusterId && (
-        <RunConsole key={live.startedAt} state={live} items={items} clusterName={clusterName} operationLevel={operationLevel} />
+      {showLog && live && live.clusterId === clusterId && (
+        <RunConsole key={live.startedAt} state={live} items={items} clusterName={clusterName} operationLevel={operationLevel}
+          onClose={() => toggleLog(false)} />
       )}
     </div>
   );

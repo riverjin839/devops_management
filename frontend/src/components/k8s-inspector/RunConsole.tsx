@@ -1,7 +1,8 @@
-// 인스펙터 실행 콘솔 — 우측 상단에 뜨는 SSH 터미널 모양 창(D-371, D-261 의 예외). 단계(EXECUTOR)별 명령·값·판정을 보인다.
+// 인스펙터 실행 콘솔 — 「로그」를 켜면 뜨는 SSH 터미널 모양 창(D-371·D-375). 단계(EXECUTOR)별 명령·값·판정을 보인다.
+// 결과 표(문제가 위)를 덜 가리도록 우측 하단에 작게 뜬다.
 // 색·글꼴은 터미널 Appearance 프로파일(개발/운영), 보호 운영레벨은 경고 띠·칩. 배경만 92% 이고 마우스·포커스가 오면 불투명.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, ChevronDown, ChevronRight, ExternalLink, Minus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, ExternalLink, Maximize2, Minimize2, X } from 'lucide-react';
 import { PopoutWindow } from '@/components/common/PopoutWindow';
 import { useXtermTheme } from '@/hooks/useTerminalAppearance';
 import { isGuardedLevel, levelShortLabel, useOperationLevels } from '@/hooks/useOperationLevels';
@@ -18,8 +19,6 @@ export interface RunConsoleState {
   ms: Record<string, number>;
 }
 
-/** 모두 통과한 비보호 클러스터의 실행은 이 시간 뒤 접는다. */
-const AUTO_COLLAPSE_MS = 3000;
 const WORD: Record<InspectorStatus, string> = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', error: 'ERROR', na: 'N/A' };
 const BAD: InspectorStatus[] = ['fail', 'warn', 'error'];
 const RED = 'text-[color:color-mix(in_srgb,var(--term-red)_80%,var(--term-fg))]';
@@ -43,17 +42,16 @@ function StepMark({ status, n }: { status: InspectorStep['status']; n: number })
   );
 }
 
-export function RunConsole({ state, items, clusterName, operationLevel }: {
-  state: RunConsoleState; items: InspectorItem[]; clusterName: string; operationLevel: string | null | undefined;
+export function RunConsole({ state, items, clusterName, operationLevel, onClose }: {
+  state: RunConsoleState; items: InspectorItem[]; clusterName: string; operationLevel: string | null | undefined; onClose: () => void;
 }) {
   const { data: levels } = useOperationLevels();
   const guarded = isGuardedLevel(levels, operationLevel);
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const { theme, fontFamily, fontSize } = useXtermTheme();
-  const [mode, setMode] = useState<'open' | 'mini' | 'closed'>('open');
+  const [large, setLarge] = useState(false);
   const [popped, setPopped] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [hover, setHover] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -67,20 +65,12 @@ export function RunConsole({ state, items, clusterName, operationLevel }: {
   const done = state.order.filter((k) => state.phase[k] === 'done');
   const statusOf = (k: string) => state.results[k]?.status as InspectorStatus;
   const count = (st: InspectorStatus) => done.filter((k) => statusOf(k) === st).length;
-  const clean = !running && !state.stopped && !state.error && done.every((k) => !BAD.includes(statusOf(k)));
-  useEffect(() => {
-    if (!clean || guarded || hover || popped || selected) return;
-    const t = window.setTimeout(() => setMode((m) => (m === 'open' ? 'mini' : m)), AUTO_COLLAPSE_MS);
-    return () => window.clearTimeout(t);
-  }, [clean, guarded, hover, popped, selected]);
 
   // 실행 중·완료 직후에는 새 줄을 따라간다. 단계를 골라 볼 때는 위에서부터 읽는다.
   useEffect(() => {
     const el = bodyRef.current;
     if (el) el.scrollTop = selected ? 0 : el.scrollHeight;
-  }, [state, selected, mode, popped]);
-
-  if (mode === 'closed') return null;
+  }, [state, selected, large, popped]);
 
   // 터미널 프로파일 색을 CSS 변수로 — LogViewer 와 같은 방식.
   const vars = {
@@ -92,11 +82,9 @@ export function RunConsole({ state, items, clusterName, operationLevel }: {
   const status = running ? '실행 중' : state.error ? '실패' : state.stopped ? '중지' : '완료';
   const sec = Math.max(0, Math.floor(((state.finishedAt ?? now) - state.startedAt) / 1000));
   const clock = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-  const frame = cn('overflow-hidden rounded-lg border shadow-2xl backdrop-blur-md',
-    guarded ? 'border-status-warning/60 border-t-[3px] border-t-status-warning' : 'border-zinc-700');
   const chip = (
-    <span className={cn('shrink-0 rounded px-2 py-0.5 font-sans text-xs', guarded ? cn('bg-status-warning/20 font-semibold', AMBER) : 'bg-zinc-700 text-zinc-300')}>
-      {clusterName}{level ? ` · ${level}` : ''}
+    <span className={cn('min-w-0 truncate rounded px-2 py-0.5 font-sans text-xs', guarded ? cn('bg-status-warning/20 font-semibold', AMBER) : 'bg-zinc-700 text-zinc-300')}>
+      {level ? `${level} · ` : ''}{clusterName}
     </span>
   );
   const tally = (
@@ -107,18 +95,6 @@ export function RunConsole({ state, items, clusterName, operationLevel }: {
       <span>통과 {formatNumber(count('pass') + count('na'))}</span>
     </>
   );
-
-  if (mode === 'mini' && !popped) {
-    return (
-      <button type="button" onClick={() => setMode('open')} title="실행 콘솔 펼치기" style={vars}
-        className={cn(frame, 'group fixed right-4 top-4 z-40 flex items-center gap-2 px-3 py-2 text-zinc-100', BAR)}>
-        <span className={cn('font-semibold', GREEN)}>inspector</span>{chip}
-        <span className="text-xs">{state.seq ? `#${state.seq} ` : ''}{status}</span>
-        <span className="flex gap-2 text-xs text-zinc-400">{tally}</span>
-        <ChevronDown className="h-3.5 w-3.5 text-zinc-400" aria-hidden />
-      </button>
-    );
-  }
 
   const stepItems = (name: string) => state.order.map((k) => items.find((it) => it.key === k)).filter((it): it is InspectorItem => !!it && it.executor === name);
   const isOpen = (s: InspectorStep) => (selected ? selected === s.name : s.status === 'running' || s.status === 'failed');
@@ -151,13 +127,13 @@ export function RunConsole({ state, items, clusterName, operationLevel }: {
 
   const panel = (
     <section aria-label="인스펙터 실행 콘솔" style={vars}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      className={cn('group flex flex-col text-zinc-100', popped ? 'min-h-0 flex-1 overflow-hidden rounded-lg border border-zinc-700'
-        : cn(frame, 'fixed right-4 top-4 z-40 w-[600px] max-w-[calc(100vw-2rem)]'))}>
+      className={cn('group flex flex-col overflow-hidden rounded-lg border text-zinc-100', popped ? 'min-h-0 flex-1 border-zinc-700' : cn(
+        'fixed bottom-4 right-4 z-40 max-w-[calc(100vw-2rem)] shadow-2xl backdrop-blur-md', large ? 'w-[600px]' : 'w-[440px]',
+        guarded ? 'border-status-warning/60 border-t-[3px] border-t-status-warning' : 'border-zinc-700'))}>
       <header className={cn('flex items-center gap-2 border-b border-zinc-700 py-2 pl-3.5 pr-2.5', BAR)}>
         <span className={cn('font-semibold', GREEN)}>inspector</span>
         {chip}
-        <span className="truncate text-xs text-zinc-400">{state.seq ? `#${state.seq} ` : ''}조회 전용</span>
+        {state.seq && <span className="shrink-0 text-xs text-zinc-400" title="조회 전용">#{state.seq}</span>}
         <span className={cn('flex shrink-0 items-center gap-1 text-xs', running ? SKY : 'text-zinc-400')} role="status">
           <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />{status}
         </span>
@@ -165,11 +141,13 @@ export function RunConsole({ state, items, clusterName, operationLevel }: {
         <span className="ml-auto flex shrink-0">
           {!popped && (
             <>
-              <button type="button" className={ICON_BTN} title="접기" aria-label="접기" onClick={() => setMode('mini')}><Minus className="h-3.5 w-3.5" aria-hidden /></button>
+              <button type="button" className={ICON_BTN} title={large ? '작게' : '크게'} aria-label={large ? '작게' : '크게'} onClick={() => setLarge(!large)}>
+                {large ? <Minimize2 className="h-3.5 w-3.5" aria-hidden /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden />}
+              </button>
               <button type="button" className={ICON_BTN} title="새 창으로 빼기" aria-label="새 창으로 빼기" onClick={() => setPopped(true)}><ExternalLink className="h-3.5 w-3.5" aria-hidden /></button>
             </>
           )}
-          <button type="button" className={ICON_BTN} title="닫기 — 실행은 계속됩니다" aria-label="닫기" onClick={() => setMode('closed')}><X className="h-3.5 w-3.5" aria-hidden /></button>
+          <button type="button" className={ICON_BTN} title="닫기 — 「로그」로 다시 엽니다" aria-label="닫기" onClick={onClose}><X className="h-3.5 w-3.5" aria-hidden /></button>
         </span>
       </header>
       <ol aria-label="실행 단계" className="flex items-start border-b border-zinc-700 bg-zinc-900/[0.92] px-3 py-2 group-hover:bg-zinc-900 group-focus-within:bg-zinc-900">
@@ -190,7 +168,7 @@ export function RunConsole({ state, items, clusterName, operationLevel }: {
         </li>
       </ol>
       <div ref={bodyRef} className={cn('overflow-auto whitespace-pre-wrap break-all bg-[color-mix(in_srgb,var(--term-bg)_92%,transparent)] px-3 py-2 leading-relaxed text-[color:var(--term-fg)] group-hover:bg-[var(--term-bg)] group-focus-within:bg-[var(--term-bg)]',
-        popped ? 'min-h-0 flex-1' : 'h-[min(24rem,50vh)]')}>
+        popped ? 'min-h-0 flex-1' : large ? 'h-[min(24rem,50vh)]' : 'h-[min(13rem,30vh)]')}>
         <p className={MUTED}>{state.seq ? `run #${state.seq} · ` : ''}{clusterName} · 항목 {formatNumber(state.order.length)}개</p>
         {state.steps.map((s, i) => {
           if (s.status === 'pending' && selected !== s.name) return null;
