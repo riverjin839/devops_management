@@ -1,4 +1,4 @@
-"""K8S 부하 시험 — 대상 클러스터에 시험 파드를 띄워 fio · iperf3 · etcdctl 을 돌린다(SSH 없음)."""
+"""K8S 부하 테스트 — 대상 클러스터에 테스트 파드를 띄워 fio · iperf3 · etcdctl 을 돌린다(SSH 없음)."""
 
 
 class LoadTestError(Exception):

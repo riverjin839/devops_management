@@ -1,4 +1,4 @@
-"""시험 종류, 강도별 기본값, 지표, 합격 기준 기본 템플릿.
+"""테스트 종류, 강도별 기본값, 지표, 합격 기준 기본 템플릿.
 
 값이 없는 템플릿(``None``)은 공식 기준이 없는 것 — 수치와 이전 대비만 보이고, 운영자가 화면에서 채운다.
 """
@@ -9,18 +9,18 @@ from typing import Any
 LEVELS = ("light", "standard", "heavy")
 
 KINDS: dict[str, dict[str, Any]] = {
-    "etcd_disk": {"title": "etcd 디스크", "tool": "fio", "target": "control_plane"},
-    "storage": {"title": "스토리지", "tool": "fio", "target": "storage_class"},
-    "network": {"title": "네트워크", "tool": "iperf3", "target": "nodes"},
-    "etcd_perf": {"title": "etcd 부하", "tool": "etcdctl", "target": "control_plane"},
-    "storage_check": {"title": "스토리지 진단", "tool": "kubestr", "target": "storage_class"},
-    "cluster_load": {"title": "클러스터 부하", "tool": "kube-burner", "target": "cluster"},
+    "etcd_disk": {"title": "etcd 디스크", "what": "etcd 가 쓰기를 제때 끝내는지", "tool": "fio", "target": "control_plane"},
+    "storage": {"title": "스토리지", "what": "PVC 의 읽기·쓰기 속도", "tool": "fio", "target": "storage_class"},
+    "network": {"title": "네트워크", "what": "노드 사이 대역폭", "tool": "iperf3", "target": "nodes"},
+    "etcd_perf": {"title": "etcd 부하", "what": "etcd 가 부하를 견디는지", "tool": "etcdctl", "target": "control_plane"},
+    "storage_check": {"title": "스토리지 진단", "what": "PVC 생성과 스냅샷 복원", "tool": "kubestr", "target": "storage_class"},
+    "cluster_load": {"title": "클러스터 부하", "what": "파드가 한꺼번에 떠도 버티는지", "tool": "kube-burner", "target": "cluster"},
 }
 
-# 강도별 값 — 구축 시험 설정에서 고친다. (키, 화면 이름)
+# 강도별 값 — 구축 테스트 설정에서 고친다. (키, 화면 이름)
 PARAM_LABELS = {
     "etcd_disk": {"size_mb": "쓰는 양(MB)", "block_bytes": "블록(byte)"},
-    "storage": {"pvc_gb": "PVC(GiB)", "size_gb": "시험 파일(GiB)", "runtime_s": "패턴당 시간(초)", "iodepth": "동시 I/O"},
+    "storage": {"pvc_gb": "PVC(GiB)", "size_gb": "테스트 파일(GiB)", "runtime_s": "패턴당 시간(초)", "iodepth": "동시 I/O"},
     "network": {"seconds": "쌍당 시간(초)", "parallel": "동시 연결", "max_nodes": "최대 노드", "service": "Service 경유(1/0)"},
     "etcd_perf": {"load": "부하(s·m·l·xl)"},
     "storage_check": {"pvc_gb": "PVC(GiB)"},
@@ -33,7 +33,7 @@ def params_text(kind: str, params: dict[str, Any], sep: str = " · ") -> str:
     return sep.join(f"{label} {params[k]}" for k, label in PARAM_LABELS[kind].items())
 
 
-# 자원을 스스로 만드는 도구 — 시험마다 전용 네임스페이스와 임시 권한을 준다
+# 자원을 스스로 만드는 도구 — 테스트마다 전용 네임스페이스와 임시 권한을 준다
 OWN_NAMESPACE = ("storage_check", "cluster_load")
 # 글로만 출력하는 도구 — 직접 지정 지표를 JSON 경로가 아니라 정규식으로 읽는다
 TEXT_OUTPUT = ("etcd_perf", "storage_check", "cluster_load")
@@ -67,6 +67,8 @@ METRICS: dict[str, dict[str, tuple[str, str]]] = {
                      "api_get_p99_s": ("API 단건 조회 p99", "s"), "api_list_p99_s": ("API 목록 조회 p99", "s")},
 }
 
+# 공식 기준은 K8S 버전과 무관하다 — Kubernetes SLO 는 버전을 나누지 않고, etcdctl 3.5 와 3.6 의 판정값도 같다(2026-12-30 확인).
+# 버전마다 다른 사내 기준은 화면에서 적용 범위(k8s_min·k8s_max)를 정해 더한다.
 # (출처, 링크)
 _ETCD = ("etcd 문서", "https://etcd.io/docs/v3.5/op-guide/hardware/")
 _ETCDCTL = ("etcdctl 판정값", "https://github.com/etcd-io/etcd/blob/v3.5.21/etcdctl/ctlv3/command/check.go")
@@ -103,5 +105,5 @@ TEMPLATES: list[dict[str, Any]] = [
     _t("cluster_load", "failed_pods", "==", 0, _BURNER, "대기 시간 안에 Ready 가 되지 않은 파드"),
     _t("cluster_load", "api_mutating_p99_s", "<=", 1, _SLO, "변경 요청(POST·PUT·PATCH·DELETE)"),
     _t("cluster_load", "api_get_p99_s", "<=", 1, _SLO, "객체 1개 조회"),
-    _t("cluster_load", "api_list_p99_s", "<=", 30, _SLO, "목록 조회. 네임스페이스 범위 5초, 클러스터 범위 30초 중 느슨한 쪽"),
+    _t("cluster_load", "api_list_p99_s", "<=", 30, _SLO, "네임스페이스·클러스터 범위 목록 조회"),
 ]

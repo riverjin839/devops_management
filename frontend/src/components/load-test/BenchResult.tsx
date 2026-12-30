@@ -1,4 +1,4 @@
-// 시험 1번의 결과 — 지표와 판정, 단계. 단계를 눌렀을 때만 그 단계의 로그를 연다(D-361).
+// 테스트 1번의 결과 — 지표와 판정, 단계. 단계를 눌렀을 때만 그 단계의 로그를 연다(D-361).
 import { useState } from 'react';
 import { ArrowLeft, Play, Square } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, LogViewer, useToast } from '@/components/common';
@@ -12,13 +12,13 @@ import { cn, formatApiError, formatDateTime } from '@/lib/utils';
 import type { BenchKind, BenchResultRow, BenchRun, BenchStep } from '@/types';
 import { AnalysisCard, AnalyzeButton } from './Analysis';
 import { ReportMenu } from './ReportMenu';
-import { BENCH_STATUS, LEVEL_NAME, change, isBadBench, limitText, valueText, verdictText } from './benchMeta';
+import { BENCH_STATUS, LEVEL_NAME, change, isBadBench, limitText, shortVersion, valueText, verdictText } from './benchMeta';
 
 const NUM = cn(SHEET_TD, 'text-right tabular-nums');
 const HEAD_NUM = cn(SHEET_TH, 'text-right');
 const MARK: Record<BenchStep['status'], 'done' | 'now' | 'fail' | 'wait'> = { wait: 'wait', running: 'now', done: 'done', failed: 'fail', stopped: 'fail' };
 
-function Results({ rows }: { rows: BenchResultRow[] }) {
+function Results({ rows, before }: { rows: BenchResultRow[]; before: string | null }) {
   // 미달을 먼저 — 나머지는 잰 순서
   const sorted = [...rows].sort((a, b) => Number(b.verdict === 'fail') - Number(a.verdict === 'fail'));
   const many = new Set(rows.map((r) => r.target)).size > 1;
@@ -27,7 +27,7 @@ function Results({ rows }: { rows: BenchResultRow[] }) {
       <table className="w-full min-w-[640px] text-sm">
         <thead><tr>
           <th scope="col" className={SHEET_TH}>항목</th>{many && <th scope="col" className={SHEET_TH}>대상</th>}
-          <th scope="col" className={HEAD_NUM}>값</th><th scope="col" className={HEAD_NUM}>기준</th><th scope="col" className={HEAD_NUM} title="같은 강도로 마친 바로 앞 시험">이전</th>
+          <th scope="col" className={HEAD_NUM}>값</th><th scope="col" className={HEAD_NUM}>기준</th><th scope="col" className={HEAD_NUM} title={`같은 강도로 마친 바로 앞 테스트${before ? `. K8S ${before} 에서 잰 값` : ''}`}>이전{before && ` (${before})`}</th>
           <th scope="col" className={HEAD_NUM}>변화</th><th scope="col" className={SHEET_TH}>판정</th>
         </tr></thead>
         <tbody>{sorted.map((r) => {
@@ -94,7 +94,7 @@ export function BenchResult({ clusterId, runId, canRun, onBack, onAgain }: { clu
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={BTN} onClick={() => onBack(run.suiteId)}><ArrowLeft className="h-4 w-4" aria-hidden />{run.suiteId ? '묶음' : '시험'}</button>
+        <button type="button" className={BTN} onClick={() => onBack(run.suiteId)}><ArrowLeft className="h-4 w-4" aria-hidden />{run.suiteId ? '묶음' : '테스트'}</button>
         <h2 className="text-lg font-semibold">{run.title} #{run.seq}</h2>
         <span className={cn('text-sm font-semibold', isBadBench(run) && 'text-status-critical')} aria-live="polite">{verdictText(run)}</span>
         <div className="ml-auto flex gap-2">
@@ -113,15 +113,15 @@ export function BenchResult({ clusterId, runId, canRun, onBack, onAgain }: { clu
         <MacCard title="지우지 못한 자원"><ul className="text-sm text-status-warning">{run.leftovers.map((x) => <li key={x}>{x}</li>)}</ul></MacCard>
       )}
       <MacCard title="결과" bodyPadding="p-0">
-        {run.results.length ? <Results rows={run.results} /> : <EmptyState compact title={live ? BENCH_STATUS[run.status] : '결과 없음'} />}
+        {run.results.length ? <Results rows={run.results} before={run.previousK8sVersion && run.previousK8sVersion !== run.k8sVersion ? shortVersion(run.previousK8sVersion) : null} /> : <EmptyState compact title={live ? BENCH_STATUS[run.status] : '결과 없음'} />}
       </MacCard>
       <AnalysisCard analysis={run.analysis} />
       <Steps run={run} />
       <dl className="detail-section">
-        <dt>대상</dt><dd>{run.target}</dd><dt>강도</dt><dd>{LEVEL_NAME[run.level]} · {run.params.map((p) => `${p.label} ${p.value}`).join(' · ')}</dd>
+        <dt>대상</dt><dd>{run.target}</dd><dt>K8S</dt><dd>{shortVersion(run.k8sVersion)}</dd><dt>강도</dt><dd>{LEVEL_NAME[run.level]} · {run.params.map((p) => `${p.label} ${p.value}`).join(' · ')}</dd>
         <dt>실행</dt><dd>{run.requestedBy} · {formatDateTime(run.startedAt ?? run.createdAt)}{run.seconds !== null && ` · ${duration(run.seconds)}`}</dd>
       </dl>
-      <ConfirmDialog open={asking} title="시험 중지" description={run.suiteId ? '시험이 만든 것을 지우고, 묶음의 남은 시험도 하지 않습니다' : '시험이 만든 것을 지우고 끝냅니다'} confirmLabel="중지" danger busy={stop.isPending} onCancel={() => setAsking(false)}
+      <ConfirmDialog open={asking} title="테스트 중지" description={run.suiteId ? '테스트가 만든 것을 지우고, 묶음의 남은 테스트도 하지 않습니다' : '테스트가 만든 것을 지우고 끝냅니다'} confirmLabel="중지" danger busy={stop.isPending} onCancel={() => setAsking(false)}
         onConfirm={() => stop.mutate(run.id, { onSettled: () => setAsking(false), onError: (e) => toast.error('중지 실패', formatApiError(e)) })} />
     </>
   );

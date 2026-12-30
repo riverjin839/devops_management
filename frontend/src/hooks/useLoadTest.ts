@@ -1,4 +1,4 @@
-// K8S 부하 시험 — 시험·합격 기준·설정(TanStack Query). 도는 시험만 짧게 다시 읽는다.
+// K8S 부하 테스트 — 테스트·합격 기준·설정(TanStack Query). 도는 테스트만 짧게 다시 읽는다.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { isBenchEnded } from '@/components/load-test/benchMeta';
 import { loadTestApi } from '@/services/api';
@@ -7,8 +7,12 @@ import type { BenchCriterionInput, BenchLevel, BenchPlanInput, BenchSettings, Be
 const ROOT = ['load-test'] as const;
 export const isBenchLive = (s: BenchStatus | undefined) => !!s && !isBenchEnded(s);
 
-export const useBenchOverview = (id: string) => useQuery({
-  queryKey: [...ROOT, id, 'overview'], queryFn: async () => (await loadTestApi.overview(id)).data, retry: false,
+export const useBenchClusters = () => useQuery({
+  queryKey: [...ROOT, 'clusters'], queryFn: async () => (await loadTestApi.clusters()).data,
+  refetchInterval: (q) => (q.state.data?.items.some((c) => c.tests.some((t) => t.last && !isBenchEnded(t.last.status))) ? 10_000 : false),
+});
+export const useBenchOverview = (id: string, enabled = true) => useQuery({
+  queryKey: [...ROOT, id, 'overview'], queryFn: async () => (await loadTestApi.overview(id)).data, retry: false, enabled,
   refetchInterval: (q) => (q.state.data?.liveRunId ? 5000 : false),
 });
 export const useBenchOptions = (id: string) => useQuery({ queryKey: [...ROOT, id, 'options'], queryFn: async () => (await loadTestApi.options(id)).data, retry: false, staleTime: 60_000 });
@@ -27,7 +31,7 @@ export const useBenchSuite = (id: string, suiteId: string) => useQuery({
   refetchInterval: (q) => (q.state.data?.liveRunId || q.state.data?.analysis?.status === 'pending' ? 3000 : false),
 });
 export const useSuitePreview = (id: string, plan: { level: BenchLevel; storageClass?: string }) => useQuery({
-  queryKey: [...ROOT, id, 'suite-preview', plan], queryFn: async () => (await loadTestApi.previewSuite(id, plan)).data.items, retry: false, placeholderData: (prev) => prev,
+  queryKey: [...ROOT, id, 'suite-preview', plan], queryFn: async () => (await loadTestApi.previewSuite(id, plan)).data, retry: false, placeholderData: (prev) => prev,
 });
 export const useBenchLog = (id: string, runId: string, step: number) => useQuery({
   queryKey: [...ROOT, id, 'log', runId, step], queryFn: async () => (await loadTestApi.log(id, runId, step)).data.text, staleTime: Infinity,
@@ -38,6 +42,11 @@ export const useBenchSettings = () => useQuery({ queryKey: [...ROOT, 'settings']
 function useAct<V, R>(mutationFn: (v: V) => Promise<{ data: R }>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: async (v: V) => (await mutationFn(v)).data, onSettled: () => { void qc.invalidateQueries({ queryKey: ROOT }); } });
+}
+/** 운영레벨처럼 다른 화면의 값이 바뀌었을 때. */
+export function useRefreshBench() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: ROOT });
 }
 export const useStartBench = (id: string) => useAct((body: BenchPlanInput & { confirm: string }) => loadTestApi.start(id, body));
 export const useStartSuite = (id: string) => useAct((body: { level: BenchLevel; storageClass?: string; kinds: string[]; confirm: string }) => loadTestApi.startSuite(id, body));

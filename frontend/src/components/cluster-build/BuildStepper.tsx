@@ -1,4 +1,4 @@
-// 구축 진행 — 큰 단계 다섯 개와 진행 막대. 단계를 누르면 아래에 그 단계의 내용이 열린다.
+// 구축 진행 — 큰 단계 다섯 개(신규 구축은 권장 단계 「부하 테스트」까지 여섯)와 진행 막대. 단계를 누르면 아래에 그 단계의 내용이 열린다.
 import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { isLive } from '@/hooks/useClusterBuild';
@@ -6,7 +6,8 @@ import { cn, formatDateTime, formatNumber } from '@/lib/utils';
 import type { BuildRun } from '@/types';
 import { KIND_META, STATUS_LABEL, blockers, duration, isBad, progressOf } from './buildMeta';
 
-type Mark = 'done' | 'now' | 'next' | 'fail' | 'wait';
+export type Mark = 'done' | 'now' | 'next' | 'fail' | 'wait';
+export const BENCH_STAGE = 5;
 const MARK_TEXT: Record<Mark, string> = { done: '끝남', now: '진행 중', next: '시작 전', fail: '문제 있음', wait: '대기' };
 const DOT: Record<Mark, string> = {
   done: 'border-primary bg-primary text-primary-foreground', now: 'border-primary/25 text-foreground', next: 'border-primary text-foreground',
@@ -38,16 +39,18 @@ function subText(run: BuildRun, i: number): string {
   return STATUS_LABEL[run.status];
 }
 
-export function BuildStepper({ run, view, onView }: { run: BuildRun; view: number; onView: (i: number) => void }) {
+/** `bench` 는 신규 구축에만 붙는 마지막 단계다. 구축의 완료 여부에는 영향을 주지 않는다. */
+export function BuildStepper({ run, view, onView, bench }: { run: BuildRun; view: number; onView: (i: number) => void; bench?: { mark: Mark; sub: string } }) {
   const live = isLive(run.status);
   const closed = run.status === 'closed';
   return (
     <ol aria-label="단계" className="flex overflow-x-auto px-3 pb-3 pt-4">
-      {stageLabels(run).map(({ label, hint }, i) => {
-        const here = i === run.stage && !closed && run.status !== 'done';
-        const done = run.status === 'done' || (closed ? false : i < run.stage) || (i === 4 && !!run.savedSha);
-        const mark: Mark = done ? 'done' : !here ? 'wait' : isBad(run.status) ? 'fail' : live ? 'now' : 'next';
-        const sub = subText(run, i);
+      {[...stageLabels(run), ...(bench ? [{ label: '부하 테스트', hint: '하지 않아도 구축은 완료됩니다' }] : [])].map(({ label, hint }, i) => {
+        const last = i === BENCH_STAGE ? bench : undefined;
+        const here = last ? last.mark !== 'wait' && last.mark !== 'done' : i === run.stage && !closed && run.status !== 'done';
+        const done = last ? last.mark === 'done' : run.status === 'done' || (closed ? false : i < run.stage) || (i === 4 && !!run.savedSha);
+        const mark: Mark = last ? last.mark : done ? 'done' : !here ? 'wait' : isBad(run.status) ? 'fail' : live ? 'now' : 'next';
+        const sub = last ? last.sub : subText(run, i);
         const body = (
           <>
             <StepDot mark={mark} no={i + 1} />
@@ -65,7 +68,7 @@ export function BuildStepper({ run, view, onView }: { run: BuildRun; view: numbe
                 <span className={cn('block h-full w-full origin-left bg-primary transition-transform duration-300 motion-reduce:transition-none', done || here ? 'scale-x-100' : 'scale-x-0')} />
               </span>
             )}
-            {i < 4 && (done || here || (closed && i < 4))
+            {(last ? last.mark !== 'wait' : i < 4 && (done || here || closed))
               ? <button type="button" aria-pressed={view === i} onClick={() => onView(i)} className={cn(box, 'hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>{body}</button>
               : <span className={box}>{body}</span>}
           </li>

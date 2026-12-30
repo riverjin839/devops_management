@@ -1,5 +1,5 @@
-// K8S 구축 ▸ 클러스터(`/build/clusters/:clusterId`) — 진행·업그레이드 영향·구성·시험·이력.
-// `?run=` 이면 지난 작업을, `?bench=`·`?suite=` 이면 부하 시험의 결과를 연다.
+// K8S 구축 ▸ 클러스터(`/build/clusters/:clusterId`) — 진행·업그레이드 영향·구성·테스트·이력.
+// `?run=` 이면 지난 작업을, `?bench=`·`?suite=` 이면 부하 테스트의 결과를 연다.
 // 업그레이드 영향은 K8S API 만 읽어 구축에 등록하지 않은 클러스터에서도 보인다(D-366).
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -15,10 +15,10 @@ import { MODE_DEFAULT_VIEW, clusterHref } from '@/lib/clusterHref';
 
 const TABS = [
   { id: 'run', label: '진행' }, { id: 'upgrade', label: '업그레이드 영향' }, { id: 'config', label: '구성' },
-  { id: 'bench', label: '시험' }, { id: 'history', label: '이력' },
+  { id: 'bench', label: '부하 테스트' }, { id: 'history', label: '이력' },
 ] as const;
 const IDS = ['run', 'upgrade', 'config', 'bench', 'history'] as const;
-/** 설치 전에는 읽거나 시험할 클러스터가 없다 */
+/** 설치 전에는 읽거나 테스트할 클러스터가 없다 */
 const needsCluster = (id: string) => id === 'upgrade' || id === 'bench';
 
 function Registered({ clusterId }: { clusterId: string }) {

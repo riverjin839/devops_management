@@ -270,7 +270,7 @@ def start(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, cluster
     from app.services.load_test.runner import live_run
 
     if bench := live_run(db, cluster.id):
-        raise BuildError(409, f"부하 시험 #{bench.seq} 이 실행 중입니다")
+        raise BuildError(409, f"부하 테스트 #{bench.seq} 이 실행 중입니다")
     to = runner(cfg, b.runner)
     if not to["reporter_image"]:
         raise BuildError(422, "구축 설정의 실행 클러스터에 보고기 이미지를 넣으세요")

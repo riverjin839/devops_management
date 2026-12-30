@@ -595,6 +595,11 @@ def _run_migrations():
         )
     if "cluster_builds" in inspector.get_table_names():
         _safe_add_column("cluster_builds", "project", "VARCHAR(300)")
+        # 부하 테스트 — 테스트한 K8S 버전과 버전별 합격 기준
+        _safe_add_column("bench_runs", "k8s_version", "VARCHAR(32)")
+        _safe_add_column("bench_runs", "previous_k8s_version", "VARCHAR(32)")
+        _safe_add_column("bench_criteria", "k8s_min", "VARCHAR(8)")
+        _safe_add_column("bench_criteria", "k8s_max", "VARCHAR(8)")
     if "addons" in inspector.get_table_names():
         _safe_add_column("addons", "details", "JSONB")
         _safe_add_column("addons", "config", "JSONB")
