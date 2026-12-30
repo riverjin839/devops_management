@@ -28,6 +28,7 @@ export const rbacKeys = {
   roles: (c: string, ns?: string) => ['rbac', 'roles', c, ns ?? '*'] as const,
   clusterRoles: (c: string, sys: boolean) => ['rbac', 'clusterRoles', c, sys] as const,
   bindings: (c: string, ns?: string, sys?: boolean) => ['rbac', 'bindings', c, ns ?? '*', !!sys] as const,
+  effective: (c: string) => ['rbac', 'effective', c] as const,
 };
 
 export function useRbacPresets(clusterId: string) {
@@ -85,6 +86,15 @@ export function useRbacBindings(clusterId: string, namespace?: string, includeSy
       (await k8sRbacApi.getBindings(clusterId, namespace, includeSystem)).data.data as RbacBinding[],
     enabled: !!clusterId,
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useRbacEffective(clusterId: string) {
+  return useQuery({
+    queryKey: rbacKeys.effective(clusterId),
+    queryFn: async () => (await k8sRbacApi.getEffective(clusterId)).data,
+    enabled: !!clusterId,
+    staleTime: 60_000,
   });
 }
 

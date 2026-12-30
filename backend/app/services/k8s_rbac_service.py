@@ -131,8 +131,19 @@ def rule_to_dict(rule: Any) -> dict:
         "resources": list(getattr(rule, "resources", None) or []),
         "verbs": list(getattr(rule, "verbs", None) or []),
         "resource_names": list(getattr(rule, "resource_names", None) or []),
-        "non_resource_urls": list(getattr(rule, "non_resource_urls", None) or []),
+        # kubernetes 클라이언트의 속성 이름은 non_resource_ur_ls 다(nonResourceURLs 의 자동 변환).
+        "non_resource_urls": list(getattr(rule, "non_resource_ur_ls", None) or []),
     }
+
+
+def to_policy_rule(rule: dict) -> client.V1PolicyRule:
+    """`normalize_rules` 의 규칙 → K8s 모델. URL 규칙에 apiGroups 가 함께 있으면 API 서버가 거부한다."""
+    if rule.get("non_resource_urls") and not rule["resources"]:
+        return client.V1PolicyRule(verbs=rule["verbs"], non_resource_ur_ls=rule["non_resource_urls"])
+    return client.V1PolicyRule(
+        api_groups=rule["api_groups"], resources=rule["resources"], verbs=rule["verbs"],
+        resource_names=rule.get("resource_names"), non_resource_ur_ls=rule.get("non_resource_urls"),
+    )
 
 
 class RbacService:
@@ -385,7 +396,7 @@ class RbacService:
         name = validate_k8s_name(name, "Role 이름")
         self._assert_writable(name, "namespace")
         self._assert_namespace_writable(namespace)
-        policy_rules = [client.V1PolicyRule(**r) for r in normalize_rules(rules)]
+        policy_rules = [to_policy_rule(r) for r in normalize_rules(rules)]
         version = self._resource_version(
             self.rbac.read_namespaced_role, name=name, namespace=namespace
         )
@@ -415,7 +426,7 @@ class RbacService:
     ) -> dict:
         name = validate_k8s_name(name, "ClusterRole 이름")
         self._assert_writable(name, "cluster")
-        policy_rules = [client.V1PolicyRule(**r) for r in normalize_rules(rules)]
+        policy_rules = [to_policy_rule(r) for r in normalize_rules(rules)]
         version = self._resource_version(self.rbac.read_cluster_role, name=name)
         meta = client.V1ObjectMeta(
             name=name,

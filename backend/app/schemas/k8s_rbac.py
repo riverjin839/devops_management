@@ -252,3 +252,61 @@ class AccessReviewRequest(BaseModel):
 
 class AccessReviewResponse(BaseModel):
     data: list[AccessReviewEntry]
+
+
+# ── 실효 권한 ──────────────────────────────────────────────────────────────
+class EffectiveRule(PolicyRuleModel):
+    cluster_risks: list[str] = Field(default_factory=list)
+    namespace_risks: list[str] = Field(default_factory=list)
+
+
+class EffectiveRole(BaseModel):
+    ref: str
+    kind: str
+    name: str
+    namespace: Optional[str] = None
+    missing: bool = False
+    rules: list[EffectiveRule] = Field(default_factory=list)
+
+
+class EffectiveGrant(BaseModel):
+    role: str
+    binding_kind: str
+    binding_name: str
+    namespace: Optional[str] = None
+    via: Optional[str] = None
+
+
+class EffectiveRisk(BaseModel):
+    key: str
+    level: str
+    cluster: bool
+    namespaces: list[str] = Field(default_factory=list)
+
+
+class EffectiveAccount(BaseModel):
+    namespace: str
+    name: str
+    level: str
+    system: bool
+    risks: list[EffectiveRisk]
+    binding_count: int
+    grants: list[EffectiveGrant]
+    pod_count: Optional[int] = None
+    pods: list[str] = Field(default_factory=list)
+
+
+class EffectiveRiskType(BaseModel):
+    key: str
+    label: str
+    help: str
+    cluster_level: str
+    namespace_level: Optional[str] = None
+
+
+class EffectiveResponse(BaseModel):
+    service_accounts: list[EffectiveAccount]
+    roles: list[EffectiveRole]
+    risk_types: list[EffectiveRiskType]
+    errors: list[str]
+    scanned_at: str

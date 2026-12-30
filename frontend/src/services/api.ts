@@ -1280,6 +1280,8 @@ export const k8sRbacApi = {
       params: namespace ? { namespace } : undefined,
     }),
 
+  getEffective: (clusterId: string) =>
+    api.get<import('@/types').RbacEffective>(`/clusters/${clusterId}/rbac/effective`),
   accessReview: (
     clusterId: string,
     payload: { namespace: string; serviceAccount: string; namespaces?: string[] },

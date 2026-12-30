@@ -14,6 +14,8 @@ from app.services.k8s_rbac_service import (
     RbacService,
     default_access_checks,
     normalize_rules,
+    rule_to_dict,
+    to_policy_rule,
     validate_k8s_name,
 )
 
@@ -91,6 +93,13 @@ def test_normalize_keeps_resource_names_only_when_present():
 def test_normalize_accepts_non_resource_url_rule():
     out = normalize_rules([{"resources": [], "verbs": ["get"], "non_resource_urls": ["/healthz"]}])
     assert out[0]["non_resource_urls"] == ["/healthz"]
+
+
+def test_non_resource_url_rule_survives_round_trip():
+    """롤을 불러와 그대로 저장해도 URL 규칙이 사라지지 않고, API 서버가 거부하는 apiGroups 도 붙지 않는다."""
+    rule = to_policy_rule(normalize_rules([{"verbs": ["get"], "non_resource_urls": ["/healthz"]}])[0])
+    assert (rule.non_resource_ur_ls, rule.api_groups, rule.resources) == (["/healthz"], None, None)
+    assert rule_to_dict(rule)["non_resource_urls"] == ["/healthz"]
 
 
 # ── 가드레일 — 빌트인은 못 고친다 ───────────────────────────────────────────
