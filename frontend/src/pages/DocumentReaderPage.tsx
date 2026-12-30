@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, DownloadCloud, ExternalLink, FilePlus2, Loader2, MessageSquareShare, Pencil, Send, UploadCloud } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { EmptyState, ErrorState, InfoHint, LoadingState, MorphChevron, PageShell, SegTabs, useToast } from '@/components/common';
+import { EmptyState, ErrorState, InfoHint, LoadingState, MorphChevron, PageShell, ResizeHandle, SegTabs, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { RichContent } from '@/components/editor';
 import { Markdown } from '@/components/llm-ops';
@@ -16,6 +16,7 @@ import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useRunLog } from '@/hooks/useRunLog';
+import { useSidebarStore } from '@/stores/sidebarStore';
 import { cn, formatApiError, stripHtml } from '@/lib/utils';
 import { docHubApi } from '@/services/api';
 import { fieldClass } from '@/components/ui/input';
@@ -112,6 +113,50 @@ function InfoPanel({ doc, guide }: { doc: DocDetail; guide?: WorkGuide }) {
   );
 }
 
+/** 오른쪽 끝에 붙는 접는 사이드바 — 폭 상태를 여기서만 구독해, 끄는 동안 문서 본문을 다시 그리지 않는다. */
+function DocAssistant({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: ReactNode }) {
+  const saved = useSidebarStore((s) => s.docAssistantWidth);
+  const setWidth = useSidebarStore((s) => s.setDocAssistantWidth);
+  const resetWidth = useSidebarStore((s) => s.resetDocAssistantWidth);
+  const label = open ? '어시스턴트 접기' : '어시스턴트 펼치기';
+  return (
+    <aside
+      aria-label="어시스턴트"
+      style={{ '--doc-assistant-w': `${saved}px` } as CSSProperties}
+      className={cn(
+        'flex shrink-0 flex-col border border-border bg-card',
+        'lg:sticky lg:top-[var(--topbar-h)] lg:h-[calc(100vh-var(--topbar-h))] lg:border-y-0 lg:border-r-0',
+        open ? 'lg:w-[var(--doc-assistant-w)] lg:max-w-[50vw]' : 'lg:w-10',
+      )}
+    >
+      {open && (
+        <ResizeHandle side="left" width={Math.min(saved, window.innerWidth / 2)} onResize={(w) => setWidth(Math.min(w, window.innerWidth / 2))}
+          onReset={resetWidth} ariaLabel="어시스턴트 폭 조절" className="hidden lg:block" />
+      )}
+      {/* 접히면 띠 전체, 펼치면 머리 줄 전체가 같은 버튼이다 — 여닫아도 키보드 포커스가 남는다. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        title={label}
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls="doc-assistant"
+        className={cn(
+          'flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
+          open ? 'border-b border-border bg-surface-container-high' : 'lg:flex-1 lg:flex-col lg:justify-start lg:px-0 lg:py-3',
+        )}
+      >
+        <span className={cn(!open && 'lg:order-last lg:[writing-mode:vertical-rl]')}>어시스턴트</span>
+        <MorphChevron kind="chevrons" on={!open} className="h-4 w-4 text-muted-foreground" />
+      </button>
+      {/* 접어도 언마운트하지 않는다 — 쓰던 질문·댓글이 남는다. */}
+      <div id="doc-assistant" className={cn('mi-step-next min-h-0 flex-1 flex-col', open ? 'flex' : 'hidden')}>
+        {children}
+      </div>
+    </aside>
+  );
+}
+
 /** 문서 허브 열람 (`/documents/:kind/:id`) — 가운데 본문, 오른쪽 접는 어시스턴트 사이드바(묻기·관련·정보, 처음엔 접힘). 편집은 원래 화면에서 한다. */
 export function DocumentReaderPage() {
   const { kind = '', id = '' } = useParams();
@@ -153,7 +198,7 @@ export function DocumentReaderPage() {
   const editUrl = EDIT_URL[doc.kind]?.(doc.id);
 
   return (
-    <PageShell density="console" sidebar={false} className="space-y-4 lg:py-0 lg:pr-0">
+    <PageShell density="console" sidebar={false} className="space-y-4 overflow-x-clip lg:py-0 lg:pr-0">
       <PageHeader
         title={doc.title}
         back={back}
@@ -213,47 +258,21 @@ export function DocumentReaderPage() {
               : doc.bodyFormat === 'html' ? <RichContent content={doc.body} /> : <Markdown text={doc.body} />}
           </MacCard>
         </div>
-        <aside
-          aria-label="어시스턴트"
-          className={cn(
-            'flex shrink-0 flex-col overflow-hidden border border-border bg-card',
-            'lg:sticky lg:top-[var(--topbar-h)] lg:h-[calc(100vh-var(--topbar-h))] lg:border-y-0 lg:border-r-0',
-            assistantOpen ? 'lg:w-[340px]' : 'lg:w-10',
-          )}
-        >
-          {/* 접히면 띠 전체, 펼치면 머리 줄 전체가 같은 버튼이다 — 여닫아도 키보드 포커스가 남는다. */}
-          <button
-            type="button"
-            onClick={() => setAssistantOpen((o) => !o)}
-            title={assistantOpen ? '어시스턴트 접기' : '어시스턴트 펼치기'}
-            aria-label={assistantOpen ? '어시스턴트 접기' : '어시스턴트 펼치기'}
-            aria-expanded={assistantOpen}
-            aria-controls="doc-assistant"
-            className={cn(
-              'flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary',
-              assistantOpen ? 'border-b border-border bg-surface-container-high' : 'lg:flex-1 lg:flex-col lg:justify-start lg:px-0 lg:py-3',
-            )}
-          >
-            <span className={cn(!assistantOpen && 'lg:order-last lg:[writing-mode:vertical-rl]')}>어시스턴트</span>
-            <MorphChevron kind="chevrons" on={!assistantOpen} className="h-4 w-4 text-muted-foreground" />
-          </button>
-          {/* 접어도 언마운트하지 않는다 — 쓰던 질문·댓글이 남는다. */}
-          <div id="doc-assistant" className={cn('mi-step-next min-h-0 flex-1 flex-col', assistantOpen ? 'flex' : 'hidden')}>
-            <div className="border-b border-border p-2">
-              <SegTabs mode="tabs" fill label="문서 패널" value={tab} onChange={setTab} idPrefix="doc-panel"
-                options={doc.kind === 'guide'
-                  ? [['ask', '묻기'], ['related', '관련'], ['history', '이력'], ['comments', '댓글'], ['info', '정보']] as const
-                  : [['ask', '묻기'], ['related', '관련'], ['info', '정보']] as const} />
-            </div>
-            <div role="tabpanel" id={`doc-panel-panel-${tab}`} aria-labelledby={`doc-panel-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
-              {tab === 'ask' && <AskPanel doc={doc} />}
-              {tab === 'related' && <RelatedPanel kind={doc.kind} id={doc.id} />}
-              {tab === 'history' && <GuideHistoryPanel guideId={doc.id} />}
-              {tab === 'comments' && <GuideCommentsPanel guideId={doc.id} />}
-              {tab === 'info' && <InfoPanel doc={doc} guide={guide} />}
-            </div>
+        <DocAssistant open={assistantOpen} onToggle={() => setAssistantOpen((o) => !o)}>
+          <div className="border-b border-border p-2">
+            <SegTabs mode="tabs" fill label="문서 패널" value={tab} onChange={setTab} idPrefix="doc-panel"
+              options={doc.kind === 'guide'
+                ? [['ask', '묻기'], ['related', '관련'], ['history', '이력'], ['comments', '댓글'], ['info', '정보']] as const
+                : [['ask', '묻기'], ['related', '관련'], ['info', '정보']] as const} />
           </div>
-        </aside>
+          <div role="tabpanel" id={`doc-panel-panel-${tab}`} aria-labelledby={`doc-panel-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
+            {tab === 'ask' && <AskPanel doc={doc} />}
+            {tab === 'related' && <RelatedPanel kind={doc.kind} id={doc.id} />}
+            {tab === 'history' && <GuideHistoryPanel guideId={doc.id} />}
+            {tab === 'comments' && <GuideCommentsPanel guideId={doc.id} />}
+            {tab === 'info' && <InfoPanel doc={doc} guide={guide} />}
+          </div>
+        </DocAssistant>
       </div>
 
       <ConfluenceExportDialog open={Boolean(exportTarget)} onClose={() => setExportTarget(null)} guide={exportTarget} />
