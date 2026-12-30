@@ -44,8 +44,9 @@ pre{margin:0;padding:12px 16px;font:12.5px/20px ui-monospace,Menlo,Consolas,mono
 <option value="repo">2. 설정 — 저장소(Nexus)</option>
 <option value="runner">3. 설정 — 실행 클러스터</option>
 <option value="ver">4. 설정 — 버전</option>
-<option value="pre">5. 인벤토리 확인 — 설치 파일</option></select></label>
-<label><input type="checkbox" id="bad"> 실패 섞기</label><span>예시 데이터 · 칸과 머리글에 마우스를 올리면 근거</span></div>
+<option value="pre">5. 인벤토리 확인 — 설치 파일</option>
+<option value="comp">6. 버전 — 컴포넌트</option></select></label>
+<label><input type="checkbox" id="bad"> 실패 섞기</label><span>예시 데이터(컴포넌트 버전은 Kubespray 태그의 실제 값) · 칸과 머리글에 마우스를 올리면 근거</span></div>
 <main id="app"></main>
 <script>
 const $=s=>document.querySelector(s),H='nexus.example.local';
@@ -157,11 +158,38 @@ storage_googleapis_url: "https://${H}/repository/raw-gcs"`;
   +`<div class="bar"><span class="${f?'e':''}">${f?'받지 못하는 파일 1':''}</span><button class="btn p" ${f?'disabled':''}>다음</button></div>`;
 }
 
+/* 6 — 값은 Kubespray 태그의 download.yml·checksums.yml(2026-12-30) */
+const COMP={"v2.30.0|1.34":{"k8s":"1.34.3","containerd":"2.2.1","runc":"1.3.4","crictl":"1.34.0","etcd":"3.5.26","CoreDNS":"1.12.1","Calico":"3.30.6","Cilium":"1.18.6","CNI plugins":"1.8.0","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.1"},"v2.30.0|1.33":{"k8s":"1.33.7","containerd":"2.2.1","runc":"1.3.4","crictl":"1.33.0","etcd":"3.5.26","CoreDNS":"1.12.0","Calico":"3.30.6","Cilium":"1.18.6","CNI plugins":"1.8.0","pause":"3.10","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.1"},"v2.30.0|1.32":{"k8s":"1.32.11","containerd":"2.2.1","runc":"1.3.4","crictl":"1.32.0","etcd":"3.5.26","CoreDNS":"1.11.3","Calico":"3.30.6","Cilium":"1.18.6","CNI plugins":"1.8.0","pause":"3.10","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.1"},"v2.31.0|1.35":{"k8s":"1.35.4","containerd":"2.2.3","runc":"1.4.2","crictl":"1.35.0","etcd":"3.6.10","CoreDNS":"1.12.4","Calico":"3.31.5","Cilium":"1.19.3","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.2"},"v2.31.0|1.34":{"k8s":"1.34.7","containerd":"2.2.3","runc":"1.4.2","crictl":"1.34.0","etcd":"3.5.29","CoreDNS":"1.12.1","Calico":"3.31.5","Cilium":"1.19.3","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.2"},"v2.31.0|1.33":{"k8s":"1.33.11","containerd":"2.2.3","runc":"1.4.2","crictl":"1.33.0","etcd":"3.5.29","CoreDNS":"1.12.0","Calico":"3.31.5","Cilium":"1.19.3","CNI plugins":"1.9.1","pause":"3.10","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.2"},"v2.32.0|1.36":{"k8s":"1.36.4","containerd":"2.3.5","runc":"1.4.3","crictl":"1.36.0","etcd":"3.6.14","CoreDNS":"1.14.2","Calico":"3.31.7","Cilium":"1.20.2","CNI plugins":"1.9.1","pause":"3.10.2","NodeLocal DNS":"1.25.0","Helm":"3.22.0","nerdctl":"2.3.5"},"v2.32.0|1.35":{"k8s":"1.35.8","containerd":"2.3.5","runc":"1.4.3","crictl":"1.35.0","etcd":"3.6.14","CoreDNS":"1.12.4","Calico":"3.31.7","Cilium":"1.20.2","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.22.0","nerdctl":"2.3.5"},"v2.32.0|1.34":{"k8s":"1.34.11","containerd":"2.3.5","runc":"1.4.3","crictl":"1.34.0","etcd":"3.5.33","CoreDNS":"1.12.1","Calico":"3.31.7","Cilium":"1.20.2","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.22.0","nerdctl":"2.3.5"}};
+const PIN={"containerd":["2.3.5","2.3.4","2.3.3","2.3.2","2.3.1"],"runc":["1.4.3","1.4.2","1.4.1","1.4.0","1.3.6"],"etcd":["3.6.14","3.6.13","3.6.12","3.6.11","3.6.10"],"Calico":["3.31.7","3.31.6","3.31.5","3.31.4","3.31.3"]};
+const KS=['v2.30.0','v2.31.0','v2.32.0'],minors=ks=>Object.keys(COMP).filter(k=>k.startsWith(ks+'|')).map(k=>k.split('|')[1]);
+const C={col:{'v2.30.0':'1.34','v2.31.0':'1.35','v2.32.0':'1.36'},from:'v2.31.0|1.35',to:'v2.32.0|1.36',pins:{},all:false};
+const names=Object.keys(COMP['v2.32.0|1.36']).filter(n=>n!=='k8s');
+const opt=(v,cur,label=v)=>`<option value="${v}" ${v===cur?'selected':''}>${label}</option>`;
+const combo=(id,cur)=>`<select id="${id}" aria-label="${id==='from'?'지금':'올릴'} 버전">${Object.keys(COMP).reverse().map(k=>opt(k,cur,`${k.split('|')[0]} · K8S ${COMP[k].k8s}`)).join('')}</select>`;
+function vComp(){
+  const cur=KS.map(k=>COMP[`${k}|${C.col[k]}`]);
+  const matrix=sheet([['컴포넌트'],...KS.map(k=>[`${k} <select data-col="${k}" aria-label="${k} K8S">${minors(k).map(m=>opt(m,C.col[k],'K8S '+COMP[k+'|'+m].k8s)).join('')}</select>`,'굵은 칸 = 왼쪽 버전과 다름'])],
+    names.map(n=>tr([n,...cur.map((c,i)=>i&&c[n]!==cur[i-1][n]?`<span class="w">${c[n]}</span>`:c[n])])));
+  const a=COMP[C.from],b=COMP[C.to],diff=['k8s',...names].filter(n=>a[n]!==b[n]),shown=C.all?['k8s',...names]:diff,same=names.length+1-diff.length;
+  const up=`<div class="form"><b>지금</b>${combo('from',C.from)}<b>올릴 버전</b>${combo('to',C.to)}</div>`
+    +sheet([['컴포넌트'],['지금'],['올릴 버전']],shown.map(n=>tr([n==='k8s'?'Kubernetes':n,a[n],a[n]===b[n]?b[n]:`<span class="w">${b[n]}</span>`])));
+  const t=COMP['v2.32.0|1.36'],set=Object.entries(C.pins).filter(([,v])=>v);
+  const pins=sheet([['컴포넌트'],['Kubespray 기본'],['고정','그 Kubespray 에 체크섬이 있는 버전만']],Object.keys(PIN).map(n=>tr([n,t[n],
+    `<select data-pin="${n}" aria-label="${n} 고정">${opt('',C.pins[n]||'','기본값')}${PIN[n].filter(v=>n!=='etcd'||v.startsWith('3.6.')).map(v=>opt(v,C.pins[n])).join('')}</select>`])))
+    +`<pre>${set.length?set.map(([n,v])=>`${n.toLowerCase()}_version: "${v}"`).join('\n'):'# 고정 없음 — 버전 줄을 만들지 않음'}</pre>`;
+  return `<h1>버전 · 컴포넌트</h1>`
+    +card('버전표',matrix,'','','Kubespray 와 K8S 버전을 고르면 설치되는 버전')
+    +card('업그레이드 비교',up,`<button class="btn s" id="all">${C.all?'바뀐 것만':`같음 ${same}개`}</button>`,`바뀜 ${diff.length}`)
+    +card('버전 고정 — v2.32.0 · K8S 1.36',pins,'','새 클러스터');
+}
+
 let timer;
-function draw(){const v=$('#view').value;$('#app').innerHTML={new:vNew,repo:vRepo,runner:vRunner,ver:vVer,pre:vPre}[v]()}
+function draw(){const v=$('#view').value;$('#app').innerHTML={new:vNew,repo:vRepo,runner:vRunner,ver:vVer,pre:vPre,comp:vComp}[v]()}
 function run(key,max){clearInterval(timer);timer=setInterval(()=>{S[key]++;draw();if(S[key]>=max)clearInterval(timer)},key==='at'?900:250)}
 function reset(){clearInterval(timer);S={at:0,scan:false,n:0,saved:false,rbac:false,added:false};draw();if($('#view').value==='new')run('at',PREP.length)}
-document.addEventListener('change',e=>{if(e.target.id==='env2')$('#env').value=e.target.value;if(['view','bad','env','env2'].includes(e.target.id))reset()});
+document.addEventListener('change',e=>{const d=e.target.dataset,id=e.target.id;
+  if(d.col||d.pin||id==='from'||id==='to'){if(d.col)C.col[d.col]=e.target.value;else if(d.pin)C.pins[d.pin]=e.target.value;else C[id]=e.target.value;draw();return}
+  if(e.target.id==='env2')$('#env').value=e.target.value;if(['view','bad','env','env2'].includes(e.target.id))reset()});
 document.addEventListener('click',e=>{const t=e.target;
   if(t.id==='again'){$('#bad').checked=false;reset()}
   else if(t.dataset.go){$('#view').value=t.dataset.go;reset()}
@@ -169,6 +197,7 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(t.id==='save'){S.saved=true;draw()}
   else if(t.id==='rbac'){S.rbac=true;draw()}
   else if(t.id==='add'){S.added=true;draw()}
+  else if(t.id==='all'){C.all=!C.all;draw()}
 });
 reset();
 </script>
