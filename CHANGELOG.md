@@ -11,6 +11,13 @@
 
 2.63.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- 시트(`/sheets/:id`) 수식 함수 추가 — COUNTA·UPPER·VALUE·OFFSET·INDIRECT·XMATCH·SUBTOTAL·TEXTBEFORE·TEXTAFTER·UNIQUE·FILTER·SORT·SORTBY·SEQUENCE·LET. `_xlfn._xlws.` 가 붙은 xlsx 수식도 계산한다. 여러 칸 결과는 첫 값만 보인다.
+
+### Fixed
+- 시트 수식에서 MAX·MIN·MATCH·CHOOSE·SUBSTITUTE·LARGE·SMALL·MEDIAN·STDEV.S·VAR.S·PERCENTILE·QUARTILE·RANK 등이 `#NAME?` 로 나오던 문제(수식 라이브러리에 이름만 있고 비어 있던 함수).
+- 범위끼리 연산(`SUM(A1:A5*2)`·`SUMPRODUCT((A1:A5>1)*(B1:B5="a"))`·`SUM(IF(B1:B5="a",A1:A5))`)이 첫 칸만 계산하던 문제, `--TRUE` 가 1 이 되지 않던 문제, TRIM 이 가운데 연속 공백을 줄이지 않던 문제.
+
 ## [2.63.0] - 2026-12-30
 
 ### Added
