@@ -234,7 +234,7 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 ### 공통 UI / 인프라
 | 기능 | 위치 |
 |---|---|
-| 테마 / CSS 변수 | `frontend/src/index.css` (`:root`, `html.manager`, `html.dark` — 테마 2종 D-269; 글자 전용 파생 토큰 `--primary-text`·`--status-*-text`·`--brand-jira-text`) — 캔버스·three.js 용 토큰 색은 `frontend/src/lib/chartTokens.ts`(`cssVarColor`·`useThemeColorKey`, D-120) — 대표 색 스냅샷은 `frontend/src/lib/themeSwatches.ts`(D-072, 사용자 메뉴 스와치·`components/settings/ThemeGallery.tsx` 가 공유). 선택값은 `stores/themeStore.ts`(localStorage 캐시) ↔ 서버 `home_prefs.theme`/`accent` 를 `hooks/useThemeSync.ts` 가 맞춘다 |
+| 테마 / CSS 변수 | `frontend/src/index.css` (`:root`, `html.manager`, `html.dark`, `html.dark.navy-magenta` — 테마 3종 D-376; 글자 전용 파생 토큰 `--primary-text`·`--status-*-text`·`--brand-jira-text`) — 캔버스·three.js 용 토큰 색은 `frontend/src/lib/chartTokens.ts`(`cssVarColor`·`useThemeColorKey`, D-120) — 대표 색 스냅샷은 `frontend/src/lib/themeSwatches.ts`(D-072, 사용자 메뉴 스와치·`components/settings/ThemeGallery.tsx` 가 공유). 선택값은 `stores/themeStore.ts`(localStorage 캐시) ↔ 서버 `home_prefs.theme`/`accent` 를 `hooks/useThemeSync.ts` 가 맞춘다 |
 | MacCard 공통 컴포넌트 | `frontend/src/components/ui/MacCard.tsx` |
 | 툴팁 HTML 이스케이프 (저장형 XSS 방지) | `frontend/src/lib/html.ts` `escapeHtml` — HTML 문자열을 조립하는 곳은 사용자·외부 값마다 거친다(사용처 `components/editor/RichTextEditor`·`docTemplates`) |
 | Sidebar(플랫폼 도메인) + 네비 설정 | `frontend/src/components/layout/Sidebar.tsx` (`NAV_MAP`/`GROUPS` 는 `navConfig.ts` 로 분리, `GROUPS.domain` 이 배치 결정) |

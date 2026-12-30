@@ -201,7 +201,7 @@ kube_node
 
 def draft(kubespray: str, k8s: str, cni: str, cps: list[dict[str, str]], workers: list[dict[str, str]], api: Optional[dict[str, str]],
           extra: Optional[list[str]] = None) -> dict[str, str]:
-    """``extra`` 는 저장소 주소(D-376)·고정한 컴포넌트 버전(D-377) 줄."""
+    """``extra`` 는 저장소 주소(D-378)·고정한 컴포넌트 버전(D-379) 줄."""
     line = lambda h: f"{h['name']} ansible_host={h['address']}"  # noqa: E731
     # Kubespray v2.27 까지는 앞에 v 를 붙인다
     ver = ("v" if (V.parse(kubespray) or (9, 9, 9)) < (2, 28, 0) else "") + V.clean(k8s)

@@ -26,7 +26,7 @@ DEFAULTS: dict[str, Any] = {
     # 동시 작업 0 은 노드 수에 맞춘다(plan.forks)
     "forks": 0, "pod_spare_pct": 30, "pods_pool": "10.232.0.0/13, 172.16.0.0/12", "cp_min_cpu": 4, "cp_min_memory_gb": 8,
     "runners": [], "default_runner": "",
-    # 받는 곳(D-376). repos 는 {원본: 대신 쓸 주소} — Nexus 방식에서 빈 원본은 직접 받는다
+    # 받는 곳(D-378). repos 는 {원본: 대신 쓸 주소} — Nexus 방식에서 빈 원본은 직접 받는다
     "repo_mode": "direct", "nexus_url": "", "nexus_user": "", "nexus_password_encrypted": None, "nexus_verify_tls": True, "repos": {},
 }
 # 실행 클러스터 1개. ``cluster_id`` 가 비면 PEP 가 떠 있는 클러스터. ``ready`` 는 마지막 준비 확인 {ok, at, error}

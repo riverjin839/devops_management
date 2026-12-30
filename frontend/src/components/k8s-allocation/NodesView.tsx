@@ -73,7 +73,7 @@ const GaugeRow = memo(function GaugeRow({ label, alloc, req, lim, usage, unit }:
       <div className="flex justify-between text-xs text-muted-foreground mb-0.5">
         <span>{label}</span>
         <span className="tabular-nums">
-          {/* 시리즈 구분은 --chart-*(요청=chart-1, 사용=chart-2). 과할당일 때만 상태색 + 아이콘. */}
+          {/* 시리즈 구분은 --meter-*(요청=--meter-req, 사용=--meter-use). 과할당일 때만 상태색 + 아이콘. */}
           요청 <b className={over ? 'text-status-critical' : 'text-foreground'}>
             {over && <AlertTriangle className="inline w-3 h-3 mr-0.5 -mt-0.5" aria-hidden="true" />}{fmtMetric(mode, unit, req, alloc)}
           </b>
@@ -81,8 +81,8 @@ const GaugeRow = memo(function GaugeRow({ label, alloc, req, lim, usage, unit }:
         </span>
       </div>
       <div className="relative h-3 rounded-full bg-muted/40 overflow-hidden">
-        <div className={`absolute inset-y-0 left-0 ${over ? 'bg-status-critical/80' : 'bg-chart-1/50'}`} style={{ width: `${reqPct}%` }} />
-        {usage != null && <div className="absolute inset-y-0 left-0 bg-chart-2" style={{ width: `${usePct}%` }} />}
+        <div className={`absolute inset-y-0 left-0 ${over ? 'bg-status-critical/80' : 'bg-meter-req/50'}`} style={{ width: `${reqPct}%` }} />
+        {usage != null && <div className="absolute inset-y-0 left-0 bg-meter-use" style={{ width: `${usePct}%` }} />}
       </div>
       <div className="flex items-center gap-1.5 mt-0.5">
         <UtilPct usage={usage} req={req} lim={lim} unit={unit} />

@@ -1,4 +1,4 @@
-// K8S 구축 ▸ 버전 — Kubespray·K8S 버전마다 설치되는 컴포넌트와, 올릴 때 바뀌는 것(D-377).
+// K8S 구축 ▸ 버전 — Kubespray·K8S 버전마다 설치되는 컴포넌트와, 올릴 때 바뀌는 것(D-379).
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';

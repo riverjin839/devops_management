@@ -1,4 +1,4 @@
-// 설정 ▸ 저장소 — 설치에 필요한 것을 원본에서 직접 받을지, Nexus 프록시로 받을지(D-376).
+// 설정 ▸ 저장소 — 설치에 필요한 것을 원본에서 직접 받을지, Nexus 프록시로 받을지(D-378).
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { SegTabs, SwitchToggle, useToast } from '@/components/common';

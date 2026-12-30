@@ -718,7 +718,7 @@ def test_source_editing_keeps_installed_control_plane_and_nodes(world):
     s.call("PUT", "/source", {**ok, "extra_vars": src["extra_vars"] + "a: 1\n"}, status=409)          # 그새 브랜치가 바뀌었다
 
 
-# ── 저장소 방식(D-376)·Kubespray 값(D-377) ───────────────────────────────────
+# ── 저장소 방식(D-378)·Kubespray 값(D-379) ───────────────────────────────────
 
 def _cfg(**over) -> dict:
     return {**ST.DEFAULTS, "versions": V.DEFAULT_VERSIONS, **over}
