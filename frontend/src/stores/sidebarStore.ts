@@ -37,6 +37,12 @@ export const ICON_RAIL_DEFAULT = 64;
 export const ICON_RAIL_MIN = 48;
 export const ICON_RAIL_MAX = 120;
 
+// 문서 열람 「어시스턴트」 사이드바 폭 — 화면 절반까지만 쓰는 제한은 화면 쪽(DocumentReaderPage)이 더한다.
+const DOC_ASSISTANT_WIDTH_KEY = 'pep:doc-assistant-width';
+const DOC_ASSISTANT_DEFAULT = 340;
+const DOC_ASSISTANT_MIN = 280;
+const DOC_ASSISTANT_MAX = 1200;
+
 interface SidebarState {
   /** 메인 레일 펼침 — 접힘(아이콘 + hover 이름) / 펼침(아이콘 + 클러스터명). */
   railExpanded: boolean;
@@ -51,6 +57,9 @@ interface SidebarState {
   setClusterIconRailWidth: (w: number) => void;
   resetClusterIconRailWidth: () => void;
 
+  docAssistantWidth: number;
+  setDocAssistantWidth: (w: number) => void;
+  resetDocAssistantWidth: () => void;
 }
 
 function loadRailExpanded(): boolean {
@@ -85,6 +94,17 @@ export const useSidebarStore = create<SidebarState>()((set) => ({
   resetClusterIconRailWidth: () => {
     try { localStorage.setItem(ICON_RAIL_WIDTH_KEY, String(ICON_RAIL_DEFAULT)); } catch { /* ignore */ }
     set({ clusterIconRailWidth: ICON_RAIL_DEFAULT });
+  },
+
+  docAssistantWidth: loadInt(DOC_ASSISTANT_WIDTH_KEY, DOC_ASSISTANT_DEFAULT, DOC_ASSISTANT_MIN, DOC_ASSISTANT_MAX),
+  setDocAssistantWidth: (w) => {
+    const clamped = Math.max(DOC_ASSISTANT_MIN, Math.min(DOC_ASSISTANT_MAX, Math.round(w)));
+    try { localStorage.setItem(DOC_ASSISTANT_WIDTH_KEY, String(clamped)); } catch { /* ignore */ }
+    set({ docAssistantWidth: clamped });
+  },
+  resetDocAssistantWidth: () => {
+    try { localStorage.removeItem(DOC_ASSISTANT_WIDTH_KEY); } catch { /* ignore */ }
+    set({ docAssistantWidth: DOC_ASSISTANT_DEFAULT });
   },
 }));
 
