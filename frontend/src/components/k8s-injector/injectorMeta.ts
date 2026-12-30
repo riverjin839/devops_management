@@ -6,7 +6,7 @@ export const RISK_TEXT: Record<InjectorRisk, string> = { low: 'text-muted-foregr
 export const ROLE_LABEL = { 'control-plane': '컨트롤 플레인', worker: '워커' } as const;
 export const RUN_LABEL: Record<InjectorRunStatus, string> = { queued: '대기', running: '실행 중', done: '성공', failed: '실패', cancelled: '중지' };
 export const RUN_TEXT: Record<InjectorRunStatus, string> = { queued: '', running: '', done: '', failed: 'text-status-critical', cancelled: 'text-muted-foreground' };
-export const PHASE_LABEL = { pre: '사전 점검', run: '실행', post: '사후 확인' } as const;
+export const PHASE_LABEL = { target: '대상 확인', pre: '사전 점검', run: '실행', post: '사후 확인' } as const;
 export const NODE_EXECUTORS = ['bash', 'ansible'];
 
 /** 시트의 「대상」 칸. */

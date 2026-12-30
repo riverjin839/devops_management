@@ -6,7 +6,7 @@ KM 패턴(`.claude/skills/km-patterns/modules/04-maintenance-mode.md`):
 
 - ``scope``  : ``node``(``target`` 의 glob 과 일치하는 노드) | ``cluster``(클러스터 전체)
 - ``suppress_alerts`` : 알람 제거(2026-12) 뒤 쓰지 않음 — 컬럼만 남김.
-- ``exclude_bulk``    : 켜져 있으면 일괄 작업 화면이 대상에서 기본 제외한다(사용자가 다시 넣을 수 있다).
+- ``exclude_bulk``    : 켜져 있으면 일괄 작업 화면과 K8S 인젝터가 대상에서 기본 제외한다(사용자가 다시 넣을 수 있다).
 - ``ended_at``        : 예정보다 일찍 끝낸 시각. NULL 이면 ``ends_at`` 에 저절로 끝난다.
 """
 from __future__ import annotations
