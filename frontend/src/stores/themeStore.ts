@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /**
- * 바탕 테마 3종(D-375) — `manager`(Manager 클래식 라이트, 기본 D-262) · `dark` · `navy-magenta`.
+ * 바탕 테마 3종(D-376) — `manager`(Manager 클래식 라이트, 기본 D-262) · `dark` · `navy-magenta`.
  * 예전 테마(light·system·comfort·피카소 계열 등)는 저장값이 다크 계열이면 dark, 아니면 manager 로 읽는다.
  * index.html 의 FOUC 스크립트도 같은 규칙을 쓴다.
  */

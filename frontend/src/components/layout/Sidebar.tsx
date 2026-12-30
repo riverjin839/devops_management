@@ -28,7 +28,7 @@ import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
 // Settings 의 "화면 UI 설정" 탭(NavMenuManager / PageStyleManager)과 공유한다.
-// 바탕 테마는 Manager 클래식(라이트)·다크·Navy Magenta 세 가지다(D-375).
+// 바탕 테마는 Manager 클래식(라이트)·다크·Navy Magenta 세 가지다(D-376).
 const MENU_THEMES = [
   { id: 'manager', Icon: Sun },
   { id: 'dark', Icon: Moon },
