@@ -1,4 +1,4 @@
-// TCPDUMP 흐름 도해 — 셋팅 4단계와 실행 4단계를 구슬(테스트 호출)이 굴러가는 시험대로 보여 준다. 예시 값이며 실제 캡처와 이어지지 않는다.
+// TCPDUMP 흐름 도해 — 셋팅 4단계·실행 4단계·드롭 추적 3단계를 구슬(테스트 호출)이 굴러가는 시험대로 보여 준다. 예시 값이며 실제 캡처와 이어지지 않는다.
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { SegTabs } from '@/components/common';
@@ -9,7 +9,7 @@ import flowSvg from './flow.svg?raw';
 import { STARTS, stateAt, STEPS, TOTAL, type StepId } from './flowModel';
 import { mountFlow } from './flowScene';
 
-const GROUPS = ['셋팅', '실행'] as const;
+const GROUPS = ['셋팅', '실행', '드롭 추적'] as const;
 
 export default function FlowDialog({ onClose }: { onClose: () => void }) {
   return (
@@ -57,7 +57,7 @@ function FlowPlayer() {
   return (
     <div className="space-y-3 p-5">
       <DialogTitle>캡처 흐름 <span className="text-sm font-normal text-muted-foreground">예시</span></DialogTitle>
-      <div ref={hostRef} role="img" aria-label="테스트 호출이 client, lb, 노드, 파드를 지나는 시험대. 지점마다 tcpdump 탐침이 호출을 세고, node-b 와 api-b 사이에서 유실된다." />
+      <div ref={hostRef} role="img" aria-label="테스트 호출이 client, lb, 노드, 파드를 지나는 시험대. 지점마다 tcpdump 탐침이 호출을 세고, node-b 와 api-b 사이에서 유실된다. 드롭 추적은 유실된 호출을 다시 보내 node-b 커널의 rp_filter 가 버린 것을 찾는다." />
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {GROUPS.map((group) => (
           <div key={group} className="flex items-center gap-2">
@@ -72,7 +72,7 @@ function FlowPlayer() {
         )}
       </div>
       <p className="text-sm" aria-live="polite">{say}</p>
-      <p className="text-xs text-muted-foreground">구슬 = 테스트 호출 · 내려온 탐침 = tcpdump · 빨간 선 = 유실 구간</p>
+      <p className="text-xs text-muted-foreground">구슬 = 테스트 호출 · 내려온 탐침 = tcpdump · 빨간 선 = 유실 구간 · 확대경 = 커널 추적(pwru)</p>
     </div>
   );
 }

@@ -309,16 +309,16 @@ def import_zip(db: Session, scope: TenantScope, data: bytes, parent_id: Optional
                    if not n.endswith("/") and n.lower().endswith((".md", ".markdown", ".html", ".htm", ".txt"))
                    and not n.startswith(("__MACOSX/", ".")))
     if len(files) > MAX_IMPORT_FILES:
-        raise ValueError(f"파일이 너무 많습니다 — {len(files)}개 (최대 {MAX_IMPORT_FILES}개)")
+        raise ValueError(f"파일이 너무 많습니다 — {len(files):,}개 (최대 {MAX_IMPORT_FILES}개)")
     # 압축 해제 크기는 읽기 전에 본다 — 작은 zip 이 수 GB 로 풀리는 압축 폭탄을 막는다.
     total = 0
     for name in files:
         size = zf.getinfo(name).file_size
         if size > MAX_IMPORT_FILE_BYTES:
-            raise ValueError(f"파일이 너무 큽니다 — {name} {size // (1 << 20)}MB (최대 {MAX_IMPORT_FILE_BYTES >> 20}MB)")
+            raise ValueError(f"파일이 너무 큽니다 — {name} {size // (1 << 20):,}MB (최대 {MAX_IMPORT_FILE_BYTES >> 20:,}MB)")
         total += size
     if total > MAX_IMPORT_TOTAL_BYTES:
-        raise ValueError(f"압축을 푼 크기가 너무 큽니다 — {total >> 20}MB (최대 {MAX_IMPORT_TOTAL_BYTES >> 20}MB)")
+        raise ValueError(f"압축을 푼 크기가 너무 큽니다 — {total >> 20:,}MB (최대 {MAX_IMPORT_TOTAL_BYTES >> 20:,}MB)")
 
     created: dict[str, UUID] = {}   # 폴더 경로("a/b") → 문서 id
     count = 0

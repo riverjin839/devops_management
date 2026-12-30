@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BusyLabel } from '@/components/ui/button';
 import { InfoHint, LoadingState, SwitchToggle, useToast } from '@/components/common';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { fieldClass } from '@/components/ui/input';
@@ -94,7 +95,7 @@ function SettingsForm({ initial, clusterId, onClose }: { initial: K8sChangeSetti
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" className={BTN} onClick={onClose}>취소</button>
-        <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={save.isPending}>저장</button>
+        <button type="button" className={BTN_PRIMARY} onClick={submit} disabled={save.isPending} aria-busy={save.isPending}><BusyLabel busy={save.isPending}>저장</BusyLabel></button>
       </div>
     </div>
   );

@@ -77,7 +77,7 @@ class ImagePullChecker(DeepCheckerBase):
 
         return DeepCheckOutcome(
             status=status,
-            message=f"Image pull 실패 {pull_n}건, CrashLoopBackOff {crash_n}건",
+            message=f"Image pull 실패 {pull_n:,}건, CrashLoopBackOff {crash_n:,}건",
             details={
                 "pull_failures": pull_failures[:50],
                 "crash_loops": crash_loops[:30],

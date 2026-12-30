@@ -12,6 +12,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from typing import Any, Optional
+from app.services.number_format import fmt_num
 
 LEVEL_ORDER = {"ok": 0, "info": 1, "warning": 2, "critical": 3}
 
@@ -144,7 +145,7 @@ def _bond_findings(node: str, it: dict[str, Any], cfg: dict[str, Any], by_name: 
         mii = st.get("mii_status") or ((by_name.get(s) or {}).get("operstate"))
         if mii and mii not in ("up",):
             out.append(_f("critical", "bond_slave_down", node, name, f"하위 인터페이스 {s} 다운",
-                          f"{len(slaves)}개 중 하나가 내려가 이중화가 깨진 상태다.", "케이블·스위치 포트·광모듈을 확인한다.", [s]))
+                          f"{len(slaves):,}개 중 하나가 내려가 이중화가 깨진 상태다.", "케이블·스위치 포트·광모듈을 확인한다.", [s]))
     speeds = {s: (state.get(s) or {}).get("speed") or (by_name.get(s) or {}).get("speed") for s in slaves}
     known = {v for v in speeds.values() if v}
     if len(known) > 1:
@@ -200,7 +201,7 @@ def _iface_findings(node: str, it: dict[str, Any], cfg: dict[str, Any], by_name:
         ms = int(cfg.get("min_speed_mbps") or 0)
         sp = it.get("speed")
         if ms and sp and sp < ms:
-            out.append(_f("warning", "slow_link", node, name, f"링크 속도 {sp}Mb/s", f"기대 최소 {ms}Mb/s — 협상이 낮게 됐다.",
+            out.append(_f("warning", "slow_link", node, name, f"링크 속도 {sp}Mb/s", f"기대 최소 {ms:,}Mb/s — 협상이 낮게 됐다.",
                           "케이블·광모듈 규격과 스위치 포트 속도 설정을 확인한다."))
     # 상위 → 하위 MTU (VLAN 은 부모보다 클 수 없다)
     if kind == "vlan":
@@ -212,24 +213,24 @@ def _iface_findings(node: str, it: dict[str, Any], cfg: dict[str, Any], by_name:
     if rates:
         win = rates["window_minutes"]
         if rates["flaps"] >= max(1, int(cfg.get("flap_warn_count") or 0)) and int(cfg.get("flap_warn_count") or 0) > 0:
-            out.append(_f("warning", "link_flap", node, name, f"링크 끊김 {rates['flaps']}회",
+            out.append(_f("warning", "link_flap", node, name, f"링크 끊김 {fmt_num(rates['flaps'])}회",
                           f"최근 {win:g}분 동안 carrier 가 바뀌었다.", "케이블·광모듈·스위치 포트 오류 로그를 확인한다."))
         if rates["bond_link_failures"] > 0:
-            out.append(_f("warning", "bond_link_failure", node, name, f"본딩 링크 실패 {rates['bond_link_failures']}회",
+            out.append(_f("warning", "bond_link_failure", node, name, f"본딩 링크 실패 {fmt_num(rates['bond_link_failures'])}회",
                           f"최근 {win:g}분 동안 본딩이 이 하위 인터페이스를 뺐다 넣었다."))
         crc_min = int(cfg.get("crc_warn_count") or 0)
         if crc_min and rates["crc"] >= crc_min:
-            out.append(_f("warning", "crc_errors", node, name, f"CRC 오류 {rates['crc']}건 증가",
+            out.append(_f("warning", "crc_errors", node, name, f"CRC 오류 {fmt_num(rates['crc'])}건 증가",
                           f"최근 {win:g}분.", "케이블·광모듈(SFP) 불량 신호다."))
         thr = float(cfg.get("drop_warn_per_min") or 0)
         if thr and rates["drops_per_min"] >= thr:
             ring = it.get("ring") or {}
             hint = "드라이버·큐(채널) 수·IRQ 분산을 확인한다."
             if ring.get("rx") and ring.get("rx_max") and ring["rx"] < ring["rx_max"]:
-                hint = (f"RX ring {ring['rx']} / 최대 {ring['rx_max']} — ring 을 늘리면 버스트 드롭이 줄 수 있다"
+                hint = (f"RX ring {fmt_num(ring['rx'])} / 최대 {fmt_num(ring['rx_max'])} — ring 을 늘리면 버스트 드롭이 줄 수 있다"
                         f"(ethtool -G {name} rx {ring['rx_max']}, 영구 적용은 udev·NetworkManager 설정).")
-            out.append(_f("warning", "rx_drops", node, name, f"수신 드롭 분당 {rates['drops_per_min']:g}건",
-                          f"최근 {win:g}분 {rates['drops']}건 ({rates['drop_counter']}).", hint))
+            out.append(_f("warning", "rx_drops", node, name, f"수신 드롭 분당 {rates['drops_per_min']:,g}건",
+                          f"최근 {win:g}분 {fmt_num(rates['drops'])}건 ({rates['drop_counter']}).", hint))
     # offload 기대 값
     feats = it.get("features") or {}
     for feat, want in (cfg.get("offload_expect") or {}).items():
@@ -337,7 +338,7 @@ def analyze(states: list[dict[str, Any]], cfg: dict[str, Any], now: datetime) ->
         nf: list[dict[str, Any]] = []
         if stale:
             mins = int((now - received).total_seconds() // 60) if received else 0
-            nf.append(_f("warning", "stale", node, None, f"보고 끊김 {mins}분", "에이전트가 보고하지 않아 마지막 값을 보여준다.",
+            nf.append(_f("warning", "stale", node, None, f"보고 끊김 {mins:,}분", "에이전트가 보고하지 않아 마지막 값을 보여준다.",
                          "OS 파라미터 감시 화면에서 에이전트 상태를 확인한다."))
         for e in (st.get("errors") or [])[:5]:
             nf.append(_f("info", "agent_error", node, None, "수집 오류", str(e)[:300]))

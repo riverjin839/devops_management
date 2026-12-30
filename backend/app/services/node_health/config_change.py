@@ -51,7 +51,7 @@ def describe(before: dict[str, str], after: dict[str, str]) -> tuple[int, str]:
     for k in keys[:_SHOWN]:
         name = ".".join(split_toml_key(k)[-2:])
         parts.append(f"{name} 바뀜" if _SECRET_KEY.search(k) else f"{name} {_shown(before.get(k))} → {_shown(after.get(k))}")
-    more = f" 외 {len(keys) - _SHOWN}건" if len(keys) > _SHOWN else ""
+    more = f" 외 {len(keys) - _SHOWN:,}건" if len(keys) > _SHOWN else ""
     return len(keys), " · ".join(parts) + more
 
 

@@ -1,10 +1,11 @@
 // 노드 추가 전 마법사(D9) — 노드 지정 → 접속 정보 → 검사 → 노드 그룹. 같은 단계 레일·로그 중심 배치(§12.6.1).
 // 게이트(D10): 실패가 있으면 계속할 수 없고, 경고·수집 실패만 있으면 「N건 확인」(확인자 기록) 뒤 계속한다.
 // 노드를 바꾸지 않는 조회형 — SSH 계정은 `useSshAccess` 가 자동 입력한다.
+import { BusyLabel } from '@/components/ui/button';
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play, Search, Square } from 'lucide-react';
-import { EmptyState, InfoHint, StepRail, useToast } from '@/components/common';
+import { EmptyState, InfoHint, RunProgress, StepRail, useToast } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useRunCancel } from '@/hooks/useRunCancel';
@@ -194,10 +195,13 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const actionBar = () => {
     if (running) {
       return (
-        <button type="button" onClick={() => (step === 'hosts' ? abortRef.current?.abort() : void stop())}
-          disabled={step !== 'hosts' && (stopping || !runId)} className={`${SECONDARY} w-full`}>
-          <Square className="h-4 w-4 fill-current" aria-hidden /> {stopping ? '중지 중' : '중지'}
-        </button>
+        <div className="w-full space-y-2">
+          <RunProgress />
+          <button type="button" onClick={() => (step === 'hosts' ? abortRef.current?.abort() : void stop())}
+            disabled={step !== 'hosts' && (stopping || !runId)} className={`${SECONDARY} w-full`}>
+            <Square className="h-4 w-4 fill-current" aria-hidden /> {stopping ? '중지 중' : '중지'}
+          </button>
+        </div>
       );
     }
     const back = idx > 0 && !done ? (
@@ -255,8 +259,8 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         {back}
         <button type="button" onClick={() => { void finish(); }} disabled={!canOperate || !!done || complete.isPending || !gate?.ready}
           title={withHint(done ? '완료함' : '결정과 확인자를 실행 기록에 남긴다')} aria-label={ariaWithHint('완료')}
-          className={`${PRIMARY} flex-1`}>
-          <Check className="h-4 w-4" aria-hidden /> {done ? '완료함' : '완료'}
+          className={`${PRIMARY} flex-1`} aria-busy={complete.isPending}>
+          <BusyLabel busy={complete.isPending}><Check className="h-4 w-4" aria-hidden /> {done ? '완료함' : '완료'}</BusyLabel>
         </button>
       </div>
     );

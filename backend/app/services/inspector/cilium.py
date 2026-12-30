@@ -19,6 +19,7 @@ from urllib.parse import quote
 
 from app.services import command_trace
 from app.services.inspector.executors import K8sGetError, k8s_fetch
+from app.services.number_format import fmt_num
 
 Result = dict[str, Any]
 Bad = list[dict[str, str]]
@@ -181,9 +182,9 @@ def _per_agent(c: Cilium, params: dict, section: str,
     read = len(agents) - len(missed)
     if not read:
         return _r("pending", "읽은 에이전트 없음" + (f" — {missed[0]['value']}" if missed else ""), missed)
-    ev = f"에이전트 {read}대 중 {len(bad)}대 — {bad[0]['name']}: {bad[0]['value']}" if bad else f"에이전트 {read}대 정상"
+    ev = f"에이전트 {read:,}대 중 {len(bad):,}대 — {bad[0]['name']}: {bad[0]['value']}" if bad else f"에이전트 {read:,}대 정상"
     if missed:
-        ev += f" · 수집 실패 {len(missed)}"
+        ev += f" · 수집 실패 {len(missed):,}"
         worst = "warn" if worst == "pass" else worst
     return _r(worst, ev, bad + missed)
 
@@ -203,7 +204,7 @@ def p_workload(c: Cilium, params: dict) -> Result:
     else:
         want, ready = int(st.get("desiredNumberScheduled") or 0), int(st.get("numberReady") or 0)
         updated = int(st.get("updatedNumberScheduled") or 0)
-    ev = f"준비 {ready}/{want} · 최신 {updated}/{want}"
+    ev = f"준비 {ready:,}/{want:,} · 최신 {updated:,}/{want:,}"
     if ready >= want:
         return _r("pass", ev) if updated >= want else _r("warn", ev + " — 롤아웃이 끝나지 않음")
     down = []
@@ -232,10 +233,10 @@ def p_restarts(c: Cilium, params: dict) -> Result:
                 continue
             crash = crash or looping
             why = waiting if looping else f"{last.get('reason') or '종료'}(코드 {last.get('exitCode')})"
-            bad.append(_row(f"{p['metadata']['name']}/{s['name']}", f"{why} · 누적 {s.get('restartCount', 0)}회"))
+            bad.append(_row(f"{p['metadata']['name']}/{s['name']}", f"{why} · 누적 {fmt_num(s.get('restartCount', 0))}회"))
     if not bad:
-        return _r("pass", f"파드 {len(pods)}개 — 최근 {hours:g}시간 재시작 없음")
-    return _r("fail" if crash else "warn", f"최근 {hours:g}시간 재시작 {len(bad)}개 — {bad[0]['name']}: {bad[0]['value']}", bad)
+        return _r("pass", f"파드 {len(pods):,}개 — 최근 {hours:,g}시간 재시작 없음")
+    return _r("fail" if crash else "warn", f"최근 {hours:,g}시간 재시작 {len(bad):,}개 — {bad[0]['name']}: {bad[0]['value']}", bad)
 
 
 def _image_version(pod: dict, container: str) -> str:
@@ -257,7 +258,7 @@ def p_version(c: Cilium, params: dict) -> Result:
     major = max(counts, key=lambda v: counts[v])
     if len(counts) == 1:
         return _r("pass", f"모두 {major}")
-    return _r("warn", f"{len(counts)}종 — 다수 {major}", [_row(n, v) for n, v in sorted(vers.items()) if v != major])
+    return _r("warn", f"{len(counts):,}종 — 다수 {major}", [_row(n, v) for n, v in sorted(vers.items()) if v != major])
 
 
 def p_config_applied(c: Cilium, params: dict) -> Result:
@@ -273,7 +274,7 @@ def p_config_applied(c: Cilium, params: dict) -> Result:
            for p in c.agent_pods()
            if p["status"].get("startTime") and _time(p["status"]["startTime"]) < changed]
     if old:
-        return _r("warn", f"{when} — 그 뒤 재시작하지 않은 에이전트 {len(old)}대(변경 미반영)", old)
+        return _r("warn", f"{when} — 그 뒤 재시작하지 않은 에이전트 {len(old):,}대(변경 미반영)", old)
     return _r("pass", f"{when} · 모든 에이전트가 그 뒤 시작")
 
 
@@ -323,8 +324,8 @@ def p_controllers(c: Cilium, params: dict) -> Result:
             s = ctl.get("status") or {}
             n = int(s.get("consecutive-failure-count") or 0)
             if n >= limit:
-                bad.append(f"{ctl.get('name')} 연속 {n}회 — {s.get('last-failure-msg') or ''}")
-        return ("warn", f"{len(bad)}개 · {bad[0]}") if bad else ("pass", "")
+                bad.append(f"{ctl.get('name')} 연속 {n:,}회 — {s.get('last-failure-msg') or ''}")
+        return ("warn", f"{len(bad):,}개 · {bad[0]}") if bad else ("pass", "")
     return _per_agent(c, params, "status", judge)
 
 
@@ -347,10 +348,10 @@ def p_connectivity(c: Cilium, params: dict) -> Result:
     base = _per_agent(c, params, "health", judge)
     if not seen:
         return base
-    bad = [_row(t, " · ".join(f"{k} 실패({len(v)}대에서)" for k, v in sorted(kinds.items())))
+    bad = [_row(t, " · ".join(f"{k} 실패({len(v):,}대에서)" for k, v in sorted(kinds.items())))
            for t, kinds in sorted(seen.items())]
     http = any(k.endswith("HTTP") for kinds in seen.values() for k in kinds)
-    return _r("fail" if http else "warn", f"도달 실패 노드 {len(bad)}대 — {bad[0]['name']}: {bad[0]['value']}", bad + base["nodes"])
+    return _r("fail" if http else "warn", f"도달 실패 노드 {len(bad):,}대 — {bad[0]['name']}: {bad[0]['value']}", bad + base["nodes"])
 
 
 def _metrics(rows: list[dict] | None, name: str) -> list[tuple[dict[str, str], float]]:
@@ -401,7 +402,7 @@ def p_bgp(c: Cilium, params: dict) -> Result:
     res = _per_agent(c, params, "bgp", judge)
     if res["status"] == "pass" and not up:
         return _r("warn", "BGP 를 켰지만 맺은 세션이 없음")
-    return {**res, "evidence": f"{res['evidence']} · 세션 {up}개 연결"[:1000]}
+    return {**res, "evidence": f"{res['evidence']} · 세션 {up:,}개 연결"[:1000]}
 
 
 # ── 노드·IP·엔드포인트·정책 ───────────────────────────────────────────────────
@@ -416,8 +417,8 @@ def p_node_network(c: Cilium, params: dict) -> Result:
         if why:
             bad.append(_row(n["metadata"]["name"], " · ".join(why)))
     if bad:
-        return _r("fail", f"{len(nodes)}대 중 {len(bad)}대 네트워크 준비 안 됨", bad)
-    return _r("pass", f"{len(nodes)}대 준비")
+        return _r("fail", f"{len(nodes):,}대 중 {len(bad):,}대 네트워크 준비 안 됨", bad)
+    return _r("pass", f"{len(nodes):,}대 준비")
 
 
 def p_cilium_nodes(c: Cilium, params: dict) -> Result:
@@ -426,9 +427,9 @@ def p_cilium_nodes(c: Cilium, params: dict) -> Result:
     missing, stale = sorted(k8s - cil), sorted(cil - k8s)
     rows = [_row(n, "CiliumNode 없음 — 에이전트가 등록하지 못함") for n in missing] \
         + [_row(n, "K8S 노드가 없는 CiliumNode — 제거된 노드의 잔여물") for n in stale]
-    ev = f"K8S 노드 {len(k8s)} · CiliumNode {len(cil)}"
+    ev = f"K8S 노드 {len(k8s):,} · CiliumNode {len(cil):,}"
     return _r("fail" if missing else "warn" if stale else "pass",
-              ev + (f" · 누락 {len(missing)} · 잔여 {len(stale)}" if rows else ""), rows)
+              ev + (f" · 누락 {len(missing):,} · 잔여 {len(stale):,}" if rows else ""), rows)
 
 
 def p_ipam(c: Cilium, params: dict) -> Result:
@@ -452,11 +453,11 @@ def p_ipam(c: Cilium, params: dict) -> Result:
         pct = n_used / size * 100
         peak = max(peak, pct)
         if pct >= warn:
-            rows.append(_row(name, f"{n_used}/{size} ({pct:.0f}%)"))
+            rows.append(_row(name, f"{n_used:,}/{size:,} ({pct:.0f}%)"))
             level = "fail" if pct >= fail or level == "fail" else "warn"
     if not measured and not rows:
         return _r("na", f"노드별 고정 대역을 쓰지 않는 IPAM({c.config().get('ipam') or '알 수 없음'}) — 사용률을 계산하지 않음")
-    return _r(level, f"노드 {measured}대 · 최고 {peak:.0f}%" + (f" · 문제 {len(rows)}건" if rows else ""), rows)
+    return _r(level, f"노드 {measured:,}대 · 최고 {peak:.0f}%" + (f" · 문제 {len(rows):,}건" if rows else ""), rows)
 
 
 _CEP = "/apis/cilium.io/v2/ciliumendpoints"
@@ -469,7 +470,7 @@ def p_endpoints(c: Cilium, params: dict) -> Result:
         return _r("na", "CiliumEndpoint 없음(disable-endpoint-crd 이거나 파드 없음)")
     bad = [_row(f"{e['metadata']['namespace']}/{e['metadata']['name']}", (e.get("status") or {}).get("state") or "상태 없음")
            for e in ceps if (e.get("status") or {}).get("state") not in ok]
-    return _r("warn" if bad else "pass", f"엔드포인트 {len(ceps)}개" + (f" 중 {len(bad)}개 준비 안 됨" if bad else " 정상"), bad)
+    return _r("warn" if bad else "pass", f"엔드포인트 {len(ceps):,}개" + (f" 중 {len(bad):,}개 준비 안 됨" if bad else " 정상"), bad)
 
 
 def p_unmanaged(c: Cilium, params: dict) -> Result:
@@ -482,8 +483,8 @@ def p_unmanaged(c: Cilium, params: dict) -> Result:
     bad = [_row(f"{p['metadata']['namespace']}/{p['metadata']['name']}", p["spec"]["nodeName"]) for p in pods
            if (p["metadata"]["namespace"], p["metadata"]["name"]) not in managed]
     if bad:
-        return _r("warn", f"파드 {len(pods)}개 중 {len(bad)}개를 Cilium 이 관리하지 않음 — 네트워크 정책이 적용되지 않음", bad)
-    return _r("pass", f"파드 {len(pods)}개 모두 관리")
+        return _r("warn", f"파드 {len(pods):,}개 중 {len(bad):,}개를 Cilium 이 관리하지 않음 — 네트워크 정책이 적용되지 않음", bad)
+    return _r("pass", f"파드 {len(pods):,}개 모두 관리")
 
 
 def p_policies(c: Cilium, params: dict) -> Result:
@@ -498,10 +499,10 @@ def p_policies(c: Cilium, params: dict) -> Result:
             m = p["metadata"]
             bad.append(_row(f"{m['namespace']}/{m['name']}" if m.get("namespace") else m["name"], cond.get("message") or "잘못된 정책"))
     if not checked:
-        return _r("na", f"정책 {len(pols)}개 — 이 Cilium 버전은 검증 결과를 남기지 않음")
+        return _r("na", f"정책 {len(pols):,}개 — 이 Cilium 버전은 검증 결과를 남기지 않음")
     if bad:
-        return _r("fail", f"정책 {len(pols)}개 중 {len(bad)}개가 잘못돼 적용되지 않음", bad)
-    return _r("pass", f"정책 {len(pols)}개 · 검증 통과 {checked}개")
+        return _r("fail", f"정책 {len(pols):,}개 중 {len(bad):,}개가 잘못돼 적용되지 않음", bad)
+    return _r("pass", f"정책 {len(pols):,}개 · 검증 통과 {checked:,}개")
 
 
 PROBES: dict[str, Callable[[Any, dict], Result]] = {

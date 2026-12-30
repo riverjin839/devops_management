@@ -26,7 +26,6 @@ export function useUpdateClusterRegions() {
 
 /**
  * 지역별 묶음과 주소(`?zone=`)가 고른 지역.
- * - `step`: 지역 목록을 먼저 보여 줄 차례(지역이 둘 이상이고 아직 고르지 않음).
  * - `scoped`: 고른 지역의 클러스터. 고르지 않았으면 전체.
  */
 export function useZones<T extends { region?: string | null }>(clusters: T[]) {
@@ -40,7 +39,6 @@ export function useZones<T extends { region?: string | null }>(clusters: T[]) {
     multi,
     zone: picked ? picked[0] : null,
     all: param === ALL_ZONES,
-    step: multi && !picked && param !== ALL_ZONES,
     scoped: picked ? picked[1] : clusters,
   };
 }

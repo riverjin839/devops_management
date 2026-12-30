@@ -320,7 +320,7 @@ def resolve_ssh(ips: list[str], target, command: str, emit: Emit) -> dict[str, l
     if not ips:
         return {}
     script = build_ssh_script(ips, command)
-    emit("info", f"SSH {target.username}@{target.host}:{target.port} 에서 역조회 {len(ips)}건 실행")
+    emit("info", f"SSH {target.username}@{target.host}:{target.port} 에서 역조회 {len(ips):,}건 실행")
     emit("info", f"명령: {command}")
     res = _exec_ssh(target, script, connect_timeout=10, exec_timeout=min(600, 10 + 3 * len(ips)),
                     max_stdout_chars=400_000)
@@ -357,7 +357,7 @@ def resolve_backend(ips: list[str], timeout: float, emit: Emit) -> dict[str, lis
         out[futs[f]] = []
     pool.shutdown(wait=False, cancel_futures=True)
     hit = sum(1 for v in out.values() if v)
-    emit("info", f"backend 역조회 {len(ips)}건 — 이름 확인 {hit}건, 없음/시간초과 {len(ips) - hit}건")
+    emit("info", f"backend 역조회 {len(ips):,}건 — 이름 확인 {hit:,}건, 없음/시간초과 {len(ips) - hit:,}건")
     return out
 
 
@@ -387,18 +387,18 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
         api = get_api_client(cluster)
         core, net = k8s_client.CoreV1Api(api), k8s_client.NetworkingV1Api(api)
         svcs = core.list_service_for_all_namespaces(_request_timeout=30).items
-        emit("info", f"Service {len(svcs)}개 조회")
+        emit("info", f"Service {len(svcs):,}개 조회")
         try:
             ings = net.list_ingress_for_all_namespaces(_request_timeout=30).items
         except Exception as e:  # noqa: BLE001
             ings = []
             emit("warn", f"Ingress 조회 실패(건너뜀): {str(e)[:200]}")
-        emit("info", f"Ingress {len(ings)}개 조회")
+        emit("info", f"Ingress {len(ings):,}개 조회")
         nodes = []
         if cfg["include_nodeport"]:
             try:
                 nodes = node_addresses(core.list_node(_request_timeout=30).items)
-                emit("info", f"노드 {len(nodes)}개 주소 조회(NodePort 접근용)")
+                emit("info", f"노드 {len(nodes):,}개 주소 조회(NodePort 접근용)")
             except Exception as e:  # noqa: BLE001
                 emit("warn", f"노드 조회 실패(NodePort 주소 생략): {str(e)[:200]}")
     except Exception as e:  # noqa: BLE001
@@ -422,7 +422,7 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
     by_kind: dict[str, int] = {}
     for e in entries:
         by_kind[e["kind"]] = by_kind.get(e["kind"], 0) + 1
-    emit("info", "엔드포인트 " + (", ".join(f"{k} {v}" for k, v in sorted(by_kind.items())) or "0건"))
+    emit("info", "엔드포인트 " + (", ".join(f"{k} {v:,}" for k, v in sorted(by_kind.items())) or "0건"))
     if excluded:
         emit("info", f"제외 네임스페이스: {', '.join(sorted(excluded))}")
     step("extract", "엔드포인트 추출", "done")
@@ -453,7 +453,7 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
                 if names and prev.get("source") != "ssh":
                     cache[ip] = {"names": names, "source": "backend", "host": None, "resolved_at": now}
         resolved = sum(1 for ip in ips if (cache.get(ip) or {}).get("names"))
-        emit("info", f"도메인 확인 {resolved}/{len(ips)} IP (캐시 포함)")
+        emit("info", f"도메인 확인 {resolved:,}/{len(ips):,} IP (캐시 포함)")
         step("ptr", "IP → 도메인 역조회", "done")
     elif not ips:
         emit("info", "역조회할 외부 IP 없음")
@@ -489,7 +489,7 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
                     got = ", ".join((fwd_cache.get(d) or {}).get("ips") or []) or "없음"
                     emit("warn", f"  {d} → {got} (엔드포인트 {ip}) — {'불일치' if st == 'mismatch' else '조회 안 됨'}")
         emit("info" if not (stat["mismatch"] or stat["nxdomain"]) else "warn",
-             f"정방향 검증({where}) 도메인 {len(res)}개 — 일치 {stat['match']} · 불일치 {stat['mismatch']} · 조회 안 됨 {stat['nxdomain']}")
+             f"정방향 검증({where}) 도메인 {len(res):,}개 — 일치 {stat['match']:,} · 불일치 {stat['mismatch']:,} · 조회 안 됨 {stat['nxdomain']:,}")
         step("fwd", "도메인 정방향 검증", "done")
     fwd_cache = {d: v for d, v in fwd_cache.items() if d in set(domains)}
 
@@ -512,8 +512,8 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
             _, host, ip, port = k.split("|", 3)
             emit("warn", f"  {host or ip}:{port} ({ip}) — {chk.probe_label(r)}")
         if len(bad) > 30:
-            emit("warn", f"  … 응답 없음 {len(bad) - 30}건 더")
-        emit("info" if not bad else "warn", f"응답 확인({where}) {len(res)}건 — 응답 {len(res) - len(bad)} · 응답 없음 {len(bad)}")
+            emit("warn", f"  … 응답 없음 {len(bad) - 30:,}건 더")
+        emit("info" if not bad else "warn", f"응답 확인({where}) {len(res):,}건 — 응답 {len(res) - len(bad):,} · 응답 없음 {len(bad):,}")
         step("probe", "응답 확인", "done")
     keep = {chk.probe_key(t) for t in chk.probe_targets(entries, nodes, cfg["probe_http"], 10 ** 6)}
     probe_results = {k: v for k, v in probe_results.items() if k in keep}
@@ -546,8 +546,8 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
                     what += f" · 호스트 불일치(인증서: {', '.join((v['san'] or [v['subject_cn'] or '?'])[:3])})"
                 emit("warn", f"  {host or ip}:{port} ({ip}) — {what}")
         emit("warn" if counts["expired"] or counts["critical"] or counts["warning"] or counts["mismatch"] else "info",
-             f"인증서 확인({where}) {len(res)}건 — 정상 {counts['ok']} · 임박 {counts['warning'] + counts['critical']}"
-             f" · 만료 {counts['expired']} · 호스트 불일치 {counts['mismatch']} · 확인 실패 {counts['error']}"
+             f"인증서 확인({where}) {len(res):,}건 — 정상 {counts['ok']:,} · 임박 {counts['warning'] + counts['critical']:,}"
+             f" · 만료 {counts['expired']:,} · 호스트 불일치 {counts['mismatch']:,} · 확인 실패 {counts['error']:,}"
              f" (경고 {cfg['tls_warn_days']}일·위험 {cfg['tls_critical_days']}일)")
         step("tls", "TLS 인증서 확인", "done")
     tls_keep = {tls.tls_key(t) for t in tls_all}
@@ -565,7 +565,7 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
                         address=e.get("ip") or e.get("hostname"), host=e.get("host"), port=e.get("port"),
                         scheme=e.get("scheme"), collected_by=actor))
             if added or removed:
-                emit("warn" if added else "info", f"노출 변경 — 새로 열림 {len(added)} · 사라짐 {len(removed)}")
+                emit("warn" if added else "info", f"노출 변경 — 새로 열림 {len(added):,} · 사라짐 {len(removed):,}")
                 for change, items in (("+", added), ("-", removed)):
                     for e in items[:20]:
                         emit("info", f"  {change} {e.get('kind')} {e.get('namespace')}/{e.get('name')} "
@@ -594,7 +594,7 @@ def collect(db: Session, cluster, *, resolver: str = "backend", ssh_target=None,
     snap.collected_at = datetime.utcnow()
     snap.error = None
     db.commit()
-    emit("info", f"스냅샷 저장 — 엔드포인트 {len(entries)}건")
+    emit("info", f"스냅샷 저장 — 엔드포인트 {len(entries):,}건")
     # NS 담당자 라벨 캐시도 같이 갱신(fail-safe).
     try:
         from app.services import ns_owners

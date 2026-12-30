@@ -22,6 +22,7 @@ import {
   SelectClusterEmptyState,
   SwitchToggle,
   useToast,
+  RunProgress,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -161,6 +162,7 @@ export function AiDiagnosePage() {
                   {runError && (
                     <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">{runError}</div>
                   )}
+                  {running && <RunProgress />}
                   {running ? (
                     <button type="button" onClick={() => abortRef.current?.abort()} title="로그 따라가기 중지 — 서버 쪽 분석은 끝까지 진행된다"
                       className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-xl">

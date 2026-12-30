@@ -1,6 +1,7 @@
 // GitLab ▸ 설정 — 연결(주소·프로젝트·토큰·인증서)과 동기화(브랜치 이름·대상·승인·주기). 토큰은 저장 여부와 만료일만 보인다.
 import { useState, type ReactNode } from 'react';
 import { PlugZap, Save } from 'lucide-react';
+import { BusyLabel } from '@/components/ui/button';
 import type { GitlabSettings, GitlabSettingsInput } from '@/types';
 import { useAuthStore } from '@/stores/authStore';
 import { useSaveGitlabSettings, useTestGitlab } from '@/hooks/useGitlabSync';
@@ -50,9 +51,9 @@ export function SettingsTab({ settings }: { settings: GitlabSettings }) {
     <fieldset disabled={!isAdmin} className="grid min-w-0 gap-3 lg:grid-cols-2 lg:items-start" aria-label="GitLab 설정">
       <MacCard title="연결" bodyPadding="p-0" actions={(
         <>
-          <button type="button" className={BTN} onClick={test} disabled={!isAdmin || !settings.configured || dirty || testM.isPending} title={why ?? (dirty ? '저장한 뒤 확인' : '저장된 설정으로 GitLab 에 접속')}>
-            <PlugZap className="h-4 w-4" aria-hidden />연결 확인</button>
-          <button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || !dirty || saveM.isPending} title={why}><Save className="h-4 w-4" aria-hidden />저장</button>
+          <button type="button" className={BTN} onClick={test} disabled={!isAdmin || !settings.configured || dirty || testM.isPending} title={why ?? (dirty ? '저장한 뒤 확인' : '저장된 설정으로 GitLab 에 접속')} aria-busy={testM.isPending}>
+            <BusyLabel busy={testM.isPending}><PlugZap className="h-4 w-4" aria-hidden />연결 확인</BusyLabel></button>
+          <button type="button" className={BTN_PRIMARY} onClick={save} disabled={!isAdmin || !dirty || saveM.isPending} title={why} aria-busy={saveM.isPending}><BusyLabel busy={saveM.isPending}><Save className="h-4 w-4" aria-hidden />저장</BusyLabel></button>
         </>
       )}>
         <Line label="주소" hint="사내 GitLab 주소 — https://gitlab.example.com">{text('url', '주소')}</Line>

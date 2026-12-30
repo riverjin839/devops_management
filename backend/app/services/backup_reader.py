@@ -70,7 +70,7 @@ class _Reader:
                 return bool(tail)
             self._buf += self._dec.decode(chunk)
         except UnicodeDecodeError as e:
-            raise ValueError(f"백업 파일이 UTF-8 이 아닙니다 (byte ~{self._base + len(self._buf)}): {e.reason}") from e
+            raise ValueError(f"백업 파일이 UTF-8 이 아닙니다 (byte ~{self._base + len(self._buf):,}): {e.reason}") from e
         return True
 
     def peek(self) -> str:
@@ -102,7 +102,7 @@ class _Reader:
                 pending = len(self._buf) - self._pos
                 if pending > MAX_VALUE_CHARS:
                     raise ValueError(
-                        f"백업 파일 JSON 파싱 실패: 값 하나가 {MAX_VALUE_CHARS // (1024 * 1024)}MB 를 넘습니다 "
+                        f"백업 파일 JSON 파싱 실패: 값 하나가 {MAX_VALUE_CHARS // (1024 * 1024):,}MB 를 넘습니다 "
                         f"(byte ~{self.offset()})"
                     ) from e
                 # 아직 덜 읽었을 수 있다 — 지금까지 쌓인 만큼 더 읽어(기하급수) 재시도 횟수를 줄인다.

@@ -89,9 +89,9 @@ def _shorten(cmd: str) -> str:
     lines = cmd.splitlines()
     if len(lines) > MAX_HEREDOC_PREVIEW_LINES + 1:
         head = "\n".join(lines[:MAX_HEREDOC_PREVIEW_LINES])
-        cmd = f"{head}\n… (이하 {len(lines) - MAX_HEREDOC_PREVIEW_LINES}줄 생략)"
+        cmd = f"{head}\n… (이하 {len(lines) - MAX_HEREDOC_PREVIEW_LINES:,}줄 생략)"
     if len(cmd) > MAX_COMMAND_CHARS:
-        cmd = cmd[:MAX_COMMAND_CHARS] + f" … ({len(cmd)}자 중 {MAX_COMMAND_CHARS}자)"
+        cmd = cmd[:MAX_COMMAND_CHARS] + f" … ({len(cmd):,}자 중 {MAX_COMMAND_CHARS:,}자)"
     return cmd
 
 
@@ -211,6 +211,11 @@ def visible_lines(lines: Any) -> Any:
     return filter_log_lines(lines, viewer_is_admin())
 
 
+def visible_text(text: Any) -> Any:
+    """한 덩어리 문자열 실행 로그를 지금 요청을 보낸 사람 기준으로 거른다(``visible_lines`` 의 문자열판)."""
+    return filter_text_log(text, viewer_is_admin())
+
+
 def filter_text_log(text: Any, is_admin: bool) -> Any:
     """한 덩어리 문자열 실행 로그(``[ts] CMD $ […] …`` 줄)용."""
     if is_admin or not isinstance(text, str):
@@ -280,7 +285,7 @@ def encode_header(commands: list[str]) -> Optional[bytes]:
         return None
     items = list(commands[:MAX_HEADER_COMMANDS])
     if len(commands) > MAX_HEADER_COMMANDS:
-        items.append(f"… 명령 {len(commands) - MAX_HEADER_COMMANDS}건 더 (헤더 상한)")
+        items.append(f"… 명령 {len(commands) - MAX_HEADER_COMMANDS:,}건 더 (헤더 상한)")
     while items:
         raw = base64.urlsafe_b64encode(json.dumps(items, ensure_ascii=False).encode()).rstrip(b"=")
         if len(raw) <= MAX_HEADER_BYTES:

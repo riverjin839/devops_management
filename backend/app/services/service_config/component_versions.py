@@ -187,7 +187,7 @@ def _skew(service: str, comps: list[dict[str, Any]], ref: Optional[str]) -> list
     for c in comps:
         if c["mixed"]:
             out.append({"level": "warning", "component": c["label"], "node": None,
-                        "message": f"{c['label']} 노드 간 버전이 {len(c['versions'])}가지 — "
+                        "message": f"{c['label']} 노드 간 버전이 {len(c['versions']):,}가지 — "
                                    + " · ".join(f"{v['version']} ×{v['count']}" for v in c["versions"])})
     allowed = SKEW_POLICY.get(service)
     ref_mm = parse_minor(ref)
@@ -204,17 +204,17 @@ def _skew(service: str, comps: list[dict[str, Any]], ref: Optional[str]) -> list
         if service == "kube-apiserver":
             if abs(diff) > allowed:
                 out.append({"level": "critical", "component": target["label"], "node": n["node"],
-                            "message": f"{n['node']} {n['version']} — 가장 높은 API 서버 {ref} 와 {abs(diff)} minor 차이(허용 {allowed})"})
+                            "message": f"{n['node']} {n['version']} — 가장 높은 API 서버 {ref} 와 {abs(diff):,} minor 차이(허용 {allowed:,})"})
             continue
         if diff < 0:
             out.append({"level": "critical", "component": target["label"], "node": n["node"],
                         "message": f"{n['node']} {n['version']} — API 서버 {ref} 보다 높음(허용 안 됨)"})
         elif diff > allowed:
             out.append({"level": "critical", "component": target["label"], "node": n["node"],
-                        "message": f"{n['node']} {n['version']} — API 서버 {ref} 보다 {diff} minor 낮음(허용 {allowed})"})
+                        "message": f"{n['node']} {n['version']} — API 서버 {ref} 보다 {diff:,} minor 낮음(허용 {allowed:,})"})
         elif diff == allowed and diff > 0:
             out.append({"level": "warning", "component": target["label"], "node": n["node"],
-                        "message": f"{n['node']} {n['version']} — API 서버 {ref} 보다 {diff} minor 낮음(허용 한계)"})
+                        "message": f"{n['node']} {n['version']} — API 서버 {ref} 보다 {diff:,} minor 낮음(허용 한계)"})
     return out
 
 

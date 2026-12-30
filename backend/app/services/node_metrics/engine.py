@@ -28,7 +28,7 @@ def extract(raw: str, field: Mapping[str, Any]) -> float:
     sep = field.get("sep") or ""
     words = [w for w in re.split(rf"[\s{re.escape(sep)}]+", line) if w] if sep else line.split()
     if word > len(words):
-        raise ExtractError(f"「{prefix.strip() or '첫 줄'}」 에 {word}번째 값이 없습니다 (값 {len(words)}개)")
+        raise ExtractError(f"「{prefix.strip() or '첫 줄'}」 에 {word}번째 값이 없습니다 (값 {len(words):,}개)")
     try:
         value = float(words[word - 1])
     except ValueError:

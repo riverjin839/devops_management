@@ -11,16 +11,21 @@ import { camelizeKeys, snakeizeKeys } from '@/services/api';
 export type RunLogLevel = 'info' | 'warn' | 'error' | 'cmd';
 export type RunStepStatus = 'running' | 'done' | 'failed';
 
+/** 대상별 진행 — 서버가 SSE `progress{done,total}` 를 보내는 실행만 있다. */
+export interface RunProgressCount { done: number; total: number }
+
 /** 실행 1건 전용 기록기 — `begin` 이 돌려준다. `end` 가 이 실행의 오류·경고를 토스트로 띄운다. */
 export interface RunLogHandle {
   log: (level: RunLogLevel, message: string) => void;
   setStep: (name: string, label: string, status: RunStepStatus) => void;
+  setProgress: (p: RunProgressCount) => void;
   end: () => void;
   claim: () => void;
 }
 
 export interface RunLog {
   running: boolean;
+  progress: RunProgressCount | null;
   /** 실행 시작 — 그 실행 전용 핸들을 돌려준다. */
   begin: (title: string, firstMessage?: string) => RunLogHandle;
   /** 핸들 없이 기록 — 가장 최근에 시작한 실행에 붙는다. */
@@ -51,6 +56,7 @@ export function useRunLog(): RunLog {
   const toastRef = useRef(toast);
   toastRef.current = toast;
   const [running, setRunning] = useState(false);
+  const [progress, setProgress] = useState<RunProgressCount | null>(null);
   const active = useRef(new Map<number, ActiveRun>());
   const seq = useRef(0);
   const last = useRef<number | null>(null);
@@ -68,6 +74,7 @@ export function useRunLog(): RunLog {
     if (r.errors.length) toastRef.current.error(`${r.title} 실패`, summarizeLines(r.errors));
     else if (r.warns.length) toastRef.current.warning(`${r.title} — 경고 ${r.warns.length}건`, summarizeLines(r.warns));
     setRunning(active.current.size > 0);
+    setProgress(null);
   }, []);
 
   const begin = useCallback((title: string): RunLogHandle => {
@@ -75,9 +82,11 @@ export function useRunLog(): RunLog {
     active.current.set(id, { title, errors: [], warns: [] });
     last.current = id;
     setRunning(true);
+    setProgress(null);
     return {
       log: (level, message) => record(active.current.get(id), level, message),
       setStep: () => {},
+      setProgress: (p) => { if (active.current.has(id)) setProgress(p); },
       end: () => finish(id),
       claim: () => {},
     };
@@ -104,7 +113,7 @@ export function useRunLog(): RunLog {
   const setStep = useCallback(() => {}, []);
   const clear = useCallback(() => {}, []);
 
-  return { running, begin, log, setStep, end, clear };
+  return { running, progress, begin, log, setStep, end, clear };
 }
 
 /** 서버 SSE 의 `log`·`step` 이벤트를 실행 로그에 그대로 반영한다(`result`·`error` 는 호출자가 처리).
@@ -248,6 +257,7 @@ export async function streamLogged<T>(
       onEvent?.(evt);
       if (evt.type === 'result') result = camelizeKeys<T>(evt.result);
       else if (evt.type === 'error') streamError = String(evt.message ?? '실행 실패');
+      else if (evt.type === 'progress') run.setProgress({ done: Number(evt.done), total: Number(evt.total) });
       else applyRunEvent(run, evt);
     }, signal, headers);
     if (streamError) throw new Error(streamError);

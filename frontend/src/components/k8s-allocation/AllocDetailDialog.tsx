@@ -16,7 +16,7 @@ import {
 } from '@/hooks/useK8sAllocation';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import type { AllocNodeRow, AllocWorkloadRow } from '@/types';
-import { csvCluster, fmtCores, fmtGi, fmtN, today, utilPct } from './format';
+import { csvCluster, csvQty, fmtCores, fmtGi, fmtN, today, utilPct } from './format';
 import { CsvButton, MeterBar, SearchInput, Stat } from './primitives';
 import { NodeWorkloadsDrill, PodsDrill, WorkloadTable } from './drilldown';
 import { groupPodsByWorkload } from './podGroup';
@@ -33,9 +33,9 @@ function exportWorkloadCsv(rows: AllocWorkloadRow[], filename: string) {
   const data = rows.map((w) => {
     return [
       w.namespace, w.kind, w.name, w.podCount, w.noRequestPods,
-      fmtCores(w.cpuReqM), fmtCores(w.cpuLimM), w.cpuUsageM == null ? '' : fmtCores(w.cpuUsageM),
+      csvQty(fmtCores(w.cpuReqM)), csvQty(fmtCores(w.cpuLimM)), w.cpuUsageM == null ? '' : csvQty(fmtCores(w.cpuUsageM)),
       pct(utilPct(w.cpuUsageM, w.cpuReqM)),
-      fmtGi(w.memReqB), fmtGi(w.memLimB), w.memUsageB == null ? '' : fmtGi(w.memUsageB),
+      csvQty(fmtGi(w.memReqB)), csvQty(fmtGi(w.memLimB)), w.memUsageB == null ? '' : csvQty(fmtGi(w.memUsageB)),
       pct(utilPct(w.memUsageB, w.memReqB)),
     ];
   });

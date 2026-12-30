@@ -396,20 +396,19 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Roboto, Helvetica, Arial, sans-serif;
     font-size: 16px;
     line-height: 1.55;
-    font-weight: 400;  /* P2: 500→400 — 한글 획 뭉침 방지, medium/semibold 와의 위계 회복 */
+    font-weight: 400;  /* P2: 500→400 — 한글 획 뭉침 방지 */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.003em;
   }
 
   /* Headings — toned down from extrabold to match Databricks restraint */
-  h1 { font-weight: 700; letter-spacing: -0.015em; }
+  h1 { font-weight: 600; letter-spacing: -0.015em; }
   h2 { font-weight: 600; letter-spacing: -0.01em; }
   h3 { font-weight: 600; }
   h4, h5, h6 { font-weight: 600; }
 
-  label { font-weight: 500; }
-  label :is(input, select, textarea) { font-weight: 400; }  /* 라벨로 감싼 입력값은 본문 굵기 */
+  th { font-weight: 600; }
   /* D-254 — UI 크롬의 강조는 semibold(600)까지. 사용자 문서 본문(.rich-content·.ProseMirror)은 아래에서 700 유지 */
   strong, b { font-weight: 600; }
 }
@@ -458,10 +457,10 @@ html.manager :is([aria-modal="true"], .modal-content) { --muted-foreground: 0 0%
 :where([aria-modal="true"], .modal-content) :is(h1, h2, h3, h4, input, select, textarea, button) { color: hsl(var(--foreground)); }
 :is([aria-modal="true"], .modal-content) :is(button, a):is(.rounded-xl, .rounded-lg) { border-radius: calc(4px * var(--corner)); }
 
-/* 비활성·자리표시자 — 채운 버튼과 SegTabs 의 선택 칸(보라 면은 형제 요소)은 배경 위 흰 글자를 지켜야 읽히므로 흐림만 준다. */
+/* 비활성·자리표시자 — 채운 버튼은 배경 위 흰 글자를, 선택된 칸은 어느 것이 켜졌는지를 지켜야 하므로 흐림만 준다. */
 html ::placeholder { color: var(--text-disabled); opacity: 0.5; }
 html :is(button, input, select, textarea):disabled { opacity: 0.5; }
-html :is(button, input, select, textarea):disabled:not(.bg-primary, .bg-destructive, .bg-status-critical, .text-primary-foreground) { color: var(--text-disabled); }
+html :is(button, input, select, textarea):disabled:not(.bg-primary, .bg-destructive, .bg-status-critical, .text-primary-foreground, [aria-pressed="true"], [aria-selected="true"]) { color: var(--text-disabled); }
 html :disabled::placeholder { opacity: 1; }
 
 /* 상세 섹션 — <dl className="detail-section"> 에 dt·dd 쌍(또는 `contents` div 로 묶은 쌍)을 넣는다. */
@@ -475,7 +474,7 @@ html :disabled::placeholder { opacity: 1; }
 }
 .detail-section :is(dt, dd) { padding: 8px 0; line-height: 1.5; }
 .detail-section dt { padding-right: 24px; font-size: 13px; font-weight: 400; color: var(--text-subtle); }
-.detail-section dd { min-width: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.detail-section dd { min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .detail-section :where(dd) { color: hsl(var(--foreground)); }
 .detail-section > :is(dt, dd):not(:first-of-type), .detail-section > div:not(:first-child) > :is(dt, dd) { border-top: 1px solid var(--detail-divider); }
 
@@ -492,9 +491,7 @@ html :disabled::placeholder { opacity: 1; }
    built-in text-xs (12px) / text-sm (14px) / text-base (16px) etc.
    타입 스케일(D-131, DESIGN_SYSTEM §12.12-10): 페이지 h1 = PageHeader text-xl semibold 1종 ·
    카드 제목 = MacCard 헤더 1종 · 본문 text-sm · 보조 text-xs · 숫자는 font-mono 대신 tabular-nums. */
-/* font-weight: also restored — let Tailwind's font-medium=500,
-   font-semibold=600, font-bold=700 do their job. Headings carry weight via
-   the @layer base h1/h2/h3 rules above. */
+/* 굵기는 400·600 두 단계(D-339) — font-medium 은 tailwind.config.js 에서 400 이다. 사용자 문서 본문만 700 을 쓴다. */
 
 /* ── Status utilities (DESIGN_SYSTEM §2.4) ──────────────────────────────────
    컴포넌트에서 raw `text-green-400` `text-red-500` 등 사용 금지.
@@ -615,6 +612,16 @@ button[aria-disabled="true"] {
 }
 
 /* ── Skeleton loading shimmer ──────────────────────────────────────────── */
+/* 200ms 안에 끝나는 조회는 스피너·골격을 띄우지 않는다 — 자리는 처음부터 차지한다(D-340). */
+@keyframes wait-in { from { opacity: 0; } }
+.wait-in { animation: wait-in 1ms linear 200ms both; }
+/* 상단바 아래 진행 줄 — 나타남은 300ms 뒤, 사라짐은 바로. */
+.fetch-line { opacity: 0; transition: opacity 140ms var(--motion-ease); }
+.fetch-line[data-on="true"] { opacity: 1; transition-delay: 300ms; }
+.fetch-line[data-on="true"] > span { animation: fetch-line 1.1s ease-in-out infinite; }
+@keyframes fetch-line { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+/* 처리 중인 버튼은 못 누르는 버튼과 다르게 보인다. */
+button[aria-busy="true"]:disabled { opacity: 0.85; cursor: progress; }
 @keyframes skeleton-shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
@@ -627,7 +634,7 @@ button[aria-disabled="true"] {
     hsl(var(--muted) / 0.5) 100%
   );
   background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s var(--motion-ease) infinite;
+  animation: skeleton-shimmer 1.6s var(--motion-ease) infinite, wait-in 1ms linear 200ms both;
   border-radius: calc(6px * var(--corner));
 }
 
@@ -676,6 +683,7 @@ html .btn-raised:disabled { opacity: 0.45; box-shadow: none; }
 .mi-fade[data-starting-style], .mi-fade[data-ending-style] { opacity: 0; }
 /* 분절 탭 표시자: 탭마다 배경을 그리지 않고 표시자 하나가 미끄러진다(SegTabs). 선택이 바뀔 때만 움직인다(크기 재측정은 즉시).
    transform 대신 left 로 둔다 — 서브픽셀 위치가 버튼 배경과 똑같이 그려진다(작은 요소 하나라 레이아웃 비용은 없다). */
+.mi-seg-ind { box-shadow: var(--control-shadow); }
 .mi-seg-ind[data-moving] { transition: left var(--motion-slow) var(--motion-spring), width var(--motion-slow) var(--motion-spring); }
 /* 네온 테두리: 타일에 마우스를 올리거나 포커스하면 테두리가 강조색(--primary)으로 은은하게 빛나며 숨 쉰다(홈 런처 타일). */
 .mi-neon { transition: border-color var(--motion-slow) var(--motion-ease), box-shadow var(--motion-slow) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
