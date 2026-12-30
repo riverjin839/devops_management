@@ -86,8 +86,10 @@ export const KNOWLEDGE_TOPICS: ManualTopic[] = [
       },
       {
         id: 'panel',
-        title: '오른쪽 패널',
+        title: '어시스턴트 사이드바',
         items: [
+          '오른쪽 끝 「어시스턴트」 클릭 → 펼치기. 머리 줄 클릭 → 접기.',
+          '처음엔 접힘. 접으면 본문이 넓어짐.',
           '「묻기」: 질문 입력 → 어시스턴트 새 대화.',
           '「관련」: 비슷한 문서 목록.',
           '「이력」: 이전 버전 보기.',
@@ -103,7 +105,7 @@ export const KNOWLEDGE_TOPICS: ManualTopic[] = [
         id: 'restore',
         title: '버전 되돌리기',
         steps: [
-          '「이력」 탭 열기.',
+          '「어시스턴트」 펼치기 → 「이력」 탭.',
           '버전 클릭 → 본문 확인.',
           '「되돌리기」 → 확인.',
         ],
