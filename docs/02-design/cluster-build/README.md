@@ -512,3 +512,46 @@ PEP ──작업 요청──▶ 실행 클러스터 ──SSH──▶ 설치�
 
 **지금 있는 문제**: 등록할 때 적은 API 주소는 PEP 에만 남고 Kubespray 변수로 넘어가지 않는다. 로드밸런서 주소를 적어도 인증서에 들어가지 않고,
 설치가 끝나면 kubeconfig 의 주소(첫 컨트롤 플레인)로 바뀐다. 지금은 `loadbalancer_apiserver` 를 extra vars 에 따로 넣어야 한다.
+
+## 14. 자동 채우기 (제안)
+
+> 상태: **검토·목업만**(2026-12-30 요청). 구현 전. 눌러 보는 목업: [`mockup/auto.html`](mockup/auto.html)(예시 데이터).
+> 전제: 폐쇄망이지만 Nexus 프록시로 외부 저장소를 그때그때 읽을 수 있다.
+
+### 14.1 지금 막히는 곳
+
+| 증상 | 원인(코드) | 바꿀 것 |
+|---|---|---|
+| 「준비된 실행 클러스터가 없습니다」 | 준비 확인은 설정에서 손으로 누른다. 구축 화면에는 안내 한 줄뿐 | 구축 화면에서 바로 확인(관리자) |
+| 준비 확인이 시작되지 않는다 | 보고기 이미지 기본값이 비어 있다(`settings.RUNNER`) | PEP 버전으로 채운다 |
+| 폐쇄망에서 이미지를 못 받는다 | Kubespray 이미지 기본값이 `quay.io/…` | 저장소 설정의 프록시 주소로 채운다 |
+| 폐쇄망에서 설치 중 내려받기 실패 | 만드는 `extravars.yml` 에 저장소 주소 변수가 없다(`plan.draft`). 브랜치의 `group_vars` 에 직접 넣었으면 해당 없음 | Nexus 설정에서 만든다 |
+| 새 Kubespray 가 목록에 없다 | 버전 표가 코드 기본값(`versions.DEFAULT_VERSIONS`)과 손 입력 | 프록시에서 읽어 「새 릴리스」로 알린다 |
+
+### 14.2 설계
+
+- **저장소(Nexus)**: 주소 하나(공통 서비스에 등록한 Nexus 가 있으면 가져옴)와 선택 계정(암호화 저장, GitLab 토큰과 같은 방식).
+  `GET /service/rest/v1/repositories` 의 `attributes.proxy.remoteUrl` 로 원본별 프록시를 찾고, 하나씩 받아 보고 저장한다. 못 찾은 줄은 손으로 고른다.
+- **변수**: `kube_image_repo`·`quay_image_repo`·`docker_image_repo`·`github_image_repo`·`github_url`·`dl_k8s_io_url`·`get_helm_url`·`storage_googleapis_url`.
+  Cilium 은 v2.32.0 이 `cilium install` 을 저장소 지정 없이 부르므로 `cilium_install_extra_flags: "--repository …"` 가 필요하다.
+- **버전**: github.com 프록시의 `releases.atom` 으로 태그를, 태그의 `roles/kubespray_defaults/vars/main/checksums.yml` 의 `kubelet_checksums` 로 K8S 범위를 읽는다.
+  Docker 프록시의 `tags/list` 는 캐시된 값만 줄 수 있어 쓰지 않는다. 자동으로 고정 버전을 바꾸지 않는다 — 새 클러스터의 기본값만 바뀐다(D-345).
+- **실행 클러스터**: 빈 칸을 채우고 「저장 · 확인」 한 번. 확인한 적 없으면 구축 화면에서 관리자에게 자동으로 확인한다.
+- **설치 파일 확인**: Kubespray `contrib/offline/generate_list.sh` 로 이 버전·CNI 의 파일·이미지 목록을 만들고 Nexus 로 조회한다(확인 Job). 설치 40분 뒤가 아니라 시작 전에 안다.
+
+### 14.3 순서
+
+| 순서 | 내용 |
+|---|---|
+| 1 | 실행 클러스터 자동 채우기, 구축 화면에서 준비 확인 |
+| 2 | Nexus 설정·자동 찾기·저장소 변수 생성 |
+| 3 | 버전 새 릴리스 확인 |
+| 4 | 설치 파일 확인 |
+
+### 14.4 확인이 필요한 것
+
+- Nexus 의 Docker 프록시 접속 주소 형식(포트 방식인지 경로 방식인지). REST 응답만으로는 정해지지 않을 수 있다.
+- 이미지·파일 익명 받기가 되는가. 안 되면 설치할 노드의 containerd 인증 설정이 추가로 필요하다.
+- 노드의 OS 패키지(apt·dnf) 저장소는 이 제안 범위 밖이다. 노드가 이미 Nexus 를 보고 있어야 한다.
+- 「권한 만들기」 버튼은 §13.8 의 「PEP 가 자동으로 만들지 않고」를 바꾼다. 결정이 필요하다.
+- 실제 Nexus 와 폐쇄망 설치로 검증하지 않았다.
