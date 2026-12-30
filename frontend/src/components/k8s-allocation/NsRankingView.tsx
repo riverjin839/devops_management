@@ -118,8 +118,8 @@ export function NsRankingView({ clusterId, onOpenDetail }: {
           />
           <Legend formatter={(v) => (v === 'req' ? 'request' : '실사용')} {...CHART_LEGEND_PROPS} />
           {/* 낭비는 막대 간격 자체가 보여준다 — 상태색(주황)으로 따로 칠하지 않는다(카테고리는 --chart-* 만). */}
-          <Bar dataKey="req" name="req" fill="hsl(var(--chart-1))" radius={[0, 4, 4, 0]} />
-          <Bar dataKey="use" name="use" fill="hsl(var(--chart-2))" radius={[0, 4, 4, 0]} />
+          <Bar dataKey="req" name="req" fill="hsl(var(--meter-req))" radius={[0, 4, 4, 0]} />
+          <Bar dataKey="use" name="use" fill="hsl(var(--meter-use))" radius={[0, 4, 4, 0]} />
         </BarChart>
       </ResponsiveContainer>
     );
