@@ -8020,7 +8020,7 @@ export interface InjectorJobInput {
   preChecks: string[]; postChecks: string[]; enabled: boolean;
 }
 export interface InjectorRunRow {
-  target: string; phase: 'pre' | 'run' | 'post'; label: string; status: 'pass' | 'warn' | 'fail' | 'skip'; value: string; ms: number;
+  target: string; phase: 'target' | 'pre' | 'run' | 'post'; label: string; status: 'pass' | 'warn' | 'fail' | 'skip'; value: string; ms: number;
 }
 export interface InjectorRun {
   id: string; seq: number; jobId: string | null; jobName: string; trigger: 'manual' | 'schedule'; status: InjectorRunStatus;
@@ -8038,7 +8038,9 @@ export interface InjectorMeta {
   checks: { key: string; title: string }[];
 }
 export interface InjectorNode { name: string; role: InjectorRole; ip: string | null; ready: boolean; labels: string[] }
-export interface InjectorPlan { targets: string[]; missing: string[]; blocked: string[]; command: string }
+export interface InjectorPlan {
+  targets: string[]; excluded: { name: string; reason: string; endsAt: string }[]; missing: string[]; blocked: string[]; command: string;
+}
 export interface InjectorCheckRow { target: string; label: string; ok: boolean; value: string; ms: number }
 
 // ── K8S 구축 ────────────────────────────────────────────────────────────────

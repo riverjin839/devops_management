@@ -204,12 +204,14 @@ def plan(cluster_id: UUID, job_id: UUID, db: Session = Depends(get_db),
          _: User = Depends(require_operator)) -> dict[str, Any]:
     """실행 확인창 — 대상·실제 명령·막는 사유."""
     p = svc.plan(db, _cluster(db, cluster_id), _job(db, cluster_id, job_id))
-    return {**p, "targets": [t["name"] for t in p["targets"]]}
+    return {**p, "targets": [t["name"] for t in p["targets"]],
+            "excluded": [{**x, "ends_at": _iso(x["ends_at"])} for x in p["excluded"]]}
 
 
 class RunBody(BaseModel):
     confirm: str = Field(max_length=200)
     ssh: Optional[SshAuth] = None
+    include_maintenance: list[str] = Field(default_factory=list, max_length=5000)  # 유지보수 중이어도 실행할 노드
 
 
 @router.post("/clusters/{cluster_id}/jobs/{job_id}/runs")
@@ -227,11 +229,12 @@ async def start_run(cluster_id: UUID, job_id: UUID, body: RunBody, request: Requ
         run = svc.create_run(db, cluster, job, user.username)
     except svc.InjectorError as e:
         raise HTTPException(status_code=e.status, detail=e.message) from None
-    _audit(db, user, request, "run", cluster_id, job.name, run_id=str(run.id), executor=job.executor)
+    _audit(db, user, request, "run", cluster_id, job.name, run_id=str(run.id), executor=job.executor,
+           include_maintenance=body.include_maintenance)
     run_id = run.id
 
     async def work(sdb: Session, emit: Emit) -> dict[str, Any]:
-        done = await asyncio.to_thread(svc.execute, sdb, run_id, creds, emit)
+        done = await asyncio.to_thread(svc.execute, sdb, run_id, creds, emit, body.include_maintenance)
         return _run_out(done)
 
     return stream_async_job(work, name="injector-run")

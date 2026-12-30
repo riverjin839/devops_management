@@ -85,9 +85,11 @@ function ManualView({ manual, saved }: { manual: ManualTopic; saved?: ManualDoc 
             <button type="button" className={BTN} disabled={!canOperate} title={withHint('매뉴얼 편집')} onClick={() => setEditing(true)}>
               <Pencil className="h-4 w-4" aria-hidden="true" /> 편집
             </button>
-            <Link to={manual.route} className={BTN}>
-              <ExternalLink className="h-4 w-4" aria-hidden="true" /> 화면 열기
-            </Link>
+            {manual.route && (
+              <Link to={manual.route} className={BTN}>
+                <ExternalLink className="h-4 w-4" aria-hidden="true" /> 화면 열기
+              </Link>
+            )}
           </>
         )}
       />

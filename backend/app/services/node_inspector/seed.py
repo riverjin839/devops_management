@@ -12,6 +12,8 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.services import cdp_checks
+
 SEEDED_KEY = "node_inspector.seeded"
 
 ALL_MODES = ["regular", "prejoin", "preupgrade"]
@@ -208,6 +210,9 @@ DEFAULT_CHECKS: list[dict[str, Any]] = [
 ]
 
 
+DEFAULT_CHECKS += cdp_checks.node_checks()
+
+
 def _row_kwargs(spec: dict[str, Any], order: int) -> dict[str, Any]:
     return {
         "check_id": spec["check_id"], "cluster_id": None, "origin": spec.get("origin", "builtin"),
@@ -215,7 +220,7 @@ def _row_kwargs(spec: dict[str, Any], order: int) -> dict[str, Any]:
         "fact": spec["fact"], "command": spec.get("command"), "extract": spec.get("extract"),
         "op": spec["op"], "expected": spec.get("expected"), "params": dict(spec.get("params") or {}),
         "severity": spec["severity"], "node_glob": spec.get("node_glob"), "modes": list(spec.get("modes") or ALL_MODES),
-        "enabled": True, "title": spec["title"], "msg_pass": spec["msg_pass"], "msg_fail": spec["msg_fail"],
+        "enabled": spec.get("enabled", True), "title": spec["title"], "msg_pass": spec["msg_pass"], "msg_fail": spec["msg_fail"],
         "remediation": dict(spec.get("remediation") or {}), "sort_order": order, "updated_by": "system",
     }
 

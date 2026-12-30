@@ -294,3 +294,66 @@ def test_one_run_per_cluster(db, cluster, client_for, ssh):
                        heartbeat_at=datetime.utcnow()))
     db.commit()
     assert _run(client_for("operator"), cluster, job).status_code == 409
+
+
+@pytest.fixture
+def maintain(db, cluster):
+    """``maintain("wk-01")`` — 그 노드(없으면 클러스터 전체)에 유지보수를 건다."""
+    from app.models.maintenance_window import MaintenanceWindow
+    from app.services import maintenance
+
+    def start(target=None, **over):
+        maintenance.create_window(db, cluster.id, scope="node" if target else "cluster", target=target, reason="메모리 교체",
+                                  starts_at=None, ends_at=datetime.utcnow() + timedelta(hours=1), **over)
+        db.commit()
+
+    yield start
+    db.rollback()
+    db.query(MaintenanceWindow).filter(MaintenanceWindow.cluster_id == cluster.id).delete(synchronize_session=False)
+    db.commit()
+
+
+@pytest.mark.parametrize("over", [{}, {"target_mode": "pick", "target_nodes": ["cp-01", "wk-01", "wk-02"]}])
+def test_nodes_under_maintenance_are_left_out_unless_included(db, cluster, client_for, ssh, maintain, over):
+    job = _job(client_for("admin"), cluster, **over)
+    maintain("wk-01")
+    operator = client_for("operator")
+    plan = operator.get(f"/api/v1/injector/clusters/{cluster.id}/jobs/{job['id']}/plan").json()
+    assert plan["targets"] == ["cp-01", "wk-02"] and not plan["blocked"]
+    assert [(x["name"], x["reason"]) for x in plan["excluded"]] == [("wk-01", "메모리 교체")]
+
+    run = _final(_run(operator, cluster, job))
+    assert run["status"] == "done" and run["target_count"] == 2
+    assert [(r["target"], r["status"]) for r in run["results"] if r["phase"] == "target"] == [("wk-01", "skip")]
+    assert [c[0] for c in ssh.calls] == ["cp-01", "wk-02"]
+
+    assert _final(_run(operator, cluster, job, include_maintenance=["wk-01"]))["target_count"] == 3
+
+
+def test_window_without_bulk_exclusion_keeps_the_node(db, cluster, client_for, ssh, maintain):
+    job = _job(client_for("admin"), cluster)
+    maintain("wk-01", exclude_bulk=False)
+    assert _final(_run(client_for("operator"), cluster, job))["target_count"] == 3
+
+
+def test_schedule_skips_quietly_when_every_target_is_under_maintenance(db, cluster, client_for, ssh, maintain, monkeypatch):
+    from app.models.injector import InjectorRun
+    from app.services import notifier
+    from app.services.injector import schedule as SCH
+
+    admin = client_for("admin")
+    job = _job(admin, cluster, risk="low")
+    sched = {"cron": "0 2 * * *", "enabled": True, "ssh": {"username": "ops", "password": "s3cret"}}
+    assert admin.put(f"/api/v1/injector/clusters/{cluster.id}/jobs/{job['id']}/schedule", json=sched).status_code == 200
+    maintain()
+    alerted = []
+    monkeypatch.setattr(notifier, "notify_for_injector_run", lambda _db, run: alerted.append(run.id))
+    queued = InjectorRun(cluster_id=cluster.id, job_id=uuid.UUID(job["id"]), job_name="restart", status="queued",
+                         trigger="schedule", seq=1)
+    db.add(queued)
+    db.commit()
+    run = SCH.execute(db, queued.id)
+    assert run.status == "cancelled" and "유지보수" in run.error
+    assert ssh.calls == [] and alerted == []
+
+    assert _final(_run(client_for("operator"), cluster, job))["status"] == "failed"

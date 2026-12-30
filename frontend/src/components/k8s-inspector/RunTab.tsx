@@ -21,12 +21,13 @@ import {
   AREA_LABEL, EX_LABEL, LAYOUT, ROW, STATUS_LABEL, STATUS_LEVEL, STATUS_RANK, TABLE, fmtTime, targetLabel,
 } from './inspectorMeta';
 import { PassCell, ResultDetail } from './InspectorCells';
+import { RunConsole, type RunConsoleState } from './RunConsole';
 import { RunHistory } from './RunHistory';
 import { needsSsh, type RunOptions } from './runOptions';
 
 const ORDER: InspectorExecutor[] = ['k8s_api', 'python', 'bash', 'ansible'];
 type RowPhase = 'wait' | 'run' | 'done';
-interface Live { clusterId: string; runId: string | null; seq: number | null; stopped: boolean; finished: boolean; order: string[]; phase: Record<string, RowPhase>; steps: InspectorStep[]; results: Record<string, InspectorResult> }
+interface Live extends RunConsoleState { clusterId: string; runId: string | null }
 
 function StepDot({ st, n }: { st: InspectorStep['status']; n: number }) {
   if (st === 'done') return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden /></span>;
@@ -60,7 +61,7 @@ function Progress({ live }: { live: Live }) {
     return st ? { ...a, [st]: (a[st] ?? 0) + 1 } : a;
   }, {} as Partial<Record<string, number>>);
   const steps: (Omit<InspectorStep, 'name'> & { name: string })[] = [...live.steps, {
-    name: 'result', label: '결과', status: live.finished && !live.stopped ? 'done' : 'pending', done: 0, total: 0,
+    name: 'result', label: '결과', status: live.finishedAt !== null && !live.stopped ? 'done' : 'pending', done: 0, total: 0,
   }];
   return (
     <div className="space-y-2 border-b border-border px-4 py-3" aria-live="polite">
@@ -85,7 +86,7 @@ function Progress({ live }: { live: Live }) {
       <div className="flex items-center gap-3">
         <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="항목 진행">
           <span className={cn('absolute inset-0 origin-left bg-primary transition-transform duration-300', SCALE_STEPS[Math.round(pct / 5)])} />
-          {!live.finished && <span className="absolute inset-0 animate-pulse bg-primary/10 motion-reduce:animate-none" />}
+          {live.finishedAt === null && <span className="absolute inset-0 animate-pulse bg-primary/10 motion-reduce:animate-none" />}
         </span>
         <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
           <LiveCount text={`${formatNumber(done)}/${formatNumber(total)}`} />
@@ -101,8 +102,8 @@ function Progress({ live }: { live: Live }) {
 const SCALE_STEPS = ['scale-x-0', 'scale-x-[0.05]', 'scale-x-[0.1]', 'scale-x-[0.15]', 'scale-x-[0.2]', 'scale-x-[0.25]', 'scale-x-[0.3]', 'scale-x-[0.35]', 'scale-x-[0.4]', 'scale-x-[0.45]',
   'scale-x-[0.5]', 'scale-x-[0.55]', 'scale-x-[0.6]', 'scale-x-[0.65]', 'scale-x-[0.7]', 'scale-x-[0.75]', 'scale-x-[0.8]', 'scale-x-[0.85]', 'scale-x-[0.9]', 'scale-x-[0.95]', 'scale-x-100'];
 
-export function RunTab({ clusterId, clusterName, opts, onGroups }: {
-  clusterId: string; clusterName: string; opts: RunOptions; /** 그룹 탭 열기 — 키를 주면 그 그룹의 실행 설정. */ onGroups: (groupKey?: string) => void;
+export function RunTab({ clusterId, clusterName, operationLevel, opts, onGroups }: {
+  clusterId: string; clusterName: string; operationLevel: string | null | undefined; opts: RunOptions; /** 그룹 탭 열기 — 키를 주면 그 그룹의 실행 설정. */ onGroups: (groupKey?: string) => void;
 }) {
   const detailQ = useInspectorCluster(clusterId);
   const detail = detailQ.data && detailQ.data.cluster.id === clusterId ? detailQ.data : undefined;
@@ -132,7 +133,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => { abortRef.current?.abort(); setLive(null); setOpen(null); }, [clusterId]);
 
-  const following = !!live && !live.finished;
+  const following = !!live && live.finishedAt === null;
   // 다른 창·다른 사람이 시작한 실행도 서버에서 돌고 있으면 여기서 멈출 수 있다
   const lastRun = detail?.lastRun;
   const running = following || lastRun?.status === 'running';
@@ -151,7 +152,8 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
     const order = [...pool].sort((a, b) => ORDER.indexOf(a.executor) - ORDER.indexOf(b.executor)).map((it) => it.key);
     const plan = ORDER.filter((ex) => pool.some((it) => it.executor === ex));
     setLive({
-      clusterId, runId: null, seq: null, stopped: false, finished: false, order, results: {},
+      clusterId, runId: null, seq: null, stopped: false, startedAt: Date.now(), finishedAt: null, error: null,
+      order, results: {}, readings: {}, ms: {},
       phase: Object.fromEntries(order.map((k) => [k, 'wait' as RowPhase])),
       steps: plan.map((ex) => ({ name: ex, label: EX_LABEL[ex], status: 'pending', done: 0, total: pool.filter((it) => it.executor === ex).length })),
     });
@@ -178,18 +180,24 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
             key, status: evt.status as InspectorStatus, value: String(evt.value ?? ''),
             nodes: Array.isArray(evt.nodes) ? (evt.nodes as InspectorNodeHit[]) : [], checkedAt: null,
           };
-          setLive((l) => (l ? { ...l, phase: { ...l.phase, [key]: 'done' }, results: { ...l.results, [key]: r } } : l));
+          const readings = (Array.isArray(evt.readings) ? evt.readings : []) as RunConsoleState['readings'][string];
+          setLive((l) => (l ? {
+            ...l, phase: { ...l.phase, [key]: 'done' }, results: { ...l.results, [key]: r },
+            readings: { ...l.readings, [key]: readings }, ms: { ...l.ms, [key]: Number(evt.ms) || 0 },
+          } : l));
         }
       },
     });
     abortRef.current = null;
+    let error: string | null = null;
     if (!res.ok && !res.aborted) {
-      toast.error(`${title} 실패`, res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error));
+      error = res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error);
     } else if (res.ok && res.data.run.status === 'failed') {
-      toast.error(`${title} 실패`, `실행 #${res.data.run.seq} — ${res.data.run.error || '서버가 사유를 남기지 않았습니다'}`);
+      error = `실행 #${res.data.run.seq} — ${res.data.run.error || '서버가 사유를 남기지 않았습니다'}`;
     }
+    if (error) toast.error(`${title} 실패`, error);
     setLive((l) => (l ? {
-      ...l, finished: true, stopped: res.ok && res.data.run.status === 'cancelled',
+      ...l, finishedAt: Date.now(), error, stopped: res.ok && res.data.run.status === 'cancelled',
       phase: Object.fromEntries(Object.entries(l.phase).filter(([, p]) => p === 'done')),
     } : l));
     await invalidate();
@@ -363,6 +371,9 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
           </>
         )}
       </MacCard>
+      {live && live.clusterId === clusterId && (
+        <RunConsole key={live.startedAt} state={live} items={items} clusterName={clusterName} operationLevel={operationLevel} />
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@
 import { matchPath } from 'react-router-dom';
 import type { ManualDoc } from '@/types';
 import type { ManualSection, ManualTopic } from './types';
+import { DEV_TOPICS } from './content/dev';
 import { INFRA_TOPICS } from './content/infra';
 import { K8S_TOPICS } from './content/k8s';
 import { KNOWLEDGE_TOPICS } from './content/knowledge';
@@ -14,7 +15,7 @@ import { WORK_TOPICS } from './content/work';
 
 export { MANUAL_GROUPS, type ManualTopic } from './types';
 
-export const MANUALS: ManualTopic[] = [...K8S_TOPICS, ...INFRA_TOPICS, ...WORK_TOPICS, ...KNOWLEDGE_TOPICS];
+export const MANUALS: ManualTopic[] = [...K8S_TOPICS, ...INFRA_TOPICS, ...WORK_TOPICS, ...KNOWLEDGE_TOPICS, ...DEV_TOPICS];
 
 export const MANUAL_BY_KEY: Record<string, ManualTopic> = Object.fromEntries(
   MANUALS.map((m) => [m.key, m]),
@@ -42,6 +43,7 @@ function sectionHtml(s: ManualSection): string {
   return [
     ...(s.body ?? []).map((p) => `<p>${esc(p)}</p>`),
     list('ol', s.steps),
+    s.code ? `<pre><code>${esc(s.code)}</code></pre>` : '',
     list('ul', s.items),
     ...(s.notes ?? []).map(
       (n) => `<blockquote><p><strong>${n.kind === 'warn' ? '주의' : '참고'}</strong> ${esc(n.text)}</p></blockquote>`,
