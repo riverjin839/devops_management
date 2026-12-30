@@ -285,6 +285,21 @@ def _named(ob: dict[str, Any], kind: str, arg: Optional[str]) -> list[tuple[str,
             for i, v in enumerate(parse(ob.get("raw"), kind, arg, ob.get("rc")))]
 
 
+def readings(observations: list[dict[str, Any]], kind: str, arg: Optional[str], limit: int = 50) -> list[dict[str, str]]:
+    """관찰에서 읽은 값 [{name, value}] — 실행 콘솔의 실시간 표시용(저장하지 않는다). 못 읽은 관찰은 판정 결과의 ``nodes`` 에 남는다."""
+    out: list[dict[str, str]] = []
+    for ob in observations:
+        if ob.get("error"):
+            continue
+        try:
+            out.extend({"name": n, "value": v[:200]} for n, v in _named(ob, kind, arg))
+        except EvalError:
+            continue
+        if len(out) >= limit:
+            break
+    return out[:limit]
+
+
 def judge(observations: list[dict[str, Any]], *, parse_kind: str, parse_arg: Optional[str], op: str,
           expected: Optional[str], severity: str) -> dict[str, Any]:
     """관찰 목록 [{name, raw, rc, name_path?, error?}] — ``name_path`` 는 K8S 목록에서 값마다 붙일 이름 경로 → {status, value, nodes}.

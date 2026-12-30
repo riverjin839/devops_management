@@ -250,10 +250,12 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
                 row = {"key": it.key, "status": res["status"], "value": res.get("value") or "",
                        "nodes": res.get("nodes") or [], "ms": ms}
                 results.append(row)
+                observed = got.get(it.key)
+                values = EV.readings(observed, it.parse, it.parse_arg) if isinstance(observed, list) else []
                 worst_bad = worst_bad or res["status"] in ("fail", "error")
                 # 항목 판정은 결과 표에 보이는 결과다 — 오류 토스트로 올리지 않도록 info 로 남긴다.
                 log("info", f"{res['status'].upper()} {it.key} {it.title} — {row['value'][:200]}")
-                emit({"type": "item", **row})
+                emit({"type": "item", **row, "readings": values})
                 step(ex, CAT.EXECUTOR_LABEL[ex], "running", i, len(group))
             step(ex, CAT.EXECUTOR_LABEL[ex], "failed" if worst_bad else "done", len(group), len(group))
             run.results = list(results)

@@ -572,3 +572,9 @@ def test_missing_path_is_still_a_collection_error():
     r = EV.judge([{"name": "c", "raw": listed, "rc": 0, "name_path": "items[*].metadata.name"}], parse_kind="json_path",
                  parse_arg="items[*].status.readyReplicas", op="ge", expected="1", severity="fail")
     assert [(n["name"], n["value"]) for n in r["nodes"]] == [("a", "0")]
+
+
+def test_readings_skips_unreadable_and_caps():
+    obs = [{"name": "n1", "raw": "42%", "rc": 0}, {"name": "n2", "error": "timeout"}, {"name": "n3", "raw": "", "rc": 0}]
+    assert EV.readings(obs, "first_number", None) == [{"name": "n1", "value": "42"}]
+    assert len(EV.readings([{"name": f"n{i}", "raw": "1", "rc": 0} for i in range(80)], "first_number", None)) == 50
