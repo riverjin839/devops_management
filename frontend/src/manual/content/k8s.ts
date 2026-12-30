@@ -981,7 +981,7 @@ export const K8S_TOPICS: ManualTopic[] = [
           '유지보수 「종료」.',
         ],
         notes: [
-          { kind: 'tip', text: '유지보수: 알림 멈춤, 일괄 실행·이미지 배포의 전체 선택에서 제외. cordon·drain 은 따로.' },
+          { kind: 'tip', text: '유지보수: 알림 멈춤, 일괄 실행·이미지 배포의 전체 선택과 K8S 인젝터 대상에서 제외. cordon·drain 은 따로.' },
           { kind: 'warn', text: '두 노드를 동시에 비우지 않기.' },
           { kind: 'warn', text: 'PDB 로 막히면 담당자와 파드 수 먼저 늘리기.' },
         ],
@@ -1259,6 +1259,7 @@ export const K8S_TOPICS: ManualTopic[] = [
         steps: [
           '「실행」 탭에서 작업 선택, 「실행」.',
           '확인 창에서 대상 수와 실제 명령 확인.',
+          '유지보수 중인 노드는 빠짐. 꼭 필요하면 체크해서 포함.',
           'SSH 접속 정보와 클러스터 이름 입력 후 「실행」.',
         ],
         items: [
@@ -1282,6 +1283,7 @@ export const K8S_TOPICS: ManualTopic[] = [
         ],
         notes: [
           { kind: 'tip', text: '위험이 「낮음」인 작업만. 실패하면 알림 채널로 보냄.' },
+          { kind: 'tip', text: '유지보수 중인 노드는 빼고 실행. 모두 유지보수 중이면 그 차례는 건너뜀.' },
           { kind: 'warn', text: '백업이 같은 노드에만 있으면 노드와 함께 사라짐. 스냅샷에는 Secret 포함.' },
         ],
       },
