@@ -8,6 +8,7 @@ This file provides essential context for AI assistants (Claude and others) worki
 ## riverjin839  custom 요청 
 **"실행" 버튼에 실행 로그 화면(`RunLogPanel`·「로그 보기」 옵션)을 붙이지 않는다 (2026-12-14 변경, D-261).** 실행 결과만 화면에 보이고,
 **오류는 toast(공용 `useToast` 오류 토스트 — 제목 + 구체적 사유 한 줄 + 요청 ID 복사)로만** 띄운다. 「실패했습니다」 같은 빈 사유 금지.
+- 예외: K8S 인스펙터 실행 탭의 우측 상단 실행 콘솔(D-368).
 - 실행 결과 자체(콘솔 stdout/stderr `ExecOutputTabs`, 점검 결과 표 등)는 로그가 아니라 결과다 — 그대로 보인다.
 - 기존 화면의 실행 로그 패널(`RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`)은 전부 걷어냈다(2026-12-14). 실행 중 error/warn 줄은
   `useRunLog` 가 실행 끝에 토스트 한 번으로 모아 띄운다. 저장된 실행 이력 보기(인스펙터 실행 이력·적용 이력)는 기록 화면이라 남긴다. 상세 `DESIGN_SYSTEM.md` §12.9.1.
