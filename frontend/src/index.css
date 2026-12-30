@@ -104,6 +104,9 @@
     --chart-6: 192 70% 45%;   /* cyan */
     --chart-7: 24 80% 52%;    /* orange */
     --chart-8: 215 15% 50%;   /* slate */
+    /* 자원 표의 요청·사용 막대 — 기본은 차트 1·2번. 테마가 따로 정할 수 있다(D-376). */
+    --meter-req: var(--chart-1);
+    --meter-use: var(--chart-2);
     /* 글자 전용 파생(D-152) — 배지 `bg-chart-N/15 text-chart-N-text` 의 글자색. 면·선은 위 --chart-N 그대로.
        card·background·secondary·muted 및 그 위 15% 배지 면에서 모두 4.5:1 이상(명도만 조정, 색상·채도 유지). */
     --chart-1-text: 217 70% 42%;
@@ -243,7 +246,7 @@
   }
 
   /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연한 고스트 그레이 #f7f7fa 바탕(D-350) 위 흰 행·카드(D-309) · 회색 #ddd 선 ·
-     링크 파랑 hsl(240 100% 47%) · 액션 보라 #5c51d6(D-322) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
+     링크 파랑 #1668B8 · 액션 마젠타 #C4127F(D-376) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
      - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-312 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
@@ -255,27 +258,27 @@
     --card-foreground: 0 0% 0%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 0%;
-    --primary: 245 61.9% 57.8%;
+    --primary: 323 83% 42%;              /* #C4127F 마젠타(D-376) */
     --primary-foreground: 0 0% 100%;
-    --primary-text: 240 100% 47%;
+    --primary-text: 210 79% 40%;          /* #1668B8 링크(D-376) */
     --secondary: 240 13% 91.5%;
     --secondary-foreground: 0 0% 0%;
     --muted: 240 13% 91.5%;
     --muted-foreground: 0 0% 35%;
-    --accent: 245 60% 96%;
+    --accent: 210 75% 95%;
     --accent-foreground: 0 0% 0%;
     --destructive: 2 64% 48%;
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 87%;
     --input: 240 4% 53%;                  /* 바탕 대비 3:1 이상 */
-    --ring: 245 61.9% 57.8%;
+    --ring: 323 83% 42%;
     --radius: 0.5rem;
 
     /* 회색 바탕 위 흰 행(D-309) — 회색은 전부 바탕과 같은 색조(D-329) */
     --topbar: 240 16% 95.5%;
     --sheet-head: 240 13% 91.5%;
     --sheet-row: 0 0% 100%;
-    --sheet-row-hover: 262 75% 96%;
+    --sheet-row-hover: 210 75% 95%;       /* 분홍 행은 오류로 읽혀 옅은 파랑 */
     --sheet-gap: 240 20% 97.5%;
 
     --sidebar: 0 0% 17%;
@@ -301,7 +304,7 @@
     --status-neutral: 0 0% 60%;
     --status-neutral-bg: 0 0% 92%;
     --status-healthy-text: 118 50% 27%;
-    --status-warning-text: 30 90% 30%;
+    --status-warning-text: 36 100% 28%;
     --status-critical-text: 2 64% 40%;
     --status-info-text: 206 82% 34%;
     --status-unknown-text: 0 0% 35%;
@@ -324,6 +327,9 @@
     --chart-7-text: 0 0% 35%;
     --chart-8-text: 175 50% 26%;
 
+    --meter-req: 207 78% 48%;
+    --meter-use: 323 83% 42%;
+
     --surface-container-lowest: 0 0% 100%;
     --surface-container-low: 240 22% 98%;
     --surface-container: 240 20% 97.5%;
@@ -331,8 +337,8 @@
     --surface-container-highest: 240 13% 90.5%;
 
     /* 공통 디자인 규칙(D-322) — 아래 「공통 디자인 규칙」 블록이 쓴다 */
-    --primary-hover: 245 42.9% 31.6%;     /* #342e73 */
-    --action-text: 245 61.9% 57.8%;       /* #5c51d6 — 글자에는 hover 때만 */
+    --primary-hover: 323 83% 31%;
+    --action-text: 323 83% 40%;           /* 글자에는 hover 때만 */
     --text-subtle: rgb(0 0 0 / 0.65);
     --text-modal: rgb(0 0 0 / 0.6);       /* #0009 */
     --text-disabled: #757575;
@@ -342,6 +348,94 @@
     --detail-divider: #e8e8e8;
     --editor-text: #000;
     --editor-ui: #333;
+  }
+
+
+  /* 라이트의 상단바(홈 제외)는 navy-magenta 의 남색 + 마젠타 선(D-377). 바 안의 버튼·탭·메뉴가 읽히도록 토큰을 통째로 바꾼다 —
+     바 밖으로 뜨는 팝업(portal)은 라이트 그대로다. */
+  html.manager .topbar-page {
+    --topbar: 218 87% 12.4%;
+    --background: 218 87% 12.4%;
+    --foreground: 222 100% 97.5%;
+    --card: 218 78% 18%;
+    --card-foreground: 222 100% 97.5%;
+    --popover: 218 78% 18%;
+    --popover-foreground: 222 100% 97.5%;
+    --primary: 323 85% 53%;
+    --primary-foreground: 220 88% 6.7%;
+    --primary-hover: 323 85% 62%;
+    --primary-text: 207 90% 68%;
+    --action-text: 325 100% 71%;
+    --ring: 325 100% 71%;
+    --secondary: 218 62% 23%;
+    --secondary-foreground: 222 100% 97.5%;
+    --muted: 218 62% 23%;
+    --muted-foreground: 218 42% 76%;
+    --accent: 218 62% 25%;
+    --accent-foreground: 222 100% 97.5%;
+    --border: 219 58% 29%;
+    --input: 218 36% 48%;
+    --button-border: hsl(var(--input));
+    --sheet-row-hover: 218 62% 26%;
+    --surface-container-high: 218 66% 22%;
+    --status-warning-text: 40 95% 66%;
+    --status-critical-text: 0 84% 70%;
+    --status-healthy-text: 142 71% 55%;
+    --status-info-text: 199 89% 65%;
+    --status-unknown-text: 218 42% 76%;
+    --text-subtle: rgb(255 255 255 / 0.65);
+    --text-disabled: #9a9a9a;
+    color: hsl(var(--foreground));
+    border-bottom: 2px solid hsl(323 85% 53%);
+  }
+
+  /* ── navy-magenta (D-376) — `dark navy-magenta` 두 클래스를 함께 단다: 다크 규칙(그림자·상태색·차트)을 그대로 받고 바탕·포인트만 바꾼다.
+     마젠타 버튼 글자는 남색(흰 글자는 대비 4.0). */
+  html.dark.navy-magenta {
+    --background: 218 87% 12.4%;          /* #04183B */
+    --foreground: 222 100% 97.5%;
+    --card: 218 78% 18%;                  /* #0A2452 */
+    --card-foreground: 222 100% 97.5%;
+    --popover: 218 78% 18%;
+    --popover-foreground: 222 100% 97.5%;
+    --primary: 323 85% 53%;               /* #ED1F9E */
+    --primary-foreground: 220 88% 6.7%;
+    --primary-text: 207 90% 68%;          /* #64B5F7 링크 */
+    --status-warning-text: 40 95% 66%;
+    --primary-hover: 323 85% 62%;
+    --action-text: 325 100% 71%;
+    --ring: 325 100% 71%;
+    --secondary: 218 62% 23%;
+    --secondary-foreground: 222 100% 97.5%;
+    --muted: 218 62% 23%;
+    --muted-foreground: 218 42% 74%;
+    --accent: 218 62% 25%;
+    --accent-foreground: 222 100% 97.5%;
+    --border: 219 58% 29%;
+    --input: 218 36% 48%;
+
+    --topbar: 218 87% 10%;
+    --sheet-head: 218 62% 23%;
+    --sheet-row: 218 78% 18%;
+    --sheet-row-hover: 218 62% 26%;
+    --sheet-gap: 218 87% 12.4%;
+
+    --sidebar: 218 90% 9%;
+    --sidebar-foreground: 222 100% 97.5%;
+    --sidebar-muted-foreground: 218 42% 74%;
+    --sidebar-accent: 218 62% 23%;
+    --sidebar-accent-foreground: 222 100% 97.5%;
+    --sidebar-border: 219 58% 22%;
+    --sidebar-primary: 323 85% 53%;
+
+    --surface-container-lowest: 218 87% 12.4%;
+    --surface-container-low: 218 82% 15%;
+    --surface-container: 218 78% 18%;
+    --surface-container-high: 218 66% 22%;
+    --surface-container-highest: 218 58% 27%;
+
+    --meter-req: 207 78% 54%;
+    --meter-use: 325 100% 71%;
   }
 
 }
@@ -726,7 +820,9 @@ html .btn-raised:disabled { opacity: 0.45; box-shadow: none; }
   -webkit-text-fill-color: transparent; color: transparent;
   animation: home-flow 8s linear infinite;
 }
+html.manager .home-flow-text { --flow-b: 285 65% 46%; }
 html.dark .home-flow-text { --flow-b: 262 80% 72%; --flow-c: 338 85% 70%; }
+html.navy-magenta .home-flow-text { --flow-b: 207 85% 66%; --flow-c: 325 100% 71%; }
 @keyframes home-flow { to { background-position: 300% 0; } }
 @media (prefers-reduced-motion: reduce) { .home-flow-text { animation: none; } }
 @keyframes neon-breathe {

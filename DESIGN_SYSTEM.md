@@ -426,7 +426,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 ## 11. 결정 요약 (한 줄씩)
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
-- **팔레트**: 토큰 기반 바탕 테마 2종(`manager` 기본·`dark` — D-262·D-269) — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
+- **팔레트**: 토큰 기반 바탕 테마 3종(`manager` 기본·`dark`·`navy-magenta` — D-262·D-376) — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
 - **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
@@ -457,16 +457,19 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme`, 기본·fallback `'manager'`)
 
-바탕 테마는 둘이다(D-269, 2026-12-19 — 18종 + 강조색 6종에서 축소).
+바탕 테마는 셋이다(D-376 — 2종 D-269 에 `navy-magenta` 를 더함).
 
 | `<html>` 클래스 | 성격 |
 |---|---|
-| `html.manager` | **기본**(D-262) · Manager 클래식 — 연한 고스트 그레이 바탕(`#F7F7FA`, D-350) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 보라 `#5c51d6`·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 연한 고스트 그레이 바탕(`#F7F7FA`, D-350) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 마젠타 `#C4127F`(D-376)·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
+| `html.dark.navy-magenta` | 다크 규칙 위에 남색 바탕 `#04183B`·카드 `#0A2452`·링크 `#64B5F7`·액션 마젠타 `#ED1F9E`(버튼 글자는 남색). `dark:` 유틸·다크 분기는 그대로 적용된다(D-376) |
+
+자원 표의 요청·사용 막대와 선은 `--meter-req`·`--meter-use`(`bg-meter-req`·`bg-meter-use`)를 쓴다. 기본은 차트 1·2번이고 `manager`·`navy-magenta` 만 따로 정한다.
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
 서버 값을 화면에 적용하고, 사용자가 바꾼 순간에만 저장한다. 예전 테마 값은 `toTheme`(themeStore·index.html 같은 규칙)이
-다크 계열(`dark`·`umber`·`journal`·`picasso-portrait`·`electropop`)은 `dark`, 나머지는 `manager` 로 읽는다.
+`navy-magenta` 는 그대로, 다크 계열(`dark`·`umber`·`journal`·`picasso-portrait`·`electropop`)은 `dark`, 나머지는 `manager` 로 읽는다.
 
 핵심 원칙: **모든 색·라운딩은 테마별로 값이 달라지므로 고정값 대신 토큰을 쓴다.**
 Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단계
@@ -780,7 +783,7 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 - **도움말·사용자 메뉴는 오른쪽 끝**: 우측 그룹 마지막의 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로
   도움말(?)·사용자(아바타) 버튼을 그린다(32px 테두리 버튼, 툴팁·flyout 은 버튼 아래 `placement="bottom"`). flyout 상태가
   `Sidebar` 에 남아 있어 키보드·hover 규약(§12.8)이 그대로다. 상단바에는 인사말·날짜를 두지 않는다.
-- **상단바 바탕**: `bg-topbar`(`--topbar`) — 라이트는 바탕보다 조금 진한 회색, 다크는 바탕과 같다(D-309).
+- **상단바 바탕**: `bg-topbar`(`--topbar`) — 라이트는 홈(`/`)만 바탕보다 조금 진한 회색이고, 나머지 화면은 남색 + 마젠타 2px 밑줄(`.topbar-page`, D-377). 다크는 바탕과 같다(D-309). 상단바에 넣는 화면 머리는 토큰 색을 써야 두 바탕에서 모두 읽힌다.
 - **메인 레일은 떠 있는 바**: `bg-background`(라이트는 흰 면) + `border` + `shadow-rail`(`--rail-shadow`, 어두운 테마는
   `index.css` 에서 더 짙게) + `rounded-md`. 화면 왼쪽·위·아래 `NAV_GAP`(8px) 여백, 본문은 `NAV_OFFSET`(여백 2개 + 레일 폭)에서
   시작한다 — 레일 기준 위치(본문 여백·flyout·AI 패널)는 이 두 상수로만 계산한다. 레일에 어두운 `--sidebar-*` 토큰을 덮어쓰지 않는다.
@@ -1312,17 +1315,17 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 모달 본문 | `--text-modal` `#0009`(검정 60%) | `ui/dialog`·`aria-modal="true"` 자동. 제목·입력·버튼 글자는 기본색 |
 | 비활성·자리표시자 | `#757575` + 투명도 .5 | 자동. 채운 버튼은 흰 글자를 두고 투명도만 준다 |
 | 편집기 도구 막대 / 본문 | `#333` / `#000` | `.editor-toolbar` / 자동 |
-| 링크 | `hsl(240 100% 47%)` 파랑 | `text-primary` |
-| 액션·hover | `#5c51d6` 보라 | 면·테두리는 `bg-primary`·`border-primary`, **글자에는 hover 때만**(자동) |
-| 기본 버튼 | 테두리 입력칸과 같은 `--input`(라이트 `#82828C`, D-330) · 글자 `#000` · hover 테두리·글자 `#5c51d6` | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
-| 주 버튼 | 바탕 `#5c51d6` · hover `#342e73` | `Button`·`BTN_PRIMARY` — `bg-primary` 버튼이면 자동 |
+| 링크 | 라이트 `#1668B8` · 다크 밝은 파랑 · navy-magenta `#64B5F7` (D-376) | `text-primary` |
+| 액션·hover | 라이트 `#C4127F` · 다크 `#5c51d6` · navy-magenta `#ED1F9E` (D-376) | 면·테두리는 `bg-primary`·`border-primary`, **글자에는 hover 때만**(자동) |
+| 기본 버튼 | 테두리 입력칸과 같은 `--input`(라이트 `#82828C`, D-330) · 글자 `#000` · hover 테두리·글자 액션 색 | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
+| 주 버튼 | 바탕 액션 색 · hover `--primary-hover` | `Button`·`BTN_PRIMARY` — `bg-primary` 버튼이면 자동 |
 | 모달 안 버튼 모서리 | 4px | 자동 |
 | 상세 섹션(키 = 값) | 테두리 `#d0d1d6` · 8px · 바탕 `#f7f8fd` · 안쪽 여백 16px 24px · 구분선 `#e8e8e8` · 라벨 13px 65% · 값 14px 굵게 | `<dl className="detail-section">` + `dt`·`dd` (묶을 때는 `<div className="contents">`) |
 
 - `text-primary` 는 **링크**다. 선택된 탭·칩은 면이나 밑줄로 알리고 글자는 기본색이다 — `role="tab"`·`aria-current`·`aria-pressed`·`aria-selected`·`bg-primary/10~20`·`border-primary`·`data-[state=active|checked]` 와 아이콘(`svg`)이면 자동. 강조 문구에 `text-primary` 를 쓰지 않는다.
 - 위험·경고 글자색(`text-status-critical`·`text-status-warning`)을 단 버튼은 hover 에도 그 색을 지킨다.
-- 다크 테마는 역할이 같고 읽히는 값만 다르다(액션 면은 같은 `#5c51d6`, hover 글자는 밝은 보라, 링크는 밝은 파랑).
-- 예외: DevOps 홈 제목 그라디언트(D-259)는 액션 보라에서 시작하는 장식이라 남긴다.
+- 다크 테마는 역할이 같고 읽히는 값만 다르다(`dark` 의 액션 면은 `#5c51d6`, hover 글자는 밝은 보라, 링크는 밝은 파랑).
+- 예외: DevOps 홈 제목 그라디언트(D-259)는 액션 색에서 시작하는 장식이라 남긴다.
 - 저장소에 CKEditor·Ant Design·React Flow 는 없다 — 편집기는 TipTap, 버튼·모달은 공용 부품에 같은 값을 입혔다. React Flow 를 들이면 다크 모드 글자색은 `#f8f8f8` 로 한다.
 - 자리표시자는 흰 바탕 대비가 약 1.9:1 이다(사용자 지정 값) — 꼭 읽어야 하는 안내는 자리표시자가 아니라 라벨로 쓴다. 비워 두면 실제로 쓰는 기본값을 보일 때만 「기본: 값」 + `placeholder:text-muted-foreground placeholder:opacity-100` 으로 진하게 한다(`RouteModelInput`).
 

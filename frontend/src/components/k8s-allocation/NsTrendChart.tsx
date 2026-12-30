@@ -90,8 +90,8 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
                   {...CHART_TOOLTIP_PROPS}
                 />
                 <Legend {...CHART_LEGEND_PROPS} formatter={(v) => (v === 'req' ? 'request' : v === 'use' ? '실사용' : v === 'quota' ? 'Quota 한도' : 'Quota 사용')} />
-                <Line type="monotone" dataKey="req" stroke="hsl(var(--chart-1))" dot={false} strokeWidth={2} connectNulls />
-                <Line type="monotone" dataKey="use" stroke="hsl(var(--chart-2))" dot={false} strokeWidth={2} connectNulls />
+                <Line type="monotone" dataKey="req" stroke="hsl(var(--meter-req))" dot={false} strokeWidth={2} connectNulls />
+                <Line type="monotone" dataKey="use" stroke="hsl(var(--meter-use))" dot={false} strokeWidth={2} connectNulls />
                 {showQuota && hasQuota && <Line type="stepAfter" dataKey="quota" stroke="hsl(var(--chart-3))" dot={false} strokeDasharray="6 3" connectNulls />}
                 {showQuota && hasQuota && <Line type="monotone" dataKey="quotaUsed" stroke="hsl(var(--chart-4))" dot={false} strokeDasharray="2 2" connectNulls />}
               </LineChart>
