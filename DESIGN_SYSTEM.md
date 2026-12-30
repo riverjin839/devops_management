@@ -463,7 +463,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 |---|---|
 | `html.manager` | **기본**(D-262) · Manager 클래식 — 연한 고스트 그레이 바탕(`#F7F7FA`, D-350) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 액션 마젠타 `#C4127F`(D-375)·링크 파랑·검정 글자(D-322, §12.18) · 차콜 사이드바 · 8px 라운딩(D-312) · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
-| `html.dark.navy-magenta` | 다크 규칙 위에 남색 바탕 `#04183B`·카드 `#0A2452`·링크 `#2C92E5`·액션 마젠타 `#ED1F9E`(버튼 글자는 남색). `dark:` 유틸·다크 분기는 그대로 적용된다(D-375) |
+| `html.dark.navy-magenta` | 다크 규칙 위에 남색 바탕 `#04183B`·카드 `#0A2452`·링크 `#64B5F7`·액션 마젠타 `#ED1F9E`(버튼 글자는 남색). `dark:` 유틸·다크 분기는 그대로 적용된다(D-375) |
 
 자원 표의 요청·사용 막대와 선은 `--meter-req`·`--meter-use`(`bg-meter-req`·`bg-meter-use`)를 쓴다. 기본은 차트 1·2번이고 `manager`·`navy-magenta` 만 따로 정한다.
 
@@ -1314,7 +1314,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 모달 본문 | `--text-modal` `#0009`(검정 60%) | `ui/dialog`·`aria-modal="true"` 자동. 제목·입력·버튼 글자는 기본색 |
 | 비활성·자리표시자 | `#757575` + 투명도 .5 | 자동. 채운 버튼은 흰 글자를 두고 투명도만 준다 |
 | 편집기 도구 막대 / 본문 | `#333` / `#000` | `.editor-toolbar` / 자동 |
-| 링크 | `hsl(240 100% 47%)` 파랑 | `text-primary` |
+| 링크 | 라이트 `#1668B8` · 다크 밝은 파랑 · navy-magenta `#64B5F7` (D-375) | `text-primary` |
 | 액션·hover | 라이트 `#C4127F` · 다크 `#5c51d6` · navy-magenta `#ED1F9E` (D-375) | 면·테두리는 `bg-primary`·`border-primary`, **글자에는 hover 때만**(자동) |
 | 기본 버튼 | 테두리 입력칸과 같은 `--input`(라이트 `#82828C`, D-330) · 글자 `#000` · hover 테두리·글자 액션 색 | `Button variant="outline"`·`BTN` — `border border-border rounded-xl` 버튼이면 자동. `bg-secondary` 를 적어도 흰 면이고, 켜진 토글(`aria-pressed`)·열린 메뉴(`aria-expanded`)만 회색이다. `rounded-lg` 로 적으면 규칙이 걸리지 않는다 |
 | 주 버튼 | 바탕 액션 색 · hover `--primary-hover` | `Button`·`BTN_PRIMARY` — `bg-primary` 버튼이면 자동 |

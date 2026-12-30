@@ -246,7 +246,7 @@
   }
 
   /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연한 고스트 그레이 #f7f7fa 바탕(D-350) 위 흰 행·카드(D-309) · 회색 #ddd 선 ·
-     링크 파랑 hsl(240 100% 47%) · 액션 보라 #5c51d6(D-322) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
+     링크 파랑 #1668B8 · 액션 마젠타 #C4127F(D-375) · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
      - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-312 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
@@ -260,7 +260,7 @@
     --popover-foreground: 0 0% 0%;
     --primary: 323 83% 42%;              /* #C4127F 마젠타(D-375) */
     --primary-foreground: 0 0% 100%;
-    --primary-text: 240 100% 47%;
+    --primary-text: 210 79% 40%;          /* #1668B8 링크(D-375) */
     --secondary: 240 13% 91.5%;
     --secondary-foreground: 0 0% 0%;
     --muted: 240 13% 91.5%;
@@ -304,7 +304,7 @@
     --status-neutral: 0 0% 60%;
     --status-neutral-bg: 0 0% 92%;
     --status-healthy-text: 118 50% 27%;
-    --status-warning-text: 30 90% 30%;
+    --status-warning-text: 36 100% 28%;
     --status-critical-text: 2 64% 40%;
     --status-info-text: 206 82% 34%;
     --status-unknown-text: 0 0% 35%;
@@ -362,7 +362,8 @@
     --popover-foreground: 222 100% 97.5%;
     --primary: 323 85% 53%;               /* #ED1F9E */
     --primary-foreground: 220 88% 6.7%;
-    --primary-text: 207 78% 54%;          /* #2C92E5 링크 */
+    --primary-text: 207 90% 68%;          /* #64B5F7 링크 */
+    --status-warning-text: 40 95% 66%;
     --primary-hover: 323 85% 62%;
     --action-text: 325 100% 71%;
     --ring: 325 100% 71%;
