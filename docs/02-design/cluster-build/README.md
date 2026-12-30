@@ -516,7 +516,7 @@ PEP ──작업 요청──▶ 실행 클러스터 ──SSH──▶ 설치�
 ## 14. 자동 채우기 (제안)
 
 > 상태: **검토·목업만**(2026-12-30 요청). 구현 전. 눌러 보는 목업: [`mockup/auto.html`](mockup/auto.html)(예시 데이터).
-> 전제: 폐쇄망이지만 Nexus 프록시로 외부 저장소를 그때그때 읽을 수 있다.
+> 전제: 두 환경을 모두 통과해야 한다 — 외부에서 **직접** 받는 환경(Nexus 없음)과, 폐쇄망에서 **Nexus 프록시**로 받는 환경.
 
 ### 14.1 지금 막히는 곳
 
@@ -530,7 +530,21 @@ PEP ──작업 요청──▶ 실행 클러스터 ──SSH──▶ 설치�
 
 ### 14.2 설계
 
-- **저장소(Nexus)**: 주소 하나(공통 서비스에 등록한 Nexus 가 있으면 가져옴)와 선택 계정(암호화 저장, GitLab 토큰과 같은 방식).
+**받는 곳은 `직접`(기본) · `Nexus` 중 고른다.** Nexus 를 설정하지 않아도 준비 확인부터 설치까지 막히지 않아야 한다.
+
+| | 직접 | Nexus |
+|---|---|---|
+| 설정할 것 | 없음 | 주소(선택 계정) |
+| Kubespray·보고기 이미지 | `quay.io` · `ghcr.io` | 프록시 주소 |
+| `extravars.yml` 저장소 변수 | 만들지 않음(Kubespray 기본값) | 아래 변수 생성 |
+| 버전 조회 | github.com | github.com 프록시 |
+| 설치 파일 확인 | 원본 주소 | 프록시 주소 |
+
+- 접속이 안 돼도 방식을 저절로 바꾸지 않는다(폐쇄망에서 외부를 두드리지 않게). Nexus 에 프록시가 없는 원본은 그 줄만 `직접`으로 둘 수 있다.
+- 지금 코드의 기본값이 직접 방식이라, 직접 환경에서 준비 확인을 막는 것은 빈 보고기 이미지뿐이다. 보고기 이미지는 2026-12-30 에 로그인 없이 `ghcr.io` 에서 조회됐다(2.67.0).
+- 버전 조회는 PEP, 이미지는 실행 클러스터, 설치 파일은 설치할 노드에서 나간다. 확인은 실제로 나가는 곳에서 한다. HTTP 프록시를 거치는 환경은 다루지 않았다.
+
+- **Nexus 방식**: 주소 하나(공통 서비스에 등록한 Nexus 가 있으면 가져옴)와 선택 계정(암호화 저장, GitLab 토큰과 같은 방식).
   `GET /service/rest/v1/repositories` 의 `attributes.proxy.remoteUrl` 로 원본별 프록시를 찾고, 하나씩 받아 보고 저장한다. 못 찾은 줄은 손으로 고른다.
 - **변수**: `kube_image_repo`·`quay_image_repo`·`docker_image_repo`·`github_image_repo`·`github_url`·`dl_k8s_io_url`·`get_helm_url`·`storage_googleapis_url`.
   Cilium 은 v2.32.0 이 `cilium install` 을 저장소 지정 없이 부르므로 `cilium_install_extra_flags: "--repository …"` 가 필요하다.
