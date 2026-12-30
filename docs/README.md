@@ -78,7 +78,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
   - [02-design/spreadsheet/PLAN.md](02-design/spreadsheet/PLAN.md) — **시트(Excel 호환 문서) 계획 초안**: `/sheets` 목록·Excel 배치 편집기·xlsx 가져오기(호환 보고서 · 오류는 토스트, 실행 로그 화면 없음), xlsx 왕복 호환(백엔드 openpyxl I/O · 브라우저 수식 계산 · 미지원 파트 보관/복원), 데이터 모델·API·디자인 규칙 충돌·결정 사항 (계획만)
   - [02-design/k8s-efficiency-automation.md](02-design/k8s-efficiency-automation.md) — K8S 자원 효율화 자동화(request 축소 추천·적용/롤백·NS 정책·Quota 탄력·CR 어댑터) 설계와 안전장치
   - [02-design/ops-control-plane/ops-control-plane-proposal.md](02-design/ops-control-plane/ops-control-plane-proposal.md) — **운영 관리 평면 고도화 제안**(Cloudera Manager 설계 원리 적용): 기준 설정 계층·편차 판정, 컴포넌트 Health·수집 생존 신호, 통합 이벤트·유지보수 모드. 그림 원본 `drawio/`(생성기 `_src/build_figures.py`)
-  - [02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md](02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md) — **Cloudera Data Services 1.5.4 호스트 아키텍처**(ECS·OpenShift 호스트 역할·사양·OS·스토리지·포트·DNS 원문 정리)와 PEP 호스트 준비도 점검 설계·목업(설계만)
+  - [02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md](02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md) — **Cloudera Data Services 1.5.4 호스트 아키텍처**(ECS·OpenShift 호스트 역할·사양·OS·스토리지·포트·DNS 원문 정리)와 K8S 인스펙터·노드 에이전트 비교 검토(빠진 CDP 검사 21개 구현)
 - 완료된 기능의 옛 계획·설계·리포트(`archive/`·`superpowers/`·`01-plan/`, 2026-05)는 정리했다 — 필요하면 git 이력에서 꺼내 본다.
 
 > 참고: AI 어시스턴트 컨텍스트는 루트 [CLAUDE.md](../CLAUDE.md), 재사용 작업 절차는
