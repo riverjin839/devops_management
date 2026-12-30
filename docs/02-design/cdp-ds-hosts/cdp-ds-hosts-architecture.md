@@ -288,7 +288,7 @@ ECS 에서도 같은 용량을 Longhorn(블록) · Local Path(로컬) · 내장/
 > `residue.prejoin` 의 경로 목록에 docker 경로를 넣으면 안 된다. 이 검사는 경로가 **있기만 해도** 실패로 보는데,
 > Cloudera 는 docker 경로를 설치 전에 **미리 만들라고** 한다. 그래서 "비어 있는가"를 보는 `cdp.leftover` 를 따로 둔다.
 
-### 8-4. 구현한 검사 (21개, D-341)
+### 8-4. 구현한 검사 (21개, D-369)
 
 정의는 `backend/app/services/cdp_checks.py` 한 곳에 있고, 배포하면 기본 항목으로 들어간다. 명령과 기준은 화면에서 본다.
 
