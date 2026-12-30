@@ -9,22 +9,20 @@
 
 ## [Unreleased]
 
-2.65.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.66.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.66.0] - 2026-12-30
 
 ### Added
 - **K8S 인스펙터 실행 콘솔** — 실행하면 우측 상단에 터미널 모양 창이 떠서 단계별 명령(관리자)·읽은 값·판정을 보여 줍니다. 운영레벨에 따라 모양이 다르고, 접거나 새 창으로 뺄 수 있습니다.
+- 시트(`/sheets/:id`) 수식 함수 추가 — COUNTA·UPPER·VALUE·OFFSET·INDIRECT·XMATCH·SUBTOTAL·TEXTBEFORE·TEXTAFTER·UNIQUE·FILTER·SORT·SORTBY·SEQUENCE·LET. `_xlfn._xlws.` 가 붙은 xlsx 수식도 계산한다. 여러 칸 결과는 첫 값만 보인다.
+- 시트 수식에서 MAX·MIN·MATCH·CHOOSE·SUBSTITUTE·LARGE·SMALL·MEDIAN·STDEV.S·VAR.S·PERCENTILE·QUARTILE·RANK 등이 `#NAME?` 로 나오던 문제(수식 라이브러리에 이름만 있고 비어 있던 함수).
+- 범위끼리 연산(`SUM(A1:A5*2)`·`SUMPRODUCT((A1:A5>1)*(B1:B5="a"))`·`SUM(IF(B1:B5="a",A1:A5))`)이 첫 칸만 계산하던 문제, `--TRUE` 가 1 이 되지 않던 문제, TRIM 이 가운데 연속 공백을 줄이지 않던 문제.
 
 ## [2.65.1] - 2026-12-30
 
 ### Fixed
 - **K8S 인젝터가 유지보수 중인 노드에도 실행되던 문제** — Bash·Ansible 작업은 유지보수 중인 노드를 대상에서 뺀다. 꼭 필요하면 실행 확인 창에서 체크해 넣는다. 정기 실행은 늘 빼고, 대상이 모두 유지보수 중이면 그 차례를 건너뛴다.
-
-### Added
-- 시트(`/sheets/:id`) 수식 함수 추가 — COUNTA·UPPER·VALUE·OFFSET·INDIRECT·XMATCH·SUBTOTAL·TEXTBEFORE·TEXTAFTER·UNIQUE·FILTER·SORT·SORTBY·SEQUENCE·LET. `_xlfn._xlws.` 가 붙은 xlsx 수식도 계산한다. 여러 칸 결과는 첫 값만 보인다.
-
-### Fixed
-- 시트 수식에서 MAX·MIN·MATCH·CHOOSE·SUBSTITUTE·LARGE·SMALL·MEDIAN·STDEV.S·VAR.S·PERCENTILE·QUARTILE·RANK 등이 `#NAME?` 로 나오던 문제(수식 라이브러리에 이름만 있고 비어 있던 함수).
-- 범위끼리 연산(`SUM(A1:A5*2)`·`SUMPRODUCT((A1:A5>1)*(B1:B5="a"))`·`SUM(IF(B1:B5="a",A1:A5))`)이 첫 칸만 계산하던 문제, `--TRUE` 가 1 이 되지 않던 문제, TRIM 이 가운데 연속 공백을 줄이지 않던 문제.
 
 ## [2.65.0] - 2026-12-30
 
