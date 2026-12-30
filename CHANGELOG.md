@@ -11,6 +11,13 @@
 
 2.65.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- 시트(`/sheets/:id`) 수식 함수 추가 — COUNTA·UPPER·VALUE·OFFSET·INDIRECT·XMATCH·SUBTOTAL·TEXTBEFORE·TEXTAFTER·UNIQUE·FILTER·SORT·SORTBY·SEQUENCE·LET. `_xlfn._xlws.` 가 붙은 xlsx 수식도 계산한다. 여러 칸 결과는 첫 값만 보인다.
+
+### Fixed
+- 시트 수식에서 MAX·MIN·MATCH·CHOOSE·SUBSTITUTE·LARGE·SMALL·MEDIAN·STDEV.S·VAR.S·PERCENTILE·QUARTILE·RANK 등이 `#NAME?` 로 나오던 문제(수식 라이브러리에 이름만 있고 비어 있던 함수).
+- 범위끼리 연산(`SUM(A1:A5*2)`·`SUMPRODUCT((A1:A5>1)*(B1:B5="a"))`·`SUM(IF(B1:B5="a",A1:A5))`)이 첫 칸만 계산하던 문제, `--TRUE` 가 1 이 되지 않던 문제, TRIM 이 가운데 연속 공백을 줄이지 않던 문제.
+
 ## [2.65.0] - 2026-12-30
 
 ### Added
@@ -25,13 +32,6 @@
 - K8S 운영 — 상태를 읽지 못한 클러스터가 지역 표의 위험·경고 어디에도 세지지 않던 것을 「알 수 없음」 열로 보인다.
 - K8S 운영·클러스터 상태 — 점검 결과가 하나도 없는 클러스터가 「정상」·「문제 없음」으로 보이던 것을 「결과 없음」으로 바꿨다.
 - K8S 운영 — 구성·NIC 탭에서 「지역 목록」을 누르면 주소만 바뀌고 화면은 그대로이던 것을 고쳤다.
-
-### Added
-- 시트(`/sheets/:id`) 수식 함수 추가 — COUNTA·UPPER·VALUE·OFFSET·INDIRECT·XMATCH·SUBTOTAL·TEXTBEFORE·TEXTAFTER·UNIQUE·FILTER·SORT·SORTBY·SEQUENCE·LET. `_xlfn._xlws.` 가 붙은 xlsx 수식도 계산한다. 여러 칸 결과는 첫 값만 보인다.
-
-### Fixed
-- 시트 수식에서 MAX·MIN·MATCH·CHOOSE·SUBSTITUTE·LARGE·SMALL·MEDIAN·STDEV.S·VAR.S·PERCENTILE·QUARTILE·RANK 등이 `#NAME?` 로 나오던 문제(수식 라이브러리에 이름만 있고 비어 있던 함수).
-- 범위끼리 연산(`SUM(A1:A5*2)`·`SUMPRODUCT((A1:A5>1)*(B1:B5="a"))`·`SUM(IF(B1:B5="a",A1:A5))`)이 첫 칸만 계산하던 문제, `--TRUE` 가 1 이 되지 않던 문제, TRIM 이 가운데 연속 공백을 줄이지 않던 문제.
 
 ## [2.64.0] - 2026-12-30
 
