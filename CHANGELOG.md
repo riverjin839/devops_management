@@ -11,17 +11,17 @@
 
 2.64.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
-## [2.64.0] - 2026-12-30
-
-### Added
-- **사용 매뉴얼에 「시작하기」와 「폐쇄망 개발」** — 첫 로그인·화면 찾기·권한과, 소스 반입부터 K8S 재배포까지의 명령을 담았다. 시스템 설정·노드 메트릭·인스펙터·TCPDUMP 매뉴얼에는 클러스터 등록, 백업·복구, 에이전트 설치, 결과와 판정의 뜻을 더했다.
-
 ### Added
 - 시트(`/sheets/:id`) 수식 함수 추가 — COUNTA·UPPER·VALUE·OFFSET·INDIRECT·XMATCH·SUBTOTAL·TEXTBEFORE·TEXTAFTER·UNIQUE·FILTER·SORT·SORTBY·SEQUENCE·LET. `_xlfn._xlws.` 가 붙은 xlsx 수식도 계산한다. 여러 칸 결과는 첫 값만 보인다.
 
 ### Fixed
 - 시트 수식에서 MAX·MIN·MATCH·CHOOSE·SUBSTITUTE·LARGE·SMALL·MEDIAN·STDEV.S·VAR.S·PERCENTILE·QUARTILE·RANK 등이 `#NAME?` 로 나오던 문제(수식 라이브러리에 이름만 있고 비어 있던 함수).
 - 범위끼리 연산(`SUM(A1:A5*2)`·`SUMPRODUCT((A1:A5>1)*(B1:B5="a"))`·`SUM(IF(B1:B5="a",A1:A5))`)이 첫 칸만 계산하던 문제, `--TRUE` 가 1 이 되지 않던 문제, TRIM 이 가운데 연속 공백을 줄이지 않던 문제.
+
+## [2.64.0] - 2026-12-30
+
+### Added
+- **사용 매뉴얼에 「시작하기」와 「폐쇄망 개발」** — 첫 로그인·화면 찾기·권한과, 소스 반입부터 K8S 재배포까지의 명령을 담았다. 시스템 설정·노드 메트릭·인스펙터·TCPDUMP 매뉴얼에는 클러스터 등록, 백업·복구, 에이전트 설치, 결과와 판정의 뜻을 더했다.
 
 ## [2.63.0] - 2026-12-30
 
