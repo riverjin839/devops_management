@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models.node_inspector import NodeInspectCheck
+from app.services.cdp_checks import GROUP as CDP_GROUP
 from app.services.node_param_watch.rules import valid_param_name
 
 MODES = ("regular", "prejoin", "preupgrade")
@@ -46,7 +47,7 @@ def load_checks(db: Session, cluster_id: UUID) -> list[dict[str, Any]]:
 
 def select_for_run(checks: list[dict[str, Any]], mode: str, groups: Optional[list[str]] = None,
                    check_ids: Optional[list[str]] = None) -> list[dict[str, Any]]:
-    """실행에 쓸 정의 — 켜져 있고, 모드에 해당하고, 고른 그룹·검사에 드는 것."""
+    """실행에 쓸 정의 — 켜져 있고, 모드에 해당하고, 고른 그룹·검사에 드는 것. CDP 그룹은 고를 때만 든다(D-369)."""
     out = []
     for c in checks:
         if not c["enabled"]:
@@ -54,6 +55,8 @@ def select_for_run(checks: list[dict[str, Any]], mode: str, groups: Optional[lis
         if c["modes"] and mode not in c["modes"]:
             continue
         if groups and c["group"] not in groups:
+            continue
+        if c["group"] == CDP_GROUP and not groups and not check_ids:
             continue
         if check_ids and c["check_id"] not in check_ids:
             continue
@@ -215,7 +218,7 @@ def validate(defn: dict[str, Any]) -> dict[str, str]:
                 errors["params"] = f"실패 기준 연산자는 {' · '.join(FAIL_OPS)} 중 하나"
             elif not str(params.get("fail_expected") or "").strip():
                 errors["params"] = "실패 기준값(fail_expected)을 넣으세요"
-        for key in ("paths", "packages"):
+        for key in S.PARAM_PLACEHOLDERS:
             if key in params:
                 _str_list(params[key], "params", errors, max_items=200, max_len=500)
     rem = defn.get("remediation") or {}
