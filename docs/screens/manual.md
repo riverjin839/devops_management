@@ -8,4 +8,4 @@
 - **편집**: 제목·요약·섹션 추가/삭제/순서, 본문은 `RichTextEditor`. viewer 는 버튼 비활성. 저장 안 하고 나가면 경고, 그사이 다른 사람이 저장했으면 409.
 - **Frontend**: `hooks/useManuals.ts` → `manualsApi`. 새 화면은 `content/*.ts` 에 토픽(`paths`)을 더한다.
 - **Backend**: `routers/manuals.py` — `GET /manuals`, `PUT`·`DELETE /manuals/{key}`(operator 이상). 저장본은 `app_settings` `manual:<key>`(백업에 포함).
-- **목록에서만 여는 매뉴얼**: `k8s-daily`(K8S 일상 운영 — 특정 화면이 아닌 절차, `paths` 비움).
+- **목록에서만 여는 매뉴얼**(특정 화면이 아닌 절차, `paths` 비움): `getting-started`(시작하기) · `k8s-daily`(K8S 일상 운영) · `airgap-dev`(폐쇄망 개발 — 화면이 없어 `route` 도 비움, 명령은 `docs/airgap-dev-guide/` 와 같게 유지).

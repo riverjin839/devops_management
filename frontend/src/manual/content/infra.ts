@@ -57,8 +57,6 @@ export const INFRA_TOPICS: ManualTopic[] = [
           '「정기 실행」: 그룹별 주기, JOB 이력.',
           '「EXECUTOR」: Bash, Ansible, Python, K8S API 설정.',
           '「노드」: 노드 검사, 노드 추가 전 검사.',
-          '「모범 사례」: 워크로드 보안·안정성·자원 감사.',
-          '「업그레이드 영향」: 제거되는 API, kubelet 버전 차이.',
         ],
       },
       {
@@ -76,6 +74,17 @@ export const INFRA_TOPICS: ManualTopic[] = [
           { kind: 'tip', text: '「중지」: 끝난 EXECUTOR 결과만 저장.' },
           { kind: 'tip', text: '클러스터당 한 번에 하나만 실행.' },
         ],
+      },
+      {
+        id: 'result',
+        title: '결과 읽기',
+        items: [
+          '「통과」: 조건에 맞음.',
+          '「경고」·「실패」: 조건에 맞지 않음. 실패가 더 급함.',
+          '「수집 실패」: 값을 읽지 못함. 접속이나 권한 확인.',
+          '「해당 없음」: 이 클러스터에는 맞지 않는 항목.',
+        ],
+        notes: [{ kind: 'tip', text: '정기 실행의 「SSH N 제외」: SSH 계정이 없어 N개 항목이 빠짐.' }],
       },
       {
         id: 'edit',
@@ -219,6 +228,15 @@ export const INFRA_TOPICS: ManualTopic[] = [
         ],
       },
       {
+        id: 'before',
+        title: '시작 전에',
+        items: [
+          '노드 SSH 계정 필요. 비밀번호 없이 sudo tcpdump 를 쓸 수 있어야 함.',
+          '실제로 호출을 보냄. 운영 서비스면 횟수를 작게 시작.',
+          '가끔 끊기는 문제면 횟수를 늘리기. 최대 50.',
+        ],
+      },
+      {
         id: 'multi',
         title: '여러 지점 캡처',
         steps: [
@@ -232,6 +250,19 @@ export const INFRA_TOPICS: ManualTopic[] = [
         ],
       },
       {
+        id: 'verdict',
+        title: '판정 읽기',
+        body: ['한 줄이 호출 한 번. 왼쪽에서 오른쪽으로 패킷이 지나감.'],
+        items: [
+          '「A → B 구간 유실」: A 까지 왔고 B 에서 안 보임 → 「드롭 추적」.',
+          '「응답 없음」: 도착했지만 답이 없음 → 파드 상태와 로그 확인.',
+          '「응답 돌아오는 길 유실」: 답은 했지만 돌아오지 못함 → 「드롭 추적」, 라우팅 확인.',
+          '「이후 유실」: 지나는 노드가 대상에 없음 → 대상을 더해 다시 실행.',
+          '「RST」: 도착했지만 거부. 유실 아님 → 포트가 열려 있는지 확인.',
+          '「테스트 오류」: 호출 자체가 실패 → 함께 나온 사유 확인.',
+        ],
+      },
+      {
         id: 'trace',
         title: '드롭 추적',
         steps: [
@@ -239,6 +270,10 @@ export const INFRA_TOPICS: ManualTopic[] = [
           '확인 창에서 실행.',
           '판정 한 줄 확인.',
           '표의 칸 클릭 → 원본 출력.',
+        ],
+        notes: [
+          { kind: 'warn', text: '노드에 특권 파드를 잠깐 띄우고 끝나면 지움. 금지된 환경이면 관리자와 먼저 상의.' },
+          { kind: 'tip', text: '원인이 rp_filter 면 「rp_filter 설정」이 고치는 명령을 표시. PEP 가 대신 실행하지 않음.' },
         ],
       },
       {
