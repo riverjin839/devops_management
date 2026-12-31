@@ -47,7 +47,7 @@ export function StepCluster({ draft, patch, versions, runners, branch }: {
   return (
     <div className="flex flex-col gap-3">
       <MacCard title="새 클러스터" bodyPadding="py-2"
-        actions={newer && <Link className="text-sm text-primary hover:underline" to="/build?tab=settings" title="설정 ▸ 버전의 「새 릴리스」로 추가합니다">새 릴리스 {newer.kubespray}</Link>}>
+        actions={newer && <Link className="text-sm text-primary hover:underline" to="/build?tab=versions" title="「버전」 탭의 「새 릴리스」로 추가합니다">새 릴리스 {newer.kubespray}</Link>}>
         <Row label="이름"><input className={INPUT} value={draft.name} disabled={fixed} autoFocus spellCheck={false} onChange={(e) => patch({ name: e.target.value.trim() })} /></Row>
         <Row label="Kubespray" hint="이 클러스터는 이 버전으로 고정됩니다">
           <select className={INPUT} value={draft.kubespray} disabled={fixed} onChange={(e) => patch({ kubespray: e.target.value, k8s: versions.find((v) => v.kubespray === e.target.value)?.k8sMax ?? '', pins: [] })}>

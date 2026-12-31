@@ -1,4 +1,4 @@
-// K8S 구축 ▸ 버전 — Kubespray·K8S 버전마다 설치되는 컴포넌트와, 올릴 때 바뀌는 것(D-379).
+// K8S 구축 ▸ 버전 — 고를 수 있는 Kubespray, 그 Kubespray·K8S 버전마다 설치되는 컴포넌트와, 올릴 때 바뀌는 것(D-379).
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
@@ -8,13 +8,23 @@ import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { BTN } from '@/components/manager/shared';
 import { componentsQuery } from '@/hooks/useClusterBuild';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
-import type { BuildComponents, BuildSettingsInput } from '@/types';
+import type { BuildComponents, BuildSettings } from '@/types';
+import { KubesprayCard } from './KubesprayCard';
 
 const SELECT = cn(fieldClass, 'h-7 px-2 text-sm font-normal');
 const rows = (c: BuildComponents) => [{ name: 'Kubernetes', version: c.k8s }, ...c.components];
 
-export function VersionsTab({ versions }: { versions: BuildSettingsInput['versions'] }) {
-  // 왼쪽이 옛 버전 — 설정의 표는 새 것부터다
+export function VersionsTab({ settings }: { settings: BuildSettings }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <KubesprayCard settings={settings} />
+      <Components versions={settings.versions} />
+    </div>
+  );
+}
+
+function Components({ versions }: { versions: BuildSettings['versions'] }) {
+  // 왼쪽이 옛 버전 — 저장한 표는 새 것부터다
   const shown = versions.slice(0, 4).reverse();
   const [k8s, setK8s] = useState<Record<string, string>>({});
   const [pair, setPair] = useState<[string, string] | null>(null);
@@ -35,7 +45,7 @@ export function VersionsTab({ versions }: { versions: BuildSettingsInput['versio
       <select className={SELECT} value={value} onChange={(e) => onChange(e.target.value)}>{shown.map((v) => <option key={v.kubespray}>{v.kubespray}</option>)}</select></label>
   );
   return (
-    <div className="flex flex-col gap-3">
+    <>
       <MacCard title="버전표" bodyPadding="p-0">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
@@ -77,6 +87,6 @@ export function VersionsTab({ versions }: { versions: BuildSettingsInput['versio
           </div>
         )}
       </MacCard>
-    </div>
+    </>
   );
 }
