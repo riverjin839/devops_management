@@ -164,8 +164,9 @@ def _changes(row: dict[str, Any], base: Optional[dict[str, Any]], base_known: bo
 
 def build_rows(states: list[dict[str, Any]], cfg: dict[str, Any],
                base_states: Optional[list[dict[str, Any]]] = None) -> list[dict[str, Any]]:
-    """states: [{node, interfaces}] → 행. ``base_states`` 가 있으면 그 값과 비교한 ``changes`` 를 붙인다."""
-    rows = [r for st in sorted(states, key=lambda s: s["node"])
+    """states: [{node, interfaces, collected_at?}] → 행. ``base_states`` 가 있으면 그 값과 비교한 ``changes`` 를 붙인다."""
+    rows = [{**r, "reported_at": st["collected_at"].isoformat() if st.get("collected_at") else None}
+            for st in sorted(states, key=lambda s: s["node"])
             for r in _node_rows(st["node"], _inventory_ifaces(st["interfaces"]), cfg, st.get("host_ip"))]
     # 제조사가 클러스터 다수와 다른 NIC
     vendors = Counter(r["vendor"] for r in rows if r["vendor"])

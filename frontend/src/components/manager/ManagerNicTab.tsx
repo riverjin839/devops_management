@@ -24,7 +24,8 @@ import { NicCollectModal } from '@/components/versions';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useNicInventory } from '@/hooks/useNicWatch';
 import { BTN_ICON, SHEET_TD, SHEET_TH, sortClusters } from './shared';
-import type { ManagerCluster, NicInventoryRow, NicLevel } from '@/types';
+import { NIC_LEVEL_RANK, NIC_LEVEL_TEXT, blank, byPlace, compare, flagLevel, isDown, pair } from './nicRows';
+import type { ManagerCluster, NicInventoryRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
 type ColKey = 'node' | 'ip' | 'bond' | 'iface' | 'vendor' | 'ringCur' | 'ringMax' | 'ch' | 'rate' | 'hash' | 'miimon' | 'agg' | 'chg' | 'link';
@@ -39,10 +40,8 @@ interface Col {
   numeric?: boolean;
 }
 
-const pair = (a: number | null, b: number | null) => (a == null && b == null ? '—' : `${formatNumber(a)} / ${formatNumber(b)}`);
 const changeText = (c: NicInventoryRow['changes'][number]) =>
   c.field === 'iface' ? '새 NIC' : `${c.label} ${c.from ?? '—'}→${c.to ?? '—'}`;
-const isDown = (r: NicInventoryRow) => !!r.operstate && r.operstate !== 'up';
 
 const COLS: Record<ColKey, Col> = {
   node: { label: 'Node', title: '노드', sort: (r) => r.node, text: (r) => r.node },
@@ -61,30 +60,13 @@ const COLS: Record<ColKey, Col> = {
   link: { label: 'Link', title: '링크 상태 up / down', sort: (r) => (isDown(r) ? 0 : 1), text: (r) => (isDown(r) ? r.operstate ?? 'down' : 'up') },
 };
 
-const LEVEL_RANK: Record<NicLevel, number> = { critical: 0, warning: 1, info: 2, ok: 3 };
-const LEVEL_TEXT: Record<NicLevel, string> = {
-  critical: 'text-status-critical', warning: 'text-status-warning', info: 'text-status-info', ok: '',
-};
 const isProblem = (r: NicInventoryRow) => r.level === 'critical' || r.level === 'warning';
-const blank = (v: unknown): v is null | '' => v == null || v === '';
-
-function compare(a: string | number, b: string | number): number {
-  return typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'ko', { numeric: true });
-}
-
-/** 노드 → bond0, bond1 … → 본딩 없는 NIC → Iface 순. */
-function byPlace(a: NicInventoryRow, b: NicInventoryRow): number {
-  return compare(a.node, b.node)
-    || (blank(a.bond) ? 1 : 0) - (blank(b.bond) ? 1 : 0)
-    || compare(a.bond ?? '', b.bond ?? '')
-    || compare(a.iface, b.iface);
-}
 
 function sortRows(rows: NicInventoryRow[], sort: Sort): NicInventoryRow[] {
   if (!sort.key) {
     // 노드 묶음을 유지하고 묶음은 가장 나쁜 행 순서로
     const worst = new Map<string, number>();
-    for (const r of rows) worst.set(r.node, Math.min(worst.get(r.node) ?? 9, LEVEL_RANK[r.level]));
+    for (const r of rows) worst.set(r.node, Math.min(worst.get(r.node) ?? 9, NIC_LEVEL_RANK[r.level]));
     return [...rows].sort((a, b) => (worst.get(a.node)! - worst.get(b.node)!) || byPlace(a, b));
   }
   const get = COLS[sort.key].sort;
@@ -93,12 +75,6 @@ function sortRows(rows: NicInventoryRow[], sort: Sort): NicInventoryRow[] {
     if (blank(va) || blank(vb)) return (blank(va) ? 1 : 0) - (blank(vb) ? 1 : 0) || byPlace(a, b);
     return compare(va, vb) * sort.dir || byPlace(a, b);
   });
-}
-
-/** 셀 강조 — 행 판정 코드가 가리키는 칸만 상태색. */
-function flagLevel(r: NicInventoryRow, ...codes: string[]): NicLevel | null {
-  const hit = r.flags.filter((f) => codes.includes(f.code));
-  return hit.length ? hit.reduce((m, f) => (LEVEL_RANK[f.level] < LEVEL_RANK[m] ? f.level : m), 'ok' as NicLevel) : null;
 }
 
 /** LACP 칸이 비는 이유 — 상위가 아예 없으면 undefined. */
@@ -258,7 +234,7 @@ function NicRow({ r, showNode, groupEnd, tune, inGroup = false }: {
   r: NicInventoryRow; showNode: boolean; groupEnd: boolean; tune: TuneProps; inGroup?: boolean;
 }) {
   const td = cn(SHEET_TD, 'py-1', inGroup && 'px-2', !groupEnd && 'border-b-border/40');
-  const tone = (...codes: string[]) => LEVEL_TEXT[flagLevel(r, ...codes) ?? 'ok'];
+  const tone = (...codes: string[]) => NIC_LEVEL_TEXT[flagLevel(r, ...codes) ?? 'ok'];
   return (
     <tr title={r.flags.map((f) => f.title).join(' · ') || undefined} className="hover:bg-row-hover">
       <td className={cn(td, 'whitespace-nowrap', inGroup ? 'pl-9' : 'font-medium')} title={inGroup ? r.node : undefined}>
@@ -340,7 +316,7 @@ function DiffTable({ groups, tune, th }: { groups: NicGroup[]; tune: TuneProps; 
         {groups.map((g) => {
           const r = g.first;
           const td = cn(SHEET_TD, 'px-2 py-1 whitespace-nowrap');
-          const tone = (...codes: string[]) => LEVEL_TEXT[flagLevel(r, ...codes) ?? 'ok'];
+          const tone = (...codes: string[]) => NIC_LEVEL_TEXT[flagLevel(r, ...codes) ?? 'ok'];
           const limit = open[g.key] ?? 0;
           const expanded = limit > 0;
           const runs = nodeRuns(g.nodes).length;

@@ -24,7 +24,7 @@ from app.models.user import User
 from app.services import audit_logger, nic_tune as NT
 from app.services.cluster_access import require_hosts_scope
 from app.services.command_mask import audit_command
-from app.services.nic_watch import service as nic_svc
+from app.services.nic_watch import inventory, service as nic_svc
 from app.services.nic_watch.settings import get_effective
 from app.services.service_config import apply as SCA, apply_nic as AN
 from app.services.ssh_pty import env_flag_enabled
@@ -77,7 +77,9 @@ class _Session:
 
     def state(self) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         st, ifaces = NT.read_state(self.ssh, self.body.iface, self.cfg, self.nic_cfg)
-        return {"node": self.body.node, "host": self.host, **st}, ifaces
+        nics = inventory.build_rows([{"node": self.body.node, "host_ip": self.host, "interfaces": ifaces,
+                                      "collected_at": datetime.utcnow()}], nic_svc.effective_settings(self.db, self.cluster))
+        return {"node": self.body.node, "host": self.host, **st, "nics": nics}, ifaces
 
     def state_or_502(self) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         try:
@@ -113,7 +115,7 @@ class _Session:
 @router.post("/clusters/{cluster_id}/state")
 def read_state(cluster_id: UUID, body: TuneTarget, db: Session = Depends(get_db),
                user: User = Depends(require_operator)) -> dict[str, Any]:
-    """접속 확인 겸 현재 값 — 노드 설정은 바꾸지 않는다."""
+    """접속 확인 겸 현재 값(``nics`` = 노드의 물리 NIC 전부) — 노드 설정은 바꾸지 않는다."""
     return _Session(db, user, cluster_id, body).state_or_502()[0]
 
 

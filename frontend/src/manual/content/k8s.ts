@@ -41,7 +41,7 @@ export const K8S_TOPICS: ManualTopic[] = [
           '「NIC」: 클러스터별 물리 NIC 목록.',
           'NIC 「수집」: SSH 수집. operator 이상.',
           'NIC 「DIFF」: 같은 설정끼리 묶어 비교.',
-          'NIC 튜닝 아이콘 → 별도 창에서 Ring·채널 조정.',
+          'NIC 튜닝 아이콘 → 별도 창에서 Ring·채널 조정. 현재 값은 자동으로 표시.',
         ],
       },
       {

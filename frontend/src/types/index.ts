@@ -5985,6 +5985,8 @@ export interface NicInventoryRow {
   node: string;
   /** SSH 접속 주소(노드 IP). */
   hostIp: string | null;
+  /** 이 노드의 값을 읽은 때(UTC). */
+  reportedAt: string | null;
   iface: string;
   operstate: string | null;
   speed: number | null;
@@ -6050,6 +6052,8 @@ export interface NicTuneState {
   nmConnection: string | null;
   /** NetworkManager 가 지원하는 속성만. */
   nmProps: { name: string; value: string }[];
+  /** 같은 접속에서 읽은 노드의 물리 NIC 전부. */
+  nics: NicInventoryRow[];
 }
 export interface NicTuneConfirmation {
   level: 'change' | 'link' | 'danger' | 'stop';
