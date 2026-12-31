@@ -1,7 +1,7 @@
 # 채팅 출력 개선 — 가이드 · 목업
 
 대상: DEVOPS AI ASSISTANT(`/assistant`)와 떠 있는 챗봇(`AgentChat`). 목업: [`mockup.html`](mockup.html) (좌 현재 · 우 개선, 같은 답을 동시에 재생).
-상태: **검토용** — 앱 코드는 바꾸지 않았다.
+상태: 적용 순서 **1~3단계 적용**(`common/ChatMarkdown` · `hooks/useSmoothText` · `hooks/useChatScroll`). 4단계(답 형식 규칙)는 적용 전. 아래 「현재 원인」은 적용 전 기준.
 
 ## 현재 원인 (코드 확인)
 

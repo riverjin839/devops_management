@@ -89,9 +89,7 @@ export function SkillFeedbackList({ skill, days, onClose }: { skill: AssistantSk
                           <div className="max-w-3xl space-y-2">
                             {!!r.steps.length && <InvestigationSteps steps={r.steps} live={false} />}
                             <GapNotice steps={r.steps} />
-                            <div className="prose prose-sm max-w-none text-foreground dark:prose-invert [&_pre]:overflow-x-auto [&_pre]:text-xs">
-                              <AnswerMarkdown content={r.answer} steps={r.steps} />
-                            </div>
+                            <AnswerMarkdown content={r.answer} steps={r.steps} />
                             {r.model && <div className="text-xs text-muted-foreground">{r.model}</div>}
                           </div>
                         </td>
