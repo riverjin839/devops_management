@@ -146,8 +146,10 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
 # import 시 센티널 키는 기존 행 값을 유지하고, 기존 행이 없으면 비운다.
 SENSITIVE_JSON_KEYS: dict[str, dict[str, list[str]]] = {
     # 사내 SSO(OIDC) client secret·사내 토큰 SSO service key·LDAP bind 비밀번호
-    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap``, GitLab 동기화 토큰 — ``gitlab.sync``.
-    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted", "token_encrypted"]},
+    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap``, GitLab 동기화 토큰 — ``gitlab.sync``,
+    # K8S 구축 Nexus 비밀번호 — ``cluster_build.settings``, 이미지 파일 레지스트리 비밀번호 — ``image_files.settings``.
+    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted", "token_encrypted",
+                               "nexus_password_encrypted", "registry_passwords_encrypted"]},
 }
 
 

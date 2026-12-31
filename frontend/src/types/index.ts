@@ -3491,6 +3491,26 @@ export interface K8sResourceListResponse {
 /** 사용자 열로 고를 수 있는 키 — 많이 쓰는 것부터. `GET /k8s/{id}/resources/{kind}/meta-keys` */
 export interface K8sMetaKeys { labels: string[]; annotations: string[]; sampled: number; truncated: boolean }
 
+/** [경로, 종류(d 폴더·f 파일·l 심볼릭·h 하드링크·o 기타), 크기, 링크 대상, 레이어 번호(0부터)] */
+export type ImageFileEntry = [string, 'd' | 'f' | 'l' | 'h' | 'o', number, string, number];
+export interface ImageFilesContainer { name: string; image: string; init: boolean }
+export interface ImageFilesResult {
+  image: string;
+  registry: string;
+  arch: string;
+  /** 실행 중인 digest 로 읽었으면 true, 태그로 읽었으면 false */
+  exact: boolean;
+  size: number;
+  layers: { digest: string; size: number; command: string; unsupported: string | null }[];
+  files: ImageFileEntry[];
+}
+/** `text` 가 null 이면 글자로 볼 수 없는 파일 */
+export interface ImageFilePreview { text: string | null; size: number; truncated: boolean }
+interface ImageRegistry { host: string; url: string; user: string; verifyTls: boolean; caCert: string }
+export type ImageRegistryInput = ImageRegistry & { password: string };
+export interface ImageFilesSettings { maxImageMb: number; maxFileMb: number; registries: (ImageRegistry & { hasPassword: boolean })[] }
+export interface ImageFilesSettingsInput { maxImageMb: number; maxFileMb: number; registries: ImageRegistryInput[] }
+
 export type K8sRolloutState = 'done' | 'progressing' | 'failed' | 'paused' | 'manual';
 export interface K8sWorkloadImages {
   containers: { name: string; image: string; init: boolean }[];

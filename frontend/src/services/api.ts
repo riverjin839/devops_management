@@ -2946,6 +2946,21 @@ export const k8sAuditApi = {
     api.put<import('@/types').K8sAuditSettings>('/k8s-audit/settings', body),
 };
 
+const imageFilesPath = (clusterId: string, namespace: string, pod: string) => `/k8s/${clusterId}/image-files/${namespace}/${pod}`;
+
+/** 상세 서랍 「이미지 파일」 — 목록은 SSE(`scanUrl`), 파일 하나는 앞부분 보기와 받기. */
+export const imageFilesApi = {
+  containers: (clusterId: string, namespace: string, pod: string) =>
+    api.get<{ containers: import('@/types').ImageFilesContainer[] }>(imageFilesPath(clusterId, namespace, pod)),
+  scanUrl: (clusterId: string, namespace: string, pod: string) => `/api/v1${imageFilesPath(clusterId, namespace, pod)}/scan`,
+  read: (clusterId: string, namespace: string, pod: string, file: { container: string; layer: string; path: string }) =>
+    api.post<import('@/types').ImageFilePreview>(`${imageFilesPath(clusterId, namespace, pod)}/read`, file, { timeout: 5 * 60_000 }),
+  download: (clusterId: string, namespace: string, pod: string, file: { container: string; layer: string; path: string }) =>
+    api.post<Blob>(`${imageFilesPath(clusterId, namespace, pod)}/read`, { ...file, download: true }, { responseType: 'blob', timeout: 10 * 60_000 }),
+  settings: () => api.get<import('@/types').ImageFilesSettings>('/image-files/settings'),
+  saveSettings: (body: import('@/types').ImageFilesSettingsInput) => api.put<import('@/types').ImageFilesSettings>('/image-files/settings', body),
+};
+
 export const mcpApi = {
   settings: () => api.get<import('@/types').McpSettings>('/mcp/settings'),
   saveSettings: (body: { enabled?: boolean; maxTokenDays?: number; tools?: Record<string, boolean> }) =>
