@@ -6,6 +6,7 @@ export { RolePanel } from './RolePanel';
 export type { RbacRoleFocusRequest } from './RolePanel';
 export { BindingPanel } from './BindingPanel';
 export { AccessReviewPanel } from './AccessReviewPanel';
+export { EffectiveAccessPanel } from './EffectiveAccessPanel';
 export { IssuedCredentialCard } from './IssuedCredentialCard';
 export { Tag } from './RbacTags';
 export { shortDate } from './rbacShared';

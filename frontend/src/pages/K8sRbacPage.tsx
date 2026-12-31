@@ -7,12 +7,13 @@
  * 발급 마법사가 주 네임스페이스 + 추가 네임스페이스를 함께 받는다.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyRound, Link2, Shield, ShieldCheck, Wand2 } from 'lucide-react';
+import { KeyRound, Link2, Radar, Shield, ShieldCheck, Wand2 } from 'lucide-react';
 import { ClusterSidebar, SelectClusterEmptyState, PageShell, SegTabs } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
   AccessReviewPanel,
   BindingPanel,
+  EffectiveAccessPanel,
   IssuedCredentialCard,
   ProvisionConsole,
   ProvisionWizard,
@@ -47,7 +48,7 @@ const EMPTY_LIST_SA: RbacServiceAccount[] = [];
 const EMPTY_LIST_ROLE: RbacRole[] = [];
 const EMPTY_LIST_BINDING: RbacBinding[] = [];
 
-type TabKey = 'wizard' | 'sa' | 'roles' | 'bindings' | 'review';
+type TabKey = 'wizard' | 'sa' | 'roles' | 'bindings' | 'review' | 'effective';
 
 // 탭 이름은 카드 제목과 같은 말을 쓴다(ServiceAccount 는 K8s 오브젝트 이름 그대로).
 const TABS: { key: TabKey; label: string; icon: typeof Wand2 }[] = [
@@ -56,6 +57,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wand2 }[] = [
   { key: 'roles', label: '롤', icon: Shield },
   { key: 'bindings', label: '바인딩', icon: Link2 },
   { key: 'review', label: '권한 점검', icon: ShieldCheck },
+  { key: 'effective', label: '실효 권한', icon: Radar },
 ];
 const TAB_OPTIONS = TABS.map(({ key, label, icon: Icon }) =>
   [key, <><Icon className="w-3.5 h-3.5" aria-hidden="true" />{label}</>] as const);
@@ -246,6 +248,16 @@ export function K8sRbacPage() {
             ) : tab === 'review' ? (
               <div role="tabpanel" id="rbac-panel-review" aria-labelledby="rbac-tab-review">
                 <AccessReviewPanel clusterId={clusterId} serviceAccounts={serviceAccounts} />
+              </div>
+            ) : tab === 'effective' ? (
+              <div role="tabpanel" id="rbac-panel-effective" aria-labelledby="rbac-tab-effective">
+                <EffectiveAccessPanel
+                  clusterId={clusterId}
+                  includeSystem={includeSystem}
+                  onIncludeSystemChange={setIncludeSystem}
+                  onSelectRole={handleSelectRole}
+                  onReview={(ns, sa) => setUrlParams({ tab: 'review', reviewSa: `${ns}/${sa}` })}
+                />
               </div>
             ) : null}
           </>)}

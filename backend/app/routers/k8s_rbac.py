@@ -31,6 +31,7 @@ from app.schemas.k8s_rbac import (
     BindingCreateRequest,
     BindingListResponse,
     BindingResponse,
+    EffectiveResponse,
     KubeconfigRequest,
     KubeconfigResponse,
     NamespaceListResponse,
@@ -44,7 +45,7 @@ from app.schemas.k8s_rbac import (
     ServiceAccountListResponse,
     ServiceAccountResponse,
 )
-from app.services import audit_logger
+from app.services import audit_logger, k8s_rbac_effective
 from app.services.k8s_rbac_presets import BINDING_MODES, PRESETS
 from app.services.k8s_rbac_service import (
     RbacService,
@@ -155,6 +156,17 @@ def delete_service_account(
         request=request,
     )
     return {"message": f"ServiceAccount {namespace}/{name} 를 삭제했습니다."}
+
+
+# ── 실효 권한 ──────────────────────────────────────────────────────────────
+@router.get("/effective", response_model=EffectiveResponse)
+def get_effective(cluster_id: UUID, db: Session = Depends(get_db)):
+    """모든 ServiceAccount 의 실효 권한과 영향 반경 — 직접 바인딩 + 그룹 상속."""
+    _, svc = _service(cluster_id, db)
+    try:
+        return k8s_rbac_effective.effective(svc)
+    except Exception as e:  # noqa: BLE001
+        _raise(e)
 
 
 # ── Role / ClusterRole ────────────────────────────────────────────────────

@@ -4605,6 +4605,71 @@ export interface RbacAccessReviewEntry {
   reason: string | null;
 }
 
+export type RbacRiskLevel = 'critical' | 'warning' | 'ok';
+
+export interface RbacEffectiveRule extends RbacPolicyRule {
+  /** 이 규칙이 클러스터 전역 / 네임스페이스 범위로 걸렸을 때의 위험 키. */
+  clusterRisks: string[];
+  namespaceRisks: string[];
+}
+
+export interface RbacEffectiveRole {
+  ref: string;
+  kind: string;
+  name: string;
+  namespace: string | null;
+  /** 바인딩은 있는데 롤이 없음. */
+  missing: boolean;
+  rules: RbacEffectiveRule[];
+}
+
+export interface RbacEffectiveGrant {
+  /** `RbacEffectiveRole.ref` */
+  role: string;
+  bindingKind: string;
+  bindingName: string;
+  /** null = 클러스터 전역 */
+  namespace: string | null;
+  /** 그룹 상속이면 그룹 이름. */
+  via: string | null;
+}
+
+export interface RbacEffectiveRisk {
+  key: string;
+  level: RbacRiskLevel;
+  cluster: boolean;
+  namespaces: string[];
+}
+
+export interface RbacEffectiveAccount {
+  namespace: string;
+  name: string;
+  level: RbacRiskLevel;
+  system: boolean;
+  risks: RbacEffectiveRisk[];
+  bindingCount: number;
+  grants: RbacEffectiveGrant[];
+  /** null = 파드 조회 실패 */
+  podCount: number | null;
+  pods: string[];
+}
+
+export interface RbacRiskType {
+  key: string;
+  label: string;
+  help: string;
+  clusterLevel: RbacRiskLevel;
+  namespaceLevel: RbacRiskLevel | null;
+}
+
+export interface RbacEffective {
+  serviceAccounts: RbacEffectiveAccount[];
+  roles: RbacEffectiveRole[];
+  riskTypes: RbacRiskType[];
+  errors: string[];
+  scannedAt: string;
+}
+
 export interface RbacCreatedObject {
   kind: string;
   name: string;

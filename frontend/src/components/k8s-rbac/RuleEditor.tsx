@@ -37,6 +37,9 @@ function toYaml(rules: RbacPolicyRule[]): string {
     ...rules.flatMap((r) => [
       `  - apiGroups: [${(r.apiGroups.length ? r.apiGroups : ['']).map((g) => `"${g}"`).join(', ')}]`,
       `    resources: [${r.resources.map((x) => `"${x}"`).join(', ')}]`,
+      ...(r.nonResourceUrls.length
+        ? [`    nonResourceURLs: [${r.nonResourceUrls.map((x) => `"${x}"`).join(', ')}]`]
+        : []),
       `    verbs: [${r.verbs.map((x) => `"${x}"`).join(', ')}]`,
       ...(r.resourceNames.length
         ? [`    resourceNames: [${r.resourceNames.map((x) => `"${x}"`).join(', ')}]`]
@@ -136,7 +139,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
                       value={rule.resources.join(', ')}
                       disabled={disabled}
                       onChange={(e) => update(idx, { resources: splitList(e.target.value) })}
-                      placeholder="pods, deployments, pods/log"
+                      placeholder={rule.nonResourceUrls.length ? `URL ${rule.nonResourceUrls.join(', ')}` : 'pods, deployments, pods/log'}
                       className={cn(fieldClass, 'w-full h-8 font-mono text-xs px-2 disabled:opacity-60')}
                     />
                   </td>
