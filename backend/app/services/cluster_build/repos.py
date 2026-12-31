@@ -54,9 +54,14 @@ def base(cfg: dict[str, Any], origin: str) -> str:
     return mirrored(cfg, origin) or (origin if _KIND[origin] == "image" else f"https://{origin}")
 
 
+def via_mirror(cfg: dict[str, Any], kind: str) -> bool:
+    """새 노드가 원본 이름 그대로 받는 이미지 — containerd 미러가 돌려 주므로 PEP 가 바꾸지도, 확인하지도 않는다."""
+    return kind == "image" and cfg["repo_mode"] == "nexus" and cfg["node_images"] == "origin"
+
+
 def variables(cfg: dict[str, Any]) -> dict[str, str]:
     """Kubespray 변수 — 바꿔 받는 원본만. 직접 방식이면 비어 있다(Kubespray 기본값)."""
-    return {var: value for origin, kind, var, _ in ORIGINS if kind != "chart" and (value := mirrored(cfg, origin))}
+    return {var: value for origin, kind, var, _ in ORIGINS if kind != "chart" and not via_mirror(cfg, kind) and (value := mirrored(cfg, origin))}
 
 
 def extra_rows(cfg: dict[str, Any], cni: str) -> list[str]:
@@ -70,9 +75,11 @@ def extra_rows(cfg: dict[str, Any], cni: str) -> list[str]:
 
 def client(cfg: dict[str, Any], transport: Optional[httpx.BaseTransport] = None) -> httpx.Client:
     verify: Any = bool(cfg["nexus_verify_tls"])
-    if verify and cfg["ca_cert"]:
+    cas = [c for c in (cfg["nexus_ca_cert"], cfg["ca_cert"]) if c.strip()]
+    if verify and cas:
         verify = ssl.create_default_context()
-        verify.load_verify_locations(cadata=cfg["ca_cert"])
+        for ca in cas:
+            verify.load_verify_locations(cadata=ca)
     return httpx.Client(verify=verify, timeout=TIMEOUT, follow_redirects=True, transport=transport)
 
 
@@ -140,10 +147,14 @@ def probe_ref(cfg: dict[str, Any], http: httpx.Client, kind: str, ref: str) -> O
 
 
 def check_origins(cfg: dict[str, Any], transport: Optional[httpx.BaseTransport] = None) -> list[dict[str, Any]]:
-    """원본마다 지금 설정의 주소에서 하나씩 받아 본다(PEP 에서)."""
+    """원본마다 지금 설정의 주소에서 하나씩 받아 본다(PEP 에서). ``ok`` 가 None 이면 확인하지 않은 것."""
     out = []
     with client(cfg, transport) as http:
         for origin, kind, var, sample in ORIGINS:
+            # 실행 클러스터도 원본 이름을 쓰면 Nexus 주소로 받는 곳이 없다
+            if via_mirror(cfg, kind) and cfg["runner_images"] == "origin":
+                out.append({"origin": origin, "ok": None, "error": None})
+                continue
             error = probe_ref(cfg, http, "image" if kind == "image" else "file", f"{base(cfg, origin)}/{sample}")
             out.append({"origin": origin, "ok": not error, "error": error})
     return out

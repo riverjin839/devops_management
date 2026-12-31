@@ -22,7 +22,9 @@ export function StepInventory({ draft, check, error, onChange, onRemake }: {
   const editor = useRef<SourceEditorHandle>(null);
   const toast = useToast();
   const files = useCheckFiles();
-  const bad = files.data?.filter((f) => !f.ok) ?? [];
+  const bad = files.data?.filter((f) => f.ok === false) ?? [];
+  const looked = files.data?.filter((f) => f.ok !== null) ?? [];
+  const mirrored = (files.data?.length ?? 0) - looked.length;
   const checkFiles = () => files.mutate({ kubesprayVersion: draft.kubespray, k8sVersion: draft.k8s, networkPlugin: draft.cni, pins: draft.pins }, {
     onError: (e) => toast.error('설치 파일 확인 실패', formatApiError(e)),
   });
@@ -58,7 +60,7 @@ export function StepInventory({ draft, check, error, onChange, onRemake }: {
         </MacCard>
       )}
       <MacCard title="설치 파일" bodyPadding="p-0"
-        titleExtra={files.data && <span className={cn('text-xs tabular-nums', bad.length ? 'text-status-critical' : 'text-muted-foreground')}>{formatNumber(files.data.length - bad.length)} / {formatNumber(files.data.length)}</span>}
+        titleExtra={files.data && <span className={cn('text-xs tabular-nums', bad.length ? 'text-status-critical' : 'text-muted-foreground')}>{formatNumber(looked.length - bad.length)} / {formatNumber(looked.length)}{mirrored > 0 && <span className="ml-2 text-muted-foreground" title="원본 주소로 받는 이미지는 확인하지 않습니다">미러 {formatNumber(mirrored)}</span>}</span>}
         actions={<button type="button" className={BTN} disabled={files.isPending} aria-busy={files.isPending} title="주요 파일·이미지를 저장소 설정의 주소에서 하나씩 조회합니다(PEP 에서)" onClick={checkFiles}><BusyLabel busy={files.isPending}>확인</BusyLabel></button>}>
         {bad.length > 0 && (
           <div className="overflow-x-auto">

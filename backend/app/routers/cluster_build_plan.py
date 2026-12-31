@@ -256,5 +256,9 @@ def check_files(body: FilesCheckInput, db: Session = Depends(get_db), _: User = 
     except BuildError as e:
         raise _http(e) from e
     with RP.client(cfg) as http, ThreadPoolExecutor(max_workers=8) as pool:
-        errors = list(pool.map(lambda a: RP.probe_ref(cfg, http, a["kind"], a["ref"]), items))
-    return [{**a, "ok": not e, "error": e} for a, e in zip(items, errors)]
+        def look(a: dict[str, str]) -> dict[str, Any]:
+            if RP.via_mirror(cfg, a["kind"]):
+                return {**a, "ok": None, "error": None}
+            error = RP.probe_ref(cfg, http, a["kind"], a["ref"])
+            return {**a, "ok": not error, "error": error}
+        return list(pool.map(look, items))

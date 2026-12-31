@@ -1,7 +1,7 @@
 // 설정 ▸ 저장소 — 설치에 필요한 것을 원본에서 직접 받을지, Nexus 프록시로 받을지(D-378).
 import { useState } from 'react';
 import { Search } from 'lucide-react';
-import { SegTabs, SwitchToggle, useToast } from '@/components/common';
+import { MorphChevron, SegTabs, SwitchToggle, useToast } from '@/components/common';
 import { BusyLabel } from '@/components/ui/button';
 import { fieldClass } from '@/components/ui/input';
 import { MacCard } from '@/components/ui/MacCard';
@@ -9,16 +9,22 @@ import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { BTN } from '@/components/manager/shared';
 import { useCheckRepos, useDiscoverRepos } from '@/hooks/useClusterBuild';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
-import type { BuildSettingsInput } from '@/types';
+import type { BuildRepoCheck, BuildSettingsInput } from '@/types';
 
 const KIND = { image: '이미지', file: '파일', chart: '차트' } as const;
 const INPUT = cn(fieldClass, 'h-8 w-full max-w-md px-2 text-sm');
+const NAMES = [['nexus', 'Nexus 주소'], ['origin', '원본 주소']] as const;
+const IMAGE_ROWS = [
+  ['runnerImages', '실행 클러스터 이미지', 'Kubespray·보고기 이미지. 실행 클러스터의 containerd 에 미러가 있으면 「원본 주소」'],
+  ['nodeImages', '새 노드 이미지', '설치되는 노드가 받는 이미지. 노드의 containerd 에 미러가 있을 때만 「원본 주소」'],
+] as const;
 
 export function RepoCard({ value, set, password, setPassword, passwordSaved, dirty, disabled, why, onSave }: {
   value: BuildSettingsInput; set: (patch: Partial<BuildSettingsInput>) => void; password: string; setPassword: (v: string) => void; passwordSaved: boolean;
   dirty: boolean; disabled: boolean; why?: string; onSave: () => Promise<boolean>;
 }) {
-  const [checked, setChecked] = useState<Record<string, string | null>>({});
+  const [checked, setChecked] = useState<Record<string, BuildRepoCheck>>({});
+  const [caOpen, setCaOpen] = useState(false);
   const discover = useDiscoverRepos();
   const check = useCheckRepos();
   const toast = useToast();
@@ -36,7 +42,7 @@ export function RepoCard({ value, set, password, setPassword, passwordSaved, dir
   const test = async () => {
     if (dirty && !await onSave()) return;
     try {
-      setChecked(Object.fromEntries((await check.mutateAsync()).map((r) => [r.origin, r.error])));
+      setChecked(Object.fromEntries((await check.mutateAsync()).map((r) => [r.origin, r])));
     } catch (e) { toast.error('접속 확인 실패', formatApiError(e)); }
   };
   return (
@@ -59,6 +65,19 @@ export function RepoCard({ value, set, password, setPassword, passwordSaved, dir
           </>
         )}
       </div>
+      {nexus && IMAGE_ROWS.map(([key, label, hint]) => (
+        <div key={key} className="flex items-center gap-3 px-4 py-1 text-sm">
+          <span className="w-36 font-semibold" title={hint}>{label}</span>
+          <SegTabs label={label} disabled={disabled} value={value[key]} onChange={(v) => { setChecked({}); set({ [key]: v }); }} options={NAMES} />
+        </div>
+      ))}
+      {nexus && (
+        <div className="px-4 py-1">
+          <button type="button" className={BTN} aria-expanded={caOpen} aria-controls="repo-ca" title="사내 CA 로 서명한 저장소일 때. PEP 가 저장소에 접속할 때 씁니다" onClick={() => setCaOpen(!caOpen)}>
+            <MorphChevron kind="chevron" on={caOpen} className="h-3.5 w-3.5" />CA 인증서{value.nexusCaCert.trim() && ' · 입력됨'}</button>
+          {caOpen && <textarea id="repo-ca" className={cn(fieldClass, 'mt-2 h-32 w-full px-2 py-1 font-mono text-xs')} value={value.nexusCaCert} disabled={disabled} spellCheck={false} aria-label="저장소 CA 인증서" placeholder="-----BEGIN CERTIFICATE-----" onChange={(e) => set({ nexusCaCert: e.target.value })} />}
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead><tr><th scope="col" className={SHEET_TH}>종류</th><th scope="col" className={SHEET_TH} title="Kubespray 가 인터넷에서 받던 곳">원본</th>
@@ -68,8 +87,9 @@ export function RepoCard({ value, set, password, setPassword, passwordSaved, dir
             <tr key={r.origin}>
               <td className={SHEET_TD}>{KIND[r.kind]}</td><td className={cn(SHEET_TD, 'font-semibold')} title={r.variable}>{r.origin}</td>
               {nexus && <td className={SHEET_TD}><input className={cn(fieldClass, 'h-7 w-full min-w-64 px-2 text-sm')} value={r.address} aria-label={`${r.origin} 대신 받을 주소`} spellCheck={false} onChange={(e) => address(r.origin, e.target.value.trim())} /></td>}
-              <td className={SHEET_TD}>{!(r.origin in checked) ? <span className="text-muted-foreground">—</span>
-                : checked[r.origin] ? <span className="block max-w-56 truncate text-status-critical" title={checked[r.origin] ?? undefined}>{checked[r.origin]}</span> : '받음'}</td>
+              <td className={SHEET_TD}>{!checked[r.origin] ? <span className="text-muted-foreground">—</span>
+                : checked[r.origin].ok === null ? <span className="text-muted-foreground" title="원본 주소로 받으므로 PEP 에서는 확인하지 않습니다">미러</span>
+                  : checked[r.origin].error ? <span className="block max-w-56 truncate text-status-critical" title={checked[r.origin].error ?? undefined}>{checked[r.origin].error}</span> : '받음'}</td>
             </tr>
           ))}</tbody>
         </table>

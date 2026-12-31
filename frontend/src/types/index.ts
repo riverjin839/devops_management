@@ -8076,12 +8076,17 @@ export interface BuildSettingsInput {
   nexusUrl: string;
   nexusUser: string;
   nexusVerifyTls: boolean;
+  nexusCaCert: string;
+  /** 이미지 이름 — `origin` 은 containerd 미러가 있는 환경. */
+  runnerImages: BuildImageNames;
+  nodeImages: BuildImageNames;
   repos: BuildRepo[];
 }
 export type BuildRepoMode = 'direct' | 'nexus';
+export type BuildImageNames = 'nexus' | 'origin';
 /** 원본 하나를 대신 받을 주소. 비우면 직접. */
 export interface BuildRepo { origin: string; kind: 'image' | 'file' | 'chart'; variable: string; address: string }
-export interface BuildRepoCheck { origin: string; ok: boolean; error: string | null }
+export interface BuildRepoCheck { origin: string; ok: boolean | null; error: string | null }
 export interface BuildComponents {
   kubespray: string;
   k8s: string;
@@ -8090,7 +8095,7 @@ export interface BuildComponents {
   pins: { name: string; default: string; options: string[] }[];
 }
 export interface BuildPin { name: string; version: string }
-export interface BuildArtifact { name: string; kind: 'file' | 'image'; ref: string; ok: boolean; error: string | null }
+export interface BuildArtifact { name: string; kind: 'file' | 'image'; ref: string; ok: boolean | null; error: string | null }
 /** 실행 클러스터 — Kubespray 이미지를 Job 으로 띄우는 이미 있는 K8S. `clusterId` 가 비면 PEP 가 있는 클러스터. */
 export interface BuildRunner {
   clusterId: string;

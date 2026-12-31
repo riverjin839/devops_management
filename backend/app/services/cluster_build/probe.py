@@ -31,6 +31,8 @@ def start(db: Session, cfg: dict[str, Any], runner: dict[str, Any], kind: str, t
     db.flush()
     client = job.api_client(db, runner)
     if why := job.denied(client, runner["namespace"]):
+        if not runner["cluster_id"] and "권한" in why:
+            why += " — 「PEP 가 있는 클러스터」는 kubeconfig 가 아니라 PEP 의 ServiceAccount 로 접속합니다"
         _done(db, p, why)
         return p
     live = ST.effective(cfg, runner)
