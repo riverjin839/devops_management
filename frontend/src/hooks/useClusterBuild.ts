@@ -92,7 +92,20 @@ export function useProbe() {
   });
 }
 
-export const useSaveBuildSettings = () => useAct((body: BuildSettingsInput & { token: string | null }) => buildApi.saveSettings(body));
+export const useSaveBuildSettings = () => useAct((body: BuildSettingsInput & { token: string | null; nexusPassword: string | null }) => buildApi.saveSettings(body));
+export const useDiscoverRepos = () => useMutation({ mutationFn: async () => (await buildApi.discoverRepos()).data });
+export const useCheckRepos = () => useMutation({ mutationFn: async () => (await buildApi.checkRepos()).data });
+export const useCheckFiles = () => useMutation({ mutationFn: async (body: Parameters<typeof buildApi.checkFiles>[0]) => (await buildApi.checkFiles(body)).data });
+export const useBuildReleases = (enabled: boolean) => useQuery({
+  queryKey: [...ROOT, 'releases'], queryFn: async () => (await buildApi.releases(false)).data, enabled, retry: false, staleTime: 3_600_000,
+});
+export const useFindReleases = () => useMutation({ mutationFn: async () => (await buildApi.releases(true)).data });
+/** 태그의 값은 바뀌지 않는다 — 다시 읽지 않는다. */
+export const componentsQuery = (kubespray: string, k8s: string) => ({
+  queryKey: [...ROOT, 'components', kubespray, k8s], queryFn: async () => (await buildApi.components(kubespray, k8s)).data,
+  enabled: !!kubespray, retry: false, staleTime: Infinity,
+});
+export const useBuildComponents = (kubespray: string, k8s: string) => useQuery(componentsQuery(kubespray, k8s));
 export const useTestBuildSettings = () => useMutation({ mutationFn: async () => (await buildApi.test()).data });
 export const useRegisterBuild = () => useAct((body: BuildRegisterInput) => buildApi.register(body));
 export const useUpdateBuild = (id: string) => useAct((body: Parameters<typeof buildApi.update>[1]) => buildApi.update(id, body));

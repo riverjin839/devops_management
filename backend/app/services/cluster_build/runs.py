@@ -25,7 +25,7 @@ from app.services.cluster_build import BuildError, job, source
 from app.services.cluster_build import plan as PLAN
 from app.services.cluster_build import inventory as INV
 from app.services.cluster_build import versions as V
-from app.services.cluster_build.settings import get_settings, runner, runner_name
+from app.services.cluster_build.settings import effective, get_settings, runner, runner_name
 from app.services.gitlab_sync.client import Gitlab, GitlabError
 from app.services.inspector import catalog as CAT
 from app.services.inspector import service as INS
@@ -271,9 +271,7 @@ def start(db: Session, gl: Gitlab, cfg: dict[str, Any], b: ClusterBuild, cluster
 
     if bench := live_run(db, cluster.id):
         raise BuildError(409, f"부하 테스트 #{bench.seq} 이 실행 중입니다")
-    to = runner(cfg, b.runner)
-    if not to["reporter_image"]:
-        raise BuildError(422, "구축 설정의 실행 클러스터에 보고기 이미지를 넣으세요")
+    to = effective(cfg, runner(cfg, b.runner))
     if expired(cfg, run):
         raise BuildError(409, f"점검한 지 {cfg['check_ttl_min']}분이 지났습니다 — 다시 점검하세요")
     if gl.head(b.branch) != run.commit_sha:

@@ -8072,7 +8072,25 @@ export interface BuildSettingsInput {
   cpMinMemoryGb: number;
   runners: BuildRunner[];
   defaultRunner: string;
+  repoMode: BuildRepoMode;
+  nexusUrl: string;
+  nexusUser: string;
+  nexusVerifyTls: boolean;
+  repos: BuildRepo[];
 }
+export type BuildRepoMode = 'direct' | 'nexus';
+/** 원본 하나를 대신 받을 주소. 비우면 직접. */
+export interface BuildRepo { origin: string; kind: 'image' | 'file' | 'chart'; variable: string; address: string }
+export interface BuildRepoCheck { origin: string; ok: boolean; error: string | null }
+export interface BuildComponents {
+  kubespray: string;
+  k8s: string;
+  k8sVersions: string[];
+  components: { name: string; version: string | null }[];
+  pins: { name: string; default: string; options: string[] }[];
+}
+export interface BuildPin { name: string; version: string }
+export interface BuildArtifact { name: string; kind: 'file' | 'image'; ref: string; ok: boolean; error: string | null }
 /** 실행 클러스터 — Kubespray 이미지를 Job 으로 띄우는 이미 있는 K8S. `clusterId` 가 비면 PEP 가 있는 클러스터. */
 export interface BuildRunner {
   clusterId: string;
@@ -8087,6 +8105,9 @@ export interface BuildRunner {
   nodeSelector: string;
   maxParallel: number;
   ready: BuildReady | null;
+  /** 비워 둔 이미지 칸에 실제로 쓰는 값(읽기 전용). */
+  effectiveImage?: string;
+  effectiveReporterImage?: string;
 }
 export interface BuildReady { ok: boolean; at: string; error: string | null }
 export interface BuildRunnerRow { clusterId: string; name: string; namespace: string; ready: BuildReady | null; preferred: boolean; busy: number; maxParallel: number }
@@ -8099,7 +8120,7 @@ export interface BuildProbe {
   error: string | null;
   results: { address: string; ok: boolean; error: string | null }[] | null;
 }
-export interface BuildSettings extends BuildSettingsInput { tokenSaved: boolean; tokenExpiresAt: string | null; configured: boolean }
+export interface BuildSettings extends BuildSettingsInput { tokenSaved: boolean; tokenExpiresAt: string | null; configured: boolean; nexusPasswordSaved: boolean }
 
 export interface BuildMr {
   iid: number;

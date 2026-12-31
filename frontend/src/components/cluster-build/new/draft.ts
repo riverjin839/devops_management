@@ -12,6 +12,8 @@ export interface Draft {
   kubespray: string;
   k8s: string;
   cni: string;
+  /** 고정한 컴포넌트 버전 — 비우면 Kubespray 기본값. */
+  pins: { name: string; version: string }[];
   /** null 이면 설정의 우선 선택. */
   runner: string | null;
   nodes: PickedNode[];
@@ -25,7 +27,7 @@ export interface Draft {
   step: number;
 }
 
-const EMPTY: Draft = { name: '', project: '', kubespray: '', k8s: '', cni: 'calico', runner: null, nodes: [], added: [], api: { mode: null, vip: '', lb: '' }, source: null, madeFrom: '', step: 0 };
+const EMPTY: Draft = { name: '', project: '', kubespray: '', k8s: '', cni: 'calico', pins: [], runner: null, nodes: [], added: [], api: { mode: null, vip: '', lb: '' }, source: null, madeFrom: '', step: 0 };
 const key = (clusterId: string | null) => `pep:build-draft:${clusterId ?? 'new'}`;
 
 export function useDraft(clusterId: string | null, initial: Partial<Draft>) {
@@ -49,7 +51,7 @@ export const cpsOf = (d: Pick<Draft, 'nodes'>) => d.nodes.filter((n) => n.cp);
 export const workersOf = (d: Pick<Draft, 'nodes'>) => d.nodes.filter((n) => !n.cp);
 export const toHosts = (nodes: PickedNode[]): BuildHost[] => nodes.map(({ name, address }) => ({ name, address }));
 export const signature = (d: Draft, api: { mode: BuildApiMode; address: string } | null) =>
-  JSON.stringify([d.kubespray, d.k8s, d.cni, api, d.nodes.map((n) => [n.name, n.address, n.cp]).sort()]);
+  JSON.stringify([d.kubespray, d.k8s, d.cni, d.pins, api, d.nodes.map((n) => [n.name, n.address, n.cp]).sort()]);
 
 /** 고친 인벤토리를 고른 노드에 되돌려 적는다 — 앞 단계로 가도 같은 노드가 보인다. */
 export function nodesFrom(result: BuildPlanCheck['nodes'], d: Draft): Pick<Draft, 'nodes' | 'added'> {

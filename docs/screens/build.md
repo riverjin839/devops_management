@@ -2,6 +2,8 @@
 
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
+> **[2026-12-30] 저장소 방식·버전(D-378·D-379).** 설정 「저장소」(직접 | Nexus), 확인한 적 없는 실행 클러스터는 신규 구축에서 바로 확인, 「버전」 탭(버전표·업그레이드 비교), 신규 구축의 컴포넌트 고정과 「설치 파일」 확인.
+
 > **[2026-12-29] GitLab 그룹 지정(D-358).** 설정에 그룹을 넣으면 「구축 등록」·「등록 정보」에서 클러스터마다 프로젝트를 고른다. 프로젝트 칸은 ID 도 받는다.
 
 > **[2026-12-28] 신설(D-345~D-349).** Kubespray 로 신규 구축·노드 추가·업그레이드·노드 삭제를 PEP 에서 한다. 설계와 시험 결과는 [`02-design/cluster-build/README.md`](../02-design/cluster-build/README.md).
@@ -12,6 +14,9 @@
 - **목적 / UX**: 클러스터 구성은 GitLab 브랜치에 두고, 점검은 K8S 인스펙터로 하고, 실행은 K8S Job 이 한다. 이 화면은 셋을 작업 1건으로 묶어 보인다.
 - **UI 구성**
   - `/build` — 탭 **클러스터**(문제·실행 중 먼저, 행 전체가 링크) · **부하 테스트**(`?tab=bench`, 현황 | 합격 기준 `&view=criteria`) · **설정**(`?tab=settings`, 고치기는 관리자, 아래에 「부하 테스트」). 「신규 구축」은 `/build/new`, 「기존 클러스터 등록」은 창. 설정의 **실행 클러스터** 표에서 추가하고 「준비 확인」을 통과해야 구축할 때 고를 수 있다.
+  - **버전**(`?tab=versions`, `VersionsTab`): 「버전표」(행 = 컴포넌트, 열 = Kubespray 최근 4개, 열마다 K8S 선택, 왼쪽과 다른 칸 강조) · 「업그레이드 비교」(바뀐 것만, 「같음 N개」).
+  - **설정 「저장소」**(`RepoCard`): 직접 | Nexus. Nexus 는 주소·계정과 원본별 「대신 받을 주소」, 「자동 찾기」·「접속 확인」(PEP 에서). 「버전」 카드의 「새 릴리스」가 표에 행을 더한다. 실행 클러스터의 이미지 칸은 비우면 저장소 설정과 PEP 버전으로 만들고, 저장 전이면 버튼이 「저장·확인」.
+  - `/build/new` 추가: 1단계에 「컴포넌트」(버전·고정)와 새 릴리스 링크, 확인한 적 없는 실행 클러스터는 관리자에게 자동 준비 확인(`useRunnerPrepare`). 3단계에 「설치 파일」 확인(실패만 표로).
   - `/build/new` — **클러스터 정보**(실행 클러스터 포함) → **설치할 노드**(서버 목록·붙여넣기·범위, 랙·Shift 선택, 역할 추천, 접속 확인, API 주소) → **인벤토리 확인**(추천 넣기, 표와 원문 편집, 줄 번호로 오류) → **등록**(실패하면 이어서 하기). 쓰던 내용은 브라우저에 남고 접속 정보는 남지 않는다. `?cluster=<id>` 는 등록만 끝난 클러스터를 이어서 한다.
   - `/build/clusters/:clusterId` — 탭 **진행**(기본) · **업그레이드 영향**(`?tab=upgrade`) · **구성** · **시험** · **이력**(`?tab=`). 지난 작업은 `?run=<id>` 로 열고 그대로 공유한다. 등록하지 않은 클러스터는 진행(등록 안내)과 업그레이드 영향만, 설치 전 클러스터는 업그레이드 영향과 시험 없이 보인다.
   - **진행**: 큰 단계 5개(구성 확인 → 작업 전 점검 → 설치·추가·업그레이드·삭제 → 사후 점검 → 브랜치 저장), 진행률, 지금 할 수 있는 동작 버튼. 단계를 누르면 아래가 바뀐다.
@@ -27,7 +32,7 @@
   - **부하 테스트 현황**(`/build?tab=bench`): 클러스터마다 테스트 6종의 마지막 판정. 미달 → 안 함 → 정상 순. 클러스터 탭에도 「부하 테스트」 열이 있다.
   - **합격 기준**: 적용할 K8S 버전 범위를 둘 수 있다. 항목 추가·수정·사용·삭제·「기본 항목」 되살리기. 값이 비면 판정하지 않는다. 근거는 「출처」(링크)로 보이고 설명은 항목 이름 hover 다. 「직접 지정」은 도구 출력의 JSON 경로(글로 출력하는 도구는 정규식)로 새 지표를 만든다.
   - 상단바: 등록한 클러스터 셀렉트, 「운영 | 점검 | 구축」 전환(설치 전이면 숨김).
-- **Backend**: `routers/cluster_build.py`(`/cluster-build`, Job 보고용 `/cluster-build-report` 는 작업마다 다른 토큰) · `routers/cluster_build_plan.py`(서버 목록·추천·검사·접속 확인) → `services/cluster_build/`(`plan` 추천과 검사 · `servers` 서버 목록 · `probe` 준비·접속 확인 Job · `inventory` 인벤토리·변수 읽기 · `source` Git·MR · `versions` 버전 규칙 · `job` K8S Job · `runs` 상태 전이 · `settings`), 점검 항목 `services/inspector/cluster_build.py`. 업그레이드 영향은 `routers/k8s_audit.py` `GET /k8s/{id}/audit/upgrade?target=1.NN` → `services/k8s_audit/upgrade.py`(제거 API 표·스캔·kubelet 차이).
+- **Backend**: `routers/cluster_build.py`(`/cluster-build`, Job 보고용 `/cluster-build-report` 는 작업마다 다른 토큰) · `routers/cluster_build_plan.py`(서버 목록·추천·검사·접속 확인) → `services/cluster_build/`(`repos` 받는 곳 · `kubespray` 태그의 버전·파일 목록 · `plan` 추천과 검사 · `servers` 서버 목록 · `probe` 준비·접속 확인 Job · `inventory` 인벤토리·변수 읽기 · `source` Git·MR · `versions` 버전 규칙 · `job` K8S Job · `runs` 상태 전이 · `settings`), 점검 항목 `services/inspector/cluster_build.py`. 업그레이드 영향은 `routers/k8s_audit.py` `GET /k8s/{id}/audit/upgrade?target=1.NN` → `services/k8s_audit/upgrade.py`(제거 API 표·스캔·kubelet 차이).
   모델 `cluster_builds`·`cluster_build_runs`·`cluster_build_logs`·`cluster_build_probes`. 부하 테스트은 `routers/load_test.py`(`/load-test`) → `services/load_test/`, 모델 `bench_runs`·`bench_logs`·`bench_criteria`·`bench_analyses`, Celery `run_load_test`·`run_load_test_analysis`(llm 큐). beat `cluster-build-watch`. 설정 AppSetting `cluster_build.settings`. Job 안 보고기는 `build-reporter-rs/`(Rust).
 - **핵심 규칙**
   - 점검한 커밋과 지금 브랜치가 다르거나 점검이 오래되면 시작할 수 없다. 시작할 때 클러스터 이름(노드 삭제는 노드 이름)을 입력한다.
