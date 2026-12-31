@@ -1,4 +1,4 @@
-// K8S 운영(`/manager`, DevOps 홈 `/` 의 첫 바로가기) — 지역(ZONE) 목록 → 고른 지역(`?zone=`)의 클러스터. 지역 목록 아래에는 모든 지역의 문제 클러스터. 지역이 하나면 바로 클러스터. 클러스터 시트
+// K8S 운영(`/manager`, DevOps 홈 `/` 의 첫 바로가기) — 첫 화면은 클러스터 그래프(`?view=` 개별·운영레벨·지역) + 문제 클러스터 + 추이(D-381). 지역을 고르면(`?zone=`, 전체는 `all`) 클러스터 시트
 // (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 구성 / NIC(클러스터별 NIC 인벤토리).
 // 「모든 문제」 탭은 뺐다(2026-12-19) — 문제는 상태 탭 클러스터 시트(문제 먼저)와 클러스터 화면 상태 탭에서 본다.
 // AI 운영(K8S LLM OPS)과 DevOps 서비스 목록은 K8S 화면이 아니라 탭에서 뺐다(2026-12-17 목업) — 알림·설정 링크가 쓰는
@@ -15,7 +15,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
 import { useZones } from '@/hooks/useZones';
 import type { ManagerCluster } from '@/types';
-import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerNicTab, ProblemClusterSheet, ZoneSheet, type ZoneStat } from '@/components/manager';
+import { ClusterChart, CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerNicTab, ProblemClusterSheet } from '@/components/manager';
 import { BTN, BTN_ICON } from '@/components/manager/shared';
 
 type Tab = 'status' | 'config' | 'nic' | 'ai' | 'devops';
@@ -28,14 +28,8 @@ export function ManagerPage() {
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const q = useManagerOverview();
   const clusters = q.data?.clusters ?? NO_CLUSTERS;
-  const { groups, multi, step, scoped } = useZones(clusters);
-  const zoneStat = (list: ManagerCluster[]): ZoneStat => ({
-    bad: list.filter((c) => c.level === 'critical').length,
-    warn: list.filter((c) => c.level === 'warning').length,
-    unknown: list.filter((c) => c.level === 'unknown').length,
-    problems: list.filter((c) => c.level !== 'ok').map((c) => c.name),
-    nodes: list.reduce((n, c) => n + (c.nodeCount ?? 0), 0),
-  });
+  const { zone, all, scoped } = useZones(clusters);
+  const landing = !zone && !all;
   const [params, setParams] = useSearchParams();
   const urlTab = params.get('tab') as Tab | null;
   const tab: Tab = urlTab && TAB_IDS.includes(urlTab) ? urlTab : 'status';
@@ -69,7 +63,7 @@ export function ManagerPage() {
                 {q.isError ? `갱신 실패 · ${readAt} 값` : readAt}
               </span>
             )}
-            {multi && !step && <Link to={MODE_HOME.ops} className={BTN}>지역 목록</Link>}
+            {!landing && <Link to={MODE_HOME.ops} className={BTN}>첫 화면</Link>}
             {tab !== 'nic' && (
               <button type="button" className={BTN_ICON} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
                 onClick={() => void qc.invalidateQueries({ queryKey: ['manager'] })}>
@@ -93,14 +87,9 @@ export function ManagerPage() {
         <ManagerConfig clusters={scoped} />
       ) : tab === 'nic' ? (
         <ManagerNicTab clusters={scoped} />
-      ) : step ? (
-        <div className="flex flex-col gap-4">
-          <ZoneSheet groups={groups} stat={zoneStat} />
-          <ProblemClusterSheet clusters={clusters} />
-        </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <ManagerClusterSheet clusters={scoped} />
+          {landing ? <><ClusterChart clusters={clusters} /><ProblemClusterSheet clusters={clusters} /></> : <ManagerClusterSheet clusters={scoped} />}
           <ManagerCharts isAdmin={isAdmin} clusters={scoped} />
         </div>
       )}
