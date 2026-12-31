@@ -25,7 +25,7 @@ from app.models.llm_ops import LlmOpsReport, LlmWikiChunk, LlmWikiDocument, LlmW
 from app.models.sheet import SheetDoc
 from app.models.work_guide import WorkGuide
 from app.services.cluster_access import ClusterScope
-from app.services.guide_access import filter_visible, shown_author
+from app.services.guide_access import filter_visible, is_owner, shown_author
 from app.services.number_format import fmt_num
 from app.services.tenant_scope import TenantScope
 
@@ -49,6 +49,7 @@ def _row(kind: str, id_, title: str, updated_at, origin_url: str, **extra) -> di
         "kind": kind, "id": str(id_), "title": title or "(제목 없음)",
         "category": extra.get("category"), "status": extra.get("status"),
         "author": extra.get("author"), "source": extra.get("source"),
+        "source_owner": extra.get("source_owner"), "source_last_editor": extra.get("source_last_editor"),
         "problem": extra.get("problem"), "updated_at": _iso(updated_at), "open_url": open_url,
         "origin_url": origin_url,
         # 문서 허브 축(D-287) — 문서(guide)만 값이 있다
@@ -68,6 +69,7 @@ def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
         WorkGuide.confluence_page_id, WorkGuide.confluence_sync_status, WorkGuide.confluence_sync_error,
         WorkGuide.updated_at, WorkGuide.doc_type, WorkGuide.service_key, WorkGuide.parent_id, WorkGuide.visibility,
         WorkGuide.show_author, WorkGuide.created_by, WorkGuide.tenant_id,
+        WorkGuide.confluence_owner, WorkGuide.confluence_last_editor,
     ))
     if only:
         query = query.filter(WorkGuide.id == only)
@@ -81,10 +83,15 @@ def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
         elif g.confluence_sync_status == "error":
             problem = f"동기화 오류 — {g.confluence_sync_error}" if g.confluence_sync_error else "동기화 오류"
         source = "confluence" if g.confluence_page_id or g.source == "confluence" else "pep"
+        author = shown_author(ts, g)
+        # 작성자를 가린 문서는 Confluence 원본 작성자·마지막 수정자도 가린다.
+        people_shown = g.show_author is not False or is_owner(ts, g)
         out.append(_row("guide", g.id, g.title, g.updated_at, f"/documents/guide/{g.id}", category=g.category,
-                        status=g.status, author=shown_author(ts, g), source=source, problem=problem,
+                        status=g.status, author=author, source=source, problem=problem,
                         doc_type=g.doc_type, service_key=g.service_key,
-                        parent_id=str(g.parent_id) if g.parent_id else None, visibility=g.visibility))
+                        parent_id=str(g.parent_id) if g.parent_id else None, visibility=g.visibility,
+                        source_owner=g.confluence_owner if people_shown else None,
+                        source_last_editor=g.confluence_last_editor if people_shown else None))
     return out
 
 
@@ -216,6 +223,8 @@ def detail(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id: st
     if row is None:
         return None
     fmt, body, info = _body(db, kind, UUID(row["id"]))
+    if row.get("source_owner"):  # Confluence 문서 — 가림은 행에서 이미 적용됐다
+        info += [("마지막 수정", row.get("source_last_editor") or ""), ("가져옴", row.get("author") or "")]
     return {**row, "body_format": fmt, "body": body,
             "info": [{"label": k, "value": v} for k, v in info if v]}
 

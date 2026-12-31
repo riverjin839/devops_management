@@ -197,5 +197,3 @@ def test_grandchildren_of_purged_tables_are_discovered():
 
     children = {(t.name, c.name) for t, c, _ in child_fks("playbooks")}
     assert ("playbook_runs", "playbook_id") in children
-    children = {(t.name, c.name) for t, c, _ in child_fks("batch_jobs")}
-    assert ("batch_job_runs", "job_id") in children

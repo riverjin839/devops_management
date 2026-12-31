@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Activity, Boxes, Gauge, ScrollText, Zap, TrendingUp,
-  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, Server, ScanSearch, Sparkles, HeartPulse, History, GitMerge,
+  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, ListChecks, Server, ScanSearch, Sparkles, HeartPulse, History, GitMerge,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
@@ -14,6 +14,7 @@ import { K8sRbacPage } from '@/pages/K8sRbacPage';
 import { NodeLabelsPage } from '@/pages/NodeLabelsPage';
 import { NodeImagesPage } from '@/pages/NodeImagesPage';
 import { EtcdCtlPage } from '@/pages/EtcdCtlPage';
+import { K8sAuditPage } from '@/pages/K8sAuditPage';
 import { K8sInspectorPage } from '@/pages/K8sInspectorPage';
 import { AiDiagnosePage } from '@/pages/AiDiagnosePage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
@@ -65,7 +66,7 @@ export interface HubView {
   /**
    * 이 뷰가 흡수한 옛 화면의 NAV_MAP 경로. 접근 제어(Settings ▸ 접근 제어 `feature_access`)와
    * 관리자 라벨 오버라이드는 이 키로 계속 동작한다 — 허브 URL(`/k8s/...`)은 longest-prefix 게이트가
-   * `/k8s` 만 매치하므로, 뷰 단위 게이팅은 허브가 이 키로 직접 한다(홈 배치잡 서브탭과 같은 방식).
+   * `/k8s` 만 매치하므로, 뷰 단위 게이팅은 허브가 이 키로 직접 한다.
    */
   navKey: string;
   /** 한 뷰가 여러 옛 화면을 대신할 때(콘솔 ▸ 터미널 = k9s + 노드 SSH) — 하나라도 허용이면 탭을 보인다. */
@@ -111,6 +112,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   // 리소스 수 추세 체크리스트 — 탭에 없는 숨은 뷰(옛 `/daily-check/review` 주소가 여기로 온다).
   { id: 'resource-trend', category: 'trend', label: '리소스 추세', icon: TrendingUp, navKey: '/daily-check/review', component: ResourceTrendPage },
   { id: 'services', category: 'config', label: '서비스 구성', icon: Layers, navKey: '/k8s-services', component: ServiceConfigPage },
+  // 권장 설정 점검 — 인스펙터 보기에서 옮김(D-366). 볼 수 있던 사람이 그대로 보도록 접근 권한 키는 인스펙터와 같다.
+  { id: 'audit', category: 'config', label: '권장 설정 점검', icon: ListChecks, navKey: '/node-inspector', component: K8sAuditPage },
   { id: 'rbac', category: 'config', label: '접근 권한', icon: KeyRound, navKey: '/k8s-rbac', component: K8sRbacPage },
   { id: 'node-labels', category: 'config', label: '노드 라벨', icon: Tags, navKey: '/node-labels', component: NodeLabelsPage },
   { id: 'node-images', category: 'config', label: '노드 이미지', icon: Package, navKey: '/node-images', component: NodeImagesPage },

@@ -11,12 +11,14 @@ import { useJiraConfig } from '@/hooks/useJira';
 import { useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { useAuthStore } from '@/stores/authStore';
+import { ProjectSelect } from '@/components/work-items/ProjectSelect';
 import { JiraProvisionModal } from '@/components/work-items/JiraProvisionModal';
 import type { KanbanStatus, WorkItem, WorkItemType } from '@/types';
 import { WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER } from '@/components/work-items/workItemKanbanUtils';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface QuickAddTaskModalProps {
   open: boolean;
@@ -95,7 +97,7 @@ function extractTimeHHMM(iso?: string | null): string {
  * `type` 으로 이슈 대응/회의/운영 대응/기타 를 구분한다. 자세한 옵션(서비스 태그,
  * 모듈, effortHours, 본문 리치텍스트 등)은 "상세 입력/수정" 링크로 이어지는 정식 폼에서
  * 추가/수정한다 — 수정 모드에서도 이 모달이 건드리는 필드(제목/시간/우선순위/담당자/
- * 클러스터/칸반상태)만 부분 업데이트(PUT, `exclude_unset`)로 전송해 기존 본문(content)
+ * 클러스터/프로젝트/칸반상태)만 부분 업데이트(PUT, `exclude_unset`)로 전송해 기존 본문(content)
  * 등 다른 필드를 절대 덮어쓰지 않는다. 유형(type)은 생성 후 변경 불가라 수정 모드에서는
  * 현재 값만 표시하고 선택은 막는다.
  *
@@ -138,6 +140,7 @@ export function QuickAddTaskModal({
   const [kanbanStatus, setKanbanStatus] = useState<KanbanStatus>('todo');
   const [time, setTime] = useState('09:00');
   const [clusterId, setClusterId] = useState<string>('');
+  const [projectId, setProjectId] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   // 모달 열릴 때마다 입력값 초기화 — 수정 모드면 initial 값으로, 아니면 신규 등록 기본값으로.
@@ -151,6 +154,7 @@ export function QuickAddTaskModal({
       setKanbanStatus(initial.kanbanStatus ?? 'todo');
       setTime(extractTimeHHMM(initial.startedAt));
       setClusterId(initial.clusterId ?? '');
+      setProjectId(initial.projectId ?? '');
     } else {
       setSelectedType(null);
       setTitle('');
@@ -161,6 +165,7 @@ export function QuickAddTaskModal({
       setKanbanStatus('todo');
       setTime(defaultTime ?? '09:00');
       setClusterId(defaultClusterId ?? parentItem?.clusterId ?? '');
+      setProjectId(parentItem?.projectId ?? '');
     }
     setError(null);
     setProvisionItem(null);
@@ -210,6 +215,7 @@ export function QuickAddTaskModal({
             kanbanStatus,
             clusterId: cluster?.id,
             clusterName: cluster?.name,
+            projectId: projectId || null,
           },
         });
         toast.success('업무 수정됨', trimmedTitle);
@@ -230,6 +236,7 @@ export function QuickAddTaskModal({
         kanbanStatus,
         clusterId: cluster?.id,
         clusterName: cluster?.name,
+        projectId: projectId || null,
         parentId: parentItem?.id,
       });
       const typeLabel = WORK_ITEM_TYPE_CONFIG[selectedType].label;
@@ -295,7 +302,7 @@ export function QuickAddTaskModal({
               수정 모드는 생성 후 변경 불가 정책에 따라 현재 값만 배지로 표시. */}
           <fieldset>
             <legend className="text-sm font-medium text-muted-foreground mb-1.5 block">
-              유형 {!isEdit && <span className="text-status-critical">*</span>}
+              유형 {isEdit ? <InfoHint text="등록 후에는 바꿀 수 없습니다." /> : <span className="text-status-critical">*</span>}
             </legend>
             {isEdit ? (
               selectedType && (
@@ -304,7 +311,6 @@ export function QuickAddTaskModal({
                     {(() => { const Icon = WORK_ITEM_TYPE_CONFIG[selectedType].Icon; return <Icon className="w-4 h-4" />; })()}
                     {WORK_ITEM_TYPE_CONFIG[selectedType].label}
                   </span>
-                  <span className="text-xs text-muted-foreground">유형은 등록 후 변경할 수 없습니다.</span>
                 </div>
               )
             ) : (
@@ -422,6 +428,10 @@ export function QuickAddTaskModal({
               </select>
             </div>
           </div>
+
+          <ProjectSelect id={f('project')} value={projectId} onChange={setProjectId}
+            labelClassName="text-sm font-medium text-muted-foreground mb-1 block"
+            selectClassName={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
 
           {error && (
             <div className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-status-warning flex items-start gap-2">

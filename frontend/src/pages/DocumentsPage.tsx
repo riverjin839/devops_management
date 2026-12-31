@@ -3,8 +3,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, ChevronRight, DownloadCloud, FilePlus2, Loader2, Lock, Pencil, Search, Settings2,
-  ScanSearch, UploadCloud,
-} from 'lucide-react';
+  ScanSearch, UploadCloud, X } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import {
   ConfirmDialog,
@@ -17,12 +16,13 @@ import {
 } from '@/components/common';
 import { guideStatusCfg } from '@/components/work-guides/guideStatus';
 import { PageHeader } from '@/components/common/PageHeader';
+import { SegTabs } from '@/components/common/SegTabs';
 import {
   ConfluenceDocsSettingsDialog, ConfluenceExportDialog, ConfluenceImportModal, ConfluencePullConfirm,
-  DOC_TYPE_LABEL, DocMatrix, DocsNav, DocTree, KIND_LABEL, KINDS, NEW_DOC_TARGETS, serviceLabel,
+  buildServiceTree, DOC_TYPE_LABEL, DocsNav, DocTree, groupId, KIND_LABEL, KINDS, NEW_DOC_TARGETS, NO_SERVICE, serviceLabel,
 } from '@/components/documents';
-import { MATRIX_NO_SERVICE } from '@/components/documents/DocMatrix';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useGuideTree, useMoveGuide, useWorkGuides } from '@/hooks/useWorkGuide';
 import { useDocIndex, useDocIndexSummary } from '@/hooks/useDocIndex';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -30,11 +30,24 @@ import { useConfluenceDocExport, useGuideSearch } from '@/hooks/useConfluenceDoc
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
-import { useRunLog } from '@/hooks/useRunLog';
+import { useRunLog, summarizeLines } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
-import type { DocIndexRow, WorkGuide } from '@/types';
+import type { DocType, DocIndexRow, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+
+/** Confluence 문서는 원본 작성자를 보이고, 마지막 수정자·가져온 사람은 hover 로. */
+function AuthorCell({ row }: { row: DocIndexRow }) {
+  if (!row.sourceOwner) return <>{row.author || '—'}</>;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="cursor-default" />}>{row.sourceOwner}</TooltipTrigger>
+      <TooltipContent>
+        원본 {row.sourceOwner}{row.sourceLastEditor ? ` · 마지막 수정 ${row.sourceLastEditor}` : ''}{row.author ? ` · 가져옴 ${row.author}` : ''}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 const SOURCE_LABEL: Record<string, string> = { pep: 'PEP', confluence: 'Confluence', external: '외부' };
 // 정상은 중립 글자로만 — 문제는 problem 이 따로 경고색으로 보인다.
@@ -70,13 +83,14 @@ export function DocumentsPage() {
 
   // 검색어·종류·상태는 URL 쿼리에 둔다(D-029). AI 검색 토글은 서버 시맨틱 검색을
   // 호출하므로 링크로 열 때 자동 실행되지 않게 로컬 state 로 둔다.
-  const [urlParams, setUrlParams] = useUrlParams({ q: '', kind: '', state: '', svc: '', type: '' });
+  const [urlParams, setUrlParams] = useUrlParams({ q: '', kind: '', state: '', svc: '', type: '', tree: '' });
   const kind = pickParam(urlParams.kind, ['', ...KINDS], '');
   const state = pickParam(urlParams.state, ['', 'problem', 'ok'], '');
   const query = urlParams.q;
-  // 매트릭스 칸(서비스 × 유형) 필터 — 문서(guide) 행에만 걸린다(D-287)
+  // 서비스 탭에서 고른 서비스·유형 — 문서(guide) 행에만 걸린다
   const svc = urlParams.svc;
   const docType = urlParams.type;
+  const treeView = pickParam(urlParams.tree, ['', 'svc'], '');
   const tree = useGuideTree();
   const moveGuide = useMoveGuide();
   const treeNodes = useMemo(() => tree.data ?? [], [tree.data]);
@@ -90,9 +104,24 @@ export function DocumentsPage() {
       return parts.join(' › ');
     };
   }, [treeNodes]);
-  const onMove = (id: string, parentId: string | null) => moveGuide.mutate({ id, parentId }, {
+  const serviceTree = useMemo(() => buildServiceTree(treeNodes), [treeNodes]);
+  // 처음 열면 서비스까지만 펼친다 — 유형 묶음은 접어 둔다.
+  const typeGroups = useMemo(() => [...serviceTree.groups].filter(([, g]) => g.docType).map(([id]) => id), [serviceTree]);
+  const move = (patch: Parameters<typeof moveGuide.mutate>[0]) => moveGuide.mutate(patch, {
     onError: (e) => toast.error('문서를 옮기지 못했습니다', formatApiError(e)),
   });
+  const onMove = (id: string, parentId: string | null) => move({ id, parentId });
+  // 서비스 탭에 놓기 — 묶음이나 문서의 서비스·유형을 따른다. 빈 곳은 서비스 지우기.
+  const onMoveService = (id: string, targetId: string | null) => {
+    const doc = treeNodes.find((n) => n.id === id);
+    if (!doc) return;
+    const group = targetId ? serviceTree.groups.get(targetId) : undefined;
+    const target = treeNodes.find((n) => n.id === targetId);
+    const serviceKey = group ? (group.service === NO_SERVICE ? null : group.service) : target?.serviceKey ?? null;
+    const nextType = group?.docType || target?.docType || doc.docType;
+    if (serviceKey === doc.serviceKey && nextType === doc.docType) return;
+    move({ id, serviceKey, docType: nextType });
+  };
   const debouncedQuery = useDebouncedValue(query, 250);
   const [aiMode, setAiMode] = useState(false);
   const [showOk, setShowOk] = useState(false);
@@ -126,7 +155,7 @@ export function DocumentsPage() {
     const items = (indexData?.items ?? []).filter((r) => {
       if (!svc && !docType) return true;
       if (r.kind !== 'guide') return false;
-      if (svc && (svc === MATRIX_NO_SERVICE ? Boolean(r.serviceKey) : r.serviceKey !== svc)) return false;
+      if (svc && (svc === NO_SERVICE ? Boolean(r.serviceKey) : r.serviceKey !== svc)) return false;
       return !docType || r.docType === docType;
     });
     if (!aiActive) return items.map((row) => ({ row }));
@@ -160,31 +189,32 @@ export function DocumentsPage() {
     const targets = republishTargets;
     if (targets.length === 0) return;
     setBulkRunning(true);
-    const h = runLog.begin('Confluence 일괄 재게시', `재게시 필요 ${formatNumber(targets.length)}건 — 한 건씩 게시`);
+    const problems: string[] = [];
+    const warnings: string[] = [];
     let ok = 0; let skipped = 0; let failed = 0;
     for (const g of targets) {
       try {
         const res = await exportMut.mutateAsync({ guideId: g.id });
         if (res.status === 'ok') {
           ok += 1;
-          for (const w of res.warnings ?? []) h.log('warn', `「${g.title}」 변환 경고 — ${w}`);
+          for (const w of res.warnings ?? []) warnings.push(`「${g.title}」 변환 경고 — ${w}`);
         } else if (res.status === 'conflict') {
           skipped += 1;
-          h.log('warn', `「${g.title}」 건너뜀 · Confluence 가 v${res.remoteVersion ?? '?'} 로 앞서 있음`
+          problems.push(`「${g.title}」 건너뜀 · Confluence 가 v${res.remoteVersion ?? '?'} 로 앞서 있음`
             + `${res.remoteUpdatedBy ? ` (수정: ${res.remoteUpdatedBy})` : ''} — 행의 게시로 확인 후 게시`);
         } else {
           failed += 1;
-          h.log('error', `「${g.title}」 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`);
+          problems.push(`「${g.title}」 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`);
         }
       } catch (e) {
         failed += 1;
-        h.log('error', `「${g.title}」 실패 — ${e instanceof Error ? e.message : String(e)}`);
+        problems.push(`「${g.title}」 실패 — ${e instanceof Error ? e.message : String(e)}`);
       }
     }
-    h.log(failed ? 'error' : skipped ? 'warn' : 'info', `합계 — 게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`);
-    h.end();
     setBulkRunning(false);
-    if (failed || skipped) toast.error('일괄 재게시 일부 미완료', `게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`);
+    const summary = `게시 ${formatNumber(ok)} · 건너뜀 ${formatNumber(skipped)} · 실패 ${formatNumber(failed)}`;
+    if (warnings.length) toast.warning(`일괄 재게시 — 변환 경고 ${formatNumber(warnings.length)}건`, summarizeLines(warnings));
+    if (problems.length) toast.error('일괄 재게시 일부 미완료', `${summary}\n${summarizeLines(problems)}`);
     else toast.success('일괄 재게시 완료', `${formatNumber(ok)}건 게시`);
   };
 
@@ -195,7 +225,7 @@ export function DocumentsPage() {
   );
 
   return (
-    <PageShell density="hub" className="space-y-4">
+    <PageShell density="console" sidebar={false} className="space-y-4">
       <PageHeader
         title="문서 관리"
         titleExtra={<InfoHint label="문서 관리" text={'흩어진 문서(문서·시트·운영 노트·명령어·위키·운영 리포트)를 한 표로 봅니다.\n문서는 Confluence 와 동기화하고, 가져온 문서는 AI 검색·LLM 학습 소스로 편입됩니다.\n트렌드는 종류에서 골랐을 때만 보입니다.'} />}
@@ -232,19 +262,26 @@ export function DocumentsPage() {
           )}
           </>
         }
+        tabs={<DocsNav />}
       />
-      <DocsNav />
 
       <div className="flex items-start gap-4">
       <MacCard title="문서 트리" rootClassName="w-64 flex-none sticky top-2" bodyPadding="p-1.5"
-        titleExtra={<InfoHint label="문서 트리" text={'문서(가이드)의 상위·하위 위계입니다.\n끌어 놓으면 상위 문서가 바뀌고, 빈 곳에 놓으면 최상위로 올라갑니다.'} />}>
-        <div className="max-h-[calc(100vh-12rem)] overflow-y-auto">
+        titleExtra={<InfoHint label="문서 트리" text={'운영/구축: 상위·하위 위계. 끌어 놓으면 상위 문서가 바뀌고, 빈 곳에 놓으면 최상위로 올라갑니다.\n서비스: 문서의 서비스·유형으로 묶음. 끌어 놓으면 서비스·유형이 바뀌고, 묶음 이름을 누르면 목록을 거릅니다.'} />}>
+        <SegTabs value={treeView} onChange={(v) => setUrlParams({ tree: v, svc: '', type: '' })} label="트리 보기" fill className="mb-1.5"
+          options={[['', '운영/구축'], ['svc', '서비스']] as const} />
+        <div className="max-h-[calc(100vh-14rem)] overflow-y-auto">
           {tree.isLoading ? <LoadingState /> : tree.isError ? (
             <ErrorState error={tree.error} title="트리를 불러오지 못했습니다" onRetry={() => { void tree.refetch(); }} />
           ) : treeNodes.length === 0 ? (
             <EmptyState title="문서 없음" />
+          ) : treeView === 'svc' ? (
+            <DocTree key="svc" nodes={serviceTree.nodes} groups={serviceTree.groups} initialCollapsed={typeGroups}
+              activeId={svc ? groupId(svc, docType) : undefined}
+              onGroup={(g) => setUrlParams({ svc: g.service, type: g.docType })}
+              onMove={canOperate ? onMoveService : undefined} />
           ) : (
-            <DocTree nodes={treeNodes} onMove={canOperate ? onMove : undefined} />
+            <DocTree key="ops" nodes={treeNodes} onMove={canOperate ? onMove : undefined} />
           )}
         </div>
       </MacCard>
@@ -279,21 +316,14 @@ export function DocumentsPage() {
         </div>
       )}
 
-      {treeNodes.length > 0 && (
-        <MacCard title="서비스 × 유형" bodyPadding="p-0"
-          titleExtra={<InfoHint label="서비스 × 유형" text={'칸 = 문서 수. 칸을 누르면 아래 표를 그 서비스·유형으로 거릅니다.'} />}
-          actions={(svc || docType) ? (
-            <button type="button" onClick={() => setUrlParams({ svc: '', type: '' })}
-              className="inline-flex h-7 items-center px-2.5 rounded-xl border border-border bg-card text-xs font-medium hover:bg-secondary">
-              해제
-            </button>
-          ) : undefined}>
-          <DocMatrix nodes={treeNodes} service={svc} docType={docType} onPick={(s, t) => setUrlParams({ svc: s, type: t })} />
-        </MacCard>
-      )}
-
       {/* 검색 + 상태 */}
       <div className="flex items-center gap-2 flex-wrap">
+        {(svc || docType) && (
+          <button type="button" onClick={() => setUrlParams({ svc: '', type: '' })} title="거르기 해제" className={cn(chip(true), 'h-8')}>
+            {[svc && (svc === NO_SERVICE ? '서비스 없음' : serviceLabel(svc)), docType && DOC_TYPE_LABEL[docType as DocType]].filter(Boolean).join(' · ')}
+            <X className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        )}
         <div className="relative flex-1 min-w-[220px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
@@ -402,8 +432,8 @@ export function DocumentsPage() {
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{serviceLabel(row.serviceKey) || '—'}</td>
                     <td className="px-3 py-2.5 max-w-[280px] truncate" title={row.problem ?? undefined}>{rowStatus(row)}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground" title={row.kind === 'guide' && !row.author ? '작성자 비공개' : undefined}>
-                      {row.author || '—'}
+                    <td className="px-3 py-2.5 text-muted-foreground" title={row.kind === 'guide' && !row.author && !row.sourceOwner ? '작성자 비공개' : undefined}>
+                      <AuthorCell row={row} />
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">
                       {SOURCE_LABEL[row.source ?? ''] ?? row.source ?? '—'}

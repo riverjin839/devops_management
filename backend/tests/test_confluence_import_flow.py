@@ -296,3 +296,29 @@ async def test_import_skips_guide_the_caller_cannot_see(db, monkeypatch):
     assert res.items[0].action == "error"
     db.refresh(guide)
     assert guide.content == "<p>mine</p>"
+
+
+async def test_import_keeps_confluence_owner_and_backfills_unchanged(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "Keycloak SOP", "space_key": "OPS", "version": 2, "url": "https://c/p",
+        "body_storage": "<p>절차</p>", "created_by": "정보안", "updated_by": "최네트",
+    }})
+    _patch_service(monkeypatch, fake)
+
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=True), db, _Actor(), _SCOPE)
+    assert res.items[0].owner == "정보안"
+
+    await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor(), _SCOPE)
+    guide = db.query(WorkGuide).filter(WorkGuide.confluence_page_id == pid).one()
+    # author 는 가져온 PEP 사용자, 원본 작성자·마지막 수정자는 따로 남는다
+    assert guide.author == "tester"
+    assert (guide.confluence_owner, guide.confluence_last_editor) == ("정보안", "최네트")
+
+    # 칸이 생기기 전에 가져온 문서 — 같은 버전 재가져오기(unchanged)에서 채운다
+    guide.confluence_owner = guide.confluence_last_editor = None
+    db.commit()
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=False), db, _Actor(), _SCOPE)
+    assert res.skipped == 1
+    db.refresh(guide)
+    assert (guide.confluence_owner, guide.confluence_last_editor) == ("정보안", "최네트")

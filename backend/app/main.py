@@ -46,12 +46,12 @@ from app.routers import (
     confluence_router,
     servicenow_router,
     projects_router,
-    sprints_router,
     ui_settings_router,
     workflows_router,
     work_guide_router,
     voc_router,
     notices_router,
+    manuals_router,
     reactions_router,
     sheets_router,
     doc_index_router,
@@ -79,7 +79,6 @@ from app.routers import (
     work_item_custom_fields_router,
     backup_router,
     schema_health_router,
-    batch_jobs_router,
     ansible_files_router,
     ansible_inventories_router,
     auth_router,
@@ -106,6 +105,11 @@ from app.routers import (
     node_inspector_router,
     lifecycle_router,
     inspector_router,
+    injector_router,
+    cluster_build_report_router,
+    cluster_build_router,
+    load_test_router,
+    cluster_build_plan_router,
     gitlab_sync_router,
     llm_ops_router,
     llm_wiki_router,
@@ -537,12 +541,22 @@ def _run_migrations():
         _safe_exec("DELETE FROM reactions WHERE target_type = 'ops_note'", label="drop retired ops_note reactions")
     # v2 정리(2026-12-21, D-286) — 파드 병목 진단 삭제.
     _safe_exec("DROP TABLE IF EXISTS bottleneck_runs CASCADE", label="drop retired bottleneck_runs table")
+    # v2 정리(2026-12-28, D-342) — 배치잡·스프린트·오늘 할 일 삭제. 업무의 스프린트 칸도 지운다.
+    for _t in ("batch_job_runs", "batch_jobs", "sprints"):
+        _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("work_items"):
+        _safe_exec("ALTER TABLE work_items DROP COLUMN IF EXISTS sprint_id", label="drop retired work_items.sprint_id")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
     # 바뀌므로 막는다(routers/tenants.py 가 409 로 사유를 먼저 알려준다).
     from app.services.tenant_scope import TENANT_SCOPED_TABLES
     _existing_tables = set(inspector.get_table_names())
+    if "cluster_builds" in _existing_tables:
+        # K8S 구축 — 실행 클러스터 여러 개(D-351)
+        _safe_add_column("cluster_builds", "runner", "VARCHAR(36)")
+        _safe_add_column("cluster_builds", "forks", "INTEGER")
+        _safe_add_column("cluster_build_runs", "runner", "JSONB")
     if "tenants" in _existing_tables:
         # 멀티테넌시 4단계 — 테넌트별 LLM 라우팅 오버라이드
         _safe_add_column("tenants", "llm_routing", "JSONB")
@@ -579,6 +593,13 @@ def _run_migrations():
             "WHERE (rack_id IS NOT NULL AND position_u IS NOT NULL AND is_full_depth AND u_height > 0) "
             "DEFERRABLE INITIALLY DEFERRED",
         )
+    if "cluster_builds" in inspector.get_table_names():
+        _safe_add_column("cluster_builds", "project", "VARCHAR(300)")
+        # 부하 테스트 — 테스트한 K8S 버전과 버전별 합격 기준
+        _safe_add_column("bench_runs", "k8s_version", "VARCHAR(32)")
+        _safe_add_column("bench_runs", "previous_k8s_version", "VARCHAR(32)")
+        _safe_add_column("bench_criteria", "k8s_min", "VARCHAR(8)")
+        _safe_add_column("bench_criteria", "k8s_max", "VARCHAR(8)")
     if "addons" in inspector.get_table_names():
         _safe_add_column("addons", "details", "JSONB")
         _safe_add_column("addons", "config", "JSONB")
@@ -984,14 +1005,8 @@ def _run_migrations():
         _safe_add_column("work_items", "custom_values", "JSONB")
         # 공통업무(파트 회의 등)
         _safe_add_column("work_items", "all_attendees", "BOOLEAN NOT NULL DEFAULT FALSE")
-        # 스프린트(반복) 소속 — sprints 테이블은 create_all 로 생성됨.
-        _safe_add_column("work_items", "sprint_id", "UUID")
         # 유사 WorkItem 검색용 임베딩(제목+본문) — pgvector 확장 필요 (_ensure_pgvector_extension).
         _safe_add_column("work_items", "embedding", f"VECTOR({settings.embedding_dim})")
-        # 스프린트 JIRA 번호 및 Confluence 링크
-        _safe_add_column("sprints", "jira_no", "VARCHAR(100)")
-        _safe_add_column("sprints", "confluence_link", "VARCHAR(500)")
-        _safe_create_index("ix_work_items_sprint_id", "work_items", "(sprint_id)")
         # 등록자(생성자) — 본인이 등록한 work item 을 (담당자가 아니어도) 수정/삭제할 수 있도록.
         _safe_add_column("work_items", "created_by", "VARCHAR(100)")
         _safe_exec(
@@ -1108,6 +1123,8 @@ def _run_migrations():
         _safe_add_column("work_guides", "confluence_synced_at", "TIMESTAMP")
         _safe_add_column("work_guides", "confluence_sync_status", "VARCHAR(20)")
         _safe_add_column("work_guides", "confluence_sync_error", "TEXT")
+        _safe_add_column("work_guides", "confluence_owner", "VARCHAR(100)")
+        _safe_add_column("work_guides", "confluence_last_editor", "VARCHAR(100)")
         _safe_create_index("ix_work_guides_confluence_page_id", "work_guides", "(confluence_page_id)")
         # 문서 허브 축(D-287)·공개 범위(D-288)
         _safe_add_column("work_guides", "doc_type", "VARCHAR(20)")
@@ -1230,57 +1247,6 @@ def _run_migrations():
         _safe_add_column("work_items", "servicenow_synced_at", "TIMESTAMP WITHOUT TIME ZONE")
         _safe_add_column("work_items", "servicenow_register_error", "TEXT")
         _safe_create_index("ix_work_items_servicenow_number", "work_items", "(servicenow_number)")
-
-    # batch_jobs: 저장형 자격증명 컬럼 추가 (스케줄 실행용)
-    if "batch_jobs" in inspector.get_table_names():
-        _safe_add_column("batch_jobs", "encrypted_password", "TEXT")
-        _safe_add_column("batch_jobs", "encrypted_private_key", "TEXT")
-        # 스케줄러 판정 가시화 (왜 스케줄이 안 돌았는지)
-        _safe_add_column("batch_jobs", "last_schedule_check_at", "TIMESTAMP")
-        _safe_add_column("batch_jobs", "last_schedule_note", "VARCHAR(200)")
-
-    # batch_job_runs: 실행 추적성(admin 상세 제어) — 누가 실행했는지 + 그 시점의
-    # 실제 파라미터 스냅샷(dry_run 여부 등).
-    if "batch_job_runs" in inspector.get_table_names():
-        _safe_add_column("batch_job_runs", "triggered_by_user_id", "VARCHAR(36)")
-        _safe_add_column("batch_job_runs", "triggered_by_username", "VARCHAR(64)")
-        _safe_add_column("batch_job_runs", "params_snapshot", "JSONB")
-        # 단계별 실행 trace + 실측 명령 기록 (배치잡 진행 상태 가시화)
-        _safe_add_column("batch_job_runs", "steps", "JSONB")
-        _safe_add_column("batch_job_runs", "commands", "JSONB")
-
-    # batch_jobs: 실행 중지(stop) 기능 — Celery 로 큐잉된(스케줄/일괄) 실행을
-    # revoke(terminate=True) 로 찾아 중단하기 위한 task id 추적.
-    if "batch_jobs" in inspector.get_table_names():
-        _safe_add_column("batch_jobs", "active_task_id", "VARCHAR(64)")
-
-    # batch_jobs/batch_job_runs: 스크립트 라이브러리 연동(Phase 2) — 컬럼만 먼저,
-    # REFERENCES 는 별도 ADD CONSTRAINT 로 분리(대상 테이블 부재 위험 격리, playbooks
-    # FK 컬럼과 동일 패턴).
-    if "batch_jobs" in inspector.get_table_names():
-        _safe_add_column("batch_jobs", "execution_mode", "VARCHAR(20) NOT NULL DEFAULT 'system'")
-        _safe_add_column("batch_jobs", "script_id", "UUID")
-        _safe_add_column("batch_jobs", "script_version_id", "UUID")
-        _safe_add_constraint(
-            "batch_jobs", "batch_jobs_script_id_fkey",
-            "FOREIGN KEY (script_id) REFERENCES executable_scripts(id)",
-            requires_tables=("executable_scripts",),
-            label="batch_jobs.script_id FK",
-        )
-        _safe_add_constraint(
-            "batch_jobs", "batch_jobs_script_version_id_fkey",
-            "FOREIGN KEY (script_version_id) REFERENCES executable_script_versions(id)",
-            requires_tables=("executable_script_versions",),
-            label="batch_jobs.script_version_id FK",
-        )
-    if "batch_job_runs" in inspector.get_table_names():
-        _safe_add_column("batch_job_runs", "script_version_id", "UUID")
-        _safe_add_constraint(
-            "batch_job_runs", "batch_job_runs_script_version_id_fkey",
-            "FOREIGN KEY (script_version_id) REFERENCES executable_script_versions(id)",
-            requires_tables=("executable_script_versions",),
-            label="batch_job_runs.script_version_id FK",
-        )
 
     # users: 강제 비밀번호 변경 플래그 + 레거시 role 정규화 + 에디터 개인 설정
     if "users" in inspector.get_table_names():
@@ -2705,7 +2671,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.49.0",
+    version="2.72.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2819,7 +2785,6 @@ app.include_router(jira_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(confluence_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(servicenow_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(projects_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(sprints_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ui_settings_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_labels_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(k8s_rbac_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -2828,6 +2793,7 @@ app.include_router(workflows_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(work_guide_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(manuals_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
@@ -2856,7 +2822,6 @@ app.include_router(cluster_custom_fields_router, prefix="/api/v1", dependencies=
 app.include_router(work_item_custom_fields_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(backup_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(schema_health_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(batch_jobs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ansible_files_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ansible_inventories_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notifications_router, prefix="/api/v1", dependencies=_auth)
@@ -2889,6 +2854,12 @@ app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(injector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# 설치 Job 의 보고 — 로그인 대신 설치 1건에만 쓰는 토큰을 엔드포인트가 확인한다.
+app.include_router(cluster_build_report_router, prefix="/api/v1")
+app.include_router(cluster_build_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(load_test_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(cluster_build_plan_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(gitlab_sync_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -2947,7 +2918,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.49.0",
+        "version": "2.72.0",
         "status": "running"
     }
 

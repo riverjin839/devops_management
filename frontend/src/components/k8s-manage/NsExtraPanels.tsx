@@ -12,6 +12,7 @@ import { NS_BINDING_QUERY, type NsBindingScope } from './nsBindingQueries';
 import type { K8sBindingRow, K8sCrdInfo, K8sResourceRow, K8sRoleRule } from '@/types';
 import { cn } from '@/lib/utils';
 import { SHEET_HEAD } from '@/components/ui/sheet';
+import { InfoHint } from '@/components/common/InfoHint';
 
 function ageText(sec?: number | null): string {
   if (sec == null) return '-';
@@ -183,7 +184,7 @@ export function NsBindingsPanel({ clusterId, ns, scope, onOpenDetail }: {
   return (
     <MacCard
       title={text.title}
-      description={`${text.description} · 행 앞 화살표로 참조 ${withNs ? 'Role' : 'ClusterRole'} 의 권한을 펼친다`}
+      titleExtra={<InfoHint text={`${text.description} · 행 앞 화살표로 참조 ${withNs ? 'Role' : 'ClusterRole'} 의 권한을 펼친다`} />}
       bodyPadding="p-0"
       actions={hasRows ? (
         <button type="button" onClick={() => { setAllOpen((v) => !v); setExpanded(new Set()); }}

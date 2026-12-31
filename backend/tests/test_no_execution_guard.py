@@ -21,17 +21,21 @@ LLM_MODULES = [
     "services/agent_service.py",
     "services/embedding_service.py",
     "services/review_service.py",
+    "services/load_test/ai.py",
 ]
 
 # 실행 계열 — 클러스터/노드에 변경을 가할 수 있는 경로.
 EXECUTION_MODULE_NAMES = {
+    "app.services.cluster_build",
+    "app.routers.cluster_build",
+    "app.services.load_test.kube",
+    "app.services.load_test.runner",
     "app.services.ssh_runner",
     "app.services.ssh_pty",
     "app.services.playbook_executor",
     "app.services.playbook_run_jobs",
     "app.services.ansible_adhoc",
     "app.services.kubectl_exec",
-    "app.services.batch_job_service",
     "app.services.tcpdump_runner",
     "app.routers.k8s_exec",
     "app.routers.k9s_ssh",

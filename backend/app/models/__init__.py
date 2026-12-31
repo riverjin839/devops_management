@@ -43,7 +43,6 @@ from app.models.config_snapshot import ClusterConfigSnapshot
 from app.models.node_server_spec import NodeServerSpec
 from app.models.cluster_custom_field import ClusterCustomField
 from app.models.cluster_item import ClusterItem
-from app.models.batch_job import BatchJob, BatchJobRun
 from app.models.user import User
 from app.models.signup_request import SignupRequest
 from app.models.user_setting import UserSetting
@@ -60,6 +59,8 @@ from app.models.service_category import ServiceCategory
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.models.cluster_definition import ClusterDefinitionOverride
+from app.models.cluster_build import ClusterBuild, ClusterBuildLog, ClusterBuildProbe, ClusterBuildRun
+from app.models.load_test import BenchAnalysis, BenchCriterion, BenchLog, BenchRun
 from app.models.gitlab_sync import GitlabSyncRequest, GitlabSyncState
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_health import NodeHealthCluster, NodeHealthEvent, NodeHealthSpan, NodeHealthState
@@ -71,6 +72,7 @@ from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
 from app.models.drop_trace import DropTraceRun
 from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun, InspectorSchedule
+from app.models.injector import InjectorJob, InjectorRun
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -93,7 +95,6 @@ from app.models.common_service import (
     CommonServiceRun,
     CommonServiceSnapshot,
 )
-from app.models.sprint import Sprint
 from app.models.project import Project
 from app.models.work_item_time_block import WorkItemTimeBlock
 from app.models.user_jira_credential import UserJiraCredential
@@ -112,6 +113,7 @@ from app.models.resource_count import (
 from app.models.tenant import Tenant, TenantMember, ClusterBinding, CLUSTER_ACCESS_LEVELS, ClusterUserGrant, CLUSTER_GRANT_LEVELS, ClusterRoleGrant, CLUSTER_GRANT_ROLES
 
 __all__ = [
+    "BenchAnalysis", "BenchCriterion", "BenchLog", "BenchRun",
     "ChartMakerChart",
     "ChartMakerVersion",
     "LlmOpsFinding", "LlmOpsReport", "LlmOpsRun", "LlmWikiChunk", "LlmWikiDocument", "LlmWikiPage",
@@ -163,8 +165,6 @@ __all__ = [
     "NodeServerSpec",
     "ClusterCustomField",
     "ClusterItem",
-    "BatchJob",
-    "BatchJobRun",
     "User",
     "UserSetting",
     "AuditLog",
@@ -204,6 +204,8 @@ __all__ = [
     "InspectorResult",
     "InspectorRun",
     "InspectorSchedule",
+    "InjectorJob",
+    "InjectorRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",
@@ -219,7 +221,6 @@ __all__ = [
     "CommonServiceSnapshot",
     "CommonServiceChange",
     "CommonServiceRun",
-    "Sprint",
     "Project",
     "WorkItemTimeBlock",
     "UserJiraCredential",

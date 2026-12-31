@@ -33,13 +33,14 @@ export function TcpdumpPage() {
 
   const [mode, setMode] = useState<(typeof MODES)[number][0]>('multi');
   const [setup, setSetup] = useState<TcpdumpSetup>(EMPTY_SETUP);
-  const [wizard, setWizard] = useState(false);
+  /** `hidden` = 닫았지만 입력을 지키려고 마운트해 둔 상태 */
+  const [wizard, setWizard] = useState<'none' | 'open' | 'hidden'>('none');
   const [flow, setFlow] = useState(false);
   /** 지금 창에 떠 있는 실행 — 바뀌면 묶음·보기·새 창 상태를 새로 시작한다. */
   const [active, setActive] = useState<{ id: number; setup: TcpdumpSetup } | null>(null);
   const session = useTcpdumpSession((message) => toast.error('TCPDUMP 실행 실패', message));
   const { close, start } = session;
-  const login = useSshLogin({ open: wizard });
+  const login = useSshLogin({ open: wizard === 'open' });
   const trace = useDropTrace(clusterId);
   /** 캡처에서 이어받은 추적 대상 — 「다시 실행」이 다시 쓴다. */
   const [traceOf, setTraceOf] = useState<{ setup: TcpdumpSetup; sports: number[] } | null>(null);
@@ -48,11 +49,10 @@ export function TcpdumpPage() {
   const { data: settings } = useDropTraceSettings(clusterId, asking);
 
   useEffect(() => {
-    setSetup(EMPTY_SETUP); setActive(null); setWizard(false); setTraceOf(null); setAsking(false); close();
+    setSetup(EMPTY_SETUP); setActive(null); setWizard('none'); setTraceOf(null); setAsking(false); close();
   }, [clusterId, close]);
 
   const run = (s: TcpdumpSetup) => {
-    setWizard(false);
     setMode('multi');
     setActive({ id: Date.now(), setup: s });
     start({ ...s.spec, clusterId, ...authOf(s, login) });
@@ -79,7 +79,7 @@ export function TcpdumpPage() {
     <>
       <Button type="button" variant="outline" title="설정부터 판정까지 움직이는 그림으로 본다" onClick={() => setFlow(true)}>흐름</Button>
       <Button type="button" disabled={!canOperate} title={withHint('테스트 호출부터 캡처 대상까지 차례로 정한다')} aria-label={ariaWithHint('캡처 설정')}
-        onClick={() => setWizard(true)}>캡처 설정</Button>
+        onClick={() => setWizard('open')}>캡처 설정</Button>
     </>
   );
 
@@ -119,13 +119,16 @@ export function TcpdumpPage() {
           <div className="mt-4 flex items-center gap-2">{setupButtons}</div>
         </EmptyState>
       ))}
-      {mode === 'trace' && <TraceConsole key={clusterId} clusterId={clusterId} trace={trace} canOperate={canOperate} onSetup={() => setWizard(true)} />}
+      {mode === 'trace' && <TraceConsole key={clusterId} clusterId={clusterId} trace={trace} canOperate={canOperate} onSetup={() => setWizard('open')} />}
       {traceOf && (
         <TraceConfirm open={asking} source={traceOf.setup.senderHost} target={targetLabel(traceOf.setup.spec.test)} calls={traceOf.sports.length}
           nodeNames={traceNodes.map((n) => n.name)} settings={settings} onConfirm={runTrace} onCancel={() => setAsking(false)} />
       )}
       {traceSettings && <TraceSettingsDialog clusterId={clusterId} onClose={() => setTraceSettings(false)} />}
-      {wizard && <SetupWizard clusterId={clusterId} initial={setup} login={login} onClose={() => setWizard(false)} onRun={run} />}
+      {wizard !== 'none' && (
+        <SetupWizard clusterId={clusterId} open={wizard === 'open'} initial={setup} login={login}
+          onClose={() => setWizard('hidden')} onRun={(s) => { setWizard('none'); run(s); }} />
+      )}
       {flow && <Suspense fallback={null}><FlowDialog onClose={() => setFlow(false)} /></Suspense>}
     </PageShell>
   );

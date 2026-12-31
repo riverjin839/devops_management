@@ -18,6 +18,7 @@ from app.services import helm_releases
 _TIMEOUT = (5, 30)
 _LIMIT = 2000
 MAX_STEPS = 5
+VERIFIED_MINOR = 38  # REMOVED 를 업스트림 공지와 대조한 마지막 minor
 
 # (group, 제거되는 version, kind, plural, 제거 minor, 대체 group/version 또는 None)
 REMOVED: list[tuple[str, str, str, str, int, Optional[str]]] = [
@@ -170,8 +171,11 @@ def server_minor(api_client: Any) -> tuple[Optional[int], str]:
     return minor_of(info.minor) or minor_of(info.git_version), info.git_version or ""
 
 
-def analyze(api_client: Any, current: int, git_version: str, target: int) -> dict[str, Any]:
+def scan(api_client: Any, current: int, target: int) -> tuple[list[dict[str, Any]], list[str]]:
+    """(제거 API 를 쓰는 대상, 확인하지 못한 사유)."""
     errors: list[str] = []
+    if target > VERIFIED_MINOR:
+        errors.append(f"1.{VERIFIED_MINOR + 1} 이후 제거 API 는 아직 목록에 없음")
     objects: dict[str, list[dict[str, Any]]] = {}
     for entry in REMOVED:
         if not current < entry[4] <= target or entry[3] in objects:
@@ -191,13 +195,18 @@ def analyze(api_client: Any, current: int, git_version: str, target: int) -> dic
         findings += scan_helm(target, helm_releases.latest_records(api_client))
     except Exception as exc:  # noqa: BLE001
         errors.append(f"Helm 릴리스 조회 실패: {str(exc)[:200]}")
+    findings.sort(key=lambda f: (f["removed_in"], f["kind"], f["namespace"], f["name"]))
+    return findings, errors
+
+
+def analyze(api_client: Any, current: int, git_version: str, target: int) -> dict[str, Any]:
+    findings, errors = scan(api_client, current, target)
     nodes: list[dict[str, Any]] = []
     try:
         resp = k8s.CoreV1Api(api_client).list_node(_preload_content=False, _request_timeout=_TIMEOUT)
         nodes = json.loads(resp.data).get("items") or []
     except Exception as exc:  # noqa: BLE001
         errors.append(f"노드 조회 실패: {str(exc)[:200]}")
-    findings.sort(key=lambda f: (f["removed_in"], f["kind"], f["namespace"], f["name"]))
     return {
         "current": f"1.{current}", "git_version": git_version, "target": f"1.{target}",
         "path": [f"1.{m}" for m in range(current, target + 1)],

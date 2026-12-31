@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import type { WorkItem } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface JiraLinkDialogProps {
   open: boolean;
@@ -127,7 +128,7 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
             {/* 연결 변경 */}
             <div>
               <span className="text-sm font-medium text-muted-foreground mb-1 block">
-                다른 이슈로 연결 변경
+                다른 이슈로 연결 변경 <InfoHint text="Jira 에 실제로 있는 이슈인지 확인한 뒤 연결하고, 제목·상태·Epic 을 바로 가져옵니다." />
               </span>
               <input
                 className={inputCls}
@@ -137,9 +138,6 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
                 onKeyDown={(e) => { if (e.key === 'Enter' && keyOrUrl.trim()) { e.preventDefault(); void runRelink(); } }}
                 disabled={busy}
               />
-              <p className="text-xs text-muted-foreground mt-1">
-                Jira 에 실제로 있는 이슈인지 확인한 뒤 연결하고, 제목·상태·Epic 을 바로 가져옵니다.
-              </p>
             </div>
 
             {/* 업무까지 삭제 */}

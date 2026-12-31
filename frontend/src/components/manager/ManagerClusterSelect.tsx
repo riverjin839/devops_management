@@ -13,10 +13,10 @@ import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
 import { useZones } from '@/hooks/useZones';
 import { useManagerOverview } from '@/hooks/useManager';
 import { levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
+import { CLUSTER_SELECT_BOX, CLUSTER_SELECT_ITEM, CLUSTER_SELECT_TRIGGER } from './clusterSelect';
 import { LEVEL_LABEL, groupClusters, sortClusters } from './shared';
 import type { ManagerCluster } from '@/types';
 
-const ITEM = 'flex cursor-pointer select-none items-center gap-2 rounded-lg py-1.5 pl-2.5 pr-5 text-foreground outline-none data-[highlighted]:bg-secondary';
 const GROUP = 'px-2.5 pb-1 pt-2 text-xs text-muted-foreground';
 
 const NO_CLUSTERS: ManagerCluster[] = [];
@@ -42,19 +42,19 @@ export function ManagerClusterSelect() {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger aria-label={`${MODE_LABEL[mode]} 클러스터 선택 — ${place}`}
-        className="inline-flex h-8 min-w-0 items-center whitespace-nowrap gap-2 rounded-xl border border-transparent px-2 text-base text-foreground hover:border-border hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-border data-[state=open]:bg-secondary">
+        className={CLUSTER_SELECT_TRIGGER}>
         {currentId ? 'K8S' : MODE_LABEL[mode]}
         <span className="truncate border-l border-border pl-2 text-sm text-muted-foreground">{place}</span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="start" sideOffset={4}
-          className="z-50 max-h-[70vh] w-max min-w-32 overflow-y-auto rounded-home border border-border/80 bg-card/70 p-1 text-sm shadow-xl ring-1 ring-inset ring-card/60 backdrop-blur-md">
+          className={CLUSTER_SELECT_BOX}>
           {groups.map(([lv, list]) => (
             <DropdownMenu.Group key={lv}>
               <DropdownMenu.Label className={GROUP}>{lv}</DropdownMenu.Label>
               {list.map((c) => (
-                <DropdownMenu.Item key={c.id} className={cn(ITEM, c.id === currentId && 'bg-primary/10')} onSelect={() => goCluster(c.id)}
+                <DropdownMenu.Item key={c.id} className={cn(CLUSTER_SELECT_ITEM, c.id === currentId && 'bg-primary/10')} onSelect={() => goCluster(c.id)}
                   title={[c.name, LEVEL_LABEL[c.level], c.k8sVersion, c.nodeCount != null && `노드 ${formatNumber(c.nodeCount)}`].filter(Boolean).join(' · ')}>
                   <span className="truncate">{c.name}</span>
                 </DropdownMenu.Item>
@@ -62,10 +62,10 @@ export function ManagerClusterSelect() {
             </DropdownMenu.Group>
           ))}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          {mode === 'ops' && <DropdownMenu.Item className={ITEM} onSelect={() => go(MODE_HOME[mode])}>첫 화면</DropdownMenu.Item>}
-          {multi && current && <DropdownMenu.Item className={ITEM} onSelect={() => go(zoneHref(mode, zoneOf(current)))}>{zoneOf(current)} 클러스터</DropdownMenu.Item>}
-          <DropdownMenu.Item className={cn(ITEM, !currentId && all && 'bg-primary/10')} onSelect={() => go(zoneHref(mode, ALL_ZONES))}>전체 클러스터</DropdownMenu.Item>
-          <DropdownMenu.Item className={ITEM} onSelect={() => go('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
+          {mode === 'ops' && <DropdownMenu.Item className={CLUSTER_SELECT_ITEM} onSelect={() => go(MODE_HOME[mode])}>첫 화면</DropdownMenu.Item>}
+          {multi && current && <DropdownMenu.Item className={CLUSTER_SELECT_ITEM} onSelect={() => go(zoneHref(mode, zoneOf(current)))}>{zoneOf(current)} 클러스터</DropdownMenu.Item>}
+          <DropdownMenu.Item className={cn(CLUSTER_SELECT_ITEM, !currentId && all && 'bg-primary/10')} onSelect={() => go(zoneHref(mode, ALL_ZONES))}>전체 클러스터</DropdownMenu.Item>
+          <DropdownMenu.Item className={CLUSTER_SELECT_ITEM} onSelect={() => go('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

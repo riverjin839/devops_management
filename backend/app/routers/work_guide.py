@@ -73,7 +73,7 @@ def list_guides(
 
 @router.get("/tree", response_model=WorkGuideTreeResponse)
 def guide_tree(db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope)):
-    """문서 트리·서비스 × 유형 매트릭스 — 본문 없이 보이는 문서 전부(D-287)."""
+    """문서 트리(운영/구축·서비스 탭) — 본문 없이 보이는 문서 전부(D-287)."""
     rows = filter_visible(scope, db.query(
         WorkGuide.id, WorkGuide.parent_id, WorkGuide.title, WorkGuide.doc_type, WorkGuide.service_key,
         WorkGuide.status, WorkGuide.visibility, WorkGuide.sort_order, WorkGuide.updated_at,

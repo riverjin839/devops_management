@@ -9,8 +9,6 @@ import { WorkItemDetailPage } from '@/pages/WorkItemDetailPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
 import { JiraExcelImportPage } from '@/pages/JiraExcelImportPage';
 import { WeeklyReportPage } from '@/pages/WeeklyReportPage';
-import { TodoTodayPage } from '@/pages/TodoTodayPage';
-import { SprintsPage } from '@/pages/SprintsPage';
 import { MemberBoardPage } from '@/pages/MemberBoardPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { ClusterLinksPage } from '@/pages/ClusterLinksPage';
@@ -47,13 +45,16 @@ import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
+import { BuildClusterPage } from '@/pages/BuildClusterPage';
+import { BuildNewPage } from '@/pages/BuildNewPage';
+import { BuildPage } from '@/pages/BuildPage';
 import { InspectPage } from '@/pages/InspectPage';
+import { K8sInjectorPage } from '@/pages/K8sInjectorPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
 import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
-import { BatchJobsPage } from '@/pages/BatchJobsPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { ProfileSetupDialog } from '@/components/layout/ProfileSetupDialog';
 import { ManualPage } from '@/pages/ManualPage';
@@ -70,7 +71,7 @@ import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { useRecentPathsStore } from '@/stores/recentPathsStore';
 import { useClusters } from '@/hooks/useCluster';
 import { NAV_MAP } from '@/components/layout/navConfig';
-import { CLUSTER_BASE, INSPECT_BASE, MODE_HOME, clusterHref, viewMode } from '@/lib/clusterHref';
+import { CLUSTER_BASE, BUILD_BASE, BUILD_HOME, INSPECT_BASE, MODE_HOME, clusterHref, viewMode } from '@/lib/clusterHref';
 
 function RedirectWithId({ to, suffix = '' }: { to: string; suffix?: string }) {
   const { id } = useParams<{ id: string }>();
@@ -206,6 +207,11 @@ function AppShell() {
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
+              {/* K8S 구축 — 목록·설정은 `/build`, 클러스터의 진행·업그레이드 영향·구성·이력은 `/build/clusters/:clusterId`(D-345). */}
+              <Route path="/build" element={<BuildPage />} />
+              <Route path="/build/new" element={<BuildNewPage />} />
+              <Route path={BUILD_BASE} element={<Navigate to={BUILD_HOME} replace />} />
+              <Route path={`${BUILD_BASE}/:clusterId`} element={<BuildClusterPage />} />
               <Route path="/k8s" element={<RedirectLegacyK8s />} />
               <Route path="/k8s/:clusterId/:view?" element={<RedirectLegacyK8s />} />
               <Route path="/playbooks" element={<PlaybooksPage />} />
@@ -231,8 +237,6 @@ function AppShell() {
               <Route path="/work-items/:id/edit" element={<RedirectWithId to="/tasks-mgmt" suffix="?edit=1" />} />
               <Route path="/issues" element={<Navigate to="/tasks-mgmt" replace />} />
               <Route path="/tasks" element={<Navigate to="/tasks-mgmt" replace />} />
-              <Route path="/todo-today" element={<TodoTodayPage />} />
-              <Route path="/sprints" element={<SprintsPage />} />
               <Route path="/members" element={<MemberBoardPage />} />
               <Route path="/jira-import" element={<JiraExcelImportPage />} />
               <Route path="/weekly-report" element={<WeeklyReportPage />} />
@@ -247,11 +251,8 @@ function AppShell() {
               <Route path="/versions" element={<RedirectToHub view="services" />} />
               <Route path="/versions/:clusterId/graph" element={<RedirectToHub view="services" />} />
               <Route path="/bulk-exec" element={<BulkExecPage />} />
+              <Route path="/injector" element={<K8sInjectorPage />} />
               <Route path="/etcdctl" element={<RedirectToHub view="etcdctl" />} />
-              {/* 홈 화면 "플랫폼 현황" 탭의 배치잡 서브탭으로 병합됨 — 기존 링크/북마크가 홈 첫 탭이 아니라
-                  배치잡 서브탭에 바로 떨어지도록 쿼리로 탭/서브뷰를 넘긴다(HomePage 가 읽고 지움, D-129). */}
-              {/* 홈(Main UI)을 비우면서 "플랫폼 현황 ▸ 배치잡" 서브탭이 사라져 배치잡 화면을 직접 연다. */}
-              <Route path="/batch-jobs" element={<BatchJobsPage />} />
               <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
               <Route path="/nodes" element={<RedirectToHub view="nodes" />} />
@@ -330,7 +331,7 @@ function AppShell() {
               {/* 사용자 관리(로그인 계정)는 Settings ▸ 시스템 담당자 ▸ 로그인 계정 서브탭으로 통합됨 */}
               <Route path="/settings/users" element={<Navigate to="/settings?tab=assignee" replace />} />
               <Route path="/me/change-password" element={<ChangePasswordPage />} />
-              {/* 사용 매뉴얼 — 각 화면 헤더의 「사용법」 링크가 여는 화면별 설명서(내용: manual/manuals.ts) */}
+              {/* 사용 매뉴얼 — 상단바 「사용법」이 여는 화면별 설명서(내용: manual/manuals.ts) */}
               <Route path="/manual/:topic" element={<ManualPage />} />
               <Route path="/manual" element={<ManualPage />} />
               {/* SSO 콜백 — 미로그인 땐 LoginPage 가 그린다. 이미 로그인된 탭으로 돌아온 경우만 여기. */}

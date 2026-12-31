@@ -10,7 +10,7 @@ import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { applyRunEvent, runLogged, summarizeLines, useRunLog } from '@/hooks/useRunLog';
+import { applyRunEvent, runLogged, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { useAuthStore } from '@/stores/authStore';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
@@ -286,19 +286,21 @@ export function ServiceConfigPage() {
     } catch (e) {
       failed = formatApiError(e);
     }
-    if (failed) {
-      run.log('error', failed);
-      toast.error(`${verb} 실패`, failed);
-    }
-    run.end();
+    if (failed) run.fail(failed);
     setApplyStreaming(false);
     void invalidate();
     const done = final as ServiceConfigApplyRun | null;
     if (done) {
       const pending = done.nodeResults.filter((r) => r.restartPending).length;
       if (done.status === 'succeeded') toast.success(`${verb}을 마쳤습니다`, `대상 ${done.nodeResults.length}개 모두 성공${pending ? ` · 재시작 필요 ${pending}개(노드 탭)` : ''}`);
-      else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`, summarizeLines(done.nodeResults.filter((n) => n.status === 'failed').map((n) => `${n.node} — ${n.error ?? '실패'}`)) || undefined);
+      else {
+        // 서버 error 줄과 같은 `[노드] 사유` 꼴이라 같은 사유는 한 번만 뜬다.
+        const reasons = done.nodeResults.filter((n) => n.status === 'failed').map((n) => `[${n.node}] ${n.error ?? '실패'}`);
+        if (reasons.length || done.status === 'failed') run.fail(...reasons, `결과: ${RUN_STATUS[done.status].label}`);
+        else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`);
+      }
     }
+    run.end();
   };
 
   // 컨트롤 플레인 정적 파드 — 노드별 플래그(K8S API). 실행 로그는 화면 안 RunLogPanel.

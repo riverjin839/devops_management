@@ -24,7 +24,7 @@ class WorkGuide(Base):
     author = Column(String(100), nullable=True)
     sort_order = Column(Integer, default=0)          # 동일 레벨 내 정렬 순서
     confluence_url = Column(Text, nullable=True)     # Confluence 문서 링크
-    # ── 문서 허브 축(D-287) — 유형·서비스로 서비스 × 유형 매트릭스를 만든다 ──
+    # ── 문서 허브 축(D-287) — 문서 트리의 서비스 탭이 유형·서비스로 묶는다 ──
     doc_type = Column(String(20), nullable=True, index=True)     # services/guide_access.DOC_TYPES
     service_key = Column(String(64), nullable=True, index=True)  # 서비스 카탈로그 key (k8s·keycloak…)
     # ── 공개 범위(D-288) — private 은 소유자(created_by)·admin 만, show_author=False 면 남에게 작성자를 가린다 ──
@@ -42,6 +42,9 @@ class WorkGuide(Base):
     # synced(동일) / modified(PEP 수정 후 미게시) / error(마지막 동기화 실패) — 미연결이면 NULL
     confluence_sync_status = Column(String(20), nullable=True)
     confluence_sync_error = Column(Text, nullable=True)
+    # Confluence 원본 작성자·마지막 수정자(표시 이름) — author 는 가져온 PEP 사용자로 남는다.
+    confluence_owner = Column(String(100), nullable=True)
+    confluence_last_editor = Column(String(100), nullable=True)
     # 유사 문서 검색용 임베딩(제목+본문) — Celery 비동기로 계산·저장 (동기 쓰기 경로에 없음).
     # deferred() — 기본 SELECT 에 포함되지 않도록 지연 로딩 (work_item.py 의 동일 컬럼 참고).
     embedding = deferred(Column(Vector(settings.embedding_dim), nullable=True))

@@ -65,7 +65,10 @@ def export_backup(
     ``skipped_tables`` 에 남고 감사 로그에도 기록된다. FastAPI 는 스트리밍 전에 의존성 세션을 닫으므로
     생성기가 자기 세션을 연다.
     """
-    client_ip = request.client.host if request.client else None
+    # 다른 감사 로그와 같은 판정(신뢰 프록시 단계 수) — 프록시 뒤에서 nginx IP 만 남지 않게.
+    from app.services import client_ip as _client_ip
+
+    client_ip = _client_ip.resolve(request)
     actor_id, actor_name = actor.id, actor.username
 
     def _stream():

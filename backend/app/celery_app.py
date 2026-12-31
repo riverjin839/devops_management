@@ -33,6 +33,11 @@ celery_app.conf.update(
     broker_connection_timeout=3,
     broker_transport_options={"socket_timeout": 10, "socket_connect_timeout": 3},
     task_publish_retry_policy={"max_retries": 2, "interval_start": 0, "interval_step": 0.5, "interval_max": 1},
+    # 큐잉할 때 결과 백엔드(Redis)도 결과 채널을 구독한다. 기본 재시도가 20회·1초 간격이라 Redis 가
+    # 죽어 있으면 문서·업무 저장 같은 요청이 약 19초 멈췄다 — 발행과 같은 수준(약 1초)에서 포기한다.
+    result_backend_transport_options={
+        "retry_policy": {"max_retries": 2, "interval_start": 0, "interval_step": 0.5, "interval_max": 1},
+    },
     redis_socket_timeout=5,
     redis_socket_connect_timeout=3,
 )
@@ -46,6 +51,7 @@ celery_app.conf.task_routes = {
     "app.celery_app.run_llm_ops_analysis": {"queue": "llm"},
     "app.celery_app.run_llm_ops_report": {"queue": "llm"},
     "app.celery_app.sync_llm_wiki_source": {"queue": "llm"},
+    "app.celery_app.run_load_test_analysis": {"queue": "llm"},
 }
 
 # Beat 스케줄 설정
@@ -76,12 +82,6 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.dispatch_resource_count_snapshot",
         "schedule": crontab(minute="*"),
     },
-    # BatchJob.cron 디스패처 — 매 분마다 등록된 잡들을 스캔하고
-    # cron 표현식이 매치하는 잡을 run_batch_job 으로 큐잉.
-    "batch-job-dispatcher": {
-        "task": "app.celery_app.run_batch_job_dispatcher",
-        "schedule": crontab(minute="*"),
-    },
     # GitLab 동기화 — 설정한 확인 주기가 지난 클러스터의 차이를 다시 세고, 켜 두었으면 병합된 변경을 가져온다.
     "gitlab-sync-poll": {
         "task": "app.celery_app.poll_gitlab_sync",
@@ -91,6 +91,12 @@ celery_app.conf.beat_schedule = {
     # K8S 인스펙터 정기 실행 — (클러스터, 그룹)별 cron 을 매분 평가해 때가 된 그룹을 run_inspector_job 으로 큐잉.
     "inspector-schedule-dispatcher": {
         "task": "app.celery_app.dispatch_inspector_schedules",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
+    # K8S 인젝터 정기 실행 — 작업별 cron 을 매분 평가해 run_injector_job 으로 큐잉.
+    "injector-schedule-dispatcher": {
+        "task": "app.celery_app.dispatch_injector_schedules",
         "schedule": crontab(minute="*"),
         "options": {"expires": 55},
     },
@@ -175,6 +181,12 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.dispatch_common_services_watch",
         "schedule": crontab(minute="*"),
     },
+    # K8S 구축 — 보고가 끊긴 설치 Job 확인과 끝난 점검 반영. 도는 작업이 없으면 조회 1번으로 끝난다.
+    "cluster-build-watch": {
+        "task": "app.celery_app.watch_cluster_builds",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
 }
 
 
@@ -197,13 +209,14 @@ def collect_resource_counts(self):
     실패가 다음 클러스터를 막지 않도록 개별 try/except.
     """
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster, SnapshotSource
     from app.services import resource_count_service as rcs
 
     db = SessionLocal()
     results: list[dict] = []
     try:
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             try:
                 snap = rcs.collect_for_cluster(db, cluster, source=SnapshotSource.auto.value)
                 results.append({"cluster": cluster.name, "snapshot_id": str(snap.id)})
@@ -246,7 +259,7 @@ def collect_resource_counts_one(self, cluster_id: str, user_id: str | None = Non
 def dispatch_resource_count_snapshot(self):
     """운영자 설정 cron 에 맞춰 리소스 수 스냅샷을 트리거(매분 평가).
 
-    배치잡 디스패처와 동일하게 croniter + tz + last_run 앵커로 cron 틱당 최대 1회 발사.
+    croniter + tz + last_run 앵커로 cron 틱당 최대 1회 발사.
     """
     import logging
     from datetime import datetime, timedelta, timezone as _tz
@@ -303,239 +316,6 @@ def dispatch_resource_count_snapshot(self):
         db.close()
 
 
-@celery_app.task(bind=True, name="app.celery_app.run_batch_job")
-def run_batch_job(
-    self,
-    job_id: str,
-    *,
-    password: str | None = None,
-    private_key: str | None = None,
-    trigger: str = "schedule",
-    triggered_by_user_id: str | None = None,
-    triggered_by_username: str | None = None,
-):
-    """Execute a registered batch job by id.
-
-    Used for scheduled runs (Celery Beat) and ad-hoc background triggers
-    (`trigger="bulk"` from the bulk-run endpoint, which passes the
-    requesting user via `triggered_by_*` so the resulting BatchJobRun keeps
-    an admin-visible record of who queued it — pure `trigger="schedule"`
-    runs from Beat leave these None). If `password`/`private_key` are not
-    supplied, `execute_job` falls back to the encrypted credentials saved
-    on the BatchJob row.
-    """
-    from uuid import UUID
-    from app.database import SessionLocal
-    from app.services.batch_job_service import get_job_or_404
-
-    db = SessionLocal()
-    try:
-        job = get_job_or_404(db, UUID(job_id))
-        if not job.enabled:
-            return {"job_id": job_id, "skipped": True, "reason": "disabled"}
-
-        # 멀티테넌시 5단계 — 클러스터 소유 테넌트의 동시 실행 상한. 차 있으면 재시도로 돌려보낸다.
-        from app.services.tenant_concurrency import TenantRunLimitTimeout, acquire_run_slot
-        try:
-            slot = acquire_run_slot(self, db, cluster_id=job.cluster_id, kind="batch_job",
-                                    ref=job_id, label=job.name)
-        except TenantRunLimitTimeout as e:
-            _record_batch_job_wait_timeout(db, job, str(e), trigger=trigger,
-                                           user_id=triggered_by_user_id, username=triggered_by_username)
-            return {"job_id": job_id, "skipped": True, "reason": "tenant_limit_timeout"}
-
-        try:
-            return _run_batch_job_body(self, db, job, job_id, password=password, private_key=private_key,
-                                       trigger=trigger, triggered_by_user_id=triggered_by_user_id,
-                                       triggered_by_username=triggered_by_username)
-        finally:
-            slot.release()
-    finally:
-        db.close()
-
-
-def _record_batch_job_wait_timeout(db, job, message: str, *, trigger: str,
-                                   user_id: str | None, username: str | None) -> None:
-    """테넌트 슬롯 대기 초과 — 실행 이력에 실패 행을 남겨 "로그 보기"에서 사유가 보이게 한다."""
-    from app.models.batch_job import BatchJobRun
-
-    now = datetime.utcnow()
-    try:
-        db.add(BatchJobRun(
-            job_id=job.id, status="error", trigger=trigger, triggered_by_user_id=user_id,
-            triggered_by_username=username, error=message[:1000], stderr=message,
-            steps=[{"id": "tenant_slot", "label": "테넌트 실행 슬롯", "status": "failed", "detail": message}],
-            duration_ms=0, started_at=now, finished_at=now,
-        ))
-        db.commit()
-    except Exception:  # noqa: BLE001
-        db.rollback()
-
-
-def _run_batch_job_body(self, db, job, job_id: str, *, password, private_key, trigger,
-                        triggered_by_user_id, triggered_by_username):
-    from app.services.batch_job_service import execute_job
-
-    # "중지" 요청이 이 실행을 revoke(terminate=True) 로 찾아 죽일 수 있도록
-    # 자기 자신의 celery task id 를 잡에 기록해둔다. execute_job 이 끝나면
-    # (성공/실패 불문) 항상 다시 None 으로 지운다.
-    job.active_task_id = self.request.id
-    db.commit()
-
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    try:
-        try:
-            run, result = loop.run_until_complete(
-                execute_job(
-                    db,
-                    job,
-                    password=password,
-                    private_key=private_key,
-                    trigger=trigger,
-                    triggered_by_user_id=triggered_by_user_id,
-                    triggered_by_username=triggered_by_username,
-                )
-            )
-        finally:
-            # execute_job 이 정상 경로(_run_and_record)를 못 타고 일찍 raise 하는
-            # 예외적인 경우(예: UnknownJobType)에도 active_task_id 는 항상 정리한다.
-            if job.active_task_id == self.request.id:
-                job.active_task_id = None
-                db.commit()
-    finally:
-        loop.close()
-
-    return {
-        "job_id": job_id,
-        "run_id": str(run.id),
-        "status": result.status,
-        "duration_ms": result.duration_ms,
-    }
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_batch_job_dispatcher", ignore_result=True)
-def run_batch_job_dispatcher(self):
-    """Scan registered BatchJob rows and queue any whose cron expression
-    is due. Runs every minute via Celery Beat.
-
-    A job fires when its cron's "previous fire time" is strictly newer
-    than ``last_run_at`` — that way Beat downtime (worker restart, brief
-    outage) doesn't cause a flood of catch-up runs, and a normal-running
-    minute fires each cron at most once.
-
-    Design Ref: §2.3.2 — tz-aware dispatcher.
-    croniter is timezone-naive, so we convert ``last_run_at`` (naive UTC
-    in DB) and ``now`` to ``settings.batch_jobs_timezone`` before passing
-    them. The DB column itself stays naive UTC — no migration.
-    """
-    import logging
-    from datetime import datetime, timedelta, timezone as _tz
-    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-    from app.config import settings
-    from app.database import SessionLocal
-    from app.models import BatchJob
-    from app.services.batch_jobs import get_executor
-
-    log = logging.getLogger(__name__)
-
-    try:
-        from croniter import croniter
-    except ImportError:
-        log.warning("croniter not installed — batch job dispatcher disabled")
-        return {"dispatched": 0, "reason": "croniter_missing"}
-
-    # Resolve timezone with safe fallback so a typo in BATCH_JOBS_TIMEZONE
-    # never kills the dispatcher for all jobs.
-    try:
-        tz = ZoneInfo(settings.batch_jobs_timezone)
-        tz_name = settings.batch_jobs_timezone
-    except (ZoneInfoNotFoundError, ValueError, OSError):
-        log.warning(
-            "invalid BATCH_JOBS_TIMEZONE=%r — falling back to Asia/Seoul",
-            settings.batch_jobs_timezone,
-        )
-        tz = ZoneInfo("Asia/Seoul")
-        tz_name = "Asia/Seoul"
-
-    db = SessionLocal()
-    dispatched: list[str] = []
-    skipped_reasons: dict[str, int] = {}
-    try:
-        now_utc = datetime.now(_tz.utc)
-        now_aware = now_utc.astimezone(tz)
-        check_at = now_utc.replace(tzinfo=None)  # naive UTC — DB 컬럼과 동일 기준
-        jobs = (
-            db.query(BatchJob)
-            .filter(BatchJob.enabled.is_(True))
-            .filter(BatchJob.cron.isnot(None))
-            .all()
-        )
-        for job in jobs:
-            # 매 분 평가 결과를 잡에 기록 → 운영자가 "왜 스케줄이 안 돌았는지" 확인 가능.
-            note: str | None = None
-            cron_expr = (job.cron or "").strip()
-            if not cron_expr:
-                continue
-            executor = get_executor(job.job_type)
-            job_needs_ssh = True if executor is None else executor.requires_ssh
-            if not croniter.is_valid(cron_expr):
-                skipped_reasons["invalid_cron"] = skipped_reasons.get("invalid_cron", 0) + 1
-                note = "cron 표현식 오류"
-            elif job_needs_ssh and not (job.encrypted_password or job.encrypted_private_key):
-                # No saved credentials → unattended run can't authenticate.
-                # (수동 실행은 요청에 비밀번호를 실어 동작하지만, 무인 스케줄은 저장 자격증명 필요)
-                skipped_reasons["no_credentials"] = skipped_reasons.get("no_credentials", 0) + 1
-                note = "저장된 자격증명 없음 — 무인 실행 불가 (자격증명 저장 필요)"
-            else:
-                # last_run_at is naive UTC in DB. Re-attach UTC tzinfo, then convert
-                # to the configured zone so croniter interprets cron in the operator's tz.
-                raw_anchor = job.last_run_at or (now_utc - timedelta(days=1)).replace(tzinfo=None)
-                anchor_naive = raw_anchor.replace(tzinfo=_tz.utc).astimezone(tz).replace(tzinfo=None)
-                now_naive = now_aware.replace(tzinfo=None)
-                try:
-                    next_fire = croniter(cron_expr, anchor_naive).get_next(datetime)
-                except Exception:
-                    skipped_reasons["cron_eval_error"] = skipped_reasons.get("cron_eval_error", 0) + 1
-                    note = "cron 평가 오류"
-                else:
-                    if next_fire > now_naive:
-                        note = f"대기 — 다음 실행 {next_fire:%Y-%m-%d %H:%M} ({tz_name})"
-                    else:
-                        # anchor(last_run_at)를 큐잉 시점에 바로 전진시킨다. 예전엔
-                        # execute_job 이 실제로 "끝난" 뒤에야 last_run_at 을 갱신했는데,
-                        # 워커가 바빠서 큐잉된 태스크가 1분 안에 시작도 못 하면 다음 분
-                        # 디스패처가 여전히 옛 anchor 를 보고 같은 잡을 또 큐잉했다
-                        # (etcd defrag 같은 잡이 중복 실행될 수 있었음). execute_job 이
-                        # 완료 후 다시 last_run_at 을 finished_at 으로 갱신하므로 anchor 는
-                        # 계속 전진만 한다(역행 없음).
-                        run_batch_job.delay(str(job.id))
-                        dispatched.append(str(job.id))
-                        job.last_run_at = check_at
-                        note = "실행 큐잉됨"
-
-            job.last_schedule_check_at = check_at
-            if note is not None:
-                job.last_schedule_note = note
-
-        try:
-            db.commit()
-        except Exception:
-            db.rollback()
-
-        return {
-            "checked": len(jobs),
-            "dispatched": len(dispatched),
-            "dispatched_ids": dispatched,
-            "skipped": skipped_reasons,
-            "executed_at": now_aware.isoformat(),
-            "timezone": tz_name,
-        }
-    finally:
-        db.close()
-
-
 @celery_app.task(name="app.celery_app.poll_gitlab_sync", ignore_result=True, time_limit=600)
 def poll_gitlab_sync():
     """GitLab 클러스터 브랜치의 변경 확인·자동 가져오기."""
@@ -568,6 +348,26 @@ def run_inspector_job(self, run_id: str, schedule_id: str):
             schedule.execute(db, run_id, schedule_id)
         except schedule.ClusterBusy:
             raise self.retry(countdown=15) from None
+
+
+@celery_app.task(name="app.celery_app.dispatch_injector_schedules", ignore_result=True)
+def dispatch_injector_schedules():
+    """때가 된 인젝터 정기 실행을 큐에 넣는다."""
+    from app.database import SessionLocal
+    from app.services.injector import schedule
+
+    with SessionLocal() as db:
+        return {"queued": schedule.dispatch(db)}
+
+
+@celery_app.task(name="app.celery_app.run_injector_job", ignore_result=True)
+def run_injector_job(run_id: str):
+    """인젝터 정기 실행 1회."""
+    from app.database import SessionLocal
+    from app.services.injector import schedule
+
+    with SessionLocal() as db:
+        schedule.execute(db, run_id)
 
 
 @celery_app.task(bind=True, name="app.celery_app.run_cluster_item_dispatcher", ignore_result=True)
@@ -679,6 +479,7 @@ def dispatch_external_services_collect(self):
 
     from app.config import settings
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.models.external_service import ExternalServiceSnapshot
     from app.services import external_services as es
@@ -701,7 +502,7 @@ def dispatch_external_services_collect(self):
             return {"dispatched": [], "reason": "disabled"}
         now_naive = datetime.now(_tz.utc).astimezone(tz).replace(tzinfo=None)
         last_by = {s.cluster_id: s.collected_at for s in db.query(ExternalServiceSnapshot).all()}
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             last = last_by.get(cluster.id)
             anchor = (last.replace(tzinfo=_tz.utc).astimezone(tz).replace(tzinfo=None) if last
                       else now_naive - timedelta(days=1))
@@ -1192,6 +993,7 @@ def dispatch_k8s_efficiency_collect(self):
 
     from app.config import settings
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.services.k8s_efficiency import settings as effcfg
 
@@ -1213,7 +1015,7 @@ def dispatch_k8s_efficiency_collect(self):
             return {"dispatched": [], "reason": "disabled"}
         now_aware = datetime.now(_tz.utc).astimezone(tz)
         now_naive = now_aware.replace(tzinfo=None)
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             enabled, cron_expr, last = effcfg.effective_cron(sch, str(cluster.id))
             if not enabled or not croniter.is_valid((cron_expr or "").strip()):
                 continue
@@ -1508,6 +1310,7 @@ def dispatch_k8s_alloc_rolling(self):
     """매분 — 롤링 대상 클러스터(viewed: 최근 화면을 연 클러스터 / always: 전부)를
     `refresh_k8s_alloc_rolling_one` 으로 팬아웃. 소형(cluster 모드) 판정은 태스크가 노드 수로 한다."""
     from app.database import SessionLocal
+    from app.services.cluster_build import live_clusters
     from app.models import Cluster
     from app.routers import k8s_allocation as ka
 
@@ -1516,7 +1319,7 @@ def dispatch_k8s_alloc_rolling(self):
     db = SessionLocal()
     fired: list[str] = []
     try:
-        for cluster in db.query(Cluster).all():
+        for cluster in live_clusters(db):
             cid = str(cluster.id)
             if ka._ROLLING_MODE == "viewed" and not ka.recently_viewed(cid):
                 continue
@@ -1749,3 +1552,54 @@ def dispatch_llm_wiki_sync():
         return {"dispatched": dispatched}
     finally:
         db.close()
+
+
+@celery_app.task(name="app.celery_app.watch_cluster_builds", ignore_result=True)
+def watch_cluster_builds():
+    from app.database import SessionLocal
+    from app.services.cluster_build import probe, runs
+    from app.services.load_test import runner
+
+    with SessionLocal() as db:
+        probe.sweep(db)
+        out = runs.watch(db)
+        for run_id in runner.watch(db):
+            run_load_test.delay(run_id)
+        return out
+
+
+@celery_app.task(name="app.celery_app.run_load_test", ignore_result=True, time_limit=10_800, soft_time_limit=10_500)
+def run_load_test(run_id: str):
+    """K8S 부하 테스트 1번 — 대상 클러스터에 테스트 파드를 차례로 띄우고 결과를 남긴 뒤 지운다. 묶음이면 다음 테스트를 넣는다."""
+    from app.database import SessionLocal
+    from app.models.load_test import BenchRun
+    from app.services.load_test import runner
+
+    with SessionLocal() as db:
+        runner.execute(db, run_id)
+        run = db.get(BenchRun, run_id)
+        if run is not None and run.suite_id and (following := runner.next_in_suite(db, run.suite_id)):
+            run_load_test.delay(following)
+
+
+@celery_app.task(name="app.celery_app.run_load_test_analysis", ignore_result=True, time_limit=900)
+def run_load_test_analysis(subject_id: str):
+    """부하 테스트 결과의 AI 분석 — 결과만 읽고 클러스터에는 닿지 않는다."""
+    from app.database import SessionLocal
+    from app.services.load_test import ai
+
+    with SessionLocal() as db:
+        _run_async(ai.analyze(db, subject_id))
+
+
+@celery_app.task(name="app.celery_app.run_cluster_build_after", ignore_result=True)
+def run_cluster_build_after(run_id: str):
+    """성공한 구축 작업의 마무리 — MR 병합(노드 삭제), 브랜치 저장 확인, 사후 점검."""
+    from app.database import SessionLocal
+    from app.models.cluster_build import ClusterBuildRun
+    from app.services.cluster_build import runs
+
+    with SessionLocal() as db:
+        run = db.get(ClusterBuildRun, run_id, with_for_update={"skip_locked": True})
+        if run is not None:
+            runs.execute_after(db, run)

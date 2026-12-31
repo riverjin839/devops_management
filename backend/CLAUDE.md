@@ -52,6 +52,7 @@
 offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_service.py`,
 `prometheus_service.py` 가 레퍼런스). 외부 서비스가 죽어도 대시보드는 계속 떠야 하고, 카드가
 "offline" 로 표시되는 것이 정상 동작이다. 새 외부 연동도 같은 패턴을 따른다.
+Celery 큐잉(`.delay`)도 Redis 가 죽으면 약 1초 안에 예외가 나도록 `celery_app.conf` 에서 재시도를 줄여 뒀다 — 호출부는 try/except 로 잡고 요청을 끝낸다(`tests/test_celery_broker_down.py`).
 
 ### AI Agent (Ollama)
 
@@ -116,7 +117,7 @@ All routers are imported from `app/routers/__init__.py` and mounted under `/api/
 `clusters`(UUID PK, `status` = healthy/warning/critical) → `inspector_runs`(점검 실행 1회 = 1행) ·
 `inspector_results`(클러스터 × 항목 최신 판정) · `inspector_schedules`(그룹별 정기 실행, D-319) · `addons`(클러스터별 애드온 상태, 환경차는 `config` JSONB) · `metric_cards`(PromQL 카드) ·
 `playbooks`(Ansible 실행 정의 + `last_result` JSONB 는 최신 스냅샷, 전체 이력은
-`playbook_runs`(D-066, `BatchJobRun` 과 동일 철학의 append-only 실행 로그)).
+`playbook_runs`(D-066, append-only 실행 로그)).
 
 ### Additional Model Families
 

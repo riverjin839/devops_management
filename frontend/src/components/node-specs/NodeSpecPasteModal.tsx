@@ -14,6 +14,7 @@ import { ActionCountPills, DiffRow } from './DiffRow';
 import { fieldClass } from '@/components/ui/input';
 import { cn, formatNumber } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { InfoHint } from '@/components/common/InfoHint';
 
 // 대용량 붙여넣기가 UI 를 그대로 얼릴 수 있어 임계치 이상이면 경고만 하고 계속 진행.
 const LARGE_ROW_WARN_THRESHOLD = 2000;
@@ -212,7 +213,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-paste-modal-title" className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <ClipboardPaste className="w-5 h-5 text-primary" />
-          <h2 id="node-spec-paste-modal-title" className="text-sm font-semibold">엑셀 블록 붙여넣기 — 노드 서버스펙</h2>
+          <h2 id="node-spec-paste-modal-title" className="text-base font-semibold">엑셀 블록 붙여넣기 — 노드 서버스펙 <InfoHint text="엑셀·구글 시트에서 블록을 Ctrl+C 한 뒤 아래 상자에 Ctrl+V 로 붙여넣습니다. 첫 행이 컬럼 헤더면 자동 매핑, 없으면 테이블 컬럼 순서대로 매핑됩니다." /></h2>
           <button onClick={onClose} disabled={applying} title="닫기" aria-label="닫기"
             className="ml-auto p-1 rounded hover:bg-secondary text-muted-foreground disabled:opacity-40">
             <X className="w-4 h-4" />
@@ -223,9 +224,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
           <div className="px-3 py-2 rounded-lg bg-primary/5 border border-primary/20 text-xs text-foreground/80 flex items-start gap-2">
             <Info className="w-3 h-3 mt-0.5 flex-shrink-0 text-primary" />
             <div>
-              엑셀 / 구글 시트에서 블록을 <strong>Ctrl+C</strong> 한 뒤 아래 상자에 <strong>Ctrl+V</strong> 붙여넣으세요.
-              첫 행이 컬럼 헤더면 자동 매핑, 헤더가 없으면 테이블 컬럼 순서대로 매핑됩니다.
-              <strong> hostname</strong> 컬럼은 필수입니다.
+              <strong>hostname</strong> 컬럼 필수
             </div>
           </div>
 

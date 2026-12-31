@@ -222,7 +222,7 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
     with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
         log("info", f"실행 #{run.seq} 시작 — {cluster.name} · 그룹 {', '.join(run.group_keys) or '선택 항목'}"
                     f" · 항목 {len(pool):,}개 · 요청 {run.requested_by or 'system'}")
-        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds, watch)
+        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds, watch, run.options)
         for ex in plan:
             group = by_ex[ex]
             step(ex, CAT.EXECUTOR_LABEL[ex], "running", 0, len(group))
@@ -245,14 +245,17 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
             worst_bad = False
             for i, it in enumerate(group, 1):
                 res = judge_item(it, got.get(it.key))
-                _upsert(db, cluster.id, it.key, res, run.id)
+                if not (run.options or {}).get("nodes"):  # 일부 서버만 본 구축 점검은 클러스터 전체의 최신 판정이 아니다
+                    _upsert(db, cluster.id, it.key, res, run.id)
                 row = {"key": it.key, "status": res["status"], "value": res.get("value") or "",
                        "nodes": res.get("nodes") or [], "ms": ms}
                 results.append(row)
+                observed = got.get(it.key)
+                values = EV.readings(observed, it.parse, it.parse_arg) if isinstance(observed, list) else []
                 worst_bad = worst_bad or res["status"] in ("fail", "error")
                 # 항목 판정은 결과 표에 보이는 결과다 — 오류 토스트로 올리지 않도록 info 로 남긴다.
                 log("info", f"{res['status'].upper()} {it.key} {it.title} — {row['value'][:200]}")
-                emit({"type": "item", **row})
+                emit({"type": "item", **row, "readings": values})
                 step(ex, CAT.EXECUTOR_LABEL[ex], "running", i, len(group))
             step(ex, CAT.EXECUTOR_LABEL[ex], "failed" if worst_bad else "done", len(group), len(group))
             run.results = list(results)

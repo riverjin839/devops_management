@@ -18,6 +18,7 @@ import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useSshLogin } from '@/hooks/useSshLogin';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
+import { InfoHint } from '@/components/common/InfoHint';
 
 type Resolver = 'ssh' | 'backend' | 'none';
 
@@ -61,7 +62,6 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
     const ac = new AbortController();
     abortRef.current = ac;
     let error: string | null = null;
-    let errorLogged = false;   // 서버가 이미 로그 줄로 남긴 실패(result.ok=false)는 다시 쓰지 않는다
     let done = false;
     try {
       await postSse(
@@ -80,7 +80,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
         (evt) => {
           if (evt.type === 'result') {
             const r = evt.result as { ok?: boolean; error?: string } | undefined;
-            if (r && r.ok === false) { error = r.error ?? '수집 실패'; errorLogged = true; }
+            if (r && r.ok === false) error = r.error ?? '수집 실패';
             done = true;
           } else if (evt.type === 'error') error = String(evt.message ?? '수집 실패');
           else applyRunEvent(run, evt);
@@ -96,8 +96,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
       abortRef.current = null;
     }
     if (error) {
-      if (!errorLogged) run.log('error', error);
-      toast.error('외부 서비스 수집 실패', error);
+      run.fail(error);
     } else if (done) {
       toast.success('외부 서비스 수집 완료');
     }
@@ -133,7 +132,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
             </button>
           </>
         )}
-        <span className="text-xs text-muted-foreground">운영자 전용 — 로그인하지 않은 방문자에게는 보이지 않는다</span>
+        <span className="text-xs text-muted-foreground">운영자 전용 <InfoHint text="로그인하지 않은 방문자에게는 보이지 않는다." /></span>
       </div>
 
 
@@ -153,8 +152,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
                   <input type="radio" name="resolver" className="accent-primary mt-1" checked={resolver === r.value}
                     onChange={() => setResolver(r.value)} />
                   <span>
-                    {r.label}
-                    <span className="block text-xs text-muted-foreground leading-snug">{r.help}</span>
+                    {r.label} <InfoHint text={r.help} />
                   </span>
                 </label>
               ))}
@@ -164,22 +162,19 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="accent-primary mt-1" checked={forwardCheck} onChange={(e) => setForwardCheck(e.target.checked)} />
                 <span>
-                  도메인 정방향 검증
-                  <span className="block text-xs text-muted-foreground leading-snug">도메인의 A 레코드가 엔드포인트 IP 를 가리키는지 다시 조회한다.</span>
+                  도메인 정방향 검증 <InfoHint text="도메인의 A 레코드가 엔드포인트 IP 를 가리키는지 다시 조회한다." />
                 </span>
               </label>
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="accent-primary mt-1" checked={probe} onChange={(e) => setProbe(e.target.checked)} />
                 <span>
-                  응답 확인
-                  <span className="block text-xs text-muted-foreground leading-snug">IP:Port 에 TCP 연결, Ingress 는 Host 헤더를 실은 HTTP 요청으로 상태코드·지연시간을 잰다.</span>
+                  응답 확인 <InfoHint text="IP:Port 에 TCP 연결, Ingress 는 Host 헤더를 실은 HTTP 요청으로 상태코드·지연시간을 잰다." />
                 </span>
               </label>
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="accent-primary mt-1" checked={tlsCheck} onChange={(e) => setTlsCheck(e.target.checked)} />
                 <span>
-                  TLS 인증서 만료일
-                  <span className="block text-xs text-muted-foreground leading-snug">https Ingress 와 TLS 포트(설정)의 인증서를 받아 만료일·호스트 일치를 본다.</span>
+                  TLS 인증서 만료일 <InfoHint text="https Ingress 와 TLS 포트(설정)의 인증서를 받아 만료일·호스트 일치를 본다." />
                 </span>
               </label>
             </fieldset>

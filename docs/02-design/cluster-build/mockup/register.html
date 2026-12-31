@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>K8S 신규 구축 목업</title>
+<meta name="claude:search" content="K8S 신규 구축을 4단계 화면으로 바꾸는 목업. Kubespray 를 실행할 클러스터와 K8S 를 설치할 노드를 따로 고른다. 서버 목록에서 100대 이상을 랙 단위로 고르고 컨트롤 플레인과 워커를 나눈 뒤, 추천으로 채워진 인벤토리를 표와 원문으로 고친다. 실행 클러스터 설정과 운영 중인 클러스터의 인벤토리 고치기도 볼 수 있다. 데이터는 모두 예시다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 색·크기는 index.html 과 같은 토큰 값 */
+:root{color-scheme:light;--bg:hsl(240 22% 95.5%);--card:#fff;--fg:#000;--mut:#595959;--bd:hsl(0 0% 87%);--inp:hsl(240 4% 53%);--pri:#5c51d6;--prih:#342e73;--link:hsl(240 100% 47%);--sec:hsl(240 13% 91.5%);--head:hsl(240 14% 93%);--top:hsl(240 15% 92.5%);--row:#fff;--hov:hsl(262 75% 96%);--ok:hsl(118 50% 27%);--warn:hsl(30 90% 30%);--crit:hsl(2 64% 40%);--critbg:hsl(2 64% 94%);--dbg:#f7f8fd;--dbd:#d0d1d6;--dln:#e8e8e8;--s1:0 1px 2px rgb(0 0 0/.1);--s2:0 1px 2px rgb(0 0 0/.1),0 1px 4px rgb(0 0 0/.06)}
+:root[data-theme=dark]{color-scheme:dark;--bg:hsl(220 18% 7%);--card:hsl(220 17% 10%);--fg:hsl(220 10% 96%);--mut:hsl(220 8% 68%);--bd:hsl(220 14% 20%);--inp:hsl(220 12% 42%);--link:hsl(212 100% 63%);--sec:hsl(220 14% 16%);--head:hsl(220 15% 14%);--top:hsl(220 18% 7%);--row:hsl(220 17% 10%);--hov:hsl(220 14% 16%);--ok:hsl(142 71% 45%);--warn:hsl(38 92% 50%);--crit:hsl(0 84% 66%);--critbg:hsl(0 60% 16%);--dbg:hsl(220 17% 10%);--dbd:hsl(220 14% 20%);--dln:hsl(220 14% 20%);--s1:0 1px 2px rgb(0 0 0/.5);--s2:0 1px 2px rgb(0 0 0/.45),0 3px 8px -1px rgb(0 0 0/.55)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3,p,dl,dd{margin:0}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+
+.mock{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 24px;background:#22242b;color:#fff;font-size:13px}
+.mock label{display:flex;align-items:center;gap:6px;white-space:nowrap}.mock select{height:30px;width:auto;border:1px solid #6b6f7a;border-radius:6px;background:#33363f;color:#fff;padding:0 8px}
+.mock .note{color:#c9ccd4;margin-left:auto}
+.top{height:48px;background:var(--top);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:0 24px;font-size:15px}.top span{color:var(--mut);border-left:1px solid var(--bd);padding-left:10px}
+main{padding:14px 24px 90px;max-width:1500px;margin:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--inp);border-radius:6px;background:var(--card);box-shadow:var(--s1);white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}.btn.p:hover:not(:disabled){background:var(--prih);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}.btn[aria-pressed=true]{background:var(--sec);font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--s2);overflow:hidden;margin-bottom:12px}
+.card>header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--head);border-bottom:1px solid var(--bd);padding:8px 16px;min-height:48px}
+h2{font-size:15px;font-weight:600;margin-right:auto}h2 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:8px}
+input:not([type=checkbox],[type=radio]),select,textarea{border:1px solid var(--inp);border-radius:6px;background:var(--card);height:32px;padding:0 10px;width:100%;box-shadow:var(--s1)}
+header input:not([type=checkbox]),header select{width:auto}input[type=checkbox]{width:16px;height:16px;accent-color:var(--pri);margin:0}
+.x{overflow:auto}.tall{max-height:min(60vh,620px)}#list{max-height:min(44vh,460px)}
+table{width:100%;border-collapse:separate;border-spacing:0 3px;background:var(--bg)}th{background:var(--sec);text-align:left;font-weight:600;padding:6px 12px;white-space:nowrap;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:1}
+td{padding:4px 12px;height:34px;white-space:nowrap}tbody tr{background:var(--row)}tbody tr:hover,tr.on{background:var(--hov)}tr.rk td{background:var(--sec);font-weight:600}tr.rk small{font-weight:400;color:var(--mut);margin-left:8px}tr.h{cursor:pointer}tr.off{color:var(--mut)}
+td label{display:flex;align-items:center;gap:10px;cursor:pointer}.r{text-align:right;font-variant-numeric:tabular-nums}.m{color:var(--mut)}.e{color:var(--crit);font-weight:600}.w{color:var(--warn);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;padding:2px;box-shadow:var(--s1)}.seg button{border:1px solid transparent;background:none;border-radius:6px;padding:3px 12px;color:var(--mut);white-space:nowrap}.seg [aria-selected=true]{background:var(--card);border-color:var(--bd);color:var(--fg);font-weight:600}.seg.t button{padding:1px 10px}
+.stp{list-style:none;margin:0 0 14px;padding:4px 0;display:flex}.stp li{flex:1;position:relative;text-align:center}.stp li+li::before{content:"";position:absolute;top:18px;right:calc(50% + 24px);width:calc(100% - 48px);height:3px;border-radius:2px;background:var(--bd)}.stp .done+li::before{background:var(--pri)}
+.stp button{border:0;background:none;display:grid;justify-items:center;gap:3px;width:100%;padding:0}.stp button:disabled{cursor:default}.stp b{font-weight:400;color:var(--mut)}.stp .now b,.stp .done b{color:var(--fg)}.stp .now b{font-weight:600}.stp small{color:var(--mut);font-size:12px;min-height:18px}
+.dot{position:relative;width:36px;height:36px;border-radius:50%;border:2px solid var(--bd);background:var(--card);display:grid;place-items:center;font-weight:600;color:var(--mut)}.done .dot{background:var(--pri);border-color:var(--pri);color:#fff}.now .dot{border-color:var(--pri);color:var(--fg)}.bad .dot{background:var(--crit);border-color:var(--crit);color:#fff}
+.spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--pri) 25%,transparent);border-top-color:var(--pri);animation:spin .8s linear infinite;vertical-align:-2px}.run .dot{border-color:color-mix(in srgb,var(--pri) 25%,transparent);border-top-color:var(--pri);animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.bar{height:3px;background:var(--sec);overflow:hidden}.bar i{display:block;height:100%;background:var(--pri);transform-origin:left;transition:transform .2s linear}
+.form{display:grid;grid-template-columns:150px minmax(0,460px);gap:10px 16px;align-items:center;padding:16px}.form>label{font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.stat{display:flex;flex-wrap:wrap;gap:4px 22px;padding:10px 16px;border-bottom:1px solid var(--bd)}.stat b{font-weight:600;margin-left:6px;font-variant-numeric:tabular-nums}
+.ed{display:grid;grid-template-columns:52px minmax(0,1fr);height:min(60vh,620px);background:var(--card);font:12.5px/20px ui-monospace,Menlo,Consolas,monospace}.ed pre{margin:0;padding:10px 8px;text-align:right;color:var(--mut);background:var(--sec);overflow:hidden}.ed pre .e{background:var(--crit);color:#fff;border-radius:3px;padding:0 3px}.ed textarea{height:100%;border:0;border-radius:0;box-shadow:none;resize:none;font:inherit;padding:10px;white-space:pre;overflow:auto}
+.is{border:0;background:none;color:var(--crit);text-align:left;padding:4px 0;display:block;width:100%}.is:hover{text-decoration:underline}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:16px;padding:6px 20px;border:1px solid var(--dbd);border-radius:8px;background:var(--dbg)}dt,dd{padding:7px 0;border-top:1px solid var(--dln)}dt:first-of-type,dd:first-of-type{border-top:0}dt{color:var(--mut);padding-right:24px}dd{font-weight:600;overflow-wrap:anywhere}
+.vs{list-style:none;margin:0;padding:12px 16px}.vs li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}.vs .dot{width:26px;height:26px;font-size:12px}.vs li:not(.done,.run,.bad){color:var(--mut)}.vs small{color:var(--mut)}.vs .bad small{color:var(--crit)}
+.foot{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--bd);padding:10px 24px;display:flex;gap:8px;align-items:center;z-index:3}.foot span{margin-right:auto;color:var(--mut)}.foot span.e{color:var(--crit)}.foot[hidden]{display:none}input[type=radio]{accent-color:var(--pri)}
+#toasts{position:fixed;right:20px;bottom:66px;display:grid;gap:8px;width:min(420px,calc(100vw - 32px));z-index:5}.toast{background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 24px rgb(0 0 0/.22);padding:12px 14px;display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:2px 10px;animation:up .2s ease-out}@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.toast svg{width:18px;height:18px;margin-top:2px}.toast p{grid-column:2/4;color:var(--mut)}.toast .a{grid-column:2/4;display:flex;gap:8px;margin-top:8px}.toast .a .btn{height:28px;padding:0 10px}.toast .c{border:0;background:none;color:var(--mut);height:24px;width:24px}
+.toast ul{grid-column:2/4;margin:8px 0 0;padding:8px 10px;max-height:150px;overflow:auto;background:var(--sec);border-radius:6px;list-style:none;font:12px/1.7 ui-monospace,Menlo,Consolas,monospace}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr);gap:4px}.form>label{margin-top:8px}main,.mock,.top,.foot{padding-inline:12px}.stp small{display:none}input:not([type=checkbox]),select,.ed textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.spin,.run .dot,.toast{animation:none}.bar i{transition:none}}
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;padding:16px}.path div{position:relative;border:1px solid var(--dbd);border-radius:8px;background:var(--dbg);padding:10px 14px;display:grid;gap:2px}.path div+div::before{content:"→";position:absolute;left:-26px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:18px}.path small{color:var(--mut)}.path b{font-weight:600;overflow-wrap:anywhere}
+@media(max-width:600px){.path{grid-template-columns:minmax(0,1fr);gap:24px}.path div+div::before{content:"↓";left:50%;top:-13px}}
+</style>
+</head>
+<body>
+<div class="mock"><b>목업</b>
+<label>화면 <select id="view"><option value="new">신규 구축</option><option value="runner">설정 — 실행 클러스터</option><option value="live">인벤토리 고치기 (운영 중)</option></select></label>
+<label>서버 <select id="size"><option>24</option><option selected>140</option><option>300</option></select>대</label>
+<label><input type="checkbox" id="badssh" checked> 접속 실패 섞기</label><label><input type="checkbox" id="badmr"> MR 실패</label><span class="note">예시 데이터</span></div>
+<div class="top"><b style="font-weight:400">K8S 구축</b><span id="crumb">신규 구축</span></div>
+<main id="app"></main><div class="foot" id="foot"></div><div id="toasts" aria-live="polite"></div>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const n0=n=>n.toLocaleString('ko-KR'),pad=(n,w)=>String(n).padStart(w,'0'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const RUN=[{id:'pep-mgmt',ns:'pep-build',img:'registry.example/kubespray:{version}',use:'0 / 1',st:'ok',def:1,pep:1},{id:'infra-ops-01',ns:'pep-build',img:'registry.example/kubespray:{version}',use:'1 / 2',st:'ok'},{id:'dev-k8s-01',ns:'pep-build',img:'registry.example/kubespray:{version}',use:'—',st:'bad',why:'이미지를 받을 수 없음'}],CAN=['prod-k8s-01','prod-k8s-02','stg-k8s-01'];
+const PRE=['네임스페이스','Job 만들 권한','이미지 받기','PEP 로 보고'];
+const STEPS=['클러스터 정보','설치할 노드','인벤토리 확인','등록'];
+let S,timer=0;
+function servers(n){const out=[];for(let i=0;i<n;i++){const rack=`A${pad(Math.floor(i/20)+1,2)}`,u=i%20,big=u<17;
+  out.push({name:`dcn-${rack.toLowerCase()}-${pad(u+1,2)}`,ip:`10.20.${Math.floor(i/200)+4}.${i%200+11}`,rack,cpu:big?64:32,mem:big?512:256,used:i%23===22?'prod-k8s-01':''})}return out}
+function reset(){clearInterval(timer);$('#toasts').replaceChildren();const live=$('#view').value==='live';S={live,set:$('#view').value==='runner',step:live?2:0,max:live?2:0,all:servers(+$('#size').value),sel:{},src:'dc',api:{k:'',vip:'',lb:''},q:'',rack:'',open:{},only:false,last:null,chk:{},busy:false,rec:null,
+  f:{runner:'pep-mgmt',name:live?'prod-k8s-02':'prod-k8s-03',ver:'v2.32.0',k8s:'1.36.4',cni:'cilium',pods:'10.233.64.0/18',prefix:24,forks:5,stagger:5},file:'inv',ini:'',base:'',run:null};
+  if(live){S.all.filter(h=>!h.used).slice(0,60).forEach(h=>S.sel[h.name]='wk');recommend(true);S.ini=S.base=makeIni()}
+  draw()}
+const picked=()=>S.all.filter(h=>S.sel[h.name]),cps=()=>picked().filter(h=>S.sel[h.name]==='cp'),wks=()=>picked().filter(h=>S.sel[h.name]==='wk');
+/* ── 추천 ── */
+function recommend(silent){const p=picked().filter(h=>S.chk[h.name]?.st!=='bad');if(!p.length)return;const want=p.length<3?1:3;
+  const small=[...p].sort((a,b)=>a.cpu-b.cpu||a.name.localeCompare(b.name)),got=[];
+  for(const h of small)if(got.length<want&&!got.some(g=>g.rack===h.rack))got.push(h);for(const h of small)if(got.length<want&&!got.includes(h))got.push(h);
+  picked().forEach(h=>S.sel[h.name]=got.includes(h)?'cp':'wk');
+  if(!silent)toast('ok','역할 추천을 넣었습니다',`컨트롤 플레인 ${want}대 · 랙 ${[...new Set(got.map(h=>h.rack))].join(', ')}`)}
+/* ── API 주소 ── */
+const net=ip=>ip.split('.').slice(0,3).join('.');
+function apis(){const c=cps();if(!c.length||c.length%2===0)return null;const same=new Set(c.map(h=>net(h.ip))).size===1,used=new Set(S.all.map(h=>h.ip));let v=250;while(used.has(`${net(c[0].ip)}.${v}`))v--;
+  const o=[{k:'vip',name:'가상 IP',need:'같은 네트워크의 안 쓰는 IP 1개',addr:S.api.vip||`${net(c[0].ip)}.${v}`,off:c.length<2?'컨트롤 플레인이 1대라 필요 없음':!same?'컨트롤 플레인의 네트워크가 서로 다름':'',edit:1,why:'Kubespray 가 kube-vip 를 함께 설치합니다. 컨트롤 플레인 1대가 꺼지면 다른 서버가 이 IP 를 이어받습니다'},
+   {k:'lb',name:'로드밸런서',need:'미리 만든 로드밸런서',addr:S.api.lb,off:'',edit:1,why:'이미 있는 L4 장비나 HAProxy 주소. 컨트롤 플레인 전체의 6443 으로 넘겨야 합니다'},
+   {k:'cp',name:'첫 컨트롤 플레인',need:c.length>1?'이 서버가 꺼지면 접속할 수 없음':'없음',addr:c[0].ip,off:'',why:'따로 준비할 것이 없습니다'}];
+  const rec=c.length<2?'cp':same?'vip':'lb',k=S.api.k&&!o.find(x=>x.k===S.api.k).off?S.api.k:rec,now=o.find(x=>x.k===k);return {o,rec,k,addr:now.addr,name:now.name}}
+const apiBad=()=>{const a=apis();if(!a)return '';if(!/^[\w.-]+(:\d+)?$/.test(a.addr))return `API 주소 — ${a.name} 주소를 넣으세요`;if(a.k==='vip'&&S.all.some(h=>h.ip===a.addr))return `API 주소 — ${a.addr} 는 다른 서버가 쓰는 IP 입니다`;return ''};
+function pApi(){const a=apis();return `<section class="card"><header><h2 title="PEP 와 kubectl 이 새 클러스터에 접속하는 주소입니다">API 주소${a?`<small id="apinow">${esc(a.addr)}${a.addr?':6443':''}</small>`:'<small>컨트롤 플레인을 정하면 추천합니다</small>'}</h2></header>${a?`<div class="x"><table><thead><tr><th>방식</th><th>주소</th><th>필요한 것</th></tr></thead><tbody>${a.o.map(x=>`<tr class="${a.k===x.k?'on':''} ${x.off?'off':''}" title="${x.why}"><td><label><input type="radio" name="api" data-api="${x.k}" ${a.k===x.k?'checked':''} ${x.off?'disabled':''}>${x.name}${a.rec===x.k?'<b style="font-weight:600">추천</b>':''}</label></td><td>${x.edit&&!x.off?`<input data-addr="${x.k}" value="${esc(x.addr)}" aria-label="${x.name} 주소" placeholder="${x.k==='lb'?'예: 10.20.0.100':''}" style="max-width:220px;height:28px">`:x.off?'—':x.addr}</td><td>${x.off||x.need}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`}
+const apiVars=()=>{const a=apis();if(!a||a.k==='cp')return '';const [h,p]=a.addr.split(':');return `loadbalancer_apiserver:\n  address: ${h}\n  port: ${p||6443}\n`+(a.k==='vip'?`kube_vip_enabled: true\nkube_vip_controlplane_enabled: true\nkube_vip_arp_enabled: true\nkube_vip_address: ${h}\nkube_proxy_strict_arp: true\n`:'')};
+const cap=(pods,pre)=>2**(pre-+pods.split('/')[1]);
+function varRec(){const n=picked().length,f=S.f,r=[];
+  if(cap(f.pods,f.prefix)<n*1.3)r.push({k:'pods',name:'파드 대역',now:`${f.pods} · 노드 ${n0(cap(f.pods,f.prefix))}대까지`,to:'10.234.0.0/16 · 노드 256대까지',set:{pods:'10.234.0.0/16'},why:'노드마다 /24 하나를 나눠 줍니다. 지금보다 30% 여유를 둡니다'});
+  const forks=n>=200?50:n>=50?20:5;if(f.forks<forks)r.push({k:'forks',name:'동시 작업',now:`${f.forks}대씩`,to:`${forks}대씩`,set:{forks},why:'Ansible 기본값은 5대씩입니다'});
+  if(n>=100&&f.stagger<60)r.push({k:'st',name:'retry_stagger',now:`${f.stagger}`,to:'60',set:{stagger:60},why:'내려받기를 다시 시도할 때 한꺼번에 몰리지 않게 합니다'});return r}
+/* ── 인벤토리 ── */
+function makeIni(){const l=h=>`${h.name} ansible_host=${h.ip}`;return `[kube_control_plane]\n${cps().map(l).join('\n')}\n\n[etcd:children]\nkube_control_plane\n\n[kube_node]\n${(wks().length?wks():cps()).map(l).join('\n')}\n\n[k8s_cluster:children]\nkube_control_plane\nkube_node\n`}
+const makeVars=()=>{const f=S.f;return `kube_version: "${f.k8s}"\nkube_network_plugin: ${f.cni}\nkube_pods_subnet: ${f.pods}\nkube_network_node_prefix: ${f.prefix}\nkube_service_addresses: 10.233.0.0/18\n${f.stagger!==5?`retry_stagger: ${f.stagger}\n`:''}${S.live?'':apiVars()}`};
+function parse(t){const g={},ip={},bad=[];let cur='',kids=false;t.split('\n').forEach((raw,i)=>{const s=raw.trim(),no=i+1;if(!s||'#;'.includes(s[0]))return;
+  if(s[0]==='['){const m=s.match(/^\[([\w-]+)(:children|:vars)?\]$/);if(!m)return bad.push([no,'그룹 이름을 읽을 수 없음']);cur=m[1];kids=!!m[2];g[cur]??=[];return}
+  if(kids)return;const [h,...kv]=s.split(/\s+/);if(kv.some(x=>!/^\w+=\S*$/.test(x)))return bad.push([no,'이름=값 모양이 아님']);
+  if(g[cur]?.some(x=>x.h===h))return bad.push([no,`${h} 이 두 번 적힘`]);const a=(kv.find(x=>x.startsWith('ansible_host='))||'').slice(13);
+  if(a){if(ip[a]&&ip[a]!==h)bad.push([no,`${a} 를 ${ip[a]} 도 씀`]);ip[a]=h}else if(!Object.values(ip).includes(h))bad.push([no,`${h} 의 IP 가 없음`]);(g[cur]??=[]).push({h,a,no})});
+  const cp=g.kube_control_plane||[];if(!cp.length)bad.push([1,'컨트롤 플레인이 없음']);else if(cp.length%2===0)bad.push([cp[0].no,`컨트롤 플레인 ${cp.length}대 — 홀수여야 합니다(etcd)`]);
+  if(!(g.kube_node||[]).length)bad.push([1,'워커가 없음']);
+  if(S.live&&S.base){const old=S.base.split('\n'),b=old.slice(1,old.indexOf('')).map(x=>x.split(' ')[0]),now=cp.map(x=>x.h);if(b.join()!==now.join())bad.push([cp[0]?.no||1,'설치한 뒤에는 컨트롤 플레인을 바꿀 수 없음']);
+    const was=new Set(S.base.match(/^dcn\S+/gm)),is=new Set(t.match(/^\S+(?= ansible_host)/gm));const gone=[...was].filter(x=>!is.has(x));if(gone.length)bad.push([1,`${gone.slice(0,3).join(', ')}${gone.length>3?` 외 ${gone.length-3}대`:''} — 빼는 것은 「노드 삭제」 작업에서`])}
+  return {g,bad:bad.sort((a,b)=>a[0]-b[0])}}
+function pull(g){const m={};(g.kube_node||[]).forEach(x=>m[x.h]='wk');(g.kube_control_plane||[]).forEach(x=>m[x.h]='cp');for(const a of [...(g.kube_control_plane||[]),...(g.kube_node||[])])if(a.a&&!S.all.some(h=>h.name===a.h))S.all.push({name:a.h,ip:a.a,rack:'—',cpu:'',mem:'',used:''});S.sel=m}
+/* ── 토스트 ── */
+const IC={ok:'<path d="M20 6 9 17l-5-5"/>',err:'<circle cx="12" cy="12" r="10"/><path d="M12 7v6m0 4h.01"/>',warn:'<path d="M12 3 2 21h20zM12 10v5m0 3h.01"/>'};
+function toast(kind,title,desc='',o={}){const d=document.createElement('div');d.className='toast';d.innerHTML=`<svg viewBox="0 0 24 24" style="color:var(--${kind==='ok'?'ok':kind==='err'?'crit':'warn'})">${IC[kind]}</svg><b>${esc(title)}</b><button class="c" aria-label="닫기">✕</button>${desc?`<p>${esc(desc)}</p>`:''}${o.lines?`<ul hidden>${o.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}${o.lines||o.act?`<div class="a">${o.lines?'<button class="btn more">상세</button>':''}${o.act?`<button class="btn go">${o.act[0]}</button>`:''}</div>`:''}`;
+  let t;const close=()=>d.remove(),arm=()=>{if(kind!=='err'||!o.lines)t=setTimeout(close,kind==='ok'?3500:9000)};arm();d.onmouseenter=()=>clearTimeout(t);d.onmouseleave=arm;$('.c',d).onclick=close;
+  $('.more',d)?.addEventListener('click',e=>{const u=$('ul',d);u.hidden=!u.hidden;e.target.textContent=u.hidden?'상세':'접기'});$('.go',d)?.addEventListener('click',()=>{close();o.act[1]()});$('#toasts').append(d);while($$('.toast').length>4)$('.toast').remove()}
+/* ── 화면 ── */
+function stepper(){return `<ol class="stp">${STEPS.map((s,i)=>`<li class="${i<S.step?'done':i===S.step?'now':''}"><button data-go="${i}" ${i>S.max||S.run?'disabled':''}><span class="dot">${i<S.step?'✓':i+1}</span><b>${s}</b><small>${i===0&&S.step>0?esc(S.f.name):i===1&&S.step>1?`${n0(picked().length)}대`:i===2&&S.step>2?'검사 통과':''}</small></button></li>`).join('')}</ol>`}
+function pRunner(){const opt=CAN.filter(c=>!RUN.some(r=>r.id===c));return `<section class="card"><header><h2>실행 클러스터<small>${RUN.length}</small></h2>${opt.length?`<select id="addr" aria-label="등록된 클러스터">${opt.map(c=>`<option>${c}</option>`).join('')}</select><button class="btn p" id="addrun">추가</button>`:''}</header><div class="x"><table><thead><tr><th>클러스터</th><th>네임스페이스</th><th>Kubespray 이미지</th><th title="지금 실행 중 / 한꺼번에 돌릴 수 있는 수">작업</th><th title="네임스페이스·권한·이미지·보고 주소를 확인합니다">준비</th><th title="구축할 때 먼저 골라 두는 클러스터">우선 선택</th><th></th></tr></thead><tbody>${RUN.map((r,i)=>`<tr><td><b style="font-weight:600">${r.id}</b>${r.pep?' <span class="m">PEP 가 있는 곳</span>':''}</td><td>${r.ns}</td><td>${r.img}</td><td>${r.use}</td><td>${r.st==='run'?`<span class="spin"></span> ${PRE[r.at]}`:r.st==='bad'?`<span class="e">${r.why}</span>`:'완료'}</td><td><input type="radio" name="def" data-def="${i}" aria-label="${r.id} 우선 선택" ${r.def?'checked':''} ${r.st==='ok'?'':'disabled'}></td><td class="r"><button class="btn" data-prep="${i}" style="height:28px" ${r.st==='run'?'disabled':''}>확인</button></td></tr>`).join('')}</tbody></table></div></section>`}
+async function prep(i){const r=RUN[i];r.st='run';for(r.at=0;r.at<4;r.at++){draw();await wait(500)}r.st='ok';r.use=r.use==='—'?'0 / 1':r.use;draw();toast('ok',`${r.id} 준비 완료`,'구축할 때 고를 수 있습니다')}
+function pBasic(){const f=S.f,i=(k,l,h='')=>`<label for="f-${k}" title="${h}">${l}</label><input id="f-${k}" data-f="${k}" value="${esc(f[k])}">`;
+  return `<section class="card"><header><h2>새 클러스터</h2></header><div class="form">${i('name','이름')}
+  <label for="f-ver">Kubespray</label><select id="f-ver" data-f="ver"><option>v2.32.0</option><option>v2.31.0</option></select>${i('k8s','K8S 버전')}
+  <label for="f-cni">CNI</label><select id="f-cni" data-f="cni">${['calico','cilium','flannel','kube-ovn'].map(x=>`<option ${x===f.cni?'selected':''}>${x}</option>`).join('')}</select>
+  <label title="설정의 규칙으로 채웁니다. 다음 단계에서 고칠 수 있습니다">브랜치</label><span class="m">${esc(f.name)}</span></div></section>
+  <section class="card"><header><h2 title="Kubespray 이미지를 띄워 설치를 실행하는 클러스터입니다. 여기에는 K8S 를 새로 설치하지 않습니다">실행 클러스터</h2></header><div class="form"><label for="f-runner">등록된 클러스터</label><select id="f-runner" data-f="runner">${RUN.map(r=>`<option value="${r.id}" ${r.id===f.runner?'selected':''} ${r.st==='ok'?'':'disabled'}>${r.id}${r.pep?' · PEP 가 있는 곳':''}${r.st==='ok'?` · 작업 ${r.use}`:` · ${r.why||'확인 중'}`}</option>`).join('')}</select></div>
+  <div class="path"><div><small>요청</small><b>PEP</b></div><div><small>실행 클러스터 — Kubespray</small><b id="prun">${esc(f.runner)}</b></div><div><small>설치할 노드 — 새 K8S</small><b id="pname">${esc(f.name)}</b></div></div></section>`}
+function rows(){const q=S.q.trim().toLowerCase();return S.all.filter(h=>(!q||h.name.includes(q)||h.ip.includes(q))&&(!S.rack||h.rack===S.rack)&&(!S.only||S.sel[h.name])&&(S.only!=='bad'||S.chk[h.name]?.st==='bad'))}
+function chkTxt(h){const c=S.chk[h.name];return !c?'<span class="m">—</span>':c.st==='run'?'<span class="spin" role="img" aria-label="확인 중"></span>':c.st==='wait'?'<span class="m">대기</span>':c.st==='bad'?`<span class="e">${esc(c.why)}</span>`:'성공'}
+function pNodes(){const list=rows(),racks=[...new Set(S.all.map(h=>h.rack))],by={};list.forEach(h=>(by[h.rack]??=[]).push(h));const bad=picked().filter(h=>S.chk[h.name]?.st==='bad').length,done=picked().filter(h=>['ok','bad'].includes(S.chk[h.name]?.st)).length;
+  const src=S.src==='dc'?`<div class="x tall" id="list"><table><thead><tr><th>이름</th><th>IP</th><th>사양</th><th>역할</th><th title="서버에 실제로 로그인해 봅니다">접속</th></tr></thead><tbody>${Object.entries(by).map(([k,hs])=>{const free=hs.filter(h=>!h.used),on=free.filter(h=>S.sel[h.name]).length;
+    return `<tr class="rk"><td colspan="5"><label><input type="checkbox" data-rack="${k}" ${on&&on===free.length?'checked':''} data-mid="${on&&on<free.length?1:''}">랙 ${k}<small>${on} / ${free.length}</small></label></td></tr>`+hs.map(h=>{const r=S.sel[h.name];return `<tr class="h ${r?'on':''} ${h.used?'off':''}" data-h="${h.name}"><td><label><input type="checkbox" ${r?'checked':''} ${h.used?'disabled':''} aria-label="${h.name}">${h.name}</label></td><td>${h.ip}</td><td>${h.cpu?`${h.cpu}코어 · ${h.mem}GB`:'—'}</td><td>${h.used?`<span title="다른 클러스터에서 쓰는 서버">${h.used}</span>`:r?`<span class="seg t">${[['cp','컨트롤 플레인'],['wk','워커']].map(([v,l])=>`<button data-role="${v}" aria-selected="${r===v}">${l}</button>`).join('')}</span>`:''}</td><td>${chkTxt(h)}</td></tr>`}).join('')}).join('')||'<tr><td colspan="5" class="m">찾는 서버가 없습니다</td></tr>'}</tbody></table></div>`
+   :`<div style="padding:16px;display:grid;gap:10px;max-width:640px"><label for="paste" style="font-weight:600" title="엑셀에서 이름·IP·역할·랙 열을 그대로 붙여넣습니다">${S.src==='paste'?'이름 · IP · 역할 · 랙':'이름 범위 · 시작 IP'}</label>${S.src==='paste'?`<textarea id="paste" style="height:180px;padding:10px;font-family:ui-monospace,monospace" spellcheck="false">gpu-b01-01\t10.20.8.11\tworker\tB01\ngpu-b01-02\t10.20.8.12\tworker\tB01</textarea>`:`<input id="paste" value="gpu-b01-[01-40]  10.20.8.11" spellcheck="false">`}<div><button class="btn p" id="addp">목록에 넣기</button></div></div>`;
+  return `<section class="card"><header><h2>설치할 노드</h2><span class="seg" role="tablist">${[['dc','서버 목록'],['paste','붙여넣기'],['range','범위']].map(([v,l])=>`<button role="tab" data-src="${v}" aria-selected="${S.src===v}">${l}</button>`).join('')}</span>
+   ${S.src==='dc'?`<input type="search" id="q" placeholder="이름 · IP" value="${esc(S.q)}" aria-label="찾기"><select id="rack" aria-label="랙"><option value="">모든 랙</option>${racks.map(r=>`<option ${r===S.rack?'selected':''}>${r}</option>`).join('')}</select><button class="btn" id="only" aria-pressed="${!!S.only}">고른 것만</button><button class="btn" id="allq" title="지금 보이는 서버를 모두 고릅니다">보이는 것 모두</button>`:''}</header>
+   <div class="stat"><span>선택<b>${n0(picked().length)}</b></span><span title="etcd 도 함께 올라갑니다">컨트롤 플레인<b class="${cps().length&&cps().length%2===0?'e':''}">${cps().length}</b></span><span>워커<b>${n0(wks().length)}</b></span><span>랙<b>${new Set(picked().map(h=>h.rack)).size}</b></span>${done||S.busy?`<span>접속<b>${n0(done)} / ${n0(picked().length)}</b></span>`:''}${bad?`<span class="e">실패<b>${bad}</b></span>`:''}
+   <span style="margin-left:auto;display:flex;gap:8px">${bad&&!S.busy?'<button class="btn" id="drop">실패 빼기</button>':''}<button class="btn" id="rec" ${picked().length?'':'disabled'} title="랙을 나누고 사양이 작은 서버부터 컨트롤 플레인으로 고릅니다">역할 추천</button><button class="btn" id="ssh" ${picked().length&&!S.busy?'':'disabled'}>${S.busy?'<span class="spin"></span>확인 중':'접속 확인'}</button></span></div>
+   ${S.busy?`<div class="bar"><i style="transform:scaleX(${done/picked().length})"></i></div>`:''}${src}</section>${pApi()}`}
+function pInv(){const p=parse(S.ini),vr=S.live?[]:varRec(),g=p.g,list=[...(g.kube_control_plane||[]).map(x=>[x,'컨트롤 플레인 · etcd','cp']),...(g.kube_node||[]).filter(x=>!(g.kube_control_plane||[]).some(c=>c.h===x.h)).map(x=>[x,'워커','wk'])];
+  const text=S.file==='inv'?S.ini:makeVars(),badl=new Set(S.file==='inv'?p.bad.map(b=>b[0]):[]);
+  return `${vr.length?`<section class="card"><header><h2>추천<small>${n0(picked().length)}대 기준</small></h2><button class="btn p" id="recall">모두 넣기</button></header><div class="x"><table><thead><tr><th>항목</th><th>지금</th><th>추천</th><th></th></tr></thead><tbody>${vr.map(r=>`<tr title="${r.why}"><td>${r.name}</td><td>${r.now}</td><td>${r.to}</td><td class="r"><button class="btn" data-vr="${r.k}" style="height:28px">넣기</button></td></tr>`).join('')}</tbody></table></div></section>`:''}
+  <div class="two"><section class="card"><header><h2>노드<small id="cnt">${n0(list.length)}</small></h2>${S.live?'<button class="btn" id="addw">워커 추가</button>':'<button class="btn" id="remake" title="앞 단계에서 고른 노드로 다시 만듭니다">다시 만들기</button>'}</header><div class="x tall"><table><thead><tr><th>이름</th><th>IP</th><th>역할</th></tr></thead><tbody id="ilist">${ilist(list)}</tbody></table></div></section>
+  <section class="card"><header><h2>원문</h2><span class="seg" role="tablist"><button role="tab" data-file="inv" aria-selected="${S.file==='inv'}">inventory.ini</button><button role="tab" data-file="var" aria-selected="${S.file==='var'}">extravars.yml</button></span></header><div id="iss" style="padding:0 16px">${iss(p.bad)}</div><div class="ed"><pre id="ln">${lns(text,badl)}</pre><textarea id="raw" spellcheck="false" aria-label="원문" ${S.file==='inv'?'':'readonly'}>${esc(text)}</textarea></div></section></div>`}
+const ilist=l=>l.map(([x,r,k])=>`<tr class="h" data-ln="${x.no}"><td>${esc(x.h)}</td><td>${esc(x.a||'—')}</td><td>${S.live?r:`<span class="seg t">${[['cp','컨트롤 플레인'],['wk','워커']].map(([v,t])=>`<button data-irole="${v}" data-n="${esc(x.h)}" aria-selected="${k===v}">${t}</button>`).join('')}</span>`}</td></tr>`).join('');
+const lns=(t,b)=>t.split('\n').map((_,i)=>b.has(i+1)?`<span class="e">${i+1}</span>`:i+1).join('\n');
+const iss=b=>b.slice(0,5).map(x=>`<button class="is" data-ln="${x[0]}">${x[0]}행 — ${esc(x[1])}</button>`).join('')+(b.length>5?`<p class="m">외 ${b.length-5}건</p>`:'');
+function pReg(){const f=S.f,V=['클러스터 등록','브랜치 만들기','구성 검사','MR 만들기','첫 작업 만들기'],r=S.run;
+  return `<div class="two"><section class="card"><header><h2>내용</h2></header><dl><dt>클러스터</dt><dd>${esc(f.name)}</dd><dt>실행 클러스터</dt><dd>${esc(f.runner)}</dd><dt>버전</dt><dd>Kubespray ${f.ver} · K8S ${esc(f.k8s)}</dd><dt>노드</dt><dd>컨트롤 플레인 ${cps().length} · 워커 ${n0(wks().length)}</dd><dt>컨트롤 플레인</dt><dd>${cps().map(h=>`${h.name}${h.rack!=='—'?` (${h.rack})`:''}`).join(', ')}</dd><dt>API 주소</dt><dd>${esc(apis().addr)} · ${apis().name}</dd><dt>CNI · 파드 대역</dt><dd>${f.cni} · ${f.pods}</dd><dt>동시 작업</dt><dd>${f.forks}대씩</dd></dl></section>
+  <section class="card"><header><h2>등록</h2>${r?.fail!=null?'<button class="btn p" id="again">이어서 하기</button>':''}</header><ol class="vs">${V.map((v,i)=>`<li class="${!r?'':i<r.at?'done':i===r.at?(r.fail!=null?'bad':'run'):''}"><span class="dot">${r&&i<r.at?'✓':r&&r.fail===i?'!':r&&i===r.at?'':i+1}</span><span>${v}</span><small>${r?.fail===i?'만들 권한 없음':r&&i<r.at?['','prod-k8s-03','통과','!27','신규 구축 #1'][i].replace('prod-k8s-03',esc(f.name)):''}</small></li>`).join('')}</ol></section></div>`}
+function why(){const f=S.f;if(S.step===0)return !f.name?'이름을 넣으세요':'';if(S.step===1){const c=cps().length;return !picked().length?'노드를 고르세요':!c?'컨트롤 플레인을 정하세요 — 「역할 추천」':c%2===0?'컨트롤 플레인은 홀수여야 합니다':S.busy?'접속 확인 중':picked().some(h=>S.chk[h.name]?.st==='bad')?'접속에 실패한 서버가 있습니다':apiBad()}
+  if(S.step===2){const p=parse(S.ini);if(p.bad.length)return `고칠 줄 ${p.bad.length}곳`;if(!S.live&&apiBad())return apiBad();const n=picked().length;if(!S.live&&f.cni!=='calico'&&cap(f.pods,f.prefix)<n)return `파드 대역이 노드 ${n0(cap(f.pods,f.prefix))}대까지입니다`}return ''}
+function foot(){if(S.set)return $('#foot').innerHTML='';const w=why(),end=S.run&&S.run.at>4;$('#foot').innerHTML=S.live?`<span class="${w?'e':''}">${w||(S.ini===S.base?'바뀐 것 없음':`바뀐 줄 ${diff()}`)}</span><button class="btn" id="undo" ${S.ini===S.base?'disabled':''}>되돌리기</button><button class="btn p" id="mr" ${w||S.ini===S.base?'disabled':''}>MR 만들기</button>`
+  :`<span class="${w&&S.step===2?'e':''}">${w}</span>${S.step&&!S.run?'<button class="btn" id="prev">이전</button>':''}${S.step<3?`<button class="btn p" id="next" ${w?'disabled':''}>다음</button>`:end?'<button class="btn p" id="open">구축 화면 열기</button>':`<button class="btn p" id="reg" ${S.run?'disabled':''}>${S.run&&S.run.fail==null?'<span class="spin"></span>등록 중':'등록'}</button>`}`}
+const diff=()=>{const a=new Set(S.base.split('\n')),b=new Set(S.ini.split('\n'));return [...b].filter(x=>!a.has(x)).length+[...a].filter(x=>!b.has(x)).length};
+function draw(){const y=$('#list')?.scrollTop,yy=scrollY;$('#foot').hidden=S.set;$('#crumb').textContent=S.set?'설정':S.live?`${S.f.name} · 인벤토리`:'신규 구축';$('#app').innerHTML=S.set?pRunner():(S.live?'':stepper())+[pBasic,pNodes,pInv,pReg][S.step]();if(y)$('#list')&&($('#list').scrollTop=y);scrollTo(0,yy);$$('[data-mid="1"]').forEach(e=>e.indeterminate=true);foot()}
+function go(i){$('#toasts').replaceChildren();if(i===2&&!S.live){const now=makeIni();if(!S.ini||S.made!==now){S.ini=now;S.made=now}}S.step=i;S.max=Math.max(S.max,i);draw();scrollTo(0,0)}
+function toLine(no){if(S.file!=='inv'){S.file='inv';draw()}const t=$('#raw'),a=S.ini.split('\n').slice(0,no-1).join('\n').length+(no>1?1:0);t.focus();t.setSelectionRange(a,a+S.ini.split('\n')[no-1].length);t.scrollTop=(no-6)*20}
+function typed(){S.ini=$('#raw').value;S.made=null;const p=parse(S.ini);if(!p.bad.length||!S.live)pull(p.g);const g=p.g;$('#ln').innerHTML=lns(S.ini,new Set(p.bad.map(b=>b[0])));$('#iss').innerHTML=iss(p.bad);const c=g.kube_control_plane||[],l=[...c.map(x=>[x,'컨트롤 플레인 · etcd','cp']),...(g.kube_node||[]).filter(x=>!c.some(y=>y.h===x.h)).map(x=>[x,'워커','wk'])];$('#ilist').innerHTML=ilist(l);$('#cnt').textContent=n0(l.length);S.made=makeIni();foot()}
+function check(){const L=picked();S.busy=true;L.forEach(h=>S.chk[h.name]={st:'wait'});let i=0;const step=Math.max(4,Math.ceil(L.length/14)),fail=$('#badssh').checked;
+  timer=setInterval(()=>{L.slice(Math.max(0,i-step),i).forEach((h,j)=>{const k=i-step+j;S.chk[h.name]=fail&&(k===4||k===37||k===71)?{st:'bad',why:k===37?'sudo 권한 없음':'시간 초과'}:{st:'ok'}});if(i>=L.length+step){clearInterval(timer);S.busy=false;draw();const bad=L.filter(h=>S.chk[h.name].st==='bad');
+     if(bad.length)toast('err',`접속 실패 ${bad.length}대`,`${bad[0].name} — ${S.chk[bad[0].name].why}${bad.length>1?` 외 ${bad.length-1}대`:''}`,{lines:bad.map(h=>`${h.name}  ${h.ip}  ${S.chk[h.name].why}`),act:['실패만 보기',()=>{S.only='bad';S.src='dc';draw()}]});else toast('ok',`${n0(L.length)}대 접속 성공`);return}
+   L.slice(i,i+step).forEach(h=>S.chk[h.name]={st:'run'});i+=step;if(S.step===1)draw()},260)}
+async function register(from=0){$('#toasts').replaceChildren();S.run={at:from,fail:null};for(let i=from;i<5;i++){S.run.at=i;draw();await wait(900);if(S.step!==3)return;if(i===3&&$('#badmr').checked){S.run.fail=3;draw();toast('err','MR 만들기 실패','토큰에 이 브랜치로 MR 을 만들 권한이 없습니다',{lines:['클러스터 등록 — 완료','브랜치 만들기 — 완료','구성 검사 — 통과','MR 만들기 — GitLab 403 Forbidden','요청 ID 7f3c-example']});return}}S.run.at=5;draw();toast('ok','신규 구축 등록 완료','MR !27 — 승인을 받으면 설치 전 점검을 시작합니다')}
+/* ── 이벤트 ── */
+document.addEventListener('click',e=>{const t=e.target,b=t.closest('button'),d=b?.dataset||{};
+  if(d.go)return go(+d.go);if(d.src){S.src=d.src;return draw()}if(d.file){S.file=d.file;return draw()}
+  if(d.role){e.preventDefault();S.sel[t.closest('tr').dataset.h]=d.role;return draw()}
+  if(d.irole){S.sel[d.n]=d.irole;S.ini=S.made=makeIni();return draw()}
+  if(t.dataset.api){S.api.k=t.dataset.api;return draw()}
+  if(d.prep)return prep(+d.prep);if(d.def)return RUN.forEach((r,i)=>r.def=i===+d.def);
+  if(d.vr){Object.assign(S.f,varRec().find(r=>r.k===d.vr).set);return draw()}
+  const ln=t.closest('[data-ln]');if(ln)return toLine(+ln.dataset.ln);
+  if(b)switch(b.id){case'next':return go(S.step+1);case'prev':return go(S.step-1);case'only':S.only=S.only?false:true;return draw();case'allq':rows().forEach(h=>{if(!h.used)S.sel[h.name]??='wk'});return draw();
+   case'rec':recommend();return draw();case'ssh':return check();case'drop':picked().filter(h=>S.chk[h.name]?.st==='bad').forEach(h=>delete S.sel[h.name]);S.only=false;return draw();
+   case'recall':varRec().forEach(r=>Object.assign(S.f,r.set));toast('ok','추천을 모두 넣었습니다');return draw();case'remake':S.ini=S.made=makeIni();return draw();case'reg':return register();case'again':$('#badmr').checked=false;return register(3);
+   case'addrun':RUN.push({id:$('#addr').value,ns:'pep-build',img:RUN[0].img,use:'—',st:'run',at:0});return prep(RUN.length-1);
+   case'open':return toast('ok','구축 화면으로 갑니다','여기까지가 목업입니다');case'undo':S.ini=S.base;return draw();case'mr':toast('ok','MR !28 만듦',`바뀐 줄 ${diff()}`);S.base=S.ini;return draw();
+   case'addw':{const h=S.all.find(x=>!x.used&&!S.ini.includes(x.name+' '));if(h){S.ini=S.ini.replace(/\n\n\[k8s_cluster/,`\n${h.name} ansible_host=${h.ip}\n\n[k8s_cluster`);draw();toLine(S.ini.split('\n').findIndex(x=>x.startsWith(h.name+' '))+1)}return}
+   case'addp':{const v=$('#paste').value,a=[];if(S.src==='paste')v.split('\n').forEach(l=>{const c=l.trim().split(/[\t, ]+/);if(c[1])a.push({name:c[0],ip:c[1],role:/^(master|control|cp)/i.test(c[2]||'')?'cp':'wk',rack:c[3]||'—'})});
+     else{const m=v.match(/^(.*)\[(\d+)-(\d+)\](\S*)\s+(\d+\.\d+\.\d+)\.(\d+)/);if(m)for(let i=+m[2],j=0;i<=+m[3]&&j<250;i++,j++)a.push({name:m[1]+pad(i,m[2].length)+m[4],ip:`${m[5]}.${+m[6]+j}`,role:'wk',rack:(m[1].match(/-([a-z]\d+)-/i)||[])[1]?.toUpperCase()||'—'})}
+     if(!a.length)return toast('err','읽을 수 없는 입력',S.src==='paste'?'이름과 IP 를 한 줄에 하나씩 넣으세요':'예) gpu-b01-[01-40] 10.20.8.11');let n=0;a.reverse().forEach(h=>{if(S.all.some(x=>x.name===h.name||x.ip===h.ip))return;S.all.unshift({name:h.name,ip:h.ip,rack:h.rack,cpu:'',mem:'',used:''});S.sel[h.name]=h.role;n++});S.src='dc';draw();return toast(n?'ok':'warn',`${n}대 넣음`,n<a.length?`이미 있는 ${a.length-n}대는 뺐습니다`:'')}}
+  const rk=t.dataset?.rack;if(rk){rows().filter(h=>h.rack===rk&&!h.used).forEach(h=>{if(t.checked)S.sel[h.name]??='wk';else delete S.sel[h.name]});return draw()}
+  const tr=t.closest('tr[data-h]');if(tr){e.preventDefault();const vis=rows(),i=vis.findIndex(h=>h.name===tr.dataset.h),h=vis[i];if(!h||h.used)return;const on=!S.sel[h.name],set=x=>{if(x.used)return;if(on)S.sel[x.name]??='wk';else delete S.sel[x.name]};
+    if(e.shiftKey&&S.last!=null)vis.slice(Math.min(i,S.last),Math.max(i,S.last)+1).forEach(set);else set(h);S.last=i;getSelection()?.removeAllRanges();setTimeout(draw)}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.addr){const k=t.dataset.addr;S.api[k]=t.value.trim();S.api.k=k;$(`[data-api=${k}]`).checked=true;$('#apinow').textContent=apis().addr;foot()}else if(t.dataset.f){S.f[t.dataset.f]=t.value;if(t.dataset.f==='runner')$('#prun').textContent=t.value;if(t.dataset.f==='name')$('#pname').textContent=t.value;foot()}else if(t.id==='raw')typed();else if(t.id==='q'){S.q=t.value;draw();const q=$('#q');q.focus();q.setSelectionRange(9e3,9e3)}else if(t.id==='rack'){S.rack=t.value;draw()}else if(t.id==='view'||t.id==='size')reset()});
+document.addEventListener('scroll',e=>{if(e.target.id==='raw')$('#ln').scrollTop=e.target.scrollTop},true);
+reset();
+}
+</script>
+</body>
+</html>

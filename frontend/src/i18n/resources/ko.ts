@@ -18,6 +18,7 @@ export const ko = {
       devopsManager: 'DevOps Manager',
       k8sManager: 'K8S 운영',
       k8sInspect: 'K8S 점검',
+      k8sBuild: 'K8S 구축',
       notices: '공지사항',
       k8sManage: 'K8S 상세 관리',
       k8sAllocation: 'K8S 자원 관리',
@@ -30,14 +31,12 @@ export const ko = {
       docs: '지식 허브 홈',
       playbooks: '플레이북',
       tasksMgmt: '업무 관리',
-      todoToday: '오늘 할 일',
-      sprints: '스프린트',
       members: '멤버별 업무',
       clusterManage: '클러스터 관리',
+      k8sInjector: 'K8S 인젝터',
       bulkExec: '노드 일괄 실행',
       nodeSsh: 'SSH',
       etcdctl: 'etcdctl 콘솔',
-      batchJobs: '배치잡',
       mc: 'mc 클라이언트',
       isilonNfs: 'NFS 모니터링',
       nodeInspector: 'K8S 인스펙터',
@@ -121,6 +120,7 @@ export const ko = {
     theme: {
       dark: '다크',
       manager: 'Manager 클래식',
+      'navy-magenta': 'Navy Magenta',
     },
     topbar: {
       greeting: '{{name}}님',
@@ -155,7 +155,6 @@ export const ko = {
     },
     view: {
       matrix: '점검 매트릭스',
-      batch: '배치잡',
     },
     card: {
       schedule: '당일 스케줄',

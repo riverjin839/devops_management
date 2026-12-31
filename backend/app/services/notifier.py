@@ -217,3 +217,16 @@ def notify_for_inspector_run(db: Session, run: Any) -> list[NotificationLog]:
     channels = db.query(NotificationChannel).filter(NotificationChannel.enabled.is_(True)).all()
     return [send_via_channel(db, ch, subject, "\n".join(lines)) for ch in channels
             if ch.cluster_id in (None, run.cluster_id) and _rank(ch.min_severity) <= _rank(level)]
+
+
+def notify_for_injector_run(db: Session, run: Any) -> list[NotificationLog]:
+    """K8S 인젝터 정기 실행 실패 — 그 클러스터의 채널에 사유와 실패 대상을 보낸다."""
+    cluster = db.get(Cluster, run.cluster_id)
+    bad = [r for r in run.results or [] if r["status"] == "fail"]
+    lines = [f"클러스터: {cluster.name}", f"작업: {run.job_name} · 실행 #{run.seq}", f"사유: {run.error}"]
+    lines += [f"- {r['target']} · {r['label']}: {r['value'][:200]}" for r in bad[:20]]
+    if len(bad) > 20:
+        lines.append(f"외 {fmt_num(len(bad) - 20)}건")
+    channels = db.query(NotificationChannel).filter(NotificationChannel.enabled.is_(True)).all()
+    return [send_via_channel(db, ch, f"[CRITICAL] {cluster.name} 인젝터 실패", "\n".join(lines)) for ch in channels
+            if ch.cluster_id in (None, run.cluster_id)]

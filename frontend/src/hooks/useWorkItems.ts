@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { workItemsApi, WorkItemFilters } from '@/services/api';
+import { projectKeys } from '@/hooks/useProjects';
 import { WorkItemCreate, WorkItemUpdate, KanbanStatus } from '@/types';
 
 export const workItemKeys = {
@@ -47,6 +48,9 @@ export function useHomeWorkItems() {
 function invalidateWorkItemQueries(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: workItemKeys.all });
   queryClient.invalidateQueries({ queryKey: ['items', 'today'] });
+  // WBS — 프로젝트에 넣거나 뺀 업무와 진척 수가 바로 맞게.
+  queryClient.invalidateQueries({ queryKey: ['wbs-work-items'] });
+  queryClient.invalidateQueries({ queryKey: projectKeys.all });
   // 업무 일정 알람(알림 종) — 완료·마감일 변경이 바로 반영되게.
   queryClient.invalidateQueries({ queryKey: ['myWorkAlarms'] });
 }

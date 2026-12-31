@@ -44,9 +44,8 @@ export function CollectMenu({ kinds, labels, isPending, canOperate, withHint, ar
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={4} className={MENU}>
           {kinds.map((k) => (
-            <DropdownMenu.Item key={k} disabled={isPending(k)} onSelect={() => onCollect(k)} className={ITEM}>
+            <DropdownMenu.Item key={k} disabled={isPending(k)} onSelect={() => onCollect(k)} title="노드 설정은 바꾸지 않고 읽기만 한다" className={ITEM}>
               <span className="font-medium text-foreground">{labels[k]}</span>
-              <span className="text-xs text-muted-foreground">읽기만 한다 · 실행 로그가 남는다</span>
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

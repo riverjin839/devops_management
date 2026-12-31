@@ -99,7 +99,7 @@ export function ConfirmDialog({
             <AlertTriangle className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0">
-            <h2 id={titleId} className="text-sm font-semibold">{title}</h2>
+            <h2 id={titleId} className="text-base font-semibold">{title}</h2>
             {description && <p id={descId} className="text-sm text-muted-foreground mt-0.5">{description}</p>}
           </div>
           <button

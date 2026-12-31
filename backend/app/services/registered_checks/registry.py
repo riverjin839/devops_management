@@ -28,6 +28,7 @@ from app.services.registered_checks.node_pressure_checker import NodePressureChe
 from app.services.registered_checks.oom_events_checker import OomEventsChecker
 from app.services.registered_checks.pod_to_pod_checker import PodToPodChecker
 from app.services.registered_checks.pvc_health_checker import PvcHealthChecker
+from app.services.registered_checks.removed_api_checker import RemovedApiChecker
 from app.services.registered_checks.stuck_terminating_checker import StuckTerminatingChecker
 
 
@@ -189,6 +190,19 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
                 "audit_namespace": "kube-system",
                 "audit_configmap_name": "audit-policy",
             },
+        ),
+    ),
+    "removed_api": (
+        RemovedApiChecker,
+        DeepCheckTypeSpec(
+            check_type="removed_api",
+            display_name="제거되는 API",
+            description="목표 버전까지 올리면 제거되는 API 를 쓰는 리소스와 Helm 릴리스 점검",
+            param_fields=[
+                DeepCheckFieldSpec("target_version", "string", "목표 버전", "",
+                                   help="예: 1.33. 비우면 현재 버전의 다음 minor"),
+            ],
+            default_params={"target_version": ""},
         ),
     ),
     "node_pressure": (
@@ -356,11 +370,11 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
         NodeInspectorChecker,
         DeepCheckTypeSpec(
             check_type="node_inspector",
-            display_name="노드 인스펙터",
+            display_name="K8S 인스펙터 노드 검사",
             description=(
-                "노드 인스펙터(K8S 허브 ▸ 점검 ▸ 노드 인스펙터)와 같은 엔진으로 노드 OS 기준 준수·노드 간 일관성"
+                "K8S 인스펙터 노드 보기(K8S 허브 ▸ K8S 인스펙터 ▸ 노드)와 같은 엔진으로 노드 OS 기준 준수·노드 간 일관성"
                 "(버전·커널·OS·sysctl)을 판정한다. SSH 접속 정보를 저장하지 않으므로 K8S API·노드 에이전트 사실만 "
-                "읽고 SSH 검사는 해당 없음. 실행마다 노드 인스펙터 이력에 남는다(조회 전용)."
+                "읽고 SSH 검사는 해당 없음. 실행마다 노드 보기 이력에 남는다(조회 전용)."
             ),
             threshold_fields=[
                 DeepCheckFieldSpec("error_status", "string", "수집 실패만 있을 때 상태 (healthy|warning|critical)",
@@ -636,10 +650,11 @@ STEP_PLANS: dict[str, list[tuple[str, str]]] = {
     "stuck_terminating": [("list_pods", "파드 조회"), ("scan", "Terminating 지연 스캔"), ("verdict", "임계 비교")],
     "coredns_health": [("locate", "CoreDNS 파드 탐색"), ("probe", "DNS 질의 프로브"), ("verdict", "응답 임계 비교")],
     "audit_rbac": [("list_rbac", "RBAC 조회"), ("scan", "과도 권한/위험 바인딩 스캔"), ("verdict", "판정")],
+    "removed_api": [("version", "API 서버 버전 조회"), ("scan", "리소스·Helm 매니페스트 스캔")],
     "cni_flow": [("locate", "CNI 파드 탐색"), ("probe", "flow/연결 점검"), ("verdict", "판정")],
     "external_to_pod": [("resolve", "외부→파드 경로 해석"), ("probe", "도달성 프로브"), ("verdict", "판정")],
     "kernel_param_drift": [("collect", "노드 sysctl 수집"), ("compare", "기준값 대비 드리프트"), ("verdict", "판정")],
-    "node_inspector": [("inspect", "노드 인스펙터 실행 (K8S API·에이전트 사실)")],
+    "node_inspector": [("inspect", "노드 검사 실행 (K8S API·에이전트 사실)")],
     "minio_health": [("connect", "MinIO 연결"), ("probe", "health/버킷 점검"), ("verdict", "판정")],
     "isilon_nfs": [
         ("ssh_connect", "Isilon 서버 조회 · SSH 수집(캐시)"),

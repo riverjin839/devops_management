@@ -3,17 +3,19 @@ import { SegTabs } from '@/components/common/SegTabs';
 import type React from 'react';
 import { ChevronDown, ChevronRight, Key } from 'lucide-react';
 import { ErrorState, SelectClusterEmptyState } from '@/components/common';
+import type { NodeSummary } from '@/services/api';
 import { cn, formatNumber } from '@/lib/utils';
 import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import { ClusterNodeGroup } from './ClusterNodeGroup';
 import { INPUT, LABEL } from './bulkExecStyles';
 import { makeKey } from './nodeKey';
 import type { ClusterSection } from './types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 /** 대상·인증 — 자주 바꾸지 않으므로 접으면 요약 한 줄만 남는다. */
 export function TargetAuthSection({
   f, targetOpen, setTargetOpen, targetSummary,
-  selected, totalNodesShown, toggleAllAcrossClusters,
+  selected, totalNodesShown, allSelected, canSelectAll, toggleAllAcrossClusters,
   clustersError, clustersErrorObj, refetchClusters,
   clusterIds, clusterSections, toggleNode, toggleClusterAll,
   username, setUsername, port, setPort,
@@ -25,6 +27,8 @@ export function TargetAuthSection({
   targetSummary: string;
   selected: Set<string>;
   totalNodesShown: number;
+  allSelected: boolean;
+  canSelectAll: boolean;
   toggleAllAcrossClusters: () => void;
   clustersError: boolean;
   clustersErrorObj: unknown;
@@ -32,7 +36,7 @@ export function TargetAuthSection({
   clusterIds: string[];
   clusterSections: ClusterSection[];
   toggleNode: (clusterId: string, nodeName: string) => void;
-  toggleClusterAll: (clusterId: string, nodeNames: string[]) => void;
+  toggleClusterAll: (clusterId: string, nodes: NodeSummary[]) => void;
   username: string;
   setUsername: (v: string) => void;
   port: number;
@@ -65,10 +69,10 @@ export function TargetAuthSection({
               <button
                 type="button"
                 onClick={toggleAllAcrossClusters}
-                disabled={totalNodesShown === 0}
+                disabled={!canSelectAll}
                 className="text-xs text-primary hover:text-primary/80 disabled:opacity-40"
               >
-                {selected.size === totalNodesShown && totalNodesShown > 0 ? '전체 해제' : '전체 선택'}
+                {allSelected ? '전체 해제' : '전체 선택'}
               </button>
             </div>
             {/* 노드가 수백 개여도 명령 입력이 밀려나지 않게 목록만 제한 높이로 스크롤한다. */}
@@ -93,7 +97,7 @@ export function TargetAuthSection({
                       selectedCount={selectedHere}
                       isNodeChecked={(name) => selected.has(makeKey(sec.clusterId, name))}
                       onToggleNode={(name) => toggleNode(sec.clusterId, name)}
-                      onToggleAll={() => toggleClusterAll(sec.clusterId, allHere)}
+                      onToggleAll={() => toggleClusterAll(sec.clusterId, sec.nodes)}
                     />
                   );
                 })
@@ -130,7 +134,7 @@ export function TargetAuthSection({
           ) : (
             <div>
               <label htmlFor={f('pkey')} className={`${LABEL} flex items-center gap-1`}>
-                <Key className="w-3 h-3" aria-hidden /> 개인키(PEM)
+                <Key className="w-3 h-3" aria-hidden /> 개인키(PEM) <InfoHint text="RSA / Ed25519 / ECDSA / DSS 지원. 비밀번호로 보호된 키는 지원하지 않습니다. 이 실행에만 쓰이며 저장되지 않습니다." />
               </label>
               <textarea
                 id={f('pkey')}
@@ -140,7 +144,6 @@ export function TargetAuthSection({
                 rows={4}
                 className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
               />
-              <p className="mt-1 text-xs text-muted-foreground">RSA / Ed25519 / ECDSA / DSS 지원. 비밀번호 보호된 키는 지원하지 않습니다. 이 실행에만 쓰이며 저장되지 않습니다.</p>
             </div>
           )}
         </div>

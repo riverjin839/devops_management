@@ -39,7 +39,6 @@ WAITING_STALE = 120         # 대기 표시가 이 시간 동안 갱신되지 �
 WAIT_LOG_EVERY = 20         # 대기 로그는 첫 대기 + 이 재시도 횟수마다(≈5분) 한 줄
 
 KIND_LABELS = {
-    "batch_job": "배치잡",
     "k8s_efficiency_run": "효율화 적용",
     "ns_migration_run": "NS 마이그레이션",
 }

@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>부하 테스트 진입 목업</title><style>
+@font-face{font-family:P;src:url(../../../../frontend/node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2);font-weight:45 920}
+*{box-sizing:border-box}body{margin:0;background:#F7F7FA;color:#000;font:14px/1.5 P,Pretendard,"Malgun Gothic",sans-serif;padding:24px}.w{max-width:1120px;margin:auto}
+h2{font-size:15px;margin:36px 0 10px}h2:first-child{margin-top:0}h2 small{font-weight:400;color:#595959;font-size:13px;margin-left:8px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid #dcdce2;margin-bottom:12px}.tabs span{padding:8px 4px}.tabs .on{border-bottom:3px solid #5c51d6;font-weight:600}
+.card{background:#fff;border-radius:8px;border:1px solid #e2e2e8;box-shadow:0 1px 2px rgb(0 0 0/.1),0 1px 4px rgb(0 0 0/.06);overflow:hidden;margin-bottom:12px}
+.hd{background:#ebebf0;padding:9px 14px;font-weight:600;display:flex;align-items:center;gap:8px;min-height:50px}.r{margin-left:auto;display:flex;gap:8px;font-weight:400}
+table{width:100%;border-collapse:separate;border-spacing:0 3px;background:#F7F7FA}th{background:#e4e4ea;font-weight:600;text-align:left;padding:7px 12px}td{background:#fff;padding:8px 12px}.n{text-align:right;font-variant-numeric:tabular-nums}
+.l{color:#0000cd;font-weight:600}.m{color:#595959}.b{color:#b3261e;font-weight:600}.f{font-weight:600}
+.btn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:1px solid #8a8a94;border-radius:6px;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.1);white-space:nowrap}.p{background:#5c51d6;border-color:#5c51d6;color:#fff}
+.seg{display:inline-flex;border:1px solid #d5d5dc;border-radius:8px;padding:2px;background:#f4f4f7;font-weight:400}.seg span{padding:2px 12px}.seg .on{background:#fff;border-radius:6px;box-shadow:0 1px 2px rgb(0 0 0/.2);font-weight:600}
+.st{display:flex;padding:16px 8px 12px}.st div{flex:1;text-align:center;position:relative}.st div+div:before{content:"";position:absolute;height:4px;border-radius:9px;background:#5c51d6;top:16px;right:calc(50% + 24px);width:calc(100% - 48px)}.st div.w8:before{background:#dcdce2}
+.c{width:36px;height:36px;border-radius:50%;background:#5c51d6;color:#fff;display:grid;place-items:center;margin:0 auto 4px;font-weight:600}.o{background:#fff;color:#000;border:2px solid #5c51d6}.now{background:#fff;color:#000;border:2px solid #5c51d6;border-left-color:#dcdce2}.st small{display:block;color:#595959}
+.body{padding:16px 18px}.row{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.sel{border:1px solid #8a8a94;border-radius:6px;height:32px;padding:4px 10px;min-width:170px;background:#fff;display:inline-block}
+.warn{background:#fff7ea;border:1px solid #e6c48a;border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:12px}.ck{display:inline-block;width:15px;height:15px;border-radius:3px;background:#0b6cff;color:#fff;font-size:11px;line-height:15px;text-align:center;margin-right:8px}
+.bar{height:10px;border-radius:9px;background:#ececf1;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:33%;background:#5c51d6}
+</style><div class="w">
+<h2>① 구축 첫 화면의 「부하 테스트」 탭<small>어느 클러스터를 테스트했는지 한 표로 보고 바로 시작한다</small></h2>
+<div class="tabs"><span>클러스터</span><span class="on">부하 테스트</span><span>설정</span></div>
+<div class="card"><div class="hd">부하 테스트 <span class="seg"><span class="on">현황</span><span>합격 기준</span></span></div><table>
+<tr><th>클러스터</th><th>etcd 디스크</th><th>스토리지</th><th>네트워크</th><th>etcd 부하</th><th>스토리지 진단</th><th>클러스터 부하</th><th class="n">시각</th><th></th></tr>
+<tr><td class="l">stg-k8s</td><td>정상</td><td class="b">미달</td><td>정상</td><td>정상</td><td>정상</td><td>정상</td><td class="n m">2시간 전</td><td class="n"><span class="btn">테스트</span></td></tr>
+<tr><td class="l">dev-k8s-02</td><td colspan="6" class="f">테스트 안 함 <span class="m" style="font-weight:400">· 오늘 구축</span></td><td class="n m">—</td><td class="n"><span class="btn p">테스트</span></td></tr>
+<tr><td class="l">prod-k8s</td><td>정상</td><td>정상</td><td>정상</td><td class="m">—</td><td>정상</td><td>정상</td><td class="n m">12일 전</td><td class="n"><span class="btn">테스트</span></td></tr>
+</table></div>
+
+<h2>② 신규 구축이 끝난 직후<small>여섯 번째 단계가 열리고, 주 버튼은 부하 테스트 하나</small></h2>
+<div class="card"><div class="hd">신규 구축 #1 <span class="m" style="font-weight:400">dev-k8s-02 · 완료</span><span class="r"><span class="btn">새 작업</span></span></div>
+<div class="st"><div><span class="c">✓</span>구성 확인<small>3f2a91bc</small></div><div><span class="c">✓</span>설치 전 점검<small>&nbsp;</small></div><div><span class="c">✓</span>설치<small>24분 10초</small></div><div><span class="c">✓</span>사후 점검<small>&nbsp;</small></div><div><span class="c">✓</span>브랜치 저장<small>3f2a91bc</small></div><div class="w8"><span class="c o">6</span><b>부하 테스트</b><small>권장</small></div></div></div>
+<div class="card"><div class="hd">부하 테스트<span class="r"><span class="btn">나중에</span><span class="btn p">부하 테스트 시작</span></span></div><div class="body">
+<div class="warn"><b>운영레벨</b><span class="sel">고르기 ▾</span><span>비어 있으면 운영으로 보아 관리자만 테스트할 수 있습니다</span></div>
+<div class="row"><b>강도</b><span class="seg"><span class="on">가벼움</span><span>표준</span><span>강함</span></span><b style="margin-left:16px">StorageClass</b><span class="sel">ceph-rbd · 기본 ▾</span><span class="m" style="margin-left:auto">약 9분 · 하나씩 차례로 부하 · 끝나면 지움</span></div>
+<table><tr><th>테스트</th><th>확인하는 것</th><th>대상</th><th class="n">예상</th></tr>
+<tr><td class="f"><span class="ck">✓</span>etcd 디스크</td><td>etcd 가 쓰기를 제때 끝내는지</td><td>cp-1, cp-2, cp-3</td><td class="n">1분 12초</td></tr>
+<tr><td class="f"><span class="ck">✓</span>스토리지</td><td>PVC 의 읽기·쓰기 속도</td><td>ceph-rbd</td><td class="n">1분 55초</td></tr>
+<tr><td class="f"><span class="ck">✓</span>네트워크</td><td>노드 사이 대역폭</td><td>cp-1, cp-2, cp-3</td><td class="n">1분 30초</td></tr>
+<tr><td class="f"><span class="ck">✓</span>etcd 부하</td><td>etcd 가 부하를 견디는지</td><td>cp-1</td><td class="n">1분 30초</td></tr>
+<tr><td class="f"><span class="ck">✓</span>스토리지 진단</td><td>PVC 생성과 스냅샷 복원</td><td>ceph-rbd</td><td class="n">2분 15초</td></tr>
+<tr><td class="f"><span class="ck">✓</span>클러스터 부하</td><td>파드가 한꺼번에 떠도 버티는지</td><td>클러스터 전체</td><td class="n">57초</td></tr></table></div></div>
+
+<h2>③ 진행과 결과도 같은 자리에서<small>끝나면 판정을 보이고, 미달이면 결과로 이어 준다</small></h2>
+<div class="card"><div class="hd">부하 테스트 <span class="m" style="font-weight:400">2 / 6</span><span class="r"><span class="btn">중지</span></span></div><div class="body" style="padding-bottom:8px">네트워크 · cp-1 → cp-2<div class="bar"><i></i></div></div><table>
+<tr><th>테스트</th><th>결과</th><th>기준</th><th>판정</th></tr><tr><td class="l">etcd 디스크</td><td>fdatasync p99 3.1 ms</td><td>10 ms 이하</td><td>정상</td></tr><tr><td class="l">스토리지</td><td>랜덤 읽기 4k IOPS 8,120</td><td>10,000 이상</td><td class="b">미달</td></tr><tr><td class="f">네트워크</td><td class="m">—</td><td class="m">—</td><td class="f">실행 중</td></tr></table></div>
+<div class="card"><div class="hd"><span class="b">부하 테스트 미달 1</span><span class="r"><span class="btn">내보내기</span><span class="btn">AI 분석</span><span class="btn p">결과 보기</span></span></div></div>
+</div></html>

@@ -1,4 +1,4 @@
-// K8S 운영 첫 화면의 그래프(D-341) — 길이 = 노드 수, 상태색은 이상에만. 보기 `?view=`: 개별(기본) · level · zone.
+// K8S 운영 첫 화면의 그래프(D-381) — 길이 = 노드 수, 상태색은 이상에만. 보기 `?view=`: 개별(기본) · level · zone.
 import { Link, useSearchParams } from 'react-router-dom';
 import { cn, formatNumber } from '@/lib/utils';
 import { clusterHref } from '@/lib/clusterHref';

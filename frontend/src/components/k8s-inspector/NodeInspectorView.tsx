@@ -96,9 +96,9 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
 
   const allGroups = useMemo(() => {
     const seen: string[] = [];
-    for (const c of checksQ.data ?? []) if (c.enabled && !seen.includes(c.group)) seen.push(c.group);
+    for (const c of checksQ.data ?? []) if (c.enabled && c.modes.includes(mode) && !seen.includes(c.group)) seen.push(c.group);
     return seen;
-  }, [checksQ.data]);
+  }, [checksQ.data, mode]);
   const selectedChecks = (checksQ.data ?? []).filter((c) => c.enabled && c.modes.includes(mode)
     && (groups.length === 0 || groups.includes(c.group)));
   const enabledCount = selectedChecks.length;
@@ -124,7 +124,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     setLiveSteps(STEP_DEFS.map(([name, label]) => ({ name, label, status: 'pending' })));
     setParams({ run: null });
     const res = await streamLogged<{ run: NodeInspectRun }>(runLog, {
-      title: `${clusterName} 노드 인스펙터`,
+      title: `${clusterName} 노드 검사`,
       url: nodeInspectorApi.runStreamUrl(clusterId),
       body: {
         mode,
@@ -148,10 +148,10 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     if (res.ok) {
       setStreamed(res.data.run);
       setLiveSteps(null);
-      if (res.data.run.status === 'failed') toast.error('노드 인스펙터 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
+      if (res.data.run.status === 'failed') toast.error('노드 검사 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
     } else if (!res.aborted) {
       const msg = res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error);
-      toast.error('노드 인스펙터 실행 실패', msg);
+      toast.error('노드 검사 실행 실패', msg);
     }
   };
 
@@ -236,7 +236,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     );
   }
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[560px]">
+    <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-5rem)] lg:min-h-[560px]">
       {/* 좌: 실행 조건 */}
       <MacCard title="실행 조건" rootClassName="min-w-0 flex flex-col lg:min-h-0" bodyPadding="p-0" className="flex flex-col flex-1 min-h-0">
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4">

@@ -573,6 +573,7 @@ export function ClusterManagePage() {
         let fail = 0;
         let aborted = false;
         const failedIds: string[] = [];
+        const failures: string[] = [];
         for (const c of targets) {
           if (bulkAbortRef.current) { aborted = true; break; }
           try {
@@ -582,11 +583,11 @@ export function ClusterManagePage() {
           } catch (e) {
             fail += 1;
             failedIds.push(c.id);
-            runLog.log('error', `${c.name} 실패 — ${formatApiError(e)}`);
+            failures.push(`${c.name} — ${formatApiError(e)}`);
           }
           setBulkProgress({ done: ok + fail, total: targets.length });
         }
-        return { ok, fail, aborted, failedIds };
+        return { ok, fail, aborted, failedIds, failures };
       }
     });
     await queryClient.refetchQueries({ queryKey: ['clusters'] });
@@ -596,10 +597,11 @@ export function ClusterManagePage() {
       toast.error('일괄 재수집 실패', formatApiError(r.error));
       return;
     }
-    const { ok, fail, aborted } = r.data;
+    const { ok, fail, aborted, failures } = r.data;
     const summary = `성공 ${ok} · 실패 ${fail} · 대상 ${targets.length}${aborted ? ' · 중단됨' : ''}`;
-    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', summary);
-    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', summary);
+    const detail = `${summary}\n${summarizeLines(failures)}`;
+    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', detail);
+    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', detail);
     else if (aborted) toast.info('일괄 재수집 중단됨', summary);
     else toast.success('일괄 재수집됨', summary);
   };
@@ -1082,7 +1084,7 @@ export function ClusterManagePage() {
           <p>
             노드 IP 외에도{' '}
             <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 파드</strong> 등이
-            함께 갱신될 수 있습니다. 클러스터별 반영 결과는 실행 로그에 남습니다.
+            함께 갱신될 수 있습니다.
           </p>
           {bulkTargets.length > 0 && (
             <p className="text-xs">

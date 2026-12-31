@@ -184,7 +184,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       >
         {editingField === 'region' ? (
           <RegionSelect autoFocus value={cluster.region ?? ''} onChange={(v) => quickUpdate({ region: v || null })}
-            onBlur={() => setEditingField(null)} className={cn(fieldClass, 'text-sm px-1.5 py-0.5')} />
+            onBlur={() => setEditingField(null)} className={cn(fieldClass, 'w-full min-w-0 text-sm px-1.5 py-0.5')} />
         ) : (cluster.region || <span className="text-muted-foreground">—</span>)}
       </EditableCell>
       )}
@@ -480,7 +480,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                 }`}
                 title={withHint(verifying
                   ? '검증 중지 — 남은 단계는 실행하지 않고 상태도 바꾸지 않습니다'
-                  : '연결 검증 — API 서버 · kubeconfig 인증 · kubectl 을 단계별로 점검하고 진행 상황을 실행 로그에 실시간으로 남깁니다 (상태 갱신됨)')}
+                  : '연결 검증 — API 서버 · kubeconfig 인증 · kubectl 을 단계별로 점검합니다 (상태 갱신됨)')}
                 aria-label={ariaWithHint(verifying ? `${cluster.name} 검증 중지` : `${cluster.name} 연결 검증`)}>
                 {verifying
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin" />

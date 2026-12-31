@@ -9,6 +9,7 @@ export const PURPOSE_LABELS: Record<string, string> = {
   opsFindings: 'AI 진단 (이슈·조치 가이드)',
   opsDailyReport: '운영 점검 리포트',
   wikiCompile: 'LLM 위키 페이지 작성',
+  loadTestReport: '부하 테스트 분석',
   queryRewrite: '질문 재작성 (이어지는 질문 → 검색어)',
   rerank: '검색 재순위',
   embedding: '임베딩 (유사 검색)',

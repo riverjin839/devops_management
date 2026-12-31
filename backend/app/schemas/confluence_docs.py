@@ -37,6 +37,7 @@ class ConfluenceDocSearchItem(BaseModel):
     space_key: str = ""
     url: str = ""
     updated: str = ""
+    owner: str = ""               # Confluence 원본 작성자(표시 이름)
     linked: bool = False          # 이미 work_guides 에 연결된 페이지인지
     linked_guide_id: Optional[UUID] = None
 
@@ -70,6 +71,7 @@ class ConfluenceDocImportPreview(BaseModel):
     title: str
     space_key: str = ""
     version: Optional[int] = None
+    owner: str = ""                              # Confluence 원본 작성자(표시 이름)
     action: str                                  # create / update / unchanged / error
     detail: str = ""
     warnings: List[str] = []

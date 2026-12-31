@@ -25,7 +25,7 @@ PEP는 다음 구성요소로 동작합니다.
 
 - **Frontend**: React 기반 운영 대시보드 (NodePort: `30080` 기본)
 - **Backend**: FastAPI 기반 API 서버 (NodePort: `30800` 기본)
-- **Worker/Scheduler**: Celery Worker + Beat (인스펙터 정기 실행·배치잡·리소스 스냅샷 등 — 전체는 `docs/BACKEND_REFERENCE.md`)
+- **Worker/Scheduler**: Celery Worker + Beat (인스펙터 정기 실행·리소스 스냅샷 등 — 전체는 `docs/BACKEND_REFERENCE.md`)
 - **DB**: PostgreSQL (클러스터/점검/업무/지식/설정 데이터 저장)
 - **Cache/Broker**: Redis (비동기 작업 큐)
 - **grafana-renderer**: 패널 이미지 렌더링 (선택 구성)
@@ -281,7 +281,6 @@ kubectl get pods -n k8s-monitor
 | 감사 로그 | Settings → 감사 로그 탭 | 로그인 성공/실패, 사용자 변경, 백업 import 등 이력 |
 | K8S 인스펙터 | `/inspect` | 점검 항목·기준값, 그룹별 정기 실행(cron)과 JOB 이력 |
 | 알림 채널 | Settings → 연동 → 알림 채널 | 점검·계정 잠금·사용자 알림 발송 채널 |
-| Batch Jobs | `/batch-jobs` | cron 기반 원격 명령 실행(무인, 저장 자격증명 필요) |
 | 관리서버(Bastion) | Settings → 관리서버 탭 | Jump host 등록 및 핑 체크 |
 | 기능 접근 제어 | Settings → 접근 제어 탭 | 화면/기능 단위 노출 제어(예: `/wbs`) |
 | VOC 게시판 관리자 답변 | 사이드바 VOC 아이콘 | admin/operator 만 답변·상태 변경 가능, 답변 시 작성자 알림 |

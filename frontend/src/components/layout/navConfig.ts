@@ -1,13 +1,14 @@
 import type { ComponentType } from 'react';
 import {
   Archive, ArrowRightLeft, BarChart3, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
-  CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Container, Database, Dog, Droplets,
+  ClipboardCheck, ClipboardList, Cog, Container, Database, Dog, Droplets,
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, GitFork, HardDrive,
-  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListTodo, ListTree, Megaphone, Network,
-  Rocket, ScanSearch, ScrollText, Server, Settings,
+  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListTodo, Megaphone, Network,
+  ScanSearch, ScrollText, Server, Settings,
   ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse,
   Radio,
-  CandlestickChart,
+  CandlestickChart, Syringe,
+  Hammer,
 } from 'lucide-react';
 import type { NavGroupDescKey, NavGroupKey, NavPageKey } from '@/i18n/resources/ko';
 
@@ -34,6 +35,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/':                   { labelKey: 'devopsManager', defaultLabel: 'DevOps Manager', icon: LayoutDashboard },
   '/manager':            { labelKey: 'k8sManager', defaultLabel: 'K8S 운영', icon: Boxes },
   '/inspect':            { labelKey: 'k8sInspect', defaultLabel: 'K8S 점검', icon: ClipboardCheck },
+  '/build':              { labelKey: 'k8sBuild', defaultLabel: 'K8S 구축', icon: Hammer },
   '/notices':            { labelKey: 'notices', defaultLabel: '공지사항', icon: Megaphone },
   '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8S 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
   '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8S 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },
@@ -45,14 +47,12 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/common-services':    { labelKey: 'commonServices', defaultLabel: '공통 서비스',     icon: Network },
   '/playbooks':          { labelKey: 'playbooks', defaultLabel: '플레이북',        icon: BookOpen },
   '/tasks-mgmt':         { labelKey: 'tasksMgmt', defaultLabel: '업무 관리',      icon: ListTodo },
-  '/todo-today':         { labelKey: 'todoToday', defaultLabel: '오늘 할 일',     icon: CalendarCheck2 },
-  '/sprints':            { labelKey: 'sprints', defaultLabel: '스프린트',        icon: Rocket },
   '/members':            { labelKey: 'members', defaultLabel: '멤버별 업무',    icon: UsersRound },
   '/cluster-manage':     { labelKey: 'clusterManage', defaultLabel: '클러스터 관리',  icon: Server },
+  '/injector':           { labelKey: 'k8sInjector', defaultLabel: 'K8S 인젝터', icon: Syringe },
   '/bulk-exec':          { labelKey: 'bulkExec', defaultLabel: '노드 일괄 실행', icon: Terminal },
   '/node-ssh':           { labelKey: 'nodeSsh', defaultLabel: 'SSH', icon: TerminalSquare },
   '/etcdctl':            { labelKey: 'etcdctl', defaultLabel: 'etcdctl 콘솔',   icon: Database },
-  '/batch-jobs':         { labelKey: 'batchJobs', defaultLabel: '배치잡',          icon: ListTree },
   '/mc':                 { labelKey: 'mc', defaultLabel: 'mc 클라이언트',  icon: Archive },
   '/isilon-nfs':         { labelKey: 'isilonNfs', defaultLabel: 'NFS 모니터링',   icon: HardDrive },
   // OS 파라미터 감시 — 노드 에이전트가 보고한 sysctl 값의 변경·기준값 위반·영구 설정 불일치(K8s 허브 점검 탭).
@@ -152,14 +152,12 @@ export const GROUPS: NavGroup[] = [
   { id: 'observe',   label: '관측', labelKey: 'observe', descriptionKey: 'observe', icon: Eye,    description: '상태를 본다 — 읽기 전용', domain: 'platform',
     paths: ['/isilon-nfs', '/lake-services'] },
   { id: 'operate',   label: '운영 조작', labelKey: 'operate', descriptionKey: 'operate', icon: Terminal,    description: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것', domain: 'platform', tone: 'danger',
-    paths: ['/ns-migration', '/bulk-exec', '/mc'] },
+    paths: ['/injector', '/ns-migration', '/bulk-exec', '/mc'] },
   { id: 'configure', label: '구성·자산', labelKey: 'configure', descriptionKey: 'configure', icon: Layers,      description: '클러스터 등록·자원·권한·노드 자산을 관리한다', domain: 'platform',
     paths: ['/cluster-manage', '/common-services', '/node-specs', '/dc-inventory', '/links'] },
-  // '/batch-jobs' 는 사이드바 진입점에서 뺐다 — 홈 화면 "플랫폼 현황" 탭의 서브탭으로
-  // 병합됐다(NAV_MAP 항목은 접근 제어/라벨 커스터마이징/Island 패널을 위해 유지).
   { id: 'automate',  label: '자동화·도구', labelKey: 'automate', descriptionKey: 'automate', icon: Cog,  description: '플레이북·스크립트·계산기', domain: 'platform',
     paths: ['/playbooks', '/scripts', '/cidr'] },
-  { id: 'collab',    label: '업무', labelKey: 'collab', icon: Users,     paths: ['/tasks-mgmt', '/todo-today', '/sprints', '/members', '/workflow', '/wbs', '/weekly-report', '/jira-import'], domain: 'work' },
+  { id: 'collab',    label: '업무', labelKey: 'collab', icon: Users,     paths: ['/tasks-mgmt', '/members', '/workflow', '/wbs', '/weekly-report', '/jira-import'], domain: 'work' },
   // "지식·문서" — /documents 가 진입점. 문서 작성·수정도 그 아래(/documents/guide/...)에 있다(D-278).
   { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/llm-wiki'], domain: 'work' },
   { id: 'system',    label: '시스템', labelKey: 'system', icon: Settings,  paths: ['/settings'], domain: 'system' },
