@@ -56,14 +56,14 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
   const running = !!live || isActive(run);
   const { stop, stopping } = useRunCancel(running ? shownId : active?.id ?? null, (id) => injectorApi.cancelRun(clusterId, id));
 
-  const start = async (confirm: string, ssh?: InspectorSshAuth) => {
+  const start = async (confirm: string, includeMaintenance: string[], ssh?: InspectorSshAuth) => {
     if (!job) return;
     setConfirming(false);
     setLive({ rows: [] });
     const res = await streamLogged<InjectorRun>(runLog, {
       title: job.name,
       url: injectorApi.runStreamUrl(clusterId, job.id),
-      body: { confirm, ssh },
+      body: { confirm, ssh, include_maintenance: includeMaintenance },
       onEvent: (evt) => {
         if (evt.type === 'run') { setRunId(String(evt.id)); void invalidate(); }
         if (evt.type === 'item') setLive((l) => ({ rows: [...(l?.rows ?? []), evt as unknown as InjectorRunRow] }));
@@ -154,7 +154,7 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
           </MacCard>
         )}
       </div>
-      {confirming && <RunDialog clusterId={clusterId} clusterName={clusterName} job={job} onClose={() => setConfirming(false)} onRun={(c, s) => void start(c, s)} />}
+      {confirming && <RunDialog clusterId={clusterId} clusterName={clusterName} job={job} onClose={() => setConfirming(false)} onRun={(...args) => void start(...args)} />}
     </div>
   );
 }

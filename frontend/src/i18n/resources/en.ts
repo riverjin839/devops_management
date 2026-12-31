@@ -113,6 +113,7 @@ export const en: TranslationResource = {
     theme: {
       dark: 'Dark',
       manager: 'Manager Classic',
+      'navy-magenta': 'Navy Magenta',
     },
     topbar: {
       greeting: '{{name}}',

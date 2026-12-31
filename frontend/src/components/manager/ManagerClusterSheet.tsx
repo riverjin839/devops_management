@@ -14,39 +14,10 @@ import { zoneOf } from '@/lib/zones';
 import type { ManagerCluster } from '@/types';
 import { LevelHeadRow } from './LevelHeadRow';
 import { ManagerAppDialog } from './ManagerAppDialog';
-import { checkCell, more, type CellVal } from './checkCell';
-import { SERVICE_NAME, SHEET_TD, SHEET_TH, appHref, osHref, serviceHref, sortClusters } from './shared';
+import { appCell, checkCell, k8sCell, osCell, type CellVal } from './checkCell';
+import { SHEET_TD, SHEET_TH, sortClusters } from './shared';
 
 const COLS = 7;
-
-
-function k8sCell(c: ManagerCluster): CellVal {
-  if (!c.hasKubeconfig) return { level: 'unknown', text: '미등록', title: c.problems.join('\n') || 'kubeconfig 미등록', to: '/cluster-manage' };
-  const bad = c.k8s.services.filter((s) => s.level !== 'ok');
-  return {
-    level: c.k8s.level,
-    text: more(bad.map((s) => SERVICE_NAME[s.key] ?? s.key)),
-    title: bad.map((s) => `${s.key}: ${s.reasons.join(', ') || '상태 확인 필요'}`).join('\n') || `서비스 ${c.k8s.services.length}개 정상`,
-    to: serviceHref(c.id, bad[0]?.key ?? c.k8s.services[0]?.key ?? ''),
-  };
-}
-
-function osCell(c: ManagerCluster): CellVal {
-  const reasons = [...c.os.reasons, ...c.os.services.flatMap((s) => s.reasons)];
-  return { level: c.os.level, text: reasons[0] ?? '', title: [...new Set(reasons)].join('\n') || c.os.osLabel || '노드 OS', to: osHref(c.id) };
-}
-
-function appCell(c: ManagerCluster): CellVal | null {
-  const items = c.apps.items;
-  if (!items.length) return null;
-  const bad = items.filter((a) => a.level !== 'ok');
-  return {
-    level: c.apps.level,
-    text: more(bad.map((a) => `${a.name} ${a.ready}/${a.total}`)),
-    title: bad.map((a) => `${a.name} (${a.namespace}): ${a.reasons.join(', ') || '상태 확인 필요'}`).join('\n') || `앱 ${items.length}개 정상`,
-    to: appHref((bad[0] ?? items[0]).id),
-  };
-}
 
 function StateCell({ v }: { v: CellVal | null }) {
   if (!v) return <span className="text-xs text-muted-foreground">—</span>;
@@ -74,8 +45,8 @@ function StateCells({ c }: { c: ManagerCluster }) {
   return (
     <>
       <td className={SHEET_TD}><StateCell v={k8sCell(c)} /></td>
-      <td className={SHEET_TD}><StateCell v={c.hasKubeconfig ? osCell(c) : null} /></td>
-      <td className={SHEET_TD}><StateCell v={c.hasKubeconfig ? appCell(c) : null} /></td>
+      <td className={SHEET_TD}><StateCell v={osCell(c)} /></td>
+      <td className={SHEET_TD}><StateCell v={appCell(c)} /></td>
       <td className={SHEET_TD}><StateCell v={checkCell(c)} /></td>
     </>
   );
@@ -92,7 +63,7 @@ function ClusterRow({ c }: { c: ManagerCluster }) {
   );
 }
 
-/** 첫 화면(지역 표 아래) — 모든 지역의 문제 클러스터와 사유. */
+/** 첫 화면(그래프 아래) — 모든 지역의 문제 클러스터와 사유. */
 export function ProblemClusterSheet({ clusters }: { clusters: ManagerCluster[] }) {
   const bad = sortClusters(clusters).filter((c) => c.level !== 'ok');
   return (

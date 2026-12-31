@@ -9,13 +9,13 @@ import time
 from concurrent.futures import as_completed
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.injector import InjectorJob, InjectorRun
-from app.services import command_trace, run_control
+from app.services import command_trace, maintenance, run_control
 from app.services.injector import executors as EX
 from app.services.injector import nodes as N
 from app.services.injector.catalog import ansible_tasks, render
@@ -38,6 +38,10 @@ class InjectorError(Exception):
         self.message = message
 
 
+class AllInMaintenance(InjectorError):
+    pass
+
+
 def command_preview(job: Any) -> str:
     spec = job.spec or {}
     if job.executor == "k8s_api":
@@ -45,8 +49,11 @@ def command_preview(job: Any) -> str:
     return render(spec.get("tasks" if job.executor == "ansible" else "command") or "", job.params or [])
 
 
-def plan(db: Session, cluster: Cluster, job: InjectorJob) -> dict[str, Any]:
-    """대상과 막는 사유 — 실행 확인창과 실행이 같은 계산을 쓴다."""
+def plan(db: Session, cluster: Cluster, job: InjectorJob, include: Iterable[str] = ()) -> dict[str, Any]:
+    """대상과 막는 사유 — 실행 확인창과 실행이 같은 계산을 쓴다.
+
+    유지보수 중인 노드는 ``excluded`` 로 빼고, ``include`` 에 적은 노드만 다시 넣는다.
+    """
     cfg = get_settings(db)[job.executor]
     blocked: list[str] = []
     targets: list[dict[str, Any]] = []
@@ -72,7 +79,12 @@ def plan(db: Session, cluster: Cluster, job: InjectorJob) -> dict[str, Any]:
         blocked.append(f"클러스터에 없는 노드: {', '.join(missing[:10])}" + (f" 외 {len(missing) - 10:,}대" if len(missing) > 10 else ""))
     if not targets and not blocked:
         blocked.append("대상이 없습니다.")
-    return {"targets": targets, "missing": missing, "blocked": blocked, "command": command_preview(job)}
+    windows = maintenance.bulk_exclusions(db, cluster.id, {t["name"] for t in targets} - set(include)) \
+        if job.executor in NODE_EXECUTORS else {}
+    excluded = [{"name": t["name"], "reason": windows[t["name"]].reason, "ends_at": windows[t["name"]].ends_at}
+                for t in targets if t["name"] in windows]
+    targets = [t for t in targets if t["name"] not in windows]
+    return {"targets": targets, "excluded": excluded, "missing": missing, "blocked": blocked, "command": command_preview(job)}
 
 
 MAX_WAIT = timedelta(hours=1)
@@ -196,8 +208,8 @@ def _run_targets(rec: _Recorder, ctx: IEX.RunCtx, cluster: Cluster, job: Injecto
     return not failed
 
 
-def execute(db: Session, run_id: Any, creds: Any, emit: Emit) -> InjectorRun:
-    """실행 본문 — 어떤 실패도 실행 행에 남긴다."""
+def execute(db: Session, run_id: Any, creds: Any, emit: Emit, include: Iterable[str] = ()) -> InjectorRun:
+    """실행 본문 — 어떤 실패도 실행 행에 남긴다. ``include`` = 유지보수 중이어도 실행할 노드."""
     run = db.get(InjectorRun, run_id)
     emit({"type": "run", "id": str(run.id), "seq": run.seq})
 
@@ -212,13 +224,17 @@ def execute(db: Session, run_id: Any, creds: Any, emit: Emit) -> InjectorRun:
         with run_control.RunWatch(InjectorRun, run_id) as watch:
             rec = _Recorder(db, run, emit)
             step("target", "running")
-            p = plan(db, cluster, job)
+            p = plan(db, cluster, job, include)
             if job.executor in NODE_EXECUTORS and creds is None:
                 p["blocked"].append("SSH 접속 정보가 없습니다.")
             if job.executor == "ansible" and ansible_tasks(job.spec.get("tasks") or "")[1]:
                 p["blocked"].append("작업 YAML 오류")
             if p["blocked"]:
                 raise InjectorError(422, " / ".join(p["blocked"]))
+            for x in p["excluded"]:
+                rec.add(x["name"], "target", "유지보수", "skip", f"유지보수 중이라 제외 — {x['reason']}")
+            if not p["targets"]:
+                raise AllInMaintenance(409, "대상이 모두 유지보수 중이라 실행하지 않음")
             run.targets = [t["name"] for t in p["targets"]]
             db.commit()
             step("target", "done")
@@ -249,7 +265,8 @@ def execute(db: Session, run_id: Any, creds: Any, emit: Emit) -> InjectorRun:
     except Exception as e:  # noqa: BLE001
         db.rollback()
         run = db.get(InjectorRun, run_id)
-        run.status = "failed"
+        # 정기 실행이 유지보수로 건너뛴 것은 실패 알림을 보낼 일이 아니다.
+        run.status = "cancelled" if isinstance(e, AllInMaintenance) and run.trigger == "schedule" else "failed"
         run.error = (e.message if isinstance(e, InjectorError) else f"실행 오류: {e}")[:1000]
         _log.warning("injector run %s: %s", run_id, run.error)
     run.finished_at = datetime.utcnow()

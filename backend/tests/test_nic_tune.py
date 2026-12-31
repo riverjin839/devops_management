@@ -62,6 +62,9 @@ def _ssh_text(rx, ch, bonded=True, extra_bond=""):
     out += ["@@IF ens1f0", "operstate=up", "device=1", *(["master=bond0"] if bonded else []),
             "@@ETH g", "Pre-set maximums:", "RX: 8192", "TX: 8192", "Current hardware settings:", f"RX: {rx}", f"TX: {rx}", "@@END",
             "@@ETH l", "Pre-set maximums:", "Combined: 63", "Current hardware settings:", f"Combined: {ch}", "@@END"]
+    if bonded:
+        out += ["@@IF ens1f1", "operstate=up", "device=1", "master=bond0",
+                "@@ETH g", "Pre-set maximums:", "RX: 8192", "TX: 8192", "Current hardware settings:", "RX: 4096", "TX: 4096", "@@END"]
     return "\n".join(out) + "\n"
 
 
@@ -143,6 +146,14 @@ def test_state_uses_reported_address(world):
     assert st["bond"] == "bond0" and st["redundant"] and not st["rollback_active"]
     assert st["nm_props"] == [{"name": "ethtool.ring-rx", "value": "1024"}]
     assert call("state", node="nope").status_code == 404
+
+
+def test_state_returns_every_nic_of_the_node(world):
+    call, *_ = world
+    nics = {r["iface"]: r for r in call("state").json()["nics"]}
+    assert set(nics) == {"ens1f0", "ens1f1"}
+    assert all(r["bond"] == "bond0" and r["mode"] == "802.3ad" and r["reported_at"] for r in nics.values())
+    assert (nics["ens1f0"]["ring_rx"], nics["ens1f1"]["ring_rx"]) == (1024, 4096)
 
 
 def test_link_command_waits_for_confirm_then_updates_sheet(world):

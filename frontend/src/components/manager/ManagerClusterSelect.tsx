@@ -35,9 +35,8 @@ export function ManagerClusterSelect() {
   const groups: [string, ManagerCluster[]][] = multi
     ? zones.map(([z, list]) => [z, sortClusters(list)])
     : groupClusters(clusters, levels).map(([lv, list]) => [lv ? levelLabel(levels, lv) : '운영 레벨 미지정', list]);
-  const place = !multi ? current?.name ?? '전체'
-    : current ? `${zoneOf(current)} / ${current.name}`
-      : zone ?? (all ? '전체' : '지역');
+  const place = current ? (multi ? `${zoneOf(current)} / ${current.name}` : current.name)
+    : zone ?? (all || mode === 'check' ? '전체' : '첫 화면');
   const goCluster = (id: string) => go(clusterHref(id, id === currentId || !view ? MODE_DEFAULT_VIEW[mode] : view));
 
   return (
@@ -63,9 +62,9 @@ export function ManagerClusterSelect() {
             </DropdownMenu.Group>
           ))}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          {multi && mode === 'ops' && <DropdownMenu.Item className={CLUSTER_SELECT_ITEM} onSelect={() => go(MODE_HOME[mode])}>지역 목록</DropdownMenu.Item>}
+          {mode === 'ops' && <DropdownMenu.Item className={CLUSTER_SELECT_ITEM} onSelect={() => go(MODE_HOME[mode])}>첫 화면</DropdownMenu.Item>}
           {multi && current && <DropdownMenu.Item className={CLUSTER_SELECT_ITEM} onSelect={() => go(zoneHref(mode, zoneOf(current)))}>{zoneOf(current)} 클러스터</DropdownMenu.Item>}
-          <DropdownMenu.Item className={cn(CLUSTER_SELECT_ITEM, !currentId && (all || !multi) && 'bg-primary/10')} onSelect={() => go(zoneHref(mode, ALL_ZONES))}>전체 클러스터</DropdownMenu.Item>
+          <DropdownMenu.Item className={cn(CLUSTER_SELECT_ITEM, !currentId && all && 'bg-primary/10')} onSelect={() => go(zoneHref(mode, ALL_ZONES))}>전체 클러스터</DropdownMenu.Item>
           <DropdownMenu.Item className={CLUSTER_SELECT_ITEM} onSelect={() => go('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

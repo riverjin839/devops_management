@@ -1,4 +1,4 @@
-"""K8S 부하 시험 — 시험 1번 = ``bench_runs`` 1행, 단계 출력 = ``bench_logs``, 합격 기준 = ``bench_criteria``.
+"""K8S 부하 테스트 — 테스트 1번 = ``bench_runs`` 1행, 단계 출력 = ``bench_logs``, 합격 기준 = ``bench_criteria``.
 
 ``cluster_builds`` 에 묶지 않고 ``cluster_id`` 로만 잇는다. 클러스터를 지워도 결과는 남는다(``cluster_name``).
 """
@@ -20,8 +20,10 @@ class BenchRun(Base):
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="SET NULL"), nullable=True, index=True)
     cluster_name = Column(String(100), nullable=False)
     seq = Column(Integer, nullable=False)
-    suite_id = Column(UUID(as_uuid=True), nullable=True, index=True)     # 「한 번에 시험」으로 함께 만든 시험들
+    suite_id = Column(UUID(as_uuid=True), nullable=True, index=True)     # 「한 번에 테스트」으로 함께 만든 테스트들
     kind = Column(String(16), nullable=False)               # etcd_disk | storage | network | etcd_perf | storage_check | cluster_load
+    k8s_version = Column(String(32), nullable=True)         # 테스트할 때의 클러스터 버전 — 기준과 도구 이미지를 고른 근거
+    previous_k8s_version = Column(String(32), nullable=True)    # 「이전」 값을 잰 버전
     level = Column(String(8), nullable=False)               # light | standard | heavy
     target = Column(JSONB, nullable=False, default=dict)    # {storage_class?, nodes[]}
     params = Column(JSONB, nullable=False, default=dict)
@@ -52,7 +54,7 @@ class BenchLog(Base):
 
 
 class BenchAnalysis(Base):
-    """AI 분석 — 시험 1번이나 묶음 1개에 하나. 다시 분석하면 덮어쓴다."""
+    """AI 분석 — 테스트 1번이나 묶음 1개에 하나. 다시 분석하면 덮어쓴다."""
     __tablename__ = "bench_analyses"
 
     subject_id = Column(UUID(as_uuid=True), primary_key=True)   # bench_runs.id 또는 suite_id
@@ -78,6 +80,8 @@ class BenchCriterion(Base):
     unit = Column(String(20), nullable=False, default="")
     step = Column(String(32), nullable=True)                # 직접 지정 항목이 읽을 단계
     extract = Column(String(300), nullable=True)            # JSON 경로(a/0/b) 또는 정규식(괄호 1개)
+    k8s_min = Column(String(8), nullable=True)              # 적용할 K8S 마이너 범위(예: 1.34). 비면 모든 버전
+    k8s_max = Column(String(8), nullable=True)
     enabled = Column(Boolean, nullable=False, default=True)
     template_key = Column(String(64), nullable=True)        # 기본 템플릿에서 온 항목
     source = Column(String(60), nullable=False, default="")     # 기준의 출처. 자세한 말은 note

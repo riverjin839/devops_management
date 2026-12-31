@@ -24,8 +24,6 @@ STEPS = ("권한", "이미지 받기", "PEP 로 보고")
 
 
 def start(db: Session, cfg: dict[str, Any], runner: dict[str, Any], kind: str, targets: list[str], actor: str, base_url: str) -> ClusterBuildProbe:
-    if not runner["reporter_image"]:
-        raise BuildError(422, "보고기 이미지를 넣고 저장하세요")
     db.query(ClusterBuildProbe).filter(ClusterBuildProbe.created_at < datetime.utcnow() - timedelta(days=1)).delete(synchronize_session=False)
     token = secrets.token_urlsafe(32)
     p = ClusterBuildProbe(kind=kind, runner=runner, requested_by=actor, token_hash=hashlib.sha256(token.encode()).hexdigest())
@@ -33,16 +31,19 @@ def start(db: Session, cfg: dict[str, Any], runner: dict[str, Any], kind: str, t
     db.flush()
     client = job.api_client(db, runner)
     if why := job.denied(client, runner["namespace"]):
+        if not runner["cluster_id"] and "권한" in why:
+            why += " — 「PEP 가 있는 클러스터」는 kubeconfig 가 아니라 PEP 의 ServiceAccount 로 접속합니다"
         _done(db, p, why)
         return p
-    image = runner["image"].replace("{version}", cfg["versions"][0]["kubespray"]) if kind == "prepare" else runner["reporter_image"]
+    live = ST.effective(cfg, runner)
+    image = live["image"].replace("{version}", cfg["versions"][0]["kubespray"]) if kind == "prepare" else live["reporter_image"]
     plan = {"report_url": f"{(runner['report_url'] or base_url).rstrip('/')}/api/v1/cluster-build-report/probe/{p.id}", "token_file": "/in/plan/token",
             "ca_cert": cfg["ca_cert"] or None, "targets": targets}
     p.step = STEPS[1]
     # Job 이 뜨자마자 보고할 수 있어 먼저 저장한다
     db.commit()
     try:
-        job.start(client, *job.probe_manifests(runner, name=_name(p), image=image, plan=plan, token=token, deadline=DEADLINE[kind]))
+        job.start(client, *job.probe_manifests(live, name=_name(p), image=image, plan=plan, token=token, deadline=DEADLINE[kind]))
     except BuildError as e:
         _done(db, p, e.message)
     return p

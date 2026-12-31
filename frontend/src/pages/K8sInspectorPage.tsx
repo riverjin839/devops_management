@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { ArrowLeft, ScanSearch } from 'lucide-react';
 import { Navigate } from 'react-router-dom';
 import { useClusters } from '@/hooks/useCluster';
+import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { useK8sHub } from '@/lib/k8sHub';
 import { buildHref, clusterHref } from '@/lib/clusterHref';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
@@ -32,8 +33,8 @@ const BLANK_PARAMS = { panel: '', mode: '', tab: '', run: '', filter: '', view: 
 const CLEAR = Object.fromEntries(Object.keys(BLANK_PARAMS).map((k) => [k, null])) as Record<keyof typeof BLANK_PARAMS, null>;
 
 /** 보기 본문 — 탭을 오가도 그룹 탭에서 정한 실행 설정이 남도록 여기서 쥔다. 클러스터가 바뀌면 key 로 초기화한다. */
-function InspectorBody({ clusterId, clusterName, scope, onRun, onGroups, onItem }: {
-  clusterId: string; clusterName: string; scope: Scope;
+function InspectorBody({ clusterId, clusterName, operationLevel, scope, onRun, onGroups, onItem }: {
+  clusterId: string; clusterName: string; operationLevel: string | null | undefined; scope: Scope;
   onRun: (groupKey: string) => void; onGroups: (groupKey?: string) => void; onItem: (itemKey: string) => void;
 }) {
   const opts = useRunOptions();
@@ -43,7 +44,7 @@ function InspectorBody({ clusterId, clusterName, scope, onRun, onGroups, onItem 
     case 'groups': return <GroupsTab clusterId={clusterId} opts={opts} onRun={onRun} onItem={onItem} />;
     case 'schedule': return <ScheduleTab clusterId={clusterId} />;
     case 'exec': return <ExecutorsTab />;
-    default: return <RunTab clusterId={clusterId} clusterName={clusterName} opts={opts} onGroups={onGroups} />;
+    default: return <RunTab clusterId={clusterId} clusterName={clusterName} operationLevel={operationLevel} opts={opts} onGroups={onGroups} />;
   }
 }
 
@@ -52,7 +53,9 @@ export function K8sInspectorPage() {
   const hub = useK8sHub();
   const [selectedCluster, setSelectedCluster] = useState('');
   const clusterId = hub ? hub.clusterId : (selectedCluster || clusters[0]?.id || '');
-  const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? '';
+  const cluster = clusters.find((c) => c.id === clusterId);
+  const clusterName = cluster?.name ?? '';
+  useTerminalEnvSync(clusters, clusterId);
   const [params, setParams] = useUrlParams({ scope: 'run', ...BLANK_PARAMS });
   const scope: Scope = pickParam(params.scope, SCOPES, 'run');
   const nodePanel = nodeInspectorPanelOf(params);
@@ -104,7 +107,7 @@ export function K8sInspectorPage() {
             )} />
           {needsCluster && isLoading && !clusterId ? <LoadingState />
             : needsCluster && !clusterId ? <SelectClusterEmptyState />
-            : <InspectorBody key={clusterId} clusterId={clusterId} clusterName={clusterName} scope={scope}
+            : <InspectorBody key={clusterId} clusterId={clusterId} clusterName={clusterName} operationLevel={cluster?.operationLevel} scope={scope}
               onRun={(g) => setParams({ ...CLEAR, scope: null, groups: g })} onItem={(k) => setParams({ ...CLEAR, scope: 'items', item: k })}
               onGroups={(g) => setParams({ ...CLEAR, scope: 'groups', group: g ?? null, view: g ? 'settings' : null })} />}
         </div>

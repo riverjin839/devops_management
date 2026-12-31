@@ -18,6 +18,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { buildHref } from '@/lib/clusterHref';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import { clusterBuildApi } from '@/services/api';
+import { useAuthStore } from '@/stores/authStore';
 import type { BuildCluster, BuildRunnerRow, BuildSettings } from '@/types';
 
 const STEPS = ['클러스터 정보', '설치할 노드', '인벤토리 확인', '등록'] as const;
@@ -40,6 +41,7 @@ function Wizard({ settings, runners, build }: { settings: BuildSettings; runners
   const files = useCreateBuildFiles();
   const createRun = useCreateBuildRun();
   const runner = runners.find((r) => (draft.runner === null ? r.preferred : r.clusterId === draft.runner));
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const api = useApiChoice(draft);
   const nodeCheck = useNodeCheck(runner?.clusterId ?? '', patch);
   const plan = useSourceCheck([draft.kubespray, draft.runner, draft.clusterId], step >= 2 ? draft.source : null, async (s) =>
@@ -54,7 +56,8 @@ function Wizard({ settings, runners, build }: { settings: BuildSettings; runners
   const cps = cpsOf(draft).length;
   const bad = draft.nodes.filter((n) => nodeCheck.state[n.name]?.error).length;
   const why = [
-    () => (!draft.name ? '이름을 넣으세요' : !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(draft.name) ? '이름에 쓸 수 없는 글자가 있습니다' : !draft.k8s ? 'K8S 버전을 넣으세요' : !draft.project && !settings.project ? 'GitLab 프로젝트를 고르세요' : !runner?.ready?.ok ? '준비된 실행 클러스터가 없습니다 — 설정에서 준비 확인' : null),
+    () => (!draft.name ? '이름을 넣으세요' : !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(draft.name) ? '이름에 쓸 수 없는 글자가 있습니다' : !draft.k8s ? 'K8S 버전을 넣으세요' : !draft.project && !settings.project ? 'GitLab 프로젝트를 고르세요' : runner?.ready?.ok ? null
+      : !isAdmin ? '관리자에게 실행 클러스터 준비 확인을 요청하세요' : runner && !runner.ready ? '실행 클러스터 준비 확인 전' : '준비된 실행 클러스터가 없습니다'),
     () => (!draft.nodes.length ? '노드를 고르세요' : !cps ? '컨트롤 플레인을 정하세요 — 「역할 추천」' : cps % 2 === 0 ? '컨트롤 플레인은 홀수여야 합니다' : nodeCheck.busy ? '접속 확인 중' : bad ? `접속에 실패한 서버 ${formatNumber(bad)}대` : api.error ? 'API 주소를 추천하지 못했습니다' : api.busy ? 'API 주소를 찾는 중' : api.problem),
     () => (!checked ? '검사 중' : checked.issues.length ? `고칠 곳 ${formatNumber(checked.issues.length)}` : null),
     () => null,
@@ -66,7 +69,7 @@ function Wizard({ settings, runners, build }: { settings: BuildSettings; runners
     setMaking(true);
     try {
       const source = (await clusterBuildApi.planDraft({
-        kubesprayVersion: draft.kubespray, k8sVersion: draft.k8s, networkPlugin: draft.cni, controlPlane: toHosts(cpsOf(draft)), workers: toHosts(workersOf(draft)), api: choice!,
+        pins: draft.pins, kubesprayVersion: draft.kubespray, k8sVersion: draft.k8s, networkPlugin: draft.cni, controlPlane: toHosts(cpsOf(draft)), workers: toHosts(workersOf(draft)), api: choice!,
       })).data;
       patch({ source, madeFrom: sig, step: 2 });
     } catch (e) { toast.error('인벤토리 만들기 실패', formatApiError(e)); } finally { setMaking(false); }

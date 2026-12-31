@@ -1,4 +1,4 @@
-"""시험 계획 — 종류·강도·대상에서 단계와 실제 명령을 만든다. 화면의 명령 미리보기와 실행이 같은 것을 쓴다."""
+"""테스트 계획 — 종류·강도·대상에서 단계와 실제 명령을 만든다. 화면의 명령 미리보기와 실행이 같은 것을 쓴다."""
 from __future__ import annotations
 
 import shlex
@@ -41,7 +41,7 @@ def _burner_files(cfg: dict[str, Any], params: dict[str, Any], ns: str, label: t
 
 def build(cfg: dict[str, Any], kind: str, params: dict[str, Any], target: dict[str, Any], *, ns: str, label: tuple[str, str], layout: str = "kubespray",
           snapshot_class: Optional[str] = None) -> list[dict[str, Any]]:
-    """``ns`` 는 이 시험만 쓰는 네임스페이스(``OWN_NAMESPACE``), ``label`` 은 시험이 만든 자원에 붙는 라벨."""
+    """``ns`` 는 이 테스트만 쓰는 네임스페이스(``OWN_NAMESPACE``), ``label`` 은 테스트가 만든 자원에 붙는 라벨."""
     nodes: list[str] = target.get("nodes") or []
     if kind == "cluster_load":
         return [_step("load", f"파드 {params['pods']}개", ["/bin/kube-burner", "init", "-c", f"{CONFIG_DIR}/config.yml", "--skip-log-file"], target="클러스터",
@@ -86,7 +86,7 @@ def build(cfg: dict[str, Any], kind: str, params: dict[str, Any], target: dict[s
             a, b = pairs[0]
             steps.append(_step("service", f"{a} → {b} · Service", ["iperf3", "-c", "{server}", *ip], target=f"{a} → {b} (Service)", node=a, server=b, via="service"))
         return steps
-    raise LoadTestError(422, "모르는 시험입니다")
+    raise LoadTestError(422, "모르는 테스트입니다")
 
 
 def shown(step: dict[str, Any], command: Optional[list[str]] = None) -> str:

@@ -1,4 +1,4 @@
-// 부하 시험 실행 창 — 대상과 강도를 고르면 실제 명령·예상 시간을 보여 준다. 세부 값은 「고급」에서 이번 실행만 바꾼다.
+// 부하 테스트 실행 창 — 대상과 강도를 고르면 실제 명령·예상 시간을 보여 준다. 세부 값은 「고급」에서 이번 실행만 바꾼다.
 import { useState } from 'react';
 import { ErrorState, LoadingState, SegTabs, useToast } from '@/components/common';
 import { Field, FormDialog, INPUT } from '@/components/cluster-build/Field';
@@ -31,8 +31,8 @@ function Form({ clusterId, name, kind, options, settings, onStarted, onClose }: 
   const preview = useBenchPreview(clusterId, plan);
   const toggle = (n: string) => setPicked(single ? [n] : nodes.includes(n) ? nodes.filter((x) => x !== n) : [...nodes, n]);
   return (
-    <FormDialog wide title={`${kind.title} 시험`} ok="시작" busy={start.isPending} disabled={!plan || preview.isError || !preview.data || confirm !== name} onClose={onClose}
-      onSubmit={() => start.mutate({ ...plan!, confirm }, { onSuccess: onStarted, onError: (e) => toast.error('시험 시작 실패', formatApiError(e)) })}>
+    <FormDialog wide title={`${kind.title} 테스트`} ok="시작" busy={start.isPending} disabled={!plan || preview.isError || !preview.data || confirm !== name} onClose={onClose}
+      onSubmit={() => start.mutate({ ...plan!, confirm }, { onSuccess: onStarted, onError: (e) => toast.error('테스트 시작 실패', formatApiError(e)) })}>
       {whole ? null : byClass ? (
         <Field label="StorageClass">
           <select className={INPUT} value={sc} onChange={(e) => setSc(e.target.value)}>
@@ -84,7 +84,7 @@ export function RunDialog(props: { clusterId: string; name: string; kind: BenchK
   if (options.data && settings.data) return <Form {...props} options={options.data} settings={settings.data} />;
   const failed = options.isError ? options : settings.isError ? settings : null;
   return (
-    <FormDialog title={`${props.kind.title} 시험`} ok="시작" busy={false} disabled onSubmit={() => undefined} onClose={props.onClose}>
+    <FormDialog title={`${props.kind.title} 테스트`} ok="시작" busy={false} disabled onSubmit={() => undefined} onClose={props.onClose}>
       {failed ? <ErrorState error={failed.error} onRetry={() => void failed.refetch()} /> : <LoadingState />}
     </FormDialog>
   );

@@ -120,6 +120,7 @@ export const ko = {
     theme: {
       dark: '다크',
       manager: 'Manager 클래식',
+      'navy-magenta': 'Navy Magenta',
     },
     topbar: {
       greeting: '{{name}}님',

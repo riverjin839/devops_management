@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>K8S 구축 자동 채우기 목업</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* 색·크기는 register.html 과 같은 토큰 값 */
+:root{--bg:hsl(240 22% 95.5%);--card:#fff;--fg:#000;--mut:#595959;--bd:hsl(0 0% 87%);--inp:hsl(240 4% 53%);--pri:#5c51d6;--prih:#342e73;--sec:hsl(240 13% 91.5%);--head:hsl(240 14% 93%);--hov:hsl(262 75% 96%);--warn:hsl(30 90% 30%);--crit:hsl(2 64% 40%);--s1:0 1px 2px rgb(0 0 0/.1);--s2:0 1px 2px rgb(0 0 0/.1),0 1px 4px rgb(0 0 0/.06)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+button,input,select{font:inherit;color:inherit}h1,h2{margin:0}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.mock{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 24px;background:#22242b;color:#fff;font-size:13px}
+.mock select{height:30px;border:1px solid #6b6f7a;border-radius:6px;background:#33363f;color:#fff;padding:0 8px}.mock span{color:#c9ccd4;margin-left:auto}
+main{padding:14px 24px 60px;max-width:1280px;margin:auto}
+h1{font-size:20px;font-weight:600;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;box-shadow:var(--s2);overflow:hidden;margin-bottom:12px}
+.card>header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--head);border-bottom:1px solid var(--bd);padding:8px 16px;min-height:48px}
+h2{font-size:16px;font-weight:600;margin-right:auto}h2 small{font-weight:400;color:var(--mut);font-size:13px;margin-left:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border:1px solid var(--inp);border-radius:6px;background:var(--card);box-shadow:var(--s1);white-space:nowrap;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}.btn.p:hover:not(:disabled){background:var(--prih);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}.btn.s{height:28px;padding:0 10px}
+input,select{border:1px solid var(--inp);border-radius:6px;background:var(--card);height:32px;padding:0 10px;box-shadow:var(--s1)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--pri)}
+.form{display:grid;grid-template-columns:140px minmax(0,440px);gap:10px 16px;align-items:center;padding:14px 16px}.form>b{font-weight:600}
+.x{overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0 3px;background:var(--bg)}th{background:var(--sec);text-align:left;font-weight:600;padding:6px 12px;white-space:nowrap}
+td{padding:4px 12px;height:36px;background:var(--card);white-space:nowrap}tbody tr:hover td{background:var(--hov)}
+td input{height:28px;width:100%;min-width:280px}
+.m{color:var(--mut)}.e{color:var(--crit);font-weight:600}.w{color:var(--warn);font-weight:600}
+.spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--pri) 25%,transparent);border-top-color:var(--pri);animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes spin{to{transform:rotate(1turn)}}
+.bar{display:flex;gap:10px;align-items:center;justify-content:flex-end}.bar span{margin-right:auto;color:var(--mut)}.bar span.e{color:var(--crit)}
+pre{margin:0;padding:12px 16px;font:12.5px/20px ui-monospace,Menlo,Consolas,monospace;overflow:auto;max-height:320px}
+@media(max-width:700px){.form{grid-template-columns:minmax(0,1fr);gap:4px}main,.mock{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="mock"><b>목업</b>
+<label>환경 <select id="env"><option value="direct">직접 (Nexus 없음)</option><option value="nexus">Nexus 프록시</option></select></label>
+<label>화면 <select id="view">
+<option value="new">1. 신규 구축 — 막힘 없이</option>
+<option value="repo">2. 설정 — 저장소(Nexus)</option>
+<option value="runner">3. 설정 — 실행 클러스터</option>
+<option value="ver">4. 설정 — 버전</option>
+<option value="pre">5. 인벤토리 확인 — 설치 파일</option>
+<option value="comp">6. 버전 — 컴포넌트</option></select></label>
+<label><input type="checkbox" id="bad"> 실패 섞기</label><span>예시 데이터(컴포넌트 버전은 Kubespray 태그의 실제 값) · 칸과 머리글에 마우스를 올리면 근거</span></div>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s),H='nexus.example.local';
+let S;
+const card=(t,body,act='',sub='',tip='')=>`<section class="card"><header><h2 title="${tip}">${t}${sub?`<small>${sub}</small>`:''}</h2>${act}</header>${body}</section>`;
+const sheet=(heads,rows)=>`<div class="x"><table><thead><tr>${heads.map(h=>`<th title="${h[1]||''}">${h[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+const tr=(cells,tip='')=>`<tr title="${tip}">${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`;
+const spin=t=>`<span class="spin"></span>${t}`;
+const bad=()=>$('#bad').checked,direct=()=>$('#env').value==='direct';
+
+/* 1 */
+const PREP=['네임스페이스·권한','보고기 이미지','Kubespray 이미지','PEP 로 보고'];
+function vNew(){
+  const done=S.at>=PREP.length,fail=bad()&&S.at>=2;
+  const cell=i=>fail&&i>2?'<span class="m">대기</span>':fail&&i===2?`<span class="e">받기 실패 — ${direct()?'quay.io 에 접속할 수 없음':H+' 에 quay 프록시 없음'}</span>`:S.at>i?'완료':S.at===i?spin('확인 중'):'<span class="m">대기</span>';
+  return `<h1>신규 구축</h1>`
+  +card('새 클러스터',`<div class="form"><b>이름</b><input value="prod-k8s-03" aria-label="이름">
+  <b title="Kubespray 릴리스 중 가장 최신">Kubespray</b><select aria-label="Kubespray"><option>v2.32.0 · 최신</option><option>v2.31.0</option></select>
+  <b title="그 Kubespray 태그의 checksums.yml 에서 읽은 가장 높은 버전">K8S</b><select aria-label="K8S"><option>1.36.4 · 최신</option><option>1.35.x</option><option>1.34.x</option></select>
+  <b>CNI</b><select aria-label="CNI"><option>calico</option><option>cilium</option></select></div>`,'<button class="btn s" title="저장소를 지금 다시 조회">버전 새로고침</button>','조회 3분 전')
+  +card('실행 클러스터',sheet([['항목'],['상태','작은 Job 1개를 띄워 확인']],PREP.map((p,i)=>tr([p,cell(i)])))
+  +`<div class="form"><b>클러스터</b><select aria-label="실행 클러스터"><option>pep-mgmt · PEP 가 있는 곳</option></select></div>`,
+  fail?'<button class="btn s" data-go="repo">저장소 고치기</button><button class="btn s" id="again">다시 확인</button>':done?'':'',
+  done&&!fail?'준비됨':fail?'':'자동 확인 중','확인한 적 없으면 관리자에게는 이 화면에서 바로 확인합니다')
+  +`<div class="bar"><span class="${fail?'e':''}">${fail?'Kubespray 이미지를 받지 못함':done?'':'실행 클러스터 확인 중'}</span><button class="btn p" ${done&&!fail?'':'disabled'}>다음</button></div>`;
+}
+
+/* 2 */
+const REPOS=[
+ ['이미지','registry.k8s.io','docker-k8s','kube_image_repo'],
+ ['이미지','quay.io','docker-quay','quay_image_repo'],
+ ['이미지','docker.io','docker-hub','docker_image_repo'],
+ ['이미지','ghcr.io','docker-ghcr','github_image_repo'],
+ ['파일','github.com','raw-github','github_url'],
+ ['파일','dl.k8s.io','raw-k8s','dl_k8s_io_url'],
+ ['파일','get.helm.sh','raw-helm','get_helm_url'],
+ ['파일','storage.googleapis.com','raw-gcs','storage_googleapis_url'],
+ ['차트','helm.cilium.io','raw-cilium','cilium_install_extra_flags']];
+function vRepo(){
+  const seg=`<select id="env2" aria-label="방식"><option value="direct" ${direct()?'selected':''}>직접</option><option value="nexus" ${direct()?'':'selected'}>Nexus</option></select>`;
+  if(direct())return `<h1>설정 · 저장소</h1>`
+  +card('방식',`<div class="form"><b title="Nexus 주소가 없으면 직접. 실패해도 방식을 저절로 바꾸지 않음">받는 곳</b>${seg}</div>`,'','기본값','Nexus 가 없으면 설정할 것 없음')
+  +card('원본',sheet([['종류'],['원본'],['확인','실행 클러스터에서 접속해 봄'],['적용 변수','Kubespray 기본값을 그대로 씀']],
+   REPOS.map((r,i)=>tr([r[0],r[1],S.n<=i?(S.scan?spin('확인'):'<span class="m">확인 전</span>'):bad()&&r[1]==='quay.io'?'<span class="e">접속 불가</span>':'접속','<span class="m">—</span>']))),
+   '<button class="btn" id="scan">접속 확인</button>');
+  const miss=r=>bad()&&(r[1]==='get.helm.sh'||r[1]==='helm.cilium.io');
+  return `<h1>설정 · 저장소</h1>`
+  +card('방식',`<div class="form"><b>받는 곳</b>${seg}</div>`)
+  +card('Nexus',`<div class="form"><b title="공통 서비스에 등록한 Nexus 가 있으면 그 주소">주소</b><input value="https://${H}" aria-label="Nexus 주소">
+  <b title="익명 조회가 되면 비움. 암호화 저장">계정</b><input placeholder="익명" aria-label="계정"></div>`,
+  `<button class="btn p" id="scan">자동 찾기</button>`,S.scan?'':'공통 서비스에서 가져옴')
+  +(S.scan?card('프록시',sheet([['종류'],['원본','Kubespray 가 인터넷에서 받던 곳'],['Nexus 저장소','원본 주소(remoteUrl)가 같은 프록시를 고름'],['확인','실제로 하나 받아 봄'],['적용 변수','extravars.yml 에 들어갈 Kubespray 변수']],
+  REPOS.map((r,i)=>tr([r[0],r[1],miss(r)?`<select aria-label="${r[1]} 저장소" title="이 원본만 직접 받을 수 있으면 직접"><option>없음</option><option>직접</option></select>`:`<select aria-label="${r[1]} 저장소"><option>${r[2]}</option><option>직접</option></select>`,
+  S.n<=i?spin('확인'):miss(r)?'<span class="e">프록시 없음</span>':'받음',`<span class="m">${r[3]}</span>`],miss(r)?'Nexus 관리자에게 이 원본의 프록시를 요청':''))),
+  '<button class="btn p">저장</button>',`${REPOS.length-REPOS.filter(miss).length} / ${REPOS.length}`):'');
+}
+
+/* 3 */
+const AUTO=()=>[
+ ['네임스페이스','pep-build','배포 값(clusterBuild.namespace)'],
+ ['Kubespray 이미지',direct()?'quay.io/kubespray/kubespray:{version}':`${H}/docker-quay/kubespray/kubespray:{version}`,direct()?'원본':'저장소 설정의 quay.io 프록시'],
+ ['보고기 이미지',`${direct()?'ghcr.io':H+'/docker-ghcr'}/riverjin839/devops_management/build-reporter:2.68.0`,'지금 PEP 버전'],
+ ['이미지 Secret','','로그인 없이 받으면 비움'],
+ ['보고 주소','http://backend.k8s-monitor.svc:8000','PEP 가 있는 클러스터는 서비스 주소, 다른 클러스터는 지금 접속 주소'],
+ ['CPU 요청','1','기본값'],['메모리 요청 · 한도','2Gi · 4Gi','기본값']];
+function vRunner(){
+  const denied=bad()&&!S.rbac;
+  return `<h1>설정 · 실행 클러스터</h1>`
+  +card('pep-mgmt',sheet([['항목'],['값','비어 있던 칸을 채움. 고칠 수 있음'],['출처']],AUTO().map(a=>tr([a[0],`<input value="${a[1]}" aria-label="${a[0]}">`,`<span class="m">${a[2]}</span>`]))),
+  '<button class="btn s">다시 채우기</button><button class="btn p" id="save">저장 · 확인</button>','자동 채움')
+  +(S.saved?card('준비',sheet([['항목'],['상태'],['조치']],[
+   tr(['네임스페이스·권한',denied?'<span class="e">jobs create 권한 없음</span>':'완료',denied?'<button class="btn s" id="rbac" title="deploy/k8s/cluster-build 의 Namespace·Role·RoleBinding 을 만듦. 이름을 확인한 뒤 실행">권한 만들기</button> <button class="btn s" title="kubectl apply -k deploy/k8s/cluster-build">명령 복사</button>':'']),
+   ...PREP.slice(1).map(p=>tr([p,denied?'<span class="m">대기</span>':'완료','']))])):'');
+}
+
+/* 4 */
+function vVer(){
+  const rows=[['v2.33.0','1.35.0','1.37.0','새 릴리스'],['v2.32.0','1.34.0','1.36.4','사용'],['v2.31.0','1.33.0','1.35.4','사용'],['v2.30.0','1.32.0','1.34.3','사용']];
+  if(S.added)rows[0][3]='사용';
+  return `<h1>설정 · 버전</h1>`
+  +card('Kubespray',bad()?`<div class="form"><span class="e">릴리스 목록을 읽지 못함 — ${direct()?'github.com 접속 불가':'raw-github 404'}</span></div>`+sheet([['Kubespray'],['K8S 최소'],['K8S 최대'],['상태']],rows.slice(1).map(r=>tr(r)))
+  :sheet([['Kubespray','github.com 릴리스 목록'],['K8S 최소','태그의 checksums.yml'],['K8S 최대','태그의 checksums.yml'],['상태']],
+   rows.map(r=>tr([r[0],r[1],r[2],r[3]==='새 릴리스'?'<span class="w">새 릴리스</span> <button class="btn s" id="add">추가</button>':r[3]]))),
+  '<label><input type="checkbox" checked> 매일 확인</label><button class="btn s">지금 확인</button>','v2.33.0 은 예시');
+}
+
+/* 5 */
+function vPre(){
+  const f=bad();
+  const base=`kube_version: "1.36.4"
+kube_network_plugin: calico`;
+  const vars=direct()?base:`${base}
+
+# 저장소 — 설정의 Nexus 에서 자동 생성
+kube_image_repo: "${H}/docker-k8s"
+quay_image_repo: "${H}/docker-quay"
+docker_image_repo: "${H}/docker-hub"
+github_image_repo: "${H}/docker-ghcr"
+github_url: "https://${H}/repository/raw-github"
+dl_k8s_io_url: "https://${H}/repository/raw-k8s"
+get_helm_url: "https://${H}/repository/raw-helm"
+storage_googleapis_url: "https://${H}/repository/raw-gcs"`;
+  const rows=[['kubeadm · kubelet · kubectl','파일',3,0],['containerd · runc · crictl · nerdctl','파일',4,0],['etcd','이미지',1,0],['CoreDNS · pause · kube-*','이미지',6,0],['Calico','파일·이미지',7,f?1:0]];
+  return `<h1>인벤토리 확인</h1>`
+  +card('설치 파일',sheet([['대상','Kubespray contrib/offline 목록을 이 버전으로 만듦'],['종류'],['받기','저장소 설정의 주소로 하나씩 조회']],
+   rows.map(r=>tr([r[0],r[1],r[3]?`<span class="e">${r[2]-r[3]} / ${r[2]} — calico/node:v3.31 404</span>`:`${r[2]} / ${r[2]}`]))),
+   '<button class="btn s">다시 확인</button>',f?'<span class="e">실패 1</span>':'21 / 21','숫자는 예시')
+  +card('extravars.yml',`<pre>${vars}</pre>`,'<button class="btn s">고치기</button>',direct()?'저장소 줄 없음':'저장소 줄 자동')
+  +`<div class="bar"><span class="${f?'e':''}">${f?'받지 못하는 파일 1':''}</span><button class="btn p" ${f?'disabled':''}>다음</button></div>`;
+}
+
+/* 6 — 값은 Kubespray 태그의 download.yml·checksums.yml(2026-12-30) */
+const COMP={"v2.30.0|1.34":{"k8s":"1.34.3","containerd":"2.2.1","runc":"1.3.4","crictl":"1.34.0","etcd":"3.5.26","CoreDNS":"1.12.1","Calico":"3.30.6","Cilium":"1.18.6","CNI plugins":"1.8.0","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.1"},"v2.30.0|1.33":{"k8s":"1.33.7","containerd":"2.2.1","runc":"1.3.4","crictl":"1.33.0","etcd":"3.5.26","CoreDNS":"1.12.0","Calico":"3.30.6","Cilium":"1.18.6","CNI plugins":"1.8.0","pause":"3.10","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.1"},"v2.30.0|1.32":{"k8s":"1.32.11","containerd":"2.2.1","runc":"1.3.4","crictl":"1.32.0","etcd":"3.5.26","CoreDNS":"1.11.3","Calico":"3.30.6","Cilium":"1.18.6","CNI plugins":"1.8.0","pause":"3.10","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.1"},"v2.31.0|1.35":{"k8s":"1.35.4","containerd":"2.2.3","runc":"1.4.2","crictl":"1.35.0","etcd":"3.6.10","CoreDNS":"1.12.4","Calico":"3.31.5","Cilium":"1.19.3","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.2"},"v2.31.0|1.34":{"k8s":"1.34.7","containerd":"2.2.3","runc":"1.4.2","crictl":"1.34.0","etcd":"3.5.29","CoreDNS":"1.12.1","Calico":"3.31.5","Cilium":"1.19.3","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.2"},"v2.31.0|1.33":{"k8s":"1.33.11","containerd":"2.2.3","runc":"1.4.2","crictl":"1.33.0","etcd":"3.5.29","CoreDNS":"1.12.0","Calico":"3.31.5","Cilium":"1.19.3","CNI plugins":"1.9.1","pause":"3.10","NodeLocal DNS":"1.25.0","Helm":"3.18.4","nerdctl":"2.2.2"},"v2.32.0|1.36":{"k8s":"1.36.4","containerd":"2.3.5","runc":"1.4.3","crictl":"1.36.0","etcd":"3.6.14","CoreDNS":"1.14.2","Calico":"3.31.7","Cilium":"1.20.2","CNI plugins":"1.9.1","pause":"3.10.2","NodeLocal DNS":"1.25.0","Helm":"3.22.0","nerdctl":"2.3.5"},"v2.32.0|1.35":{"k8s":"1.35.8","containerd":"2.3.5","runc":"1.4.3","crictl":"1.35.0","etcd":"3.6.14","CoreDNS":"1.12.4","Calico":"3.31.7","Cilium":"1.20.2","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.22.0","nerdctl":"2.3.5"},"v2.32.0|1.34":{"k8s":"1.34.11","containerd":"2.3.5","runc":"1.4.3","crictl":"1.34.0","etcd":"3.5.33","CoreDNS":"1.12.1","Calico":"3.31.7","Cilium":"1.20.2","CNI plugins":"1.9.1","pause":"3.10.1","NodeLocal DNS":"1.25.0","Helm":"3.22.0","nerdctl":"2.3.5"}};
+const PIN={"containerd":["2.3.5","2.3.4","2.3.3","2.3.2","2.3.1"],"runc":["1.4.3","1.4.2","1.4.1","1.4.0","1.3.6"],"etcd":["3.6.14","3.6.13","3.6.12","3.6.11","3.6.10"],"Calico":["3.31.7","3.31.6","3.31.5","3.31.4","3.31.3"]};
+const KS=['v2.30.0','v2.31.0','v2.32.0'],minors=ks=>Object.keys(COMP).filter(k=>k.startsWith(ks+'|')).map(k=>k.split('|')[1]);
+const C={col:{'v2.30.0':'1.34','v2.31.0':'1.35','v2.32.0':'1.36'},from:'v2.31.0|1.35',to:'v2.32.0|1.36',pins:{},all:false};
+const names=Object.keys(COMP['v2.32.0|1.36']).filter(n=>n!=='k8s');
+const opt=(v,cur,label=v)=>`<option value="${v}" ${v===cur?'selected':''}>${label}</option>`;
+const combo=(id,cur)=>`<select id="${id}" aria-label="${id==='from'?'지금':'올릴'} 버전">${Object.keys(COMP).reverse().map(k=>opt(k,cur,`${k.split('|')[0]} · K8S ${COMP[k].k8s}`)).join('')}</select>`;
+function vComp(){
+  const cur=KS.map(k=>COMP[`${k}|${C.col[k]}`]);
+  const matrix=sheet([['컴포넌트'],...KS.map(k=>[`${k} <select data-col="${k}" aria-label="${k} K8S">${minors(k).map(m=>opt(m,C.col[k],'K8S '+COMP[k+'|'+m].k8s)).join('')}</select>`,'굵은 칸 = 왼쪽 버전과 다름'])],
+    names.map(n=>tr([n,...cur.map((c,i)=>i&&c[n]!==cur[i-1][n]?`<span class="w">${c[n]}</span>`:c[n])])));
+  const a=COMP[C.from],b=COMP[C.to],diff=['k8s',...names].filter(n=>a[n]!==b[n]),shown=C.all?['k8s',...names]:diff,same=names.length+1-diff.length;
+  const up=`<div class="form"><b>지금</b>${combo('from',C.from)}<b>올릴 버전</b>${combo('to',C.to)}</div>`
+    +sheet([['컴포넌트'],['지금'],['올릴 버전']],shown.map(n=>tr([n==='k8s'?'Kubernetes':n,a[n],a[n]===b[n]?b[n]:`<span class="w">${b[n]}</span>`])));
+  const t=COMP['v2.32.0|1.36'],set=Object.entries(C.pins).filter(([,v])=>v);
+  const pins=sheet([['컴포넌트'],['Kubespray 기본'],['고정','그 Kubespray 에 체크섬이 있는 버전만']],Object.keys(PIN).map(n=>tr([n,t[n],
+    `<select data-pin="${n}" aria-label="${n} 고정">${opt('',C.pins[n]||'','기본값')}${PIN[n].filter(v=>n!=='etcd'||v.startsWith('3.6.')).map(v=>opt(v,C.pins[n])).join('')}</select>`])))
+    +`<pre>${set.length?set.map(([n,v])=>`${n.toLowerCase()}_version: "${v}"`).join('\n'):'# 고정 없음 — 버전 줄을 만들지 않음'}</pre>`;
+  return `<h1>버전 · 컴포넌트</h1>`
+    +card('버전표',matrix,'','','Kubespray 와 K8S 버전을 고르면 설치되는 버전')
+    +card('업그레이드 비교',up,`<button class="btn s" id="all">${C.all?'바뀐 것만':`같음 ${same}개`}</button>`,`바뀜 ${diff.length}`)
+    +card('버전 고정 — v2.32.0 · K8S 1.36',pins,'','새 클러스터');
+}
+
+let timer;
+function draw(){const v=$('#view').value;$('#app').innerHTML={new:vNew,repo:vRepo,runner:vRunner,ver:vVer,pre:vPre,comp:vComp}[v]()}
+function run(key,max){clearInterval(timer);timer=setInterval(()=>{S[key]++;draw();if(S[key]>=max)clearInterval(timer)},key==='at'?900:250)}
+function reset(){clearInterval(timer);S={at:0,scan:false,n:0,saved:false,rbac:false,added:false};draw();if($('#view').value==='new')run('at',PREP.length)}
+document.addEventListener('change',e=>{const d=e.target.dataset,id=e.target.id;
+  if(d.col||d.pin||id==='from'||id==='to'){if(d.col)C.col[d.col]=e.target.value;else if(d.pin)C.pins[d.pin]=e.target.value;else C[id]=e.target.value;draw();return}
+  if(e.target.id==='env2')$('#env').value=e.target.value;if(['view','bad','env','env2'].includes(e.target.id))reset()});
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.id==='again'){$('#bad').checked=false;reset()}
+  else if(t.dataset.go){$('#view').value=t.dataset.go;reset()}
+  else if(t.id==='scan'){S.scan=true;S.n=0;draw();run('n',REPOS.length)}
+  else if(t.id==='save'){S.saved=true;draw()}
+  else if(t.id==='rbac'){S.rbac=true;draw()}
+  else if(t.id==='add'){S.added=true;draw()}
+  else if(t.id==='all'){C.all=!C.all;draw()}
+});
+reset();
+</script>
+</body>
+</html>

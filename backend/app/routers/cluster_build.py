@@ -88,7 +88,7 @@ class RunnerInput(BaseModel):
     """실행 클러스터 — Kubespray 이미지를 Job 으로 띄우는, 이미 있는 K8S."""
     cluster_id: str = Field(max_length=36, pattern=r"^([0-9a-f-]{36})?$")    # 비우면 PEP 가 있는 클러스터
     namespace: str = Field(max_length=63)
-    image: str = Field(max_length=300)
+    image: str = Field(default="", max_length=300)                          # 비우면 저장소 설정에서 만든다
     reporter_image: str = Field(default="", max_length=300)
     image_pull_secret: str = Field(default="", max_length=253)
     report_url: str = Field(default="", max_length=300)
@@ -97,6 +97,11 @@ class RunnerInput(BaseModel):
     memory_limit: str = Field(max_length=20)
     node_selector: str = Field(default="", max_length=1000)
     max_parallel: int = Field(ge=1, le=10)
+
+
+class RepoRow(BaseModel):
+    origin: str = Field(max_length=100)
+    address: str = Field(default="", max_length=300)
 
 
 class SettingsInput(BaseModel):
@@ -123,6 +128,15 @@ class SettingsInput(BaseModel):
     cp_min_memory_gb: int = Field(ge=2, le=4096)
     runners: list[RunnerInput] = Field(min_length=1, max_length=20)
     default_runner: str = Field(max_length=36)
+    repo_mode: Literal["direct", "nexus"] = "direct"
+    nexus_url: str = Field(default="", max_length=300)
+    nexus_user: str = Field(default="", max_length=200)
+    nexus_password: Optional[str] = Field(default=None, max_length=500)     # 비우면 저장된 암호를 그대로 둔다
+    nexus_verify_tls: bool = True
+    nexus_ca_cert: str = Field(default="", max_length=100_000)
+    runner_images: Literal["nexus", "origin"] = "nexus"
+    node_images: Literal["nexus", "origin"] = "nexus"
+    repos: Optional[list[RepoRow]] = Field(default=None, max_length=30)     # 없으면 그대로 둔다
 
 
 @router.get("/settings")
@@ -137,7 +151,8 @@ def put_settings(body: SettingsInput, request: Request, db: Session = Depends(ge
         cfg = ST.set_settings(db, patch)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
-    _audit(db, request, user, "settings", None, {"url": cfg["url"], "project": cfg["project"], "group": cfg["group"], "token_changed": bool(body.token)})
+    _audit(db, request, user, "settings", None, {"url": cfg["url"], "project": cfg["project"], "group": cfg["group"], "token_changed": bool(body.token),
+                                                 "repo_mode": cfg["repo_mode"], "nexus_url": cfg["nexus_url"]})
     return ST.public(cfg)
 
 

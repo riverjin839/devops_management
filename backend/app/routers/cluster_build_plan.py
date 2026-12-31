@@ -4,14 +4,15 @@
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field, IPvAnyAddress
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_cluster_scope, get_current_user, require_operator
+from app.auth.deps import get_cluster_scope, get_current_user, require_admin, require_operator
 from app.database import get_db
 from app.models.cluster_build import ClusterBuildProbe, ClusterBuildRun
 from app.models.user import User
@@ -19,10 +20,13 @@ from app.routers.cluster_build import _HOST, HostInput, _audit, _http
 from app.routers.node_inspector import SshAuth, _creds
 from app.services.cluster_access import ClusterScope
 from app.services.cluster_build import BuildError, probe, servers
+from app.services.cluster_build import kubespray as KS
 from app.services.cluster_build import inventory as INV
 from app.services.cluster_build import plan as PLAN
+from app.services.cluster_build import repos as RP
 from app.services.cluster_build import runs as R
 from app.services.cluster_build import settings as ST
+from app.services.cluster_build import versions as V
 
 router = APIRouter(prefix="/cluster-build", tags=["Cluster Build"])
 
@@ -129,6 +133,15 @@ class ApiChoice(BaseModel):
     address: str = Field(max_length=60, pattern=r"^\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?$")
 
 
+class Pin(BaseModel):
+    name: str = Field(max_length=30)
+    version: str = Field(max_length=32)
+
+
+def _pins(rows: list[Pin]) -> dict[str, str]:
+    return {r.name: r.version for r in rows}
+
+
 class DraftInput(BaseModel):
     kubespray_version: str = Field(max_length=32, pattern=r"^v\d+\.\d+\.\d+$")
     k8s_version: str = Field(max_length=32, pattern=r"^v?\d+\.\d+\.\d+$")
@@ -136,13 +149,19 @@ class DraftInput(BaseModel):
     control_plane: list[HostInput] = Field(min_length=1, max_length=9)
     workers: list[HostInput] = Field(default_factory=list, max_length=INV.MAX_HOSTS)
     api: Optional[ApiChoice] = None
+    pins: list[Pin] = Field(default_factory=list, max_length=10)
 
 
 @router.post("/plan/draft")
-def plan_draft(body: DraftInput, _: User = Depends(require_operator)) -> dict[str, str]:
+def plan_draft(body: DraftInput, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> dict[str, str]:
     """고른 노드로 만든 인벤토리와 extra vars."""
     host = lambda rows: [h.model_dump() for h in rows]  # noqa: E731
-    return PLAN.draft(body.kubespray_version, body.k8s_version, body.network_plugin, host(body.control_plane), host(body.workers), body.api.model_dump() if body.api else None)
+    try:
+        extra = [*RP.extra_rows(ST.get_settings(db), body.network_plugin), *KS.pin_rows(_pins(body.pins))]
+    except BuildError as e:
+        raise _http(e) from e
+    return PLAN.draft(body.kubespray_version, body.k8s_version, body.network_plugin, host(body.control_plane), host(body.workers), body.api.model_dump() if body.api else None,
+                      extra)
 
 
 class PlanCheckInput(BaseModel):
@@ -176,3 +195,70 @@ def plan_check(body: PlanCheckInput, db: Session = Depends(get_db), _: User = De
     except BuildError as e:
         raise _http(e) from e
     return {**found, "inventory": inv, "extra_vars": extra, "forks": cfg["forks"] or PLAN.forks(len(found["nodes"]), memory)}
+
+
+# ── 저장소·버전 ───────────────────────────────────────────────────────────────
+
+@router.post("/repos/discover")
+def discover_repos(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> list[dict[str, str]]:
+    """저장한 Nexus 에서 원본마다 맞는 프록시 주소를 찾는다. 저장은 화면에서 한다."""
+    try:
+        return [{"origin": o, "address": a} for o, a in RP.discover(ST.get_settings(db)).items()]
+    except BuildError as e:
+        raise _http(e) from e
+
+
+@router.post("/repos/check")
+def check_repos(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> list[dict[str, Any]]:
+    """저장한 설정의 주소에서 원본마다 하나씩 받아 본다(PEP 에서)."""
+    return RP.check_origins(ST.get_settings(db))
+
+
+@router.get("/releases")
+def new_releases(fresh: bool = False, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> dict[str, Any]:
+    """버전 표보다 새 Kubespray 릴리스. 읽지 못해도 화면은 떠야 해서 사유를 값으로 준다."""
+    try:
+        return {"items": KS.new_releases(ST.get_settings(db), fresh=fresh), "error": None}
+    except BuildError as e:
+        return {"items": [], "error": e.message}
+
+
+@router.get("/components")
+def get_components(kubespray: str = Query(max_length=32), k8s: str = Query(default="", max_length=32), db: Session = Depends(get_db),
+                   _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """이 Kubespray·K8S 로 설치되는 컴포넌트 버전과, 고정할 수 있는 버전."""
+    try:
+        raw = KS.load(ST.get_settings(db), kubespray)
+        supported = KS.k8s_versions(raw)
+        if not supported:
+            raise BuildError(502, f"{kubespray} 의 K8S 버전을 읽을 수 없음")
+        want = V.parse(k8s)
+        use = V.clean(k8s) if want and any(V.parse(x)[:2] == want[:2] for x in supported) else supported[0]
+        return {"kubespray": kubespray, "k8s": use, "k8s_versions": supported, "components": KS.components(raw, use), "pins": KS.pin_options(raw, use)}
+    except BuildError as e:
+        raise _http(e) from e
+
+
+class FilesCheckInput(BaseModel):
+    kubespray_version: str = Field(max_length=32)
+    k8s_version: str = Field(max_length=32, pattern=r"^v?\d+\.\d+\.\d+$")
+    network_plugin: str = Field(max_length=32, pattern=r"^[a-z0-9-]+$")
+    pins: list[Pin] = Field(default_factory=list, max_length=10)
+
+
+@router.post("/files/check")
+def check_files(body: FilesCheckInput, db: Session = Depends(get_db), _: User = Depends(require_operator)) -> list[dict[str, Any]]:
+    """설치할 때 내려받는 주요 파일·이미지가 지금 저장소에서 받아지는지(PEP 에서)."""
+    cfg = ST.get_settings(db)
+    try:
+        KS.pin_rows(_pins(body.pins))
+        items = KS.artifacts(cfg, KS.load(cfg, body.kubespray_version), body.k8s_version, body.network_plugin, _pins(body.pins))
+    except BuildError as e:
+        raise _http(e) from e
+    with RP.client(cfg) as http, ThreadPoolExecutor(max_workers=8) as pool:
+        def look(a: dict[str, str]) -> dict[str, Any]:
+            if RP.via_mirror(cfg, a["kind"]):
+                return {**a, "ok": None, "error": None}
+            error = RP.probe_ref(cfg, http, a["kind"], a["ref"])
+            return {**a, "ok": not error, "error": error}
+        return list(pool.map(look, items))

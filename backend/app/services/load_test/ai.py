@@ -1,4 +1,4 @@
-"""부하 시험 AI 분석 — 저장된 결과를 LLM 에 보내 해석을 받는다. 클러스터를 읽거나 바꾸는 코드를 import 하지 않는다.
+"""부하 테스트 AI 분석 — 저장된 결과를 LLM 에 보내 해석을 받는다. 클러스터를 읽거나 바꾸는 코드를 import 하지 않는다.
 
 LLM 은 근거 행의 번호만 고르고 수치는 PEP 가 결과에서 채운다. 합격 판정은 바꾸지 않는다.
 """
@@ -27,7 +27,7 @@ SCHEMA: dict[str, Any] = {
 
 
 def subject_runs(db: Session, subject_id: Any) -> list[BenchRun]:
-    """시험 1번이면 그 시험, 묶음이면 묶음의 시험 전부."""
+    """테스트 1번이면 그 테스트, 묶음이면 묶음의 테스트 전부."""
     return db.query(BenchRun).filter((BenchRun.id == subject_id) | (BenchRun.suite_id == subject_id)).order_by(BenchRun.seq).all()
 
 
@@ -42,7 +42,7 @@ def out(a: Optional[BenchAnalysis]) -> Optional[dict[str, Any]]:
 def request(db: Session, subject_id: Any, actor: str) -> BenchAnalysis:
     runs = subject_runs(db, subject_id)
     if any(r.finished_at is None for r in runs):
-        raise LoadTestError(409, "시험이 끝난 뒤에 분석할 수 있습니다")
+        raise LoadTestError(409, "테스트가 끝난 뒤에 분석할 수 있습니다")
     if not any(r.results or r.error for r in runs):
         raise LoadTestError(409, "분석할 결과가 없습니다")
     a = db.get(BenchAnalysis, subject_id, with_for_update=True)
@@ -74,14 +74,14 @@ def prompt(db: Session, runs: list[BenchRun]) -> str:
 
     tests = [f"- {CAT.KINDS[r.kind]['title']} ({CAT.KINDS[r.kind]['tool']}, 강도 {r.level}): " + CAT.params_text(r.kind, r.params, ", ")
              + (f" → 실패: {r.error}" if r.error else "") for r in runs]
-    text = "시험:\n" + "\n".join(tests) + "\n\n결과표(행 | 시험 · 대상 | 항목 | 값 | 기준 | 이전 | 판정):\n" + "\n".join(_line(i, r) for i, r in enumerate(_rows(runs), 1))
+    text = "테스트:\n" + "\n".join(tests) + "\n\n결과표(행 | 테스트 · 대상 | 항목 | 값 | 기준 | 이전 | 판정):\n" + "\n".join(_line(i, r) for i, r in enumerate(_rows(runs), 1))
     for run in runs:
         for s in run.steps:
             row = db.get(BenchLog, (run.id, s["no"])) if s["status"] == "failed" else None
             if row:
                 tail = gzip.decompress(row.content).decode().splitlines()[-LOG_LINES:]
                 text += f"\n\n실패한 단계 「{s['title']}」의 로그 끝부분:\n" + "\n".join(ln[:300] for ln in tail)
-    return f"클러스터 {runs[0].cluster_name} 의 부하 시험 결과를 해석하라.\n\n" + wrap_untrusted("부하 시험 결과", text)
+    return f"클러스터 {runs[0].cluster_name}(K8S {runs[0].k8s_version or '버전 모름'}) 의 부하 테스트 결과를 해석하라.\n\n" + wrap_untrusted("부하 테스트 결과", text)
 
 
 def _clean(obj: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -121,7 +121,7 @@ async def analyze(db: Session, subject_id: str) -> None:
         if res.status != "ok":
             error = f"LLM 호출 실패 — {res.error or res.status}"
         elif (obj := extract_json(res.text)) is None or not (content := _clean(obj, rows))["summary"]:
-            content, error = None, "LLM 이 정해진 형식(JSON)으로 답하지 않았습니다. 설정 ▸ AI·LLM 에서 「부하 시험 분석」에 더 큰 모델을 고르세요"
+            content, error = None, "LLM 이 정해진 형식(JSON)으로 답하지 않았습니다. 설정 ▸ AI·LLM 에서 「부하 테스트 분석」에 더 큰 모델을 고르세요"
     except Exception as e:  # noqa: BLE001 — 사유를 화면에 남긴다
         db.rollback()
         error = f"분석 실패 — {str(e)[:300]}"

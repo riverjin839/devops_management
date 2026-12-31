@@ -139,8 +139,8 @@ export function UtilPct({ usage, req, lim, unit, className = '' }: {
   );
 }
 
-// ── 미터 바: alloc(=track) 대비 요청(--chart-1) + 사용(--chart-2) 2줄 ───────────────
-// 시리즈 구분이라 카테고리 색(--chart-*)을 쓴다 — 상태색(초록=정상)을 쓰면 "사용량이 많을수록 정상"으로 읽힌다.
+// ── 미터 바: alloc(=track) 대비 요청(--meter-req) + 사용(--meter-use) 2줄 ───────────────
+// 시리즈 구분이라 구분 색(--meter-*)을 쓴다 — 상태색(초록=정상)을 쓰면 "사용량이 많을수록 정상"으로 읽힌다.
 // 요청이 할당 가능량을 넘는(과할당) 경우에만 상태색(critical)으로 바꾼다.
 export function MeterBar({
   alloc, req, lim, usage, reqDisplay, usageDisplay, unit,
@@ -153,7 +153,7 @@ export function MeterBar({
   const reqPct = allocRatio == null ? 0 : Math.min(100, allocRatio * 100);
   const usageRatio = usage == null ? null : ratio(usage, alloc);
   const usagePct = usageRatio == null ? 0 : Math.min(100, usageRatio * 100);
-  const reqColor = allocRatio != null && allocRatio > 1 ? 'bg-status-critical' : 'bg-chart-1';
+  const reqColor = allocRatio != null && allocRatio > 1 ? 'bg-status-critical' : 'bg-meter-req';
   return (
     <div className="min-w-[120px]">
       <div className="flex items-center gap-1.5">
@@ -166,7 +166,7 @@ export function MeterBar({
       <div className="flex items-center gap-1.5 mt-0.5">
         <span className="w-7 text-xs text-muted-foreground shrink-0">사용</span>
         <div className="flex-1 h-1.5 rounded-full bg-muted/40 overflow-hidden">
-          {usage != null && <div className="h-full bg-chart-2" style={{ width: `${usagePct}%` }} />}
+          {usage != null && <div className="h-full bg-meter-use" style={{ width: `${usagePct}%` }} />}
         </div>
         <span className="w-14 text-xs tabular-nums text-right shrink-0 text-muted-foreground">
           {usage == null ? '—' : mode === 'usage' ? usageDisplay : fmtMetric(mode, unit, usage, alloc)}

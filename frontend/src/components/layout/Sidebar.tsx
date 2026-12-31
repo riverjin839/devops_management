@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Moon, Sun, LogOut, User, Settings,
+  Moon, MoonStar, Sun, LogOut, User, Settings,
   Home, MessageSquare, HelpCircle, ScrollText, Bug, UserCog, Palette,
 } from 'lucide-react';
 import { useNavStyleStore, type NavStyle } from '@/stores/navStyleStore';
@@ -28,10 +28,11 @@ import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
 // Settings 의 "화면 UI 설정" 탭(NavMenuManager / PageStyleManager)과 공유한다.
-// 바탕 테마는 Manager 클래식(라이트)·다크 두 가지뿐이다(v2).
+// 바탕 테마는 Manager 클래식(라이트)·다크·Navy Magenta 세 가지다(D-376).
 const MENU_THEMES = [
   { id: 'manager', Icon: Sun },
   { id: 'dark', Icon: Moon },
+  { id: 'navy-magenta', Icon: MoonStar },
 ] as const;
 // 활성 아이콘 색·효과 — classic 은 배경+막대(버튼 안), 나머지는 레일 표시자(RailIndicator)가 위치를 맡는다.
 const ACTIVE_CLASS: Record<NavStyle, string> = {

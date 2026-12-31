@@ -13,7 +13,7 @@
 
 **화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/screens/<slug>.md`.**
 
-바탕 테마 2종 — `manager` Manager 클래식(라이트, 기본 D-262)·`dark`(D-269) + 토큰 기반 시스템이다.
+바탕 테마 3종 — `manager` Manager 클래식(라이트, 기본 D-262)·`dark`·`navy-magenta`(D-376) + 토큰 기반 시스템이다.
 
 - **규격·구현 표준의 원천 = `DESIGN_SYSTEM.md` §12 구현 표준** — 테마 매트릭스, radius 토큰,
   MacCard props, ClusterSidebar 사용 패턴 3종 + 레이아웃 규칙, 콘솔 패턴 5개 항목이 전부 거기 있다.
@@ -26,7 +26,7 @@
   행 hover `hover:bg-row-hover`(시트 표는 자동). 새 화면도 같다 — `scripts/ui/check_page_pattern.py` 가 CI 에서 막는다.
 - **색·장식은 자유(D-277, 2026-12-20).** raw hex·고정 팔레트·그라디언트·hover-lift 금지를 걷었다. 테마 토큰(`text-foreground`·`bg-card`·`--chart-*`)은 다크/라이트에서 함께 바뀌는 기본값이라 그대로 쓰면 편하다.
 - **박스 입체감(D-312, 기본 컨셉)**: 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고 그림자 1~2단계 — `index.css` 가 자동으로 입히니 화면에서 `shadow-*` 를 새로 적지 않고, 시트는 `overflow-x-auto` 로 감싼다. 상세 `DESIGN_SYSTEM.md` §12.17.
-- **공통 디자인 규칙(D-322, `DESIGN_SYSTEM.md` §12.18)**: 글자 검정·보조 65% · `text-primary` 는 링크 파랑, 액션 보라 `#5c51d6` 는 면·테두리와 hover 글자에만 · 버튼·모달·자리표시자 모양은 `index.css` 가 자동으로 입힌다 ·
+- **공통 디자인 규칙(D-322, `DESIGN_SYSTEM.md` §12.18)**: 글자 검정·보조 65% · `text-primary` 는 링크 파랑, 액션 색(라이트 마젠타·다크 보라, D-376)은 면·테두리와 hover 글자에만 · 버튼·모달·자리표시자 모양은 `index.css` 가 자동으로 입힌다 ·
   키=값 상세는 `<dl className="detail-section">`. 화면에서 색을 따로 정하지 않는다.
 - **수량은 `formatNumber`(D-334)**: 세 자리마다 쉼표. 식별자(포트·버전·PID)와 명령·CSV·복사 값에는 쓰지 않는다 — `DESIGN_SYSTEM.md` §3.
 - **카드는 `MacCard`.** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
@@ -42,7 +42,7 @@
   `ExecOutputTabs`, 로그는 `LogViewer`(plain `<pre>` 금지), 최상단에서 `useTerminalEnvSync` 호출.
   적용 화면: `/bulk-exec` `/mc` `/etcdctl` `/tcpdump` `/isilon-nfs`
   (+ 신규 콘솔 전부). 세부 예외(`/isilon-nfs` 의 `ExecOutputTabs` 미적용 등)는 `DESIGN_SYSTEM.md` §12.6.
-- **실행 → 결과 화면(`DESIGN_SYSTEM.md` §12.6.1).** 좌 제어(≤320px, 하단 고정 실행 바) / 우 결과. **실행 로그 영역은 두지 않고
+- **실행 → 결과 화면(`DESIGN_SYSTEM.md` §12.6.1).** 좌 제어(≤320px, 하단 고정 실행 바) / 우 결과. **로그는 옵션(기본 꺼짐, 결과를 최대한 가리지 않게, D-375)이고
   오류는 toast**(루트 `CLAUDE.md` §riverjin839 custom 요청). 조회 명령은 확인 없이 실행·변경 명령만 danger 확인, 입력 중 위험 배지, 결과는 모드별 보관.
   신규 실행형 화면은 이 패턴으로 시작하고 기존 화면은 재구성할 때 이 패턴으로 옮긴다.
 - **접근성**: 아이콘 전용 버튼은 `title` + `aria-label` 병행. 셸 flyout 안의 항목은 `FlyoutLink`/`FlyoutAction`

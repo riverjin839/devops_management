@@ -1,9 +1,11 @@
 // 3단계 — 만들어진 인벤토리와 변수. 원문이 기준이고, 표에서 바꾼 역할과 추천은 원문의 해당 줄만 고친다.
 import { useRef, useState } from 'react';
 import { ErrorState, LoadingState, SegTabs, useToast } from '@/components/common';
+import { BusyLabel } from '@/components/ui/button';
 import { MacCard } from '@/components/ui/MacCard';
 import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
+import { useCheckFiles } from '@/hooks/useClusterBuild';
 import { clusterBuildApi } from '@/services/api';
 import { cn, formatApiError, formatNumber } from '@/lib/utils';
 import type { BuildPlanCheck, BuildSource } from '@/types';
@@ -19,6 +21,13 @@ export function StepInventory({ draft, check, error, onChange, onRemake }: {
   const [busy, setBusy] = useState(false);
   const editor = useRef<SourceEditorHandle>(null);
   const toast = useToast();
+  const files = useCheckFiles();
+  const bad = files.data?.filter((f) => f.ok === false) ?? [];
+  const looked = files.data?.filter((f) => f.ok !== null) ?? [];
+  const mirrored = (files.data?.length ?? 0) - looked.length;
+  const checkFiles = () => files.mutate({ kubesprayVersion: draft.kubespray, k8sVersion: draft.k8s, networkPlugin: draft.cni, pins: draft.pins }, {
+    onError: (e) => toast.error('설치 파일 확인 실패', formatApiError(e)),
+  });
   const source = draft.source;
   if (error != null && !check) return <ErrorState error={error} />;
   if (!source || !check) return <LoadingState />;
@@ -50,6 +59,21 @@ export function StepInventory({ draft, check, error, onChange, onRemake }: {
           </div>
         </MacCard>
       )}
+      <MacCard title="설치 파일" bodyPadding="p-0"
+        titleExtra={files.data && <span className={cn('text-xs tabular-nums', bad.length ? 'text-status-critical' : 'text-muted-foreground')}>{formatNumber(looked.length - bad.length)} / {formatNumber(looked.length)}{mirrored > 0 && <span className="ml-2 text-muted-foreground" title="원본 주소로 받는 이미지는 확인하지 않습니다">미러 {formatNumber(mirrored)}</span>}</span>}
+        actions={<button type="button" className={BTN} disabled={files.isPending} aria-busy={files.isPending} title="주요 파일·이미지를 저장소 설정의 주소에서 하나씩 조회합니다(PEP 에서)" onClick={checkFiles}><BusyLabel busy={files.isPending}>확인</BusyLabel></button>}>
+        {bad.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr><th scope="col" className={SHEET_TH}>이름</th><th scope="col" className={SHEET_TH}>주소</th><th scope="col" className={SHEET_TH}>사유</th></tr></thead>
+              <tbody>{bad.map((f) => (
+                <tr key={f.ref}><td className={cn(SHEET_TD, 'font-semibold')}>{f.name}</td><td className={SHEET_TD}><span className="block max-w-96 truncate" title={f.ref}>{f.ref}</span></td>
+                  <td className={cn(SHEET_TD, 'text-status-critical')}><span className="block max-w-64 truncate" title={f.error ?? undefined}>{f.error}</span></td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </MacCard>
       <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <MacCard title="노드" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(check.nodes.length)}</span>} bodyPadding="p-0"
           actions={<button type="button" className={BTN} disabled={busy} title="앞 단계에서 고른 노드로 다시 만듭니다. 직접 고친 내용은 사라집니다" onClick={onRemake}>다시 만들기</button>}>

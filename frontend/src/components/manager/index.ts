@@ -15,4 +15,4 @@ export { DEVOPS_ICON } from './devopsIcons';
 export { ManagerClusterSelect } from './ManagerClusterSelect';
 export { ManagerNicTab } from './ManagerNicTab';
 export { LevelHeadRow } from './LevelHeadRow';
-export { ZoneSheet, type ZoneStat } from './ZoneSheet';
+export { ClusterChart } from './ClusterChart';

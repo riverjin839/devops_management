@@ -8,6 +8,7 @@ import uuid
 from datetime import timedelta
 from types import SimpleNamespace as NS
 
+import httpx
 import pytest
 import yaml
 
@@ -20,6 +21,8 @@ from app.services.cluster_build import inventory as INV
 from app.services.cluster_build import job as JOB
 from app.services.cluster_build import plan as PLAN
 from app.services.cluster_build import probe as PB
+from app.services.cluster_build import kubespray as KS
+from app.services.cluster_build import repos as RP
 from app.services.cluster_build import runs as R
 from app.services.cluster_build import settings as ST
 from app.services.cluster_build import versions as V
@@ -713,3 +716,142 @@ def test_source_editing_keeps_installed_control_plane_and_nodes(world):
     s.merge(s.call("PUT", "/source", ok)["iid"])
     assert "w3" in world.git.files(s.name)[f"inventory/{s.name}/inventory.ini"]
     s.call("PUT", "/source", {**ok, "extra_vars": src["extra_vars"] + "a: 1\n"}, status=409)          # 그새 브랜치가 바뀌었다
+
+
+# ── 저장소 방식(D-378)·Kubespray 값(D-379) ───────────────────────────────────
+
+def _cfg(**over) -> dict:
+    return {**ST.DEFAULTS, "versions": V.DEFAULT_VERSIONS, **over}
+
+
+def test_images_follow_the_repo_mode_and_app_version():
+    from app.main import app
+
+    empty = {**ST.RUNNER}
+    assert ST.images(_cfg(), empty) == {"image": "quay.io/kubespray/kubespray:{version}",
+                                        "reporter_image": f"ghcr.io/riverjin839/devops_management/build-reporter:{app.version}"}
+    nexus = _cfg(repo_mode="nexus", repos={"quay.io": "nx.local/docker-quay"})
+    # 예전 기본값을 저장해 둔 설정도 따라온다. 프록시가 없는 원본은 직접 받고, 직접 넣은 값은 그대로 둔다
+    got = ST.images(nexus, {**ST.RUNNER, "image": "quay.io/kubespray/kubespray:{version}"})
+    assert got["image"] == "nx.local/docker-quay/kubespray/kubespray:{version}" and got["reporter_image"].startswith("ghcr.io/")
+    assert ST.images(nexus, {**ST.RUNNER, "image": "my/ks:{version}", "reporter_image": "my/r:1"}) == {"image": "my/ks:{version}", "reporter_image": "my/r:1"}
+
+
+def test_direct_mode_writes_no_repo_variables():
+    repos = {"registry.k8s.io": "nx/docker-k8s", "github.com": "https://nx/repository/raw-github", "helm.cilium.io": "https://nx/repository/raw-cilium"}
+    assert RP.extra_rows(_cfg(repos=repos), "cilium") == []
+    rows = RP.extra_rows(_cfg(repo_mode="nexus", repos=repos), "cilium")
+    assert rows == ['kube_image_repo: "nx/docker-k8s"', 'github_url: "https://nx/repository/raw-github"',
+                    'cilium_install_extra_flags: "--repository https://nx/repository/raw-cilium"']
+    assert not any("cilium" in r for r in RP.extra_rows(_cfg(repo_mode="nexus", repos=repos), "calico"))
+    hosts = [{"name": "n1", "address": "10.0.0.1"}]
+    text = PLAN.draft("v2.32.0", "1.36.4", "calico", hosts, [], None, [*rows, *KS.pin_rows({"containerd": "2.3.4"})])["extra_vars"]
+    assert yaml.safe_load(text)["containerd_version"] == "2.3.4" and yaml.safe_load(text)["kube_image_repo"] == "nx/docker-k8s"
+    for bad in ({"containerd": "2.3.4\"\nx: 1"}, {"kube_version": "1.0.0"}):
+        with pytest.raises(BuildError):
+            KS.pin_rows(bad)
+    for bad in ("nx/{{ lookup('pipe','id') }}", 'nx/a"b', "nx/a b"):
+        with pytest.raises(ValueError):
+            RP.check_address("quay.io", bad)
+
+
+def _raw() -> dict:
+    return {
+        "kubelet_checksums": {"amd64": {"1.36.4": "x", "1.36.0": "x", "1.35.8": "x"}},
+        "kube_major_version": "{{ (kube_version | split('.'))[:-1] | join('.') }}",
+        "etcd_binary_checksums": {"amd64": {"3.7.0": "x", "3.6.14": "x", "3.5.1": "x"}},
+        "etcd_supported_versions": {"1.36": "{{ (etcd_binary_checksums['amd64'].keys() | select('version', '3.7', '<'))[0] }}"},
+        "etcd_version": "{{ etcd_supported_versions[kube_major_version] }}",
+        "dl_k8s_io_url": "https://dl.k8s.io", "kube_image_repo": "registry.k8s.io",
+        "kubeadm_download_url": "{{ dl_k8s_io_url }}/release/v{{ kube_version }}/kubeadm",
+        "pod_infra_image_repo": "{{ kube_image_repo }}/pause", "pod_infra_image_tag": "3.10",
+    }
+
+
+def test_kubespray_values_resolve_like_ansible():
+    raw = _raw()
+    assert KS.k8s_versions(raw) == ["1.36.4", "1.35.8"]
+    got = {c["name"]: c["version"] for c in KS.components(raw, "1.36.4")}
+    assert got["etcd"] == "3.6.14" and got["runc"] is None
+    assert [p["options"] for p in KS.pin_options(raw, "1.36.4")] == [["3.6.14"]]      # 다른 계열의 etcd 는 고를 수 없다
+    refs = [a["ref"] for a in KS.artifacts(_cfg(repo_mode="nexus", repos={"dl.k8s.io": "https://nx/repository/raw-k8s"}), raw, "1.36.4", "calico", {})]
+    assert "https://nx/repository/raw-k8s/release/v1.36.4/kubeadm" in refs and "registry.k8s.io/pause:3.10" in refs
+    # v2.27 까지의 역참조 식
+    old = KS.Values({"m": "{{ kube_version | regex_replace('^v([0-9])+\\.([0-9]+)\\.[0-9]+', 'v\\1.\\2') }}"}, {"kube_version": "v1.31.9"})
+    assert old.text("m") == "v1.31"
+
+
+def test_fetched_values_cannot_run_code():
+    values = KS.Values({"a": "{{ lookup('pipe', 'id') }}", "b": "{{ ''.__class__.__mro__ }}", "c": "{{ c }}"}, {})
+    assert [values.text(k) for k in "abc"] == [None, None, None]
+
+
+def test_nexus_discovery_and_reachability():
+    def repo(name, fmt, remote):
+        return {"name": name, "format": fmt, "type": "proxy", "attributes": {"proxy": {"remoteUrl": remote}}}
+    seen = []
+
+    def serve(r: httpx.Request) -> httpx.Response:
+        seen.append((str(r.url), r.headers.get("authorization")))
+        if r.url.path.endswith("/service/rest/v1/repositories"):
+            return httpx.Response(200, json=[repo("docker-hub", "docker", "https://registry-1.docker.io"), repo("raw-github", "raw", "https://github.com/"),
+                                             repo("maven", "maven2", "https://repo1.maven.org/maven2/"), repo("quay-raw", "raw", "https://quay.io")])
+        if r.url.host == "ghcr.io" and r.url.path != "/token" and "authorization" not in r.headers:
+            return httpx.Response(401, headers={"www-authenticate": 'Bearer realm="https://ghcr.io/token",service="ghcr.io"'})
+        if r.url.path == "/token":
+            return httpx.Response(200, json={"token": "t"})
+        return httpx.Response(404 if r.url.host == "quay.io" else 200)
+    cfg = _cfg(repo_mode="nexus", nexus_url="https://nx.local", nexus_user="ro", nexus_password_encrypted=secret_box.encrypt("pw"), repos={})
+    transport = httpx.MockTransport(serve)
+    assert RP.discover(cfg, transport) == {"docker.io": "nx.local/docker-hub", "github.com": "https://nx.local/repository/raw-github"}
+    checked = {r["origin"]: r for r in RP.check_origins(cfg, transport)}
+    assert checked["ghcr.io"]["ok"] and checked["quay.io"]["error"] == "HTTP 404"
+    assert all(auth is None or auth.startswith("Bearer") for url, auth in seen if "nx.local" not in url)      # Nexus 암호는 Nexus 로만
+
+
+def test_nexus_settings_keep_the_password_and_reset_ready(world):
+    cfg = world.call("GET", "/cluster-build/settings")
+    drop = ("token_saved", "configured", "token_expires_at", "nexus_password_saved")
+    body = {k: v for k, v in cfg.items() if k not in drop}
+    ready = {"ok": True, "at": "2026-01-01T00:00:00Z", "error": None}
+    row = world.db.query(AppSetting).filter(AppSetting.key == ST.SETTINGS_KEY).one()
+    row.value = {**row.value, "runners": [{**ST.RUNNER, "ready": ready}]}
+    world.db.commit()
+    body["runners"] = [{**ST.RUNNER}]
+    nexus = {**body, "repo_mode": "nexus", "nexus_url": "https://nx.local/", "nexus_user": "ro", "nexus_password": "s3cret",
+             "repos": [{"origin": "quay.io", "address": "nx.local/docker-quay"}]}
+    got = world.call("PUT", "/cluster-build/settings", nexus, role="admin")
+    assert got["nexus_password_saved"] and "s3cret" not in json.dumps(got) and "nexus_password_encrypted" not in got
+    assert got["runners"][0]["effective_image"] == "nx.local/docker-quay/kubespray/kubespray:{version}"
+    assert got["runners"][0]["ready"] is None          # 받는 곳이 바뀌면 다시 확인한다
+    again = {**nexus, "nexus_password": "", "nexus_url": "https://other.local"}
+    assert "암호를 다시" in world.call("PUT", "/cluster-build/settings", again, 422, role="admin")["detail"]
+    off = world.call("PUT", "/cluster-build/settings", {**nexus, "nexus_password": "", "repo_mode": "direct"}, role="admin")
+    assert off["nexus_password_saved"] and off["runners"][0]["effective_image"].startswith("quay.io/")
+
+
+def test_empty_reporter_image_can_be_prepared(world):
+    row = world.db.query(AppSetting).filter(AppSetting.key == ST.SETTINGS_KEY).one()
+    row.value = {**row.value, "runners": [{**ST.RUNNER}]}
+    world.db.commit()
+    world.call("POST", "/cluster-build/probes", {"kind": "prepare", "runner": ""}, role="admin")
+    _, job = world.jobs[-1]
+    assert job["spec"]["template"]["spec"]["initContainers"][0]["image"].startswith("ghcr.io/riverjin839/devops_management/build-reporter:")
+
+
+def test_own_cluster_denial_names_the_service_account(world, monkeypatch):
+    monkeypatch.setattr(JOB, "denied", lambda _c, ns: f"{ns} 에서 jobs create 권한 없음")
+    got = world.call("POST", "/cluster-build/probes", {"kind": "prepare", "runner": ""}, role="admin")
+    assert got["status"] == "failed" and "ServiceAccount" in got["error"]
+
+
+def test_original_image_names_keep_kubespray_defaults():
+    repos = {"quay.io": "nx/docker-quay", "github.com": "https://nx/repository/raw-github"}
+    cfg = _cfg(repo_mode="nexus", repos=repos, runner_images="origin", node_images="origin")
+    assert ST.images(cfg, {**ST.RUNNER})["image"].startswith("quay.io/")
+    assert RP.variables(cfg) == {"github_url": "https://nx/repository/raw-github"}      # 파일은 그대로 Nexus 로
+    checked = {r["origin"]: r["ok"] for r in RP.check_origins(cfg, httpx.MockTransport(lambda _r: httpx.Response(200)))}
+    assert checked["quay.io"] is None and checked["github.com"] is True
+    # 실행 클러스터만 미러를 쓰면 새 노드는 Nexus 주소를 받는다
+    mixed = {**cfg, "node_images": "nexus"}
+    assert RP.variables(mixed)["quay_image_repo"] == "nx/docker-quay" and ST.images(mixed, {**ST.RUNNER})["image"].startswith("quay.io/")

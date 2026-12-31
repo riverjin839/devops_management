@@ -4,12 +4,7 @@ import FormulaParser, { type CellRef, type RangeRef } from 'fast-formula-parser'
 import type { SheetCell, SheetCellValue, SheetName } from '@/types';
 import { a1, cellKey, keyCol, keyRow } from './addr';
 import type { WorkTab } from './model';
-import { promLookup } from './promCache';
-
-/** 오류 코드 + 사유를 함께 넘기는 함수 오류(hover 에 사유) */
-export class SheetFnError extends Error {
-  constructor(readonly code: string, message: string) { super(message); }
-}
+import { CONTEXT_FUNCTIONS, EXTRA_FUNCTIONS, FE, SheetFnError, expandLet, isFE, patchParser } from './functions';
 
 export interface Computed {
   v: SheetCellValue | null;
@@ -20,147 +15,6 @@ export interface Computed {
   /** 오류·지원 안 함 사유(hover) */
   why?: string;
 }
-
-const FE = FormulaParser.FormulaError;
-const isFE = (x: unknown): x is InstanceType<typeof FE> => x instanceof FE;
-
-interface Arg { value: unknown; isRangeRef?: boolean; isCellRef?: boolean }
-
-function flat(a: Arg | undefined): unknown[] {
-  const v = a?.value;
-  if (Array.isArray(v)) return (v as unknown[][]).flat();
-  return [v];
-}
-
-function num(v: unknown): number | null {
-  if (typeof v === 'number') return v;
-  if (typeof v === 'boolean') return v ? 1 : 0;
-  return null;
-}
-
-/** Excel 조건 문자열(">2", "<>a", "a*", 3) → 판정 함수. */
-function criteria(crit: unknown): (v: unknown) => boolean {
-  if (typeof crit === 'number' || typeof crit === 'boolean') return (v) => v === crit;
-  const s = String(crit ?? '');
-  const m = /^(<=|>=|<>|<|>|=)?(.*)$/s.exec(s);
-  const op = m?.[1] ?? '=';
-  const rhs = m?.[2] ?? '';
-  const rn = rhs.trim() !== '' && !Number.isNaN(Number(rhs)) ? Number(rhs) : null;
-  if (rn !== null) {
-    return (v) => {
-      const n = num(v);
-      if (n === null) return op === '<>';
-      switch (op) {
-        case '<': return n < rn;
-        case '>': return n > rn;
-        case '<=': return n <= rn;
-        case '>=': return n >= rn;
-        case '<>': return n !== rn;
-        default: return n === rn;
-      }
-    };
-  }
-  const re = new RegExp(`^${rhs.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/~\*/g, '\uE000').replace(/~\?/g, '\uE001')
-    .replace(/\*/g, '.*').replace(/\?/g, '.').replace(/\uE000/g, '\\*').replace(/\uE001/g, '\\?')}$`, 'is');
-  const eq = (v: unknown) => (rhs === '' ? v === null || v === undefined || v === '' : re.test(String(v ?? '')));
-  if (op === '<>') return (v) => !eq(v);
-  if (op === '=' || !m?.[1]) return eq;
-  return (v) => {
-    const a = String(v ?? '').toLowerCase();
-    const b = rhs.toLowerCase();
-    if (op === '<') return a < b;
-    if (op === '>') return a > b;
-    if (op === '<=') return a <= b;
-    return a >= b;
-  };
-}
-
-function ifsMask(pairs: Arg[]): boolean[] | InstanceType<typeof FE> {
-  if (pairs.length === 0 || pairs.length % 2) return new FE('#VALUE!');
-  let mask: boolean[] | null = null;
-  for (let i = 0; i < pairs.length; i += 2) {
-    const vals = flat(pairs[i]);
-    const test = criteria(pairs[i + 1]?.value);
-    if (mask && vals.length !== mask.length) return new FE('#VALUE!');
-    mask = vals.map((v, j) => (mask ? mask[j] : true) && test(v));
-  }
-  return mask ?? [];
-}
-
-const EXTRA_FUNCTIONS: Record<string, (...args: unknown[]) => unknown> = {
-  SUMIFS: (...a) => {
-    const [sum, ...rest] = a as Arg[];
-    const mask = ifsMask(rest);
-    if (isFE(mask)) return mask;
-    const vals = flat(sum);
-    return vals.reduce<number>((acc, v, i) => acc + (mask[i] && typeof v === 'number' ? v : 0), 0);
-  },
-  COUNTIFS: (...a) => {
-    const mask = ifsMask(a as Arg[]);
-    return isFE(mask) ? mask : mask.filter(Boolean).length;
-  },
-  AVERAGEIFS: (...a) => {
-    const [avg, ...rest] = a as Arg[];
-    const mask = ifsMask(rest);
-    if (isFE(mask)) return mask;
-    const picked = flat(avg).filter((v, i) => mask[i] && typeof v === 'number') as number[];
-    return picked.length ? picked.reduce((x, y) => x + y, 0) / picked.length : new FE('#DIV/0!');
-  },
-  MAXIFS: (...a) => {
-    const [r, ...rest] = a as Arg[];
-    const mask = ifsMask(rest);
-    if (isFE(mask)) return mask;
-    const picked = flat(r).filter((v, i) => mask[i] && typeof v === 'number') as number[];
-    return picked.length ? Math.max(...picked) : 0;
-  },
-  MINIFS: (...a) => {
-    const [r, ...rest] = a as Arg[];
-    const mask = ifsMask(rest);
-    if (isFE(mask)) return mask;
-    const picked = flat(r).filter((v, i) => mask[i] && typeof v === 'number') as number[];
-    return picked.length ? Math.min(...picked) : 0;
-  },
-  XLOOKUP: (...a) => {
-    const [look, arr, ret, notFound] = a as Arg[];
-    const key = look?.value;
-    const keys = flat(arr);
-    const k = typeof key === 'string' ? key.toLowerCase() : key;
-    const idx = keys.findIndex((v) => (typeof v === 'string' ? v.toLowerCase() : v) === k);
-    if (idx < 0) return notFound !== undefined ? notFound.value : new FE('#N/A');
-    const rv = ret?.value;
-    if (Array.isArray(rv)) {
-      const rows = rv as unknown[][];
-      // 세로 찾기 범위 → 같은 행 첫 값, 가로 → 같은 열 첫 값
-      if (rows.length === keys.length) return rows[idx]?.[0] ?? null;
-      return rows[0]?.[idx] ?? null;
-    }
-    return rv;
-  },
-  SWITCH: (...a) => {
-    const args = a as Arg[];
-    const expr = args[0]?.value;
-    let i = 1;
-    for (; i + 1 < args.length; i += 2) if (args[i].value === expr) return args[i + 1].value;
-    return i < args.length ? args[i].value : new FE('#N/A');
-  },
-  /** PEP 데이터 — Prometheus 즉시 쿼리 값 하나(읽기 전용). =PEP.PROM("sum(up)", "클러스터") */
-  'PEP.PROM': (...a) => {
-    const [q, cl] = a as Arg[];
-    const query = String(q?.value ?? '').trim();
-    if (!query) throw new SheetFnError('#VALUE!', 'PEP.PROM — 첫 인수에 PromQL 쿼리를 넣어 주세요');
-    const hit = promLookup(query, String(cl?.value ?? '').trim());
-    if (!hit) throw new SheetFnError('#GETTING_DATA', 'Prometheus 에서 값을 받아 오는 중입니다');
-    if (hit.error) throw new SheetFnError('#N/A', `PEP.PROM — ${hit.error}`);
-    return hit.value ?? new FE('#N/A');
-  },
-  TEXTJOIN: (...a) => {
-    const [delim, ignore, ...rest] = a as Arg[];
-    const skip = !!ignore?.value;
-    const parts = rest.flatMap(flat).filter((v) => !(skip && (v === null || v === undefined || v === '')))
-      .map((v) => (typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v ?? '')));
-    return parts.join(String(delim?.value ?? ''));
-  },
-};
 
 /** 15자리 유효숫자 — Excel 과 같은 부동소수 표시(0.1+0.2 = 0.3). */
 function round15(n: number): number {
@@ -193,10 +47,11 @@ export function expandNames(f: string, names: SheetName[]): string {
 /** 통합 문서 전체 재계산. 수식은 행 순서로 먼저 계산해 위쪽 참조 사슬의 재귀 깊이를 줄인다. */
 export function recalc(tabs: WorkTab[], names: SheetName[] = []): RecalcResult {
   const expanded = new Map<string, string>();
+  // xlsx 는 새 함수에 _xlfn.·_xlfn._xlws. 를 붙여 저장한다 — 파서는 _xlfn. 만 떼므로 _xlws. 는 여기서 뗀다(저장 글자는 그대로)
   const formulaOf = (f: string) => {
-    if (!names.length) return f;
+    if (!names.length && !/LET\(|_xlws\./i.test(f)) return f;
     let x = expanded.get(f);
-    if (x === undefined) { x = expandNames(f, names); expanded.set(f, x); }
+    if (x === undefined) { x = expandLet((names.length ? expandNames(f, names) : f).replace(/_xlws\./gi, '')); expanded.set(f, x); }
     return x;
   };
   const byName = new Map(tabs.map((t, i) => [t.name.toLowerCase(), i]));
@@ -230,6 +85,7 @@ export function recalc(tabs: WorkTab[], names: SheetName[] = []): RecalcResult {
 
   const config = {
     functions: EXTRA_FUNCTIONS,
+    functionsNeedContext: CONTEXT_FUNCTIONS,
     onCell: (ref: CellRef) => {
       const ti = tabOf(ref.sheet);
       if (ti === undefined) return new FE('#REF!');
@@ -263,17 +119,24 @@ export function recalc(tabs: WorkTab[], names: SheetName[] = []): RecalcResult {
       return { v: 0 };
     }
     visiting[ti].add(key);
-    if (!parsers[depth]) parsers[depth] = new FormulaParser(config);
+    if (!parsers[depth]) {
+      parsers[depth] = new FormulaParser(config);
+      patchParser(parsers[depth]);
+    }
     const parser = parsers[depth];
     depth += 1;
     let out: Computed;
     try {
-      const res = parser.parse(formulaOf(cell.f as string), { sheet: tabs[ti].name, row: cell.r + 1, col: cell.c + 1 });
+      const raw = parser.parse(formulaOf(cell.f as string), { sheet: tabs[ti].name, row: cell.r + 1, col: cell.c + 1 });
+      // 여러 칸 결과(UNIQUE·FILTER·SORT·SEQUENCE…)는 넘쳐 채우기 없이 첫 값만 보인다
+      const many = Array.isArray(raw);
+      const res = many ? (raw as unknown[][])[0]?.[0] ?? null : raw;
       if (isFE(res)) out = { v: null, err: res.error };
       else if (res === null || res === undefined) out = { v: 0 };
       else if (typeof res === 'number') out = Number.isFinite(res) ? { v: round15(res) } : { v: null, err: '#NUM!' };
       else if (typeof res === 'string' || typeof res === 'boolean') out = { v: res };
       else out = { v: String(res) };
+      if (many && !out.err) out.why = '여러 칸 결과 — 첫 값만 보입니다';
     } catch (e) {
       const fnErr = e instanceof SheetFnError ? e : (e as { details?: unknown })?.details instanceof SheetFnError ? (e as { details: SheetFnError }).details : null;
       const msg = e instanceof Error ? e.message : String(e);

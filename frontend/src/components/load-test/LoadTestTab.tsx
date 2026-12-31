@@ -1,5 +1,5 @@
-// K8S 구축 ▸ 클러스터 ▸ 시험 — 시험 종류마다 마지막 결과와 「실행」, 아래는 이력. `?bench=` 이면 시험, `?suite=` 이면 묶음의 결과를 연다.
-// `?ask=suite` 는 「한 번에 시험」 창을 연 채로 시작한다(구축을 마친 화면의 버튼).
+// K8S 구축 ▸ 클러스터 ▸ 테스트 — 테스트 종류마다 마지막 결과와 「실행」, 아래는 이력. `?bench=` 이면 테스트, `?suite=` 이면 묶음의 결과를 연다.
+// `?ask=suite` 는 「한 번에 테스트」 창을 연 채로 시작한다(구축을 마친 화면의 버튼).
 import { useState } from 'react';
 import { ListChecks, Play, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -15,12 +15,12 @@ import { buildHref } from '@/lib/clusterHref';
 import { cn, formatDateTime, formatNumber, formatRelativeTime } from '@/lib/utils';
 import type { BenchKind, BenchRunRow } from '@/types';
 import { BenchResult } from './BenchResult';
+import { LevelPicker } from './LevelPicker';
 import { RunDialog } from './RunDialog';
 import { SuiteDialog } from './SuiteDialog';
 import { SuiteResult } from './SuiteResult';
-import { LEVEL_NAME, isBadBench, valueText, verdictText } from './benchMeta';
+import { ADMIN_HINT, LEVEL_NAME, isBadBench, valueText, verdictText } from './benchMeta';
 
-const ADMIN_HINT = '운영 클러스터의 부하 시험은 관리자만 할 수 있습니다(운영레벨이 비어 있어도 운영으로 봅니다)';
 const headline = (r: BenchRunRow | null) => (r?.headline ? `${r.headline.label} ${valueText(r.headline.value, r.headline.unit)}` : '—');
 
 type View = { bench?: string | null; suite?: string | null; ask?: string | null };
@@ -34,7 +34,7 @@ export function LoadTestTab({ clusterId, view, onView }: { clusterId: string; vi
   if (!q.data) return <LoadingState />;
   const o = q.data;
   const canRun = canOperate && o.canRun;
-  const why = o.liveRunId ? '다른 시험이 실행 중입니다' : canOperate && !o.canRun ? ADMIN_HINT : withHint('대상과 강도를 고릅니다');
+  const why = o.liveRunId ? '다른 테스트가 실행 중입니다' : canOperate && !o.canRun ? ADMIN_HINT : withHint('대상과 강도를 고릅니다');
   const kind = o.kinds.find((k) => k.kind === asking);
   const open = (v: View) => onView({ bench: null, suite: null, ask: null, ...v });
   const href = (id: string) => buildHref(clusterId, `?tab=bench&bench=${id}`);
@@ -44,16 +44,17 @@ export function LoadTestTab({ clusterId, view, onView }: { clusterId: string; vi
       {view.bench ? <BenchResult key={view.bench} clusterId={clusterId} runId={view.bench} canRun={canRun} onBack={(suite) => open({ suite })} onAgain={setAsking} />
         : view.suite ? <SuiteResult key={view.suite} clusterId={clusterId} suiteId={view.suite} canRun={canRun} onBack={() => open({})} /> : (
         <>
-          <MacCard title="시험" bodyPadding="p-0" actions={(
+          {!o.operationLevel && <LevelPicker clusterId={clusterId} />}
+          <MacCard title="테스트" bodyPadding="p-0" actions={(
             <>
-              <Link className={BTN} to="/build?tab=criteria"><SlidersHorizontal className="h-4 w-4" aria-hidden />합격 기준</Link>
-              {o.lastSuiteId && <button type="button" className={BTN} onClick={() => open({ suite: o.lastSuiteId })}>지난 묶음</button>}
-              <button type="button" className={BTN_PRIMARY} disabled={blocked} title={blocked ? why : '여러 시험을 차례로 돌리고 결과를 한 보고서로 봅니다'} onClick={() => open({ ask: 'suite' })}><ListChecks className="h-4 w-4" aria-hidden />한 번에 시험</button>
+              <Link className={BTN} to="/build?tab=bench&view=criteria"><SlidersHorizontal className="h-4 w-4" aria-hidden />합격 기준</Link>
+              {o.lastSuite && <button type="button" className={BTN} onClick={() => open({ suite: o.lastSuite!.id })}>지난 묶음</button>}
+              <button type="button" className={BTN_PRIMARY} disabled={blocked} title={blocked ? why : '여러 테스트를 차례로 돌리고 결과를 한 보고서로 봅니다'} onClick={() => open({ ask: 'suite' })}><ListChecks className="h-4 w-4" aria-hidden />한 번에 테스트</button>
             </>
           )}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[820px] text-sm">
-                <thead><tr>{['시험', '도구', '대상', '마지막 결과', '판정'].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
+                <thead><tr>{['테스트', '도구', '대상', '마지막 결과', '판정'].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
                   <th scope="col" className={cn(SHEET_TH, 'text-right')}>시각</th><th scope="col" className={SHEET_TH}><span className="sr-only">동작</span></th></tr></thead>
                 <tbody>{o.kinds.map((k) => (
                   <tr key={k.kind}>
@@ -68,10 +69,10 @@ export function LoadTestTab({ clusterId, view, onView }: { clusterId: string; vi
             </div>
           </MacCard>
           <MacCard title="이력" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{formatNumber(runs.data?.length ?? 0)}</span>} bodyPadding="p-0">
-            {runs.isError ? <ErrorState error={runs.error} onRetry={() => void runs.refetch()} /> : !runs.data ? <LoadingState /> : runs.data.length === 0 ? <EmptyState compact title="시험 없음" /> : (
+            {runs.isError ? <ErrorState error={runs.error} onRetry={() => void runs.refetch()} /> : !runs.data ? <LoadingState /> : runs.data.length === 0 ? <EmptyState compact title="테스트 없음" /> : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] text-sm">
-                  <thead><tr>{['시험', '대상', '강도', '결과', '판정', '실행'].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
+                  <thead><tr>{['테스트', '대상', '강도', '결과', '판정', '실행'].map((h) => <th key={h} scope="col" className={SHEET_TH}>{h}</th>)}
                     <th scope="col" className={cn(SHEET_TH, 'text-right')}>걸린 시간</th><th scope="col" className={cn(SHEET_TH, 'text-right')}>시각</th></tr></thead>
                   <tbody>{runs.data.map((r) => (
                     <tr key={r.id} className="relative">

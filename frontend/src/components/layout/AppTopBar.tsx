@@ -23,7 +23,7 @@ import { ManagerClusterSelect } from '@/components/manager/ManagerClusterSelect'
  * 왼쪽 — K8S 운영·점검·구축 화면(`/manager`·`/inspect`·`/build` 아래)에서만 클러스터 셀렉트(`ManagerClusterSelect`, 2026-12-17). 클러스터 화면이면
  * 그 옆에 상태 아이콘·문제 배지·「운영 | 점검 | 구축」 전환이 붙는다(`ManagerClusterPage` 가 포털로 넣는다, D-333).
  * 그 밖의 화면은 화면 머리(제목·하위 탭·동작 버튼)가 `PageHeader` 에서 이 줄로 들어온다(`lib/topbar.ts`).
- * 홈(`/`)은 비워 두고 밑줄을 뺀다(2026-12-20).
+ * 홈(`/`)은 비워 두고 밑줄을 뺀다(2026-12-20). 그 밖의 화면은 `topbar-page` — 라이트에서 남색 바(D-377).
  */
 /** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */
 export const TOPBAR_ACCOUNT_SLOT_ID = 'topbar-account-slot';
@@ -42,7 +42,7 @@ export function AppTopBar() {
     <header className={cn(
       'sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b bg-topbar',
       // 홈은 히어로가 상단바 바로 아래에서 시작해 밑줄 없이 이어 보이게 한다(목업 「main 기준 + 히어로」).
-      onHome ? 'border-transparent' : 'border-border',
+      onHome ? 'border-transparent' : 'topbar-page border-border',
     )}>
       <FetchLine />
       {onK8s && (

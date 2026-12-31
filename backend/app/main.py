@@ -595,6 +595,11 @@ def _run_migrations():
         )
     if "cluster_builds" in inspector.get_table_names():
         _safe_add_column("cluster_builds", "project", "VARCHAR(300)")
+        # 부하 테스트 — 테스트한 K8S 버전과 버전별 합격 기준
+        _safe_add_column("bench_runs", "k8s_version", "VARCHAR(32)")
+        _safe_add_column("bench_runs", "previous_k8s_version", "VARCHAR(32)")
+        _safe_add_column("bench_criteria", "k8s_min", "VARCHAR(8)")
+        _safe_add_column("bench_criteria", "k8s_max", "VARCHAR(8)")
     if "addons" in inspector.get_table_names():
         _safe_add_column("addons", "details", "JSONB")
         _safe_add_column("addons", "config", "JSONB")
@@ -2666,7 +2671,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.65.0",
+    version="2.74.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2913,7 +2918,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.65.0",
+        "version": "2.74.0",
         "status": "running"
     }
 
