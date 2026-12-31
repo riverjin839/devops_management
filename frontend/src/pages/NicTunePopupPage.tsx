@@ -1,10 +1,12 @@
 // NIC 튜닝 창(`/nic-tune/popup?cluster=&node=&iface=&ip=`) — K8S MANAGER ▸ NIC 의 튜닝 아이콘이 여는 별도 브라우저 창.
 // 명령은 아래 입력줄로만 보낸다 — 서버가 성격을 판정해 위험한 명령은 확인 팝업을 거친다(원시 터미널이면 팝업을 우회할 수 있다).
 // 명령마다 새 SSH 접속이라 cd·환경변수는 이어지지 않는다. 자격증명은 이 창의 메모리에만 두고 요청마다 보낸다.
+// 현재 값은 묻지 않고 채운다 — 저장된 보고를 먼저 보이고, 세션에 보관된 SSH 계정(D-304)이 있으면 열자마자 접속해 노드에서 읽는다(D-382).
+// 노드의 본딩과 하위 NIC 이 모두 보이고, 줄을 누르면 그 NIC 으로 대상이 바뀐다(창은 `key={iface}` 로 처음 단계부터).
 // 단계는 출력 글자를 해석하지 않고 서버가 따로 읽은 상태(`NicTuneState`)와 실행한 힌트로 정한다.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { KeyRound, Loader2, RefreshCw } from 'lucide-react';
 import { nicTuneApi } from '@/services/api';
 import {
   armCommand, capped, channelCommand, nmGoals, nmUnsaved, nmUnsupported, recollect, ringArgs, ringCommand, sameValues, saveCommand, stopCommand,
@@ -15,10 +17,12 @@ import { StepRail, type StepRailItem } from '@/components/common/StepRail';
 import { useToast } from '@/components/common/Toast';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { NicNodeSheet } from '@/components/manager/NicNodeSheet';
 import { NicSshFields } from '@/components/manager/NicSshFields';
 import { useNicSsh } from '@/hooks/useNicSsh';
+import { useNicInventory } from '@/hooks/useNicWatch';
 import { BTN, BTN_ICON, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
-import type { NicTuneConfirmation, NicTuneState } from '@/types';
+import type { NicInventoryRow, NicTuneConfirmation, NicTuneState } from '@/types';
 
 const STEPS = ['접속', '현재 값', '원복 준비', '튜닝', '확인', '저장'];
 const RISK_TITLE: Record<NicTuneConfirmation['level'], string> = {
@@ -33,13 +37,36 @@ const ringPair = (s: NicTuneState | null) => `${formatNumber(s?.ringRx)}/${forma
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 export function NicTunePopupPage() {
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
   const clusterId = sp.get('cluster') ?? '';
   const node = sp.get('node') ?? '';
   const iface = sp.get('iface') ?? '';
-  const toast = useToast();
-
   const ssh = useNicSsh();
+  const [read, setRead] = useState<NicInventoryRow[]>([]);
+  const inv = useNicInventory(clusterId);
+  const reported = useMemo(() => inv.data?.rows.filter((r) => r.node === node) ?? [], [inv.data, node]);
+  // 에이전트 보고가 더 새로우면 그 값을 보인다
+  const live = read.length > 0 && (read[0].reportedAt ?? '') >= (reported[0]?.reportedAt ?? '');
+  const pick = (next: string) => {
+    const q = new URLSearchParams(sp);
+    q.set('iface', next);
+    setSp(q, { replace: true });
+  };
+  return (
+    <NicTuneWindow key={iface} clusterId={clusterId} node={node} iface={iface} ip={sp.get('ip')} ssh={ssh}
+      rows={live ? read : reported} live={live} rowsError={inv.isError ? formatApiError(inv.error) : null}
+      autoConnect={read.length > 0 || ssh.autofilled} onRead={setRead} onPick={pick} />
+  );
+}
+
+function NicTuneWindow({ clusterId, node, iface, ip, ssh, rows, live, rowsError, autoConnect, onRead, onPick }: {
+  clusterId: string; node: string; iface: string; ip: string | null; ssh: ReturnType<typeof useNicSsh>;
+  rows: NicInventoryRow[]; live: boolean; rowsError: string | null;
+  /** 묻지 않고 접속할 수 있다 — 보관된 계정이 있거나 이 창에서 이미 접속했다. */
+  autoConnect: boolean;
+  onRead: (rows: NicInventoryRow[]) => void; onPick: (iface: string) => void;
+}) {
+  const toast = useToast();
   const [base, setBase] = useState<NicTuneState | null>(null);
   const [state, setState] = useState<NicTuneState | null>(null);
   const [goal, setGoal] = useState<Goal>({ ringRx: 0, ringTx: 0, channels: 0, rollbackSec: 300 });
@@ -58,6 +85,7 @@ export function NicTunePopupPage() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const target = { node, iface, ...ssh.body };
+  const show = (st: NicTuneState) => { setState(st); onRead(st.nics); };
 
   useEffect(() => { document.title = `튜닝 · ${node} ${iface}`; }, [node, iface]);
   useEffect(() => { outRef.current?.scrollTo({ top: outRef.current.scrollHeight }); }, [output]);
@@ -73,7 +101,7 @@ export function NicTunePopupPage() {
   const refresh = async () => {
     setBusy(true);
     try {
-      setState((await nicTuneApi.state(clusterId, target)).data);
+      show((await nicTuneApi.state(clusterId, target)).data);
     } catch (e) {
       toast.error('현재 값을 읽지 못함', formatApiError(e));
     } finally {
@@ -185,11 +213,13 @@ export function NicTunePopupPage() {
         i < step ? (volatile ? '재부팅하면 원래 값' : 'NetworkManager') : undefined][i],
   }));
 
-  const connect = async (e: FormEvent) => {
-    e.preventDefault();
+  const tried = useRef(false);
+  const connect = async () => {
+    tried.current = true;
     setBusy(true);
     try {
       const st = (await nicTuneApi.state(clusterId, target)).data;
+      onRead(st.nics);
       if (!st.ringRxMax && !st.ringTxMax && !st.channelsMax) {
         toast.error('튜닝할 값 없음', `${iface} 드라이버가 Ring·채널 조회를 지원하지 않거나 노드에 ethtool 이 없습니다`);
         return;
@@ -202,6 +232,18 @@ export function NicTunePopupPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const connectRef = useRef(connect);
+  connectRef.current = connect;
+  useEffect(() => {
+    if (autoConnect && !tried.current) void connectRef.current();
+  }, [autoConnect]);
+  const editLogin = () => {
+    setState(null);
+    setBase(null);
+    setRan(new Set());
+    setSeen(false);
   };
 
   const run = async (cmd: string, need?: NicTuneConfirmation) => {
@@ -223,7 +265,7 @@ export function NicTunePopupPage() {
       const ok = res?.status === 'ok';
       if (!ok) toast.error('명령 실패', res?.error || res?.stderr || `종료 코드 ${res?.exitCode ?? '없음'}`);
       if (r.stateError) toast.error('상태를 다시 읽지 못함', r.stateError);
-      if (r.state) setState(r.state);
+      if (r.state) show(r.state);
       const hint = hints.find((h) => h.cmd === cmd);
       if (hint?.id === 'arm' && ok) { setNow(Date.now()); setDeadline(Date.now() + goal.rollbackSec * 1000); }
       if (ok) {
@@ -249,6 +291,7 @@ export function NicTunePopupPage() {
   };
 
   const locked = step > 3;
+  const lock = armed ? '자동 원복이 켜져 있는 동안 대상을 바꿀 수 없음' : busy && state ? '명령 실행 중' : null;
   const goalRow = (label: string, cur: number | null, max: number | null, key: 'ringRx' | 'ringTx' | 'channels') => max != null && (
     <tr>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>{label}</th>
@@ -285,7 +328,7 @@ export function NicTunePopupPage() {
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-card px-4">
         <h1 className="text-sm font-semibold">{node} · {iface}</h1>
         <span className="truncate font-mono text-xs text-muted-foreground">
-          {[state?.host ?? sp.get('ip'), state?.bond].filter(Boolean).join(' · ')}
+          {[state?.host ?? ip, state?.bond ?? rows.find((r) => r.iface === iface)?.bond].filter(Boolean).join(' · ')}
         </span>
         <span className="flex-1" />
         {armed && (
@@ -294,18 +337,25 @@ export function NicTunePopupPage() {
           </span>
         )}
         {state && (
-          <button type="button" className={BTN_ICON} disabled={busy} onClick={() => void refresh()} title="현재 값 다시 읽기" aria-label="현재 값 다시 읽기">
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button type="button" className={BTN_ICON} disabled={busy || armed} onClick={editLogin} title="SSH 접속 정보" aria-label="SSH 접속 정보">
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button type="button" className={BTN_ICON} disabled={busy} onClick={() => void refresh()} title="현재 값 다시 읽기" aria-label="현재 값 다시 읽기">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         )}
       </header>
       <div className="flex min-h-0 flex-1">
         <aside className="w-56 shrink-0 overflow-y-auto border-r border-border bg-card p-4"><StepRail steps={steps} label="튜닝 단계" /></aside>
         <main className="flex min-w-0 flex-1 flex-col gap-2.5 p-4">
+          {rows.length > 0 && <NicNodeSheet rows={rows} live={live} iface={iface} lock={lock} onPick={onPick} />}
+          {!rows.length && rowsError && <p className="text-sm text-status-critical">저장된 현재 값을 읽지 못함 — {rowsError}</p>}
           {!state ? (
-            <form onSubmit={(e) => void connect(e)} className="flex max-w-md flex-col gap-3 rounded-xl border border-border bg-card p-5">
+            <form onSubmit={(e) => { e.preventDefault(); void connect(); }} className="flex max-w-md flex-col gap-3 rounded-xl border border-border bg-card p-5">
               <h2 className="text-sm font-semibold">SSH 접속</h2>
-              <NicSshFields ssh={ssh} />
+              <NicSshFields ssh={ssh} disabled={busy} />
               <button type="submit" className={cn(BTN_PRIMARY, 'self-end')} disabled={busy}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}접속
               </button>

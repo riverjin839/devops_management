@@ -28,8 +28,11 @@
 > **LACP 칸** — 커널 `bonding`(`/sys/class/net/<bond>/bonding/*` + `/proc/net/bonding/<bond>`)과 team·OVS 본딩을 읽는다. team·OVS 는 데몬에게 물어야 해(`teamdctl … state dump`·`ovs-appctl bond/show`·`lacp/show`, 보통 root·sudo)
 > **SSH 수집만** 채우고(`services/nic_watch/lag.py`), 에이전트 보고가 와도 상위가 그대로면 그 값을 유지한다 — 읽은 때는 Bond 칸 hover. 해시는 team `tx_hash`·OVS `bond_mode` 그대로라 기준과 비교하지 않고, miimon 과 OVS 의 Agg 는 없어 `—`.
 > 읽지 못한 상위(브리지, 수집 제외된 본딩, 조회 실패)는 Bond 칸에 이름을 흐리게, LACP 칸에 `—` 를 보이고 이유는 hover. 상위가 없는 NIC 은 빈칸. 명령 경로는 NIC 설정(`NicSettingsDialog`).
-> **튜닝 창**(`/nic-tune/popup`, `pages/NicTunePopupPage.tsx`, D-298) — Iface 의 튜닝 아이콘(operator 이상)이 여는 별도 창. SSH 접속(자격증명은 창 메모리에만) →
+> **튜닝 창**(`/nic-tune/popup`, `pages/NicTunePopupPage.tsx`, D-298) — Iface 의 튜닝 아이콘(operator 이상)이 여는 별도 창. SSH 접속(자격증명은 창 메모리에만, 포트·sudo 는 브라우저에 기억) →
 > 단계 레일(접속 → 현재 값 → 원복 준비 → 튜닝 → 확인 → 저장) · 명령 결과 · 입력줄 · 현재/목표/최대 표 · 단계별 명령 힌트(누르면 입력줄에 채움).
+> **현재 값 시트**(`components/manager/NicNodeSheet.tsx`, D-382) — 노드의 본딩(bond0, bond1 …)마다 모드·LACP rate·해시·miimon·up 하위 수 한 줄, 그 아래 하위 NIC 의 Link·Ring(현재·최대)·채널·Agg. 본딩 없는 NIC 은 「본딩 없는 NIC N ▸」로 접는다.
+> 접속 전에는 저장된 보고(`useNicInventory`, 「보고 · 3분 전」), 접속하면 노드에서 읽은 값(`/state`·`/run` 응답의 `nics`, 「SSH · …」) — 둘 중 새로운 쪽. 세션에 보관된 SSH 계정(D-304)이 있으면 열자마자 한 번 자동 접속하고, 실패하면 접속 폼을 보인다.
+> 줄을 누르면 튜닝 대상이 그 NIC 으로 바뀐다(처음 단계부터, 접속은 그대로) — 원복 타이머가 켜져 있거나 명령 실행 중에는 바꿀 수 없다. 접속 정보는 상단 열쇠 버튼으로 다시 연다.
 > Ring 목표는 RX·TX 따로 — 현재 값과 다른 쪽만 명령(`ethtool -G <if> rx N`)에 넣고, 비우면 그 항목은 바꾸지도 저장하지도 않는다.
 > Ring RX 최대·Ring TX 최대·채널 최대 명령 힌트는 접속 직후부터 단계와 상관없이 늘 보인다(이미 최대면 「이미 최대」로 비활성, 누르면 목표도 최대로 맞춘다). 목표 명령은 튜닝 단계에서 그 위에 나온다.
 > **묶음 튜닝 창**(`/nic-tune/group`, `pages/NicTuneGroupPage.tsx`, D-306) — DIFF 묶음 줄의 튜닝 아이콘이 묶음의 NIC 전부를 대상으로 연다(펼친 NIC 줄의 아이콘은 개별 창). 접속 정보·목표를 한 번 정하고 NIC 수를 입력해 확인하면
