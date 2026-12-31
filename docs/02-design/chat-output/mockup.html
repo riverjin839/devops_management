@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>채팅 출력 목업</title>
+<style>
+:root{--bg:#f7f7fa;--fg:#000;--card:#fff;--pri:#c4127f;--line:#dedede;--mut:#595959;--sec:#e7e7ec;--head:#eaeaf1;--link:#1d4ed8;--bad:#c81e1e;--sh:0 1px 2px rgb(0 0 0/.1),0 1px 4px rgb(0 0 0/.06)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 Pretendard,system-ui,sans-serif;padding:16px}
+h1.page{font-size:18px;margin-bottom:10px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;height:32px;padding:0 12px;cursor:pointer;box-shadow:0 1px 2px rgb(0 0 0/.1)}
+button:hover{border-color:var(--pri);color:var(--pri)}
+button.main{background:var(--pri);border-color:var(--pri);color:#fff}
+.bar{display:flex;gap:6px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:860px){.panes{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:8px;box-shadow:var(--sh);overflow:hidden;position:relative}
+.card>header{background:var(--head);padding:8px 14px;font-weight:700;display:flex;justify-content:space-between}
+.card>header small{font-weight:400;color:var(--mut)}
+.scroll{height:560px;overflow-y:auto;padding:16px;position:relative}
+.q{margin-left:auto;width:fit-content;max-width:85%;background:var(--sec);border-radius:8px;padding:8px 12px;white-space:pre-wrap}
+.turn{margin-bottom:20px}
+.who{font-size:12px;color:var(--mut);margin:14px 0 6px}
+.who b{color:var(--fg)}
+
+/* 현재: typography 플러그인이 없어 preflight 리셋 상태 그대로 */
+.old table{border-collapse:collapse}
+.old ul,.old ol{list-style:none}
+.old h3{font-size:inherit;font-weight:inherit}
+.old .plain{white-space:pre-wrap}
+.old pre{font:12px/1.4 ui-monospace,monospace;overflow-x:auto}
+.old .tw{box-shadow:none}
+.old .code{border:0}
+.old .code>div{display:none}
+.old code{font-family:ui-monospace,monospace}
+
+/* 개선 */
+.md{line-height:1.7;max-width:720px;word-break:keep-all;overflow-wrap:anywhere}
+.md>*{margin-bottom:10px}
+.md h3{font-size:15px;margin-top:18px}
+.md ul,.md ol{padding-left:20px}
+.md li{margin:2px 0}
+.md code{font:12.5px ui-monospace,monospace;background:var(--head);border-radius:4px;padding:1px 4px}
+.tw{overflow-x:auto;border-radius:8px;box-shadow:var(--sh)}
+.md table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.4}
+.md th{background:var(--head);text-align:left;padding:7px 10px;font-weight:700;white-space:nowrap}
+.md td{padding:7px 10px;border-top:3px solid var(--bg)}
+.md tbody tr:hover{background:#f3eefb}
+.md .num{text-align:right;font-variant-numeric:tabular-nums}
+.code{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.code>div{display:flex;justify-content:space-between;align-items:center;background:var(--head);padding:2px 6px 2px 12px;font-size:12px;color:var(--mut)}
+.code button{height:24px;font-size:12px;padding:0 8px}
+.code pre{padding:10px 12px;overflow-x:auto;font:12.5px/1.6 ui-monospace,monospace}
+.code pre code{background:none;padding:0}
+.cite{font-size:11px;color:var(--link);border:1px solid var(--line);border-radius:4px;padding:0 4px;vertical-align:super;line-height:1}
+.status{font-size:12px;color:var(--mut);margin-bottom:10px}
+.status.live{background:linear-gradient(90deg,var(--mut) 35%,#c9c9c9 50%,var(--mut) 65%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 1.4s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.status b{color:var(--bad);font-weight:600}
+details.status summary{cursor:pointer;width:fit-content}
+details.status table{margin-top:4px}
+details.status td{padding:2px 14px 2px 0}
+.acts{display:flex;gap:4px}
+.acts[hidden]{display:none}
+.acts button{height:28px;font-size:12px;padding:0 8px;box-shadow:none;border-color:transparent;color:var(--mut)}
+.jump{position:absolute;left:50%;bottom:12px;translate:-50% 0;border-radius:6px;box-shadow:var(--sh);display:none}
+.jump.on{display:block}
+.note{margin-top:12px;background:var(--card);border-radius:8px;box-shadow:var(--sh);overflow-x:auto}
+.note table{width:100%;border-collapse:collapse;font-size:13px}
+.note th{background:var(--head);text-align:left;padding:7px 12px}
+.note td{padding:7px 12px;border-top:3px solid var(--bg)}
+@media(prefers-reduced-motion:reduce){.status.live{animation:none;color:var(--mut)}}
+</style>
+</head>
+<body>
+<h1 class="page">채팅 출력 — 현재 · 개선</h1>
+<div class="bar">
+  <button class="main" id="play">재생</button>
+  <button id="skip">완성 화면</button>
+  <button id="speed" title="초당 글자 도착 속도">보통</button>
+</div>
+<div class="panes">
+  <section class="card">
+    <header>현재 <small>코드 기준 재현</small></header>
+    <div class="scroll old" id="old"></div>
+  </section>
+  <section class="card">
+    <header>개선</header>
+    <div class="scroll" id="new"></div>
+    <button class="jump" id="jump">↓ 최신</button>
+  </section>
+</div>
+<div class="note">
+  <table>
+    <thead><tr><th>항목</th><th>현재</th><th>개선</th></tr></thead>
+    <tbody>
+      <tr><td>마크다운 모양</td><td>제목·목록·표·코드 구분 없음</td><td>요소별 스타일, 표는 시트</td></tr>
+      <tr><td>생성 중</td><td>원문 기호 노출, 끝나면 화면 교체</td><td>처음부터 서식, 끝난 블록 고정</td></tr>
+      <tr><td>글자 흐름</td><td>도착 덩어리 그대로</td><td>프레임 단위 고른 출력</td></tr>
+      <tr><td>스크롤</td><td>글자마다 바닥으로 강제 이동</td><td>질문 상단 고정, 「↓ 최신」</td></tr>
+      <tr><td>조사 과정</td><td>표 펼침 뒤 접힘(높이 튐)</td><td>한 줄 상태, 누르면 펼침</td></tr>
+      <tr><td>코드</td><td>복사는 답 전체만</td><td>블록별 언어·복사</td></tr>
+    </tbody>
+  </table>
+</div>
+<script>
+const Q = 'payment 네임스페이스에서 파드가 계속 재시작해. 원인 확인해줘';
+const PREV_Q = 'prod 클러스터 노드 상태 알려줘';
+const PREV_A = '노드 12대 모두 **Ready** 입니다. 지난 24시간 안에 상태가 바뀐 노드는 없습니다 [1].';
+const A = `**payment-api** 파드 2개가 메모리 한도 초과(OOMKilled)로 재시작하고 있습니다. 한도 \`512Mi\` 에 실제 사용량이 닿습니다 [2].
+
+### 재시작 파드
+
+| 파드 | 재시작 | 마지막 종료 | 메모리 |
+|---|---:|---|---:|
+| payment-api-7d9f-x2kq | 14 | OOMKilled | 509Mi |
+| payment-api-7d9f-m8lp | 11 | OOMKilled | 505Mi |
+| payment-worker-5c4b-qq7t | 0 | - | 210Mi |
+
+### 근거
+
+- 종료 코드 \`137\`, 사유 \`OOMKilled\` [2]
+- 어제 18:20 배포 이후부터 시작 [3]
+- 노드 메모리는 여유가 있어 **노드 문제는 아닙니다** [4]
+
+### 확인 명령
+
+\`\`\`bash
+kubectl -n payment describe pod payment-api-7d9f-x2kq
+kubectl -n payment top pod --containers
+\`\`\`
+
+### 조치 제안
+
+1. 한도를 \`512Mi\` → \`1Gi\` 로 올려 재시작을 멈춥니다.
+2. 18:20 배포의 캐시 설정 변경을 검토합니다.
+
+조치는 **서비스 구성** 화면에서 직접 적용하세요.`;
+const STEPS = [['pods.list','payment','3개, 재시작 2개','0.4s'],['pods.describe','payment-api-…x2kq','OOMKilled','0.6s'],['changes.history','payment','18:20 배포','0.3s'],['nodes.metrics','전체','메모리 61%','0.5s']];
+
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const inline = s => esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[(\d)\]/g,'<span class="cite">$1</span>');
+
+// 빈 줄 기준 블록 분리(코드 펜스 안은 유지) — 끝난 블록은 다시 그리지 않는다.
+function blocks(src){
+  const out=[]; let cur=[], fence=false;
+  for(const l of src.split('\n')){
+    if(l.startsWith('```')) fence=!fence;
+    if(!l && !fence){ if(cur.length) out.push(cur.join('\n')); cur=[]; } else cur.push(l);
+  }
+  if(cur.length) out.push(cur.join('\n'));
+  return out;
+}
+// 생성 중 마지막 블록의 덜 닫힌 기호를 닫는다(실제 구현은 remend).
+function heal(b){
+  if(b.startsWith('```')) return b;
+  if((b.match(/\*\*/g)||[]).length%2) b=b.replace(/\*+$/,'')+'**';
+  if((b.match(/`/g)||[]).length%2) b+='`';
+  return b.replace(/\[\d?$/,'').replace(/\*\*\*\*$/,'');
+}
+function block(b){
+  const L=b.split('\n');
+  if(b.startsWith('```')){
+    const body=L.slice(1).filter(l=>!l.startsWith('`')).join('\n');
+    return `<div class="code"><div><span>${esc(L[0].slice(3))}</span><button class="cp">복사</button></div><pre><code>${esc(body)}</code></pre></div>`;
+  }
+  if(b.startsWith('#')) return `<h3>${inline(b.replace(/^#+\s*/,''))}</h3>`;
+  if(b.startsWith('|')){
+    const cells=l=>l.replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+    const head=cells(L[0]), al=L[1]?cells(L[1]).map(c=>c.endsWith(':')?' class="num"':''):[];
+    const rows=L.slice(2).map(l=>`<tr>${head.map((_,i)=>`<td${al[i]||''}>${inline(cells(l)[i]||'')}</td>`).join('')}</tr>`);
+    return `<div class="tw"><table><thead><tr>${head.map((h,i)=>`<th${al[i]||''}>${inline(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  }
+  for(const [re,tag] of [[/^- /,'ul'],[/^\d\. /,'ol']]) if(re.test(b)) return `<${tag}>${L.map(l=>`<li>${inline(l.replace(re,''))}</li>`).join('')}</${tag}>`;
+  return `<p>${L.map(inline).join('<br>')}</p>`;
+}
+function paint(el,src,live){
+  const bs=blocks(src);
+  bs.forEach((b,i)=>{
+    if(live && i===bs.length-1) b=heal(b);
+    let n=el.children[i];
+    if(!n){ n=document.createElement('div'); el.append(n); }
+    if(n.dataset.src!==b){ n.dataset.src=b; n.innerHTML=block(b); }
+  });
+}
+
+const old=document.getElementById('old'), neu=document.getElementById('new'), jump=document.getElementById('jump');
+const stepRows=n=>STEPS.slice(0,n).map((s,i)=>`<tr><td>${i+1}</td><td>${s[0]}</td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3]}</td></tr>`).join('');
+let timers=[], raf=0;
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+
+function setup(){
+  timers.forEach(clearTimeout); timers=[]; cancelAnimationFrame(raf);
+  for(const el of [old,neu]){
+    el.innerHTML=`<div class="turn"><div class="q">${PREV_Q}</div><div class="who"><b>Assistant</b></div><div class="ans ${el===neu?'md':''}"></div></div>
+    <div class="turn last"><div class="q">${Q}</div><div class="who"><b>Assistant</b></div><div class="st status"></div><div class="ans ${el===neu?'md':''}"></div><div class="acts" hidden><button>복사</button><button>다시 생성</button></div></div>`;
+    paint(el.querySelector('.ans'),PREV_A,false);
+  }
+  neu.querySelector('.last').style.minHeight=(neu.clientHeight-24)+'px';
+  old.scrollTop=old.scrollHeight;
+  neu.scrollTop=neu.querySelector('.last').offsetTop-16;
+  jump.classList.remove('on');
+}
+const oldDown=()=>old.scrollTo({top:old.scrollHeight,behavior:'smooth'});
+const checkJump=()=>{
+  const a=neu.querySelector('.last .acts'), end=a.hidden?neu.querySelector('.last .ans').getBoundingClientRect().bottom:a.getBoundingClientRect().bottom;
+  jump.classList.toggle('on', end>neu.getBoundingClientRect().bottom+8);
+};
+const oldTable=n=>`<table>${stepRows(n)}</table>`;
+const summary=()=>`<details class="status"><summary>조사 4단계 · 1.8s</summary><table>${stepRows(4)}</table></details>`;
+
+function finish(){
+  const o=old.querySelector('.last'), n=neu.querySelector('.last');
+  o.querySelector('.st').textContent='› 조사 과정 4단계 · 1.8s';
+  o.querySelector('.ans').className='ans'; o.querySelector('.ans').textContent=''; paint(o.querySelector('.ans'),A,false);
+  if(n.querySelector('.st')) n.querySelector('.st').outerHTML=summary();
+  paint(n.querySelector('.ans'),A,false);
+  o.querySelector('.acts').hidden=n.querySelector('.acts').hidden=false;
+  oldDown(); checkJump();
+}
+const speeds=[['보통',90],['느림',35],['빠름',300]]; let sp=0;
+
+function play(){
+  setup();
+  const ost=old.querySelector('.last .st'), nst=neu.querySelector('.last .st');
+  nst.classList.add('live'); nst.textContent='조사 중';
+  STEPS.forEach((s,i)=>later(()=>{
+    ost.innerHTML='⌄ 조사 과정'+oldTable(i+1); oldDown();
+    nst.textContent=`조사 중 · ${s[0]} (${i+1})`;
+  },400+i*500));
+  later(()=>{
+    nst.outerHTML=summary(); ost.textContent='› 조사 과정 4단계 · 1.8s';
+    const oa=old.querySelector('.last .ans'), na=neu.querySelector('.last .ans');
+    oa.classList.add('plain');
+    const t0=performance.now(); let got=0, shown=0, nextChunk=0, prev=t0;
+    const tick=now=>{
+      // 도착: 불규칙한 덩어리
+      if(now>=nextChunk && got<A.length){
+        const gap=80+Math.random()*340; got=Math.min(A.length,got+Math.ceil(speeds[sp][1]*gap/1000)); nextChunk=now+gap;
+        oa.textContent=A.slice(0,got)+'▌'; old.scrollTop=old.scrollHeight;
+      }
+      // 출력: 밀린 양에 비례해 프레임마다 고르게
+      const back=got-shown, dt=Math.min(now-prev,50); prev=now;
+      if(back>0){ shown=Math.min(got,shown+Math.max(1,Math.round(back*dt/220))); paint(na,A.slice(0,shown),true); checkJump(); }
+      if(shown<A.length) raf=requestAnimationFrame(tick); else finish();
+    };
+    raf=requestAnimationFrame(tick);
+  },2500);
+}
+
+document.getElementById('play').onclick=play;
+document.getElementById('skip').onclick=()=>{ setup(); finish(); };
+document.getElementById('speed').onclick=e=>{ sp=(sp+1)%speeds.length; e.target.textContent=speeds[sp][0]; };
+neu.addEventListener('scroll',checkJump);
+jump.onclick=()=>neu.scrollTo({top:neu.scrollHeight,behavior:'smooth'});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.cp'); if(!b) return;
+  navigator.clipboard?.writeText(b.closest('.code').querySelector('code').textContent).then(()=>{ b.textContent='복사됨'; setTimeout(()=>b.textContent='복사',1200); },()=>{ b.textContent='복사 막힘'; });
+});
+play();
+</script>
+</body>
+</html>
