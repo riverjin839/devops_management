@@ -282,6 +282,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
     }
     return (
       <KindPanel
+        key={key}
         clusterId={clusterId} ns={ns} kind={key} caps={caps[key]}
         onOpenDetail={onOpenDetail} onScale={onScale} onRestart={onRestart} onDelete={onDelete} onTerminal={onTerminal}
         onCordon={noopCordon} onDrain={noopDrain}

@@ -308,6 +308,7 @@ export function K8sManagePage() {
           )}
           {nsSel.ready && leaf.mode === 'kind' && leaf.kind && leaf.kind !== 'nodes' && leaf.kind !== 'pods' && (
             <ResourceTablePanel
+              key={leaf.kind} // 열 설정·창 상태는 종류마다 따로다
               clusterId={clusterId}
               kind={leaf.kind}
               caps={caps[leaf.kind]}

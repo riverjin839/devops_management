@@ -12,9 +12,10 @@ import logging
 import os
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Any, Callable, Optional
+from typing import Annotated, Any, Callable, Optional
 from uuid import UUID
 
 import yaml
@@ -28,7 +29,7 @@ from app.auth.deps import require_operator
 from app.database import get_db
 from app.models import Cluster
 from app.models.user import User
-from app.services import audit_logger
+from app.services import audit_logger, k8s_workload_image
 from app.services.k8s_client_pool import K8sClientError, get_api_client_for_path
 from app.services.k8s_concurrency import K8sConcurrencyLimited
 from app.services.kubeconfig import ensure_kubeconfig_file
@@ -509,13 +510,17 @@ def _svc_external(o) -> str:
     return ", ".join([*ips, *eips]) or "-"
 
 
+def _images_str(o) -> str:
+    return ", ".join(c.image or "-" for c in _g(o, "spec", "template", "spec", "containers", default=[]) or []) or "-"
+
+
 RESOURCE_COLUMNS: dict[str, dict[str, Any]] = {
-    "deployments": {"defs": [("pods", "Pods"), ("replicas", "Replicas")],
-        "fn": lambda o: {"pods": f"{_g(o,'status','ready_replicas',default=0) or 0}/{_g(o,'spec','replicas',default=0) or 0}", "replicas": str(_g(o,'spec','replicas',default=0) or 0)}},
-    "statefulsets": {"defs": [("pods", "Pods"), ("replicas", "Replicas")],
-        "fn": lambda o: {"pods": f"{_g(o,'status','ready_replicas',default=0) or 0}/{_g(o,'spec','replicas',default=0) or 0}", "replicas": str(_g(o,'spec','replicas',default=0) or 0)}},
-    "daemonsets": {"defs": [("desired", "Desired"), ("current", "Current"), ("ready", "Ready"), ("uptodate", "Up-to-date"), ("available", "Available")],
-        "fn": lambda o: {"desired": str(_g(o,'status','desired_number_scheduled',default=0) or 0), "current": str(_g(o,'status','current_number_scheduled',default=0) or 0), "ready": str(_g(o,'status','number_ready',default=0) or 0), "uptodate": str(_g(o,'status','updated_number_scheduled',default=0) or 0), "available": str(_g(o,'status','number_available',default=0) or 0)}},
+    "deployments": {"defs": [("pods", "Pods"), ("replicas", "Replicas"), ("images", "Images")],
+        "fn": lambda o: {"pods": f"{_g(o,'status','ready_replicas',default=0) or 0}/{_g(o,'spec','replicas',default=0) or 0}", "replicas": str(_g(o,'spec','replicas',default=0) or 0), "images": _images_str(o)}},
+    "statefulsets": {"defs": [("pods", "Pods"), ("replicas", "Replicas"), ("images", "Images")],
+        "fn": lambda o: {"pods": f"{_g(o,'status','ready_replicas',default=0) or 0}/{_g(o,'spec','replicas',default=0) or 0}", "replicas": str(_g(o,'spec','replicas',default=0) or 0), "images": _images_str(o)}},
+    "daemonsets": {"defs": [("desired", "Desired"), ("current", "Current"), ("ready", "Ready"), ("uptodate", "Up-to-date"), ("available", "Available"), ("images", "Images")],
+        "fn": lambda o: {"desired": str(_g(o,'status','desired_number_scheduled',default=0) or 0), "current": str(_g(o,'status','current_number_scheduled',default=0) or 0), "ready": str(_g(o,'status','number_ready',default=0) or 0), "uptodate": str(_g(o,'status','updated_number_scheduled',default=0) or 0), "available": str(_g(o,'status','number_available',default=0) or 0), "images": _images_str(o)}},
     "replicasets": {"defs": [("desired", "Desired"), ("current", "Current"), ("ready", "Ready")],
         "fn": lambda o: {"desired": str(_g(o,'spec','replicas',default=0) or 0), "current": str(_g(o,'status','replicas',default=0) or 0), "ready": str(_g(o,'status','ready_replicas',default=0) or 0)}},
     "replicationcontrollers": {"defs": [("desired", "Desired"), ("current", "Current"), ("ready", "Ready")],
@@ -586,6 +591,7 @@ class ResourceRow(BaseModel):
     namespace: Optional[str] = None
     summary: str = ""
     cols: dict[str, str] = {}
+    meta: list[Optional[str]] = []  # 응답 meta_columns 와 같은 순서의 라벨·어노테이션 값
     age_seconds: Optional[int] = None
 
 
@@ -597,6 +603,7 @@ class ColumnDef(BaseModel):
 class ResourceListResponse(BaseModel):
     kind: str
     columns: list[ColumnDef] = []
+    meta_columns: list[str] = []
     count: int
     truncated: bool
     cache: Optional[str] = None               # hit | stale | miss (목록 캐시 상태)
@@ -610,7 +617,39 @@ def list_kinds():
     return {"kinds": sorted(KIND_MAP.keys())}
 
 
-def _build_rows(kind: str, items) -> list[ResourceRow]:
+# ── 사용자 열 (라벨·어노테이션) ────────────────────────────────────────────────
+_META_COLUMN_MAX = 8
+_META_VALUE_MAX = 300
+_META_KEY_SAMPLE = 300  # 키 목록을 만들 때 읽는 오브젝트 수
+# 오브젝트 본문 전체가 들어 있다 — 크고, Secret 이면 값까지 담긴다.
+_META_HIDDEN_KEYS = frozenset({"kubectl.kubernetes.io/last-applied-configuration"})
+
+
+def _parse_meta(meta: list[str]) -> tuple[str, ...]:
+    """`label:<키>` · `annotation:<키>` 목록 검증. 중복은 하나로 합치고 순서는 지킨다."""
+    out = tuple(dict.fromkeys(meta))
+    if len(out) > _META_COLUMN_MAX:
+        raise HTTPException(status_code=422, detail=f"사용자 열은 {_META_COLUMN_MAX}개까지 추가할 수 있습니다.")
+    for m in out:
+        source, _, key = m.partition(":")
+        if source not in ("label", "annotation") or not key:
+            raise HTTPException(status_code=422, detail=f"사용자 열 형식이 올바르지 않습니다: {m[:120]}")
+        if key in _META_HIDDEN_KEYS:
+            raise HTTPException(status_code=422, detail=f"열로 볼 수 없는 어노테이션입니다: {key}")
+    return out
+
+
+def _meta_values(md, meta: tuple[str, ...]) -> list[Optional[str]]:
+    sources = {"label": md.labels or {}, "annotation": md.annotations or {}} if meta else {}
+    out: list[Optional[str]] = []
+    for m in meta:
+        source, _, key = m.partition(":")
+        v = sources[source].get(key)
+        out.append(v[:_META_VALUE_MAX] if v is not None else None)
+    return out
+
+
+def _build_rows(kind: str, items, meta: tuple[str, ...] = ()) -> list[ResourceRow]:
     """LIST 항목 → 공통 행. typed 모델과 `K8sObj`(원본 JSON 래퍼) 모두 받는다."""
     spec = KIND_MAP[kind]
     rows: list[ResourceRow] = []
@@ -633,6 +672,7 @@ def _build_rows(kind: str, items) -> list[ResourceRow]:
             namespace=o.metadata.namespace,
             summary=summ,
             cols=cols,
+            meta=_meta_values(o.metadata, meta),
             age_seconds=_age_seconds(o.metadata),
         ))
     rows.sort(key=lambda r: (r.namespace or "", r.name))
@@ -645,13 +685,16 @@ def list_resources(
     kind: str,
     namespace: Optional[str] = None,
     refresh: bool = False,
+    meta: Annotated[list[str], Query()] = [],
     db: Session = Depends(get_db),
 ):
     """kind 목록. 짧은 캐시(SWR) + single-flight — 같은 목록을 여러 사용자/탭이 열어도 LIST 1회.
 
     응답은 원본 JSON 으로 받아(`k8s_raw`) 모델 역직렬화 비용 없이 행을 만든다.
     `refresh=true` 는 캐시를 건너뛰고 새로 조회한다(동시 요청은 여전히 1건으로 합쳐짐).
+    `meta=label:<키>`·`meta=annotation:<키>` 를 주면 행의 `meta` 에 그 값을 순서대로 담는다.
     """
+    meta_cols = _parse_meta(meta)
     spec = KIND_MAP.get(kind)
     if spec is None:
         raise HTTPException(status_code=404, detail=f"지원하지 않는 종류: {kind}")
@@ -670,7 +713,7 @@ def list_resources(
             if cont:
                 kw["_continue"] = cont
             page = raw_call(fn, *args, timeout=_LIST_TIMEOUT, **kw)
-            rows.extend(_build_rows(kind, page.items))
+            rows.extend(_build_rows(kind, page.items, meta_cols))
             cont = page.metadata._continue if page.metadata else None
             if not cont or len(rows) >= _LIST_LIMIT:
                 return {"rows": rows[:_LIST_LIMIT], "truncated": bool(cont) or len(rows) > _LIST_LIMIT}
@@ -685,19 +728,58 @@ def list_resources(
         else:
             result = raw_call(spec["list_all"], api, timeout=_LIST_TIMEOUT)
         truncated = bool(result.metadata._continue) if result.metadata else False
-        rows = _build_rows(kind, result.items)
+        rows = _build_rows(kind, result.items, meta_cols)
         return {"rows": rows, "truncated": truncated}
 
     try:
-        data, meta = _list_cache.get((group, "list", kind, ns or ""), _load, refresh=refresh)
+        data, cache = _list_cache.get((group, "list", kind, ns or "", *meta_cols), _load, refresh=refresh)
     except Exception as e:  # noqa: BLE001
         raise _list_http_error(kind, e)
 
     col_spec = RESOURCE_COLUMNS.get(kind)
     columns = [ColumnDef(key=k, label=lbl) for k, lbl in (col_spec["defs"] if col_spec else [])]
     rows = data["rows"]
-    return ResourceListResponse(kind=kind, columns=columns, count=len(rows), truncated=data["truncated"],
-                                items=rows, cache=meta["cache"], cache_age_seconds=meta["age"])
+    return ResourceListResponse(kind=kind, columns=columns, meta_columns=list(meta_cols), count=len(rows),
+                                truncated=data["truncated"], items=rows, cache=cache["cache"],
+                                cache_age_seconds=cache["age"])
+
+
+class MetaKeysResponse(BaseModel):
+    labels: list[str]
+    annotations: list[str]
+    sampled: int
+    truncated: bool  # 표본보다 많다 — 드문 키는 빠질 수 있다
+
+
+@router.get("/{cluster_id}/resources/{kind}/meta-keys", response_model=MetaKeysResponse)
+def list_meta_keys(cluster_id: UUID, kind: str, namespace: Optional[str] = None, db: Session = Depends(get_db)):
+    """이 종류의 오브젝트에 달린 라벨·어노테이션 키 — 많이 쓰는 것부터(사용자 열 고르기)."""
+    spec = _spec_or_404(kind)
+    cluster = _require_cluster(cluster_id, db)
+    client = _api_client(cluster)
+    api = spec["api"](client)
+    ns = namespace if (namespace and "list_ns" in spec) else None
+
+    def _load() -> dict:
+        fn, args = (spec["list_ns"], (api, ns)) if ns else (spec["list_all"], (api,))
+        res = raw_call(fn, *args, timeout=_LIST_TIMEOUT, limit=_META_KEY_SAMPLE)
+        labels: Counter[str] = Counter()
+        annotations: Counter[str] = Counter()
+        items = res.items or []
+        for o in items:
+            labels.update((o.metadata.labels or {}).keys())
+            annotations.update((o.metadata.annotations or {}).keys() - _META_HIDDEN_KEYS)
+
+        def _ranked(c: Counter[str]) -> list[str]:
+            return sorted(c, key=lambda k: (-c[k], k))
+
+        return {"labels": _ranked(labels), "annotations": _ranked(annotations), "sampled": len(items),
+                "truncated": bool(res.metadata and res.metadata._continue)}
+
+    try:
+        return _list_cache.get((cache_group(client, cluster_id), "meta-keys", kind, ns or ""), _load)[0]
+    except Exception as e:  # noqa: BLE001
+        raise _list_http_error(kind, e)
 
 
 # ── 네임스페이스별 ResourceQuota 사용/한도 (Namespaces 목록 열) ─────────────────────
@@ -1205,6 +1287,112 @@ def restart_resource(
                         target_type="k8s", target_id=f"{kind}/{namespace}/{name}",
                         details={"cluster_id": str(cluster_id), "cluster": cluster.name}, request=request)
     return {"ok": True, "kind": kind, "namespace": namespace, "name": name, "restartedAt": now}
+
+
+class ContainerImage(BaseModel):
+    name: str
+    image: str
+    init: bool
+
+
+class RolloutStatus(BaseModel):
+    state: str  # done | progressing | failed | paused | manual
+    desired: int
+    target: int  # 새 이미지로 바뀌어야 하는 파드 수(StatefulSet partition 반영)
+    updated: int
+    ready: int
+    reason: Optional[str] = None
+
+
+class PodWaiting(BaseModel):
+    pod: str
+    container: str
+    reason: str
+    message: str
+
+
+class WorkloadImagesResponse(BaseModel):
+    containers: list[ContainerImage]
+    managed_by: Optional[str] = None
+    rollout: RolloutStatus
+    waiting: list[PodWaiting] = []
+
+
+class ImageChange(BaseModel):
+    container: str
+    current: str
+    image: str
+
+
+class SetImagesRequest(BaseModel):
+    changes: list[ImageChange]
+
+
+def _image_target(cluster_id: UUID, kind: str, db: Session):
+    if kind not in k8s_workload_image.IMAGE_KINDS:
+        raise HTTPException(status_code=400, detail=f"{kind} 은 이미지 변경을 지원하지 않습니다.")
+    cluster = _require_cluster(cluster_id, db)
+    client = _api_client(cluster)
+    return cluster, client, KIND_MAP[kind]["api"](client)
+
+
+@router.get("/{cluster_id}/resources/{kind}/{namespace}/{name}/images", response_model=WorkloadImagesResponse)
+def get_workload_images(cluster_id: UUID, kind: str, namespace: str, name: str, db: Session = Depends(get_db)):
+    """컨테이너별 현재 이미지와 롤아웃 진행. 진행 중·실패면 새 파드가 못 뜨는 사유도 함께."""
+    _, client, api = _image_target(cluster_id, kind, db)
+    try:
+        obj = client.sanitize_for_serialization(KIND_MAP[kind]["read"](api, namespace, name))
+    except Exception as e:  # noqa: BLE001
+        _raise_k8s_write(e, "이미지 조회")
+    containers = k8s_workload_image.containers_of(obj)
+    rollout = k8s_workload_image.rollout_of(kind, obj)
+    waiting: list[dict] = []
+    match_labels = ((obj.get("spec") or {}).get("selector") or {}).get("matchLabels") or {}
+    if rollout["state"] in ("progressing", "failed") and match_labels:
+        try:
+            pods = k8s_client.CoreV1Api(client).list_namespaced_pod(
+                namespace, label_selector=",".join(f"{k}={v}" for k, v in match_labels.items()), limit=200)
+            waiting = k8s_workload_image.waiting_reasons(
+                client.sanitize_for_serialization(pods.items), {c["image"] for c in containers})
+        except Exception as e:  # noqa: BLE001 — 파드를 못 읽어도 진행 수치는 보인다
+            logger.warning("이미지 변경 파드 사유 조회 실패 %s/%s/%s: %s", kind, namespace, name, e)
+    return {"containers": containers, "managed_by": k8s_workload_image.managed_by(obj), "rollout": rollout, "waiting": waiting}
+
+
+@router.post("/{cluster_id}/resources/{kind}/{namespace}/{name}/images")
+def set_workload_images(
+    cluster_id: UUID,
+    kind: str,
+    namespace: str,
+    name: str,
+    payload: SetImagesRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_operator),
+):
+    """컨테이너 이미지를 바꾼다(kubectl set image 와 같은 strategic merge patch)."""
+    cluster, client, api = _image_target(cluster_id, kind, db)
+    details: dict[str, Any] = {"cluster_id": str(cluster_id), "cluster": cluster.name}
+
+    def _audit(status: str) -> None:
+        audit_logger.record(db, action="k8s.set_image", actor=actor, status=status, target_type="k8s",
+                            target_id=f"{kind}/{namespace}/{name}", details=details, request=request)
+
+    try:
+        obj = client.sanitize_for_serialization(KIND_MAP[kind]["read"](api, namespace, name))
+        body, details["changes"] = k8s_workload_image.build_patch(obj, [c.model_dump() for c in payload.changes])
+        KIND_MAP[kind]["patch"](api, namespace, name, body)
+    except k8s_workload_image.ImageChangeError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except k8s_workload_image.ImageConflict as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        details["error"] = str(e)[:200]
+        _audit("failure")
+        _raise_k8s_write(e, "이미지 변경")
+    _invalidate_lists(cluster)
+    _audit("success")
+    return {"ok": True, "kind": kind, "namespace": namespace, "name": name}
 
 
 @router.delete("/{cluster_id}/resources/{kind}/{namespace}/{name}")
@@ -1949,6 +2137,7 @@ def resource_capabilities(cluster_id: UUID):
         caps[k] = {
             "scalable": k in SCALABLE_KINDS,
             "restartable": k in RESTARTABLE_KINDS,
+            "image_editable": k in k8s_workload_image.IMAGE_KINDS,
             "deletable": "delete" in spec,
             "editable": "read" in spec and k in _REPLACE_METHODS,
             "namespaced": bool(spec.get("namespaced", True)),
@@ -1972,24 +2161,31 @@ class NodeRichRow(BaseModel):
     mem_usage: Optional[str] = None
     unschedulable: bool = False
     age_seconds: Optional[int] = None
+    meta: list[Optional[str]] = []
 
 
 @router.get("/{cluster_id}/nodes")
-def list_nodes_rich(cluster_id: UUID, refresh: bool = False, db: Session = Depends(get_db)):
+def list_nodes_rich(
+    cluster_id: UUID,
+    refresh: bool = False,
+    meta: Annotated[list[str], Query()] = [],
+    db: Session = Depends(get_db),
+):
     """노드 목록 — Lens 대등 컬럼. usage 는 metrics-server 가용 시 best-effort.
 
     목록 캐시(SWR·single-flight)와 원본 JSON 파싱(`k8s_raw`)은 `list_resources` 와 동일."""
     cluster = _require_cluster(cluster_id, db)
     client = _api_client(cluster)
+    meta_cols = _parse_meta(meta)
     try:
-        body, meta = _list_cache.get((cache_group(client, cluster_id), "nodes-rich"), lambda: _load_nodes_rich(client),
-                                     refresh=refresh)
+        body, cache = _list_cache.get((cache_group(client, cluster_id), "nodes-rich", *meta_cols),
+                                      lambda: _load_nodes_rich(client, meta_cols), refresh=refresh)
     except Exception as e:  # noqa: BLE001
         raise _list_http_error("노드", e)
-    return {**body, "cache": meta["cache"], "cache_age_seconds": meta["age"]}
+    return {**body, "meta_columns": meta_cols, "cache": cache["cache"], "cache_age_seconds": cache["age"]}
 
 
-def _load_nodes_rich(client) -> dict:
+def _load_nodes_rich(client, meta: tuple[str, ...] = ()) -> dict:
     v1 = k8s_client.CoreV1Api(client)
     # 노드 목록은 작다 → watch cache(RV=0)에서 읽어 etcd quorum read 생략(RV=0 은 limit 무시·전량).
     nodes = raw_call(v1.list_node, limit=_LIST_LIMIT, timeout=_LIST_TIMEOUT, resource_version="0")
@@ -2040,6 +2236,7 @@ def _load_nodes_rich(client) -> dict:
             mem_usage=u.get("memory"),
             unschedulable=bool(n.spec.unschedulable) if n.spec else False,
             age_seconds=_age_seconds(n.metadata),
+            meta=_meta_values(n.metadata, meta),
         ))
     rows.sort(key=lambda r: r.name)
     return {"count": len(rows), "items": rows, "metrics_available": bool(usage)}
@@ -2069,6 +2266,7 @@ class PodRichRow(BaseModel):
     mem_usage: Optional[str] = None   # 예: "128Mi"
     warning_count: int = 0            # 최근 Warning 이벤트 수
     warning_reason: Optional[str] = None  # 최신 Warning reason
+    meta: list[Optional[str]] = []
 
 
 def _parse_cpu_to_millicores(v: str) -> Optional[float]:
@@ -2135,6 +2333,7 @@ def list_pods_rich(
     refresh: bool = False,
     limit: Optional[int] = None,
     cont: Optional[str] = Query(None, alias="continue"),
+    meta: Annotated[list[str], Query()] = [],
     db: Session = Depends(get_db),
 ):
     """파드 목록 — Lens 대등 컬럼 (컨테이너 색칸/재시작/소유자/노드/QoS/상태).
@@ -2152,15 +2351,16 @@ def list_pods_rich(
     cluster = _require_cluster(cluster_id, db)
     client = _api_client(cluster)
     ns = namespace or ""
+    meta_cols = _parse_meta(meta)
 
     def _aux() -> dict:
         return _list_cache.get((cache_group(client, cluster_id), "pods-aux", ns), lambda: _fetch_pods_aux(client, namespace),
                                refresh=refresh)[0]
 
     try:
-        body, meta = _list_cache.get(
-            (cache_group(client, cluster_id), "pods-rich", ns, page, cont or ""),
-            lambda: _load_pods_rich(client, namespace, limit=page, cont=cont, aux=_aux),
+        body, cache = _list_cache.get(
+            (cache_group(client, cluster_id), "pods-rich", ns, page, cont or "", *meta_cols),
+            lambda: _load_pods_rich(client, namespace, limit=page, cont=cont, aux=_aux, meta=meta_cols),
             refresh=refresh,
         )
     except ApiException as e:
@@ -2169,7 +2369,7 @@ def list_pods_rich(
         raise HTTPException(status_code=502, detail=f"파드 조회 실패: {str(e)[:200]}")
     except Exception as e:  # noqa: BLE001
         raise _list_http_error("파드", e)
-    return {**body, "cache": meta["cache"], "cache_age_seconds": meta["age"]}
+    return {**body, "meta_columns": meta_cols, "cache": cache["cache"], "cache_age_seconds": cache["age"]}
 
 
 def _fetch_pods_aux(client, namespace: Optional[str]) -> dict:
@@ -2238,7 +2438,8 @@ def _fetch_pods_aux(client, namespace: Optional[str]) -> dict:
 
 
 def _load_pods_rich(client, namespace: Optional[str], *, limit: int = _LIST_LIMIT,
-                    cont: Optional[str] = None, aux: Optional[Callable[[], dict]] = None) -> dict:
+                    cont: Optional[str] = None, aux: Optional[Callable[[], dict]] = None,
+                    meta: tuple[str, ...] = ()) -> dict:
     v1 = k8s_client.CoreV1Api(client)
     page_kw: dict[str, Any] = {"limit": limit}
     if cont:
@@ -2296,6 +2497,7 @@ def _load_pods_rich(client, namespace: Optional[str], *, limit: int = _LIST_LIMI
             mem_usage=u[1] if u else None,
             warning_count=w[0] if w else 0,
             warning_reason=w[1] if w else None,
+            meta=_meta_values(p.metadata, meta),
         ))
     rows.sort(key=lambda r: (r.namespace or "", r.name))
     token = (res.metadata._continue or None) if res.metadata else None

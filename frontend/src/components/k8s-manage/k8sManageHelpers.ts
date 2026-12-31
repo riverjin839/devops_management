@@ -14,6 +14,17 @@ export const CELL_LABEL: Record<K8sCellColor, string> = {
   green: '실행/정상', amber: '대기/준비안됨', red: '오류', gray: '종료/대기',
 };
 
+/** 사용자 열을 더하고 뺄 때 표를 비우지 않는다 — 열 부분(`base` 뒤)만 다른 키면 이전 목록을 그대로 보인다. */
+export function keepOnMetaChange(base: readonly unknown[]) {
+  return <T,>(prev: T | undefined, prevQuery?: { queryKey: readonly unknown[] }): T | undefined =>
+    base.every((v, i) => prevQuery?.queryKey[i] === v) ? prev : undefined;
+}
+
+/** 행의 사용자 열 값 — 응답이 아직 이 열을 담고 있지 않으면 null. */
+export function metaValue(row: { meta?: (string | null)[] }, metaColumns: string[] | undefined, col: string): string | null {
+  return row.meta?.[metaColumns?.indexOf(col) ?? -1] ?? null;
+}
+
 export function age(sec?: number | null): string {
   if (sec == null) return '-';
   if (sec < 60) return `${sec}s`;
