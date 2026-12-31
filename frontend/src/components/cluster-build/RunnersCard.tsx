@@ -30,7 +30,7 @@ function RunnerDialog({ value, taken, onSave, onClose }: { value: BuildRunner; t
   return (
     <FormDialog wide title="실행 클러스터" ok="확인" busy={false} disabled={taken.includes(d.clusterId) || !d.namespace} onSubmit={() => onSave(d)} onClose={onClose}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="클러스터" hint="이 클러스터 자신은 PEP 로 구축 작업을 할 수 없습니다">
+        <Field label="클러스터" hint="「PEP 가 있는 클러스터」는 PEP 의 ServiceAccount 로, 등록한 클러스터는 그 kubeconfig 로 접속합니다. 실행 클러스터 자신은 구축 작업을 할 수 없습니다">
           <select className={INPUT} value={d.clusterId} onChange={(e) => setD({ ...d, clusterId: e.target.value })}>
             <option value="" disabled={taken.includes('')}>{OWN}</option>{clusters.map((c) => <option key={c.id} value={c.id} disabled={taken.includes(c.id)}>{c.name}</option>)}</select>
         </Field>

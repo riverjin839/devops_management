@@ -133,6 +133,9 @@ class SettingsInput(BaseModel):
     nexus_user: str = Field(default="", max_length=200)
     nexus_password: Optional[str] = Field(default=None, max_length=500)     # 비우면 저장된 암호를 그대로 둔다
     nexus_verify_tls: bool = True
+    nexus_ca_cert: str = Field(default="", max_length=100_000)
+    runner_images: Literal["nexus", "origin"] = "nexus"
+    node_images: Literal["nexus", "origin"] = "nexus"
     repos: Optional[list[RepoRow]] = Field(default=None, max_length=30)     # 없으면 그대로 둔다
 
 

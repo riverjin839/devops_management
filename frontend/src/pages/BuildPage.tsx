@@ -1,4 +1,4 @@
-// K8S 구축(`/build`) — 구축에 등록한 클러스터와 마지막 작업, 그리고 부하 테스트 현황과 합격 기준(`?tab=bench`), 컴포넌트 버전(`?tab=versions`), 설정(`?tab=settings`). 클러스터 화면은 `/build/clusters/:id`.
+// K8S 구축(`/build`) — 구축에 등록한 클러스터와 마지막 작업, 그리고 부하 테스트 현황과 합격 기준(`?tab=bench`), Kubespray·컴포넌트 버전(`?tab=versions`), 설정(`?tab=settings`). 클러스터 화면은 `/build/clusters/:id`.
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -86,7 +86,7 @@ export function BuildPage() {
       )} />
       {tab === 'clusters' ? <Clusters onNew={() => navigate(BUILD_NEW)} onSettings={() => setParams({ tab: 'settings' })} />
         : tab === 'bench' ? <ClustersTab view={old || params.view === 'criteria' ? 'criteria' : 'status'} onView={(v) => setParams({ tab: 'bench', view: v })} />
-        : tab === 'versions' && settings.data ? <VersionsTab versions={settings.data.versions} /> : settings.isError ? <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
+        : tab === 'versions' && settings.data ? <VersionsTab settings={settings.data} /> : settings.isError ? <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />
           : settings.data ? <><SettingsTab settings={settings.data} /><LoadTestSettings /></> : <LoadingState />}
       {open && <RegisterDialog existing={list?.unregistered ?? []} onClose={() => setOpen(false)} />}
     </PageShell>

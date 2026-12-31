@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
+import ssl
 from typing import Any, Optional
 
 from sqlalchemy.orm import Session
@@ -27,7 +28,9 @@ DEFAULTS: dict[str, Any] = {
     "forks": 0, "pod_spare_pct": 30, "pods_pool": "10.232.0.0/13, 172.16.0.0/12", "cp_min_cpu": 4, "cp_min_memory_gb": 8,
     "runners": [], "default_runner": "",
     # 받는 곳(D-378). repos 는 {원본: 대신 쓸 주소} — Nexus 방식에서 빈 원본은 직접 받는다
-    "repo_mode": "direct", "nexus_url": "", "nexus_user": "", "nexus_password_encrypted": None, "nexus_verify_tls": True, "repos": {},
+    "repo_mode": "direct", "nexus_url": "", "nexus_user": "", "nexus_password_encrypted": None, "nexus_verify_tls": True, "nexus_ca_cert": "", "repos": {},
+    # nexus — 이미지 주소를 Nexus 로 바꿔 받는다 · origin — 원본 이름 그대로(containerd 미러가 돌려 받는 곳, D-380)
+    "runner_images": "nexus", "node_images": "nexus",
 }
 # 실행 클러스터 1개. ``cluster_id`` 가 비면 PEP 가 떠 있는 클러스터. ``ready`` 는 마지막 준비 확인 {ok, at, error}
 RUNNER: dict[str, Any] = {
@@ -76,8 +79,9 @@ def images(cfg: dict[str, Any], r: dict[str, Any]) -> dict[str, str]:
     """실행 클러스터가 실제로 쓸 이미지. 보고기는 지금 PEP 버전을 쓴다."""
     from app.main import app     # 버전의 원천은 FastAPI(version=…) 하나다(릴리스가 여기를 올린다)
 
-    image = r["image"] if r["image"] not in ("", _AUTO_IMAGE) else f"{RP.base(cfg, 'quay.io')}/kubespray/kubespray:{{version}}"
-    reporter = r["reporter_image"] or f"{RP.base(cfg, 'ghcr.io')}/riverjin839/devops_management/build-reporter:{app.version}"
+    base = (lambda origin: origin) if cfg["runner_images"] == "origin" else (lambda origin: RP.base(cfg, origin))
+    image = r["image"] if r["image"] not in ("", _AUTO_IMAGE) else f"{base('quay.io')}/kubespray/kubespray:{{version}}"
+    reporter = r["reporter_image"] or f"{base('ghcr.io')}/riverjin839/devops_management/build-reporter:{app.version}"
     return {"image": image, "reporter_image": reporter}
 
 
@@ -170,6 +174,11 @@ def _apply_repos(cfg: dict[str, Any], patch: dict[str, Any]) -> None:
         if user and (url != cfg["nexus_url"] or off):
             raise ValueError("Nexus 주소나 인증서 검증을 바꾸려면 암호를 다시 입력하세요 — 저장된 암호를 다른 서버로 보내지 않습니다")
     patch["nexus_url"], patch["nexus_user"] = url, user
+    if ca := patch.get("nexus_ca_cert", "").strip():
+        try:
+            ssl.create_default_context(cadata=ca)
+        except (ssl.SSLError, ValueError) as e:
+            raise ValueError("저장소 CA 인증서를 읽을 수 없습니다 — PEM 전체를 붙여 넣으세요") from e
     if not user:
         cfg["nexus_password_encrypted"] = None
     elif password:

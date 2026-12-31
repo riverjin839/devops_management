@@ -837,3 +837,21 @@ def test_empty_reporter_image_can_be_prepared(world):
     world.call("POST", "/cluster-build/probes", {"kind": "prepare", "runner": ""}, role="admin")
     _, job = world.jobs[-1]
     assert job["spec"]["template"]["spec"]["initContainers"][0]["image"].startswith("ghcr.io/riverjin839/devops_management/build-reporter:")
+
+
+def test_own_cluster_denial_names_the_service_account(world, monkeypatch):
+    monkeypatch.setattr(JOB, "denied", lambda _c, ns: f"{ns} 에서 jobs create 권한 없음")
+    got = world.call("POST", "/cluster-build/probes", {"kind": "prepare", "runner": ""}, role="admin")
+    assert got["status"] == "failed" and "ServiceAccount" in got["error"]
+
+
+def test_original_image_names_keep_kubespray_defaults():
+    repos = {"quay.io": "nx/docker-quay", "github.com": "https://nx/repository/raw-github"}
+    cfg = _cfg(repo_mode="nexus", repos=repos, runner_images="origin", node_images="origin")
+    assert ST.images(cfg, {**ST.RUNNER})["image"].startswith("quay.io/")
+    assert RP.variables(cfg) == {"github_url": "https://nx/repository/raw-github"}      # 파일은 그대로 Nexus 로
+    checked = {r["origin"]: r["ok"] for r in RP.check_origins(cfg, httpx.MockTransport(lambda _r: httpx.Response(200)))}
+    assert checked["quay.io"] is None and checked["github.com"] is True
+    # 실행 클러스터만 미러를 쓰면 새 노드는 Nexus 주소를 받는다
+    mixed = {**cfg, "node_images": "nexus"}
+    assert RP.variables(mixed)["quay_image_repo"] == "nx/docker-quay" and ST.images(mixed, {**ST.RUNNER})["image"].startswith("quay.io/")
