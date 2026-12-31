@@ -1971,11 +1971,25 @@ export const notificationsApi = {
 
 export const k8sResourcesApi = {
   // refresh=true: 서버 목록 캐시(SWR)를 건너뛰고 새로 조회 — 수동 "새로고침" 버튼 전용
-  list: (clusterId: string, kind: string, namespace?: string, refresh?: boolean) =>
+  // meta: 사용자 열(`label:<키>` · `annotation:<키>`)
+  list: (clusterId: string, kind: string, namespace?: string, refresh?: boolean, meta: string[] = []) =>
     api.get<import('@/types').K8sResourceListResponse>(
       `/k8s/${clusterId}/resources/${kind}`,
-      { params: { ...(namespace ? { namespace } : {}), ...(refresh ? { refresh: true } : {}) }, timeout: 120_000 },
+      {
+        params: { ...(namespace ? { namespace } : {}), ...(refresh ? { refresh: true } : {}), meta },
+        paramsSerializer: { indexes: null },
+        timeout: 120_000,
+      },
     ),
+  metaKeys: (clusterId: string, kind: string, namespace?: string) =>
+    api.get<import('@/types').K8sMetaKeys>(
+      `/k8s/${clusterId}/resources/${kind}/meta-keys`,
+      { params: namespace ? { namespace } : {}, timeout: 60_000 },
+    ),
+  images: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sWorkloadImages>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/images`),
+  setImages: (clusterId: string, kind: string, namespace: string, name: string, changes: import('@/types').K8sImageChange[]) =>
+    api.post<import('@/types').K8sWriteResult>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/images`, { changes }),
   /** NS 별 ResourceQuota 사용/한도 요약(전 NS quota 1회 LIST) — Namespaces 목록의 Quota 열 */
   namespaceQuotas: (clusterId: string, refresh?: boolean) =>
     api.get<import('@/types').K8sNamespaceQuotaResponse>(
@@ -1995,17 +2009,21 @@ export const k8sResourcesApi = {
     api.get<import('@/types').K8sCapabilitiesResponse>(`/k8s/${clusterId}/resources-capabilities`),
   kindAvailability: (clusterId: string) =>
     api.get<import('@/types').KindAvailabilityResponse>(`/k8s/${clusterId}/kind-availability`, { timeout: 60_000 }),
-  richNodes: (clusterId: string, refresh?: boolean) =>
-    api.get<import('@/types').K8sNodesResponse>(`/k8s/${clusterId}/nodes`, { params: refresh ? { refresh: true } : undefined, timeout: 60_000 }),
+  richNodes: (clusterId: string, refresh?: boolean, meta: string[] = []) =>
+    api.get<import('@/types').K8sNodesResponse>(`/k8s/${clusterId}/nodes`, {
+      params: { ...(refresh ? { refresh: true } : {}), meta }, paramsSerializer: { indexes: null }, timeout: 60_000,
+    }),
   /** opts.limit 을 주면 페이지 조회 — 응답 continueToken 을 다음 호출의 opts.cont 로 넘긴다. */
-  richPods: (clusterId: string, namespace?: string, opts?: { refresh?: boolean; limit?: number; cont?: string }) =>
+  richPods: (clusterId: string, namespace?: string, opts?: { refresh?: boolean; limit?: number; cont?: string; meta?: string[] }) =>
     api.get<import('@/types').K8sPodsResponse>(`/k8s/${clusterId}/pods`, {
       params: {
         ...(namespace ? { namespace } : {}),
         ...(opts?.refresh ? { refresh: true } : {}),
         ...(opts?.limit ? { limit: opts.limit } : {}),
         ...(opts?.cont ? { continue: opts.cont } : {}),
+        meta: opts?.meta ?? [],
       },
+      paramsSerializer: { indexes: null },
       timeout: 120_000,
     }),
   podsSummary: (clusterId: string) =>

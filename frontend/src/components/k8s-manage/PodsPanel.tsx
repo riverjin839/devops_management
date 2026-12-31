@@ -1,5 +1,5 @@
 import { CLUSTER_BASE } from '@/lib/clusterHref';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ScrollText, Trash2, Terminal, Search, RefreshCw } from 'lucide-react';
 import { Virtuoso } from 'react-virtuoso';
@@ -11,11 +11,13 @@ import { k8sResourcesApi } from '@/services/api';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { ColumnToggle } from '@/components/k8s/ColumnToggle';
 import { useColumnPrefs } from '@/hooks/useColumnPrefs';
+import { metaColumnLabel, metaColumnTitle, useMetaColumns } from '@/hooks/useMetaColumns';
 import type { K8sResourceCapability, K8sPodRichRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn, formatNumber } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
-import { CELL_BG, STATUS_TEXT, CELL_LABEL, age, errMsg } from './k8sManageHelpers';
+import { CELL_BG, STATUS_TEXT, CELL_LABEL, age, errMsg, keepOnMetaChange, metaValue } from './k8sManageHelpers';
+import { MetaColumnDialog } from './MetaColumnDialog';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
 import { SHEET_HEAD } from '@/components/ui/sheet';
@@ -46,10 +48,13 @@ export function PodsPanel(p: PodsPanelProps) {
   const serverNs = nsArr.length === 1 ? nsArr[0] : undefined;
   // 'paged' 구분자: 무한 스크롤 캐시(pages 배열)는 NamespaceDashboardPanel 의 일반 목록 캐시와
   // 모양이 달라 같은 키를 쓰면 안 된다. 'k8s-mng-list' 접두사는 유지해 쓰기 후 무효화(reloadList)는 그대로.
-  const podsKey = useMemo(
+  const { columns: metaCols, toggle: toggleMeta } = useMetaColumns('pods');
+  const [customizing, setCustomizing] = useState(false);
+  const baseKey = useMemo(
     () => ['k8s-mng-list', clusterId, 'pods', 'paged', serverNs ?? (nsArr.length > 1 ? 'multi' : 'all')],
     [clusterId, serverNs, nsArr.length],
   );
+  const podsKey = [...baseKey, ...metaCols];
   const forceRef = useRef(false);
   const {
     data, isLoading, isError, error, isFetching, fetchNextPage, hasNextPage, isFetchingNextPage,
@@ -60,9 +65,10 @@ export function PodsPanel(p: PodsPanelProps) {
       // 수동 새로고침은 첫 페이지만 서버 캐시를 건너뛴다(이어지는 페이지는 새 토큰으로 조회).
       const refresh = !pageParam && forceRef.current;
       if (!pageParam) forceRef.current = false;
-      return (await k8sResourcesApi.richPods(clusterId, serverNs, { refresh, limit: POD_PAGE_SIZE, cont: pageParam })).data;
+      return (await k8sResourcesApi.richPods(clusterId, serverNs, { refresh, limit: POD_PAGE_SIZE, cont: pageParam, meta: metaCols })).data;
     },
     getNextPageParam: (last) => last.continueToken ?? undefined,
+    placeholderData: keepOnMetaChange(baseKey),
     enabled: !!clusterId,
   });
   // 새로고침: 쌓인 페이지를 버리고 첫 페이지부터(옛 continue 토큰 재사용 방지 — 410 만료 복구도 이 경로)
@@ -83,7 +89,7 @@ export function PodsPanel(p: PodsPanelProps) {
     if (selectedNs.size > 1) list = list.filter((r) => r.namespace && selectedNs.has(r.namespace));
     const q = search.trim().toLowerCase();
     if (!q) return list;
-    return list.filter((r) => `${r.name} ${r.namespace ?? ''} ${r.phase} ${r.node ?? ''} ${r.controlledBy ?? ''}`.toLowerCase().includes(q));
+    return list.filter((r) => `${r.name} ${r.namespace ?? ''} ${r.phase} ${r.node ?? ''} ${r.controlledBy ?? ''} ${(r.meta ?? []).join(' ')}`.toLowerCase().includes(q));
   }, [allItems, search, selectedNs]);
 
   // 토글 가능 컬럼 (이름/상태/동작은 항상 표시)
@@ -101,7 +107,7 @@ export function PodsPanel(p: PodsPanelProps) {
   const { hidden, toggle, isHidden } = useColumnPrefs('pods');
   const visibleCols = PODS_TOGGLE_COLS.filter((c) => !hidden.has(c.key));
   const gridStyle = {
-    gridTemplateColumns: ['minmax(160px,1.6fr)', ...visibleCols.map((c) => c.width), '110px', '110px'].join(' '),
+    gridTemplateColumns: ['minmax(160px,1.6fr)', ...visibleCols.map((c) => c.width), ...metaCols.map(() => 'minmax(80px,1fr)'), '110px', '110px'].join(' '),
   };
 
   return (
@@ -117,17 +123,18 @@ export function PodsPanel(p: PodsPanelProps) {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이름/노드/소유자 검색"
             className={cn(fieldClass, 'h-7 pl-7 pr-2 text-sm w-52')} />
         </div>
-        <ColumnToggle columns={PODS_TOGGLE_COLS} hidden={hidden} onToggle={toggle} />
+        <ColumnToggle columns={PODS_TOGGLE_COLS} hidden={hidden} onToggle={toggle} onCustomize={() => setCustomizing(true)} />
         <button onClick={forceRefetch} title="새로고침" aria-label="새로고침" className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground">
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
         </button>
       </>}
     >
       <div className="overflow-x-auto">
-      <div className="min-w-[900px]">
+      <div style={{ minWidth: 900 + metaCols.length * 88 }}>
       <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={gridStyle}>
         <span>이름</span>
         {visibleCols.map((c) => <span key={c.key} className={c.key === 'age' ? 'text-right' : ''}>{c.label}</span>)}
+        {metaCols.map((c) => <span key={c} className="truncate" title={metaColumnTitle(c)}>{metaColumnLabel(c)}</span>)}
         <span>상태</span><span className="text-right pr-2">동작</span>
       </div>
       {isLoading ? (
@@ -167,6 +174,10 @@ export function PodsPanel(p: PodsPanelProps) {
                 {!isHidden('node') && <span className="truncate text-muted-foreground" title={r.node ?? ''}>{r.node ?? '—'}</span>}
                 {!isHidden('qos') && <span className="truncate text-muted-foreground">{r.qos ?? '—'}</span>}
                 {!isHidden('age') && <span className="text-right text-muted-foreground tabular-nums">{age(r.ageSeconds)}</span>}
+                {metaCols.map((c) => {
+                  const v = metaValue(r, pages?.[0]?.metaColumns, c);
+                  return <span key={c} className="truncate text-muted-foreground" title={v ?? ''}>{v ?? '—'}</span>;
+                })}
                 <span className={`truncate font-medium ${STATUS_TEXT[r.statusColor]}`} title={r.phase}>
                   <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 ${CELL_BG[r.statusColor]}`} />{r.phase}
                 </span>
@@ -213,6 +224,9 @@ export function PodsPanel(p: PodsPanelProps) {
         )}
         {metricsAvailable === false ? ' · metrics-server 없음(CPU/MEM 생략)' : ''} · 컨테이너 색칸: 초록=실행/정상, 노랑=대기/준비안됨, 빨강=오류, 회색=종료/대기
       </div>
+      {customizing && (
+        <MetaColumnDialog clusterId={clusterId} kind="pods" namespace={serverNs} columns={metaCols} onToggle={toggleMeta} onClose={() => setCustomizing(false)} />
+      )}
     </MacCard>
   );
 }

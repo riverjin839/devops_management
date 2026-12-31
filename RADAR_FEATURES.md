@@ -329,4 +329,4 @@
 |---|---|
 | PEP 에 있음 ● | 리소스 브라우저 · Timeline(변경 기록) · Helm · 리소스 비교(클러스터 간 포함) · 워크로드 지표 · 업그레이드 영향 · 인증(OIDC·LDAP·SSO) |
 | 일부만 ◐ | Issues 대기열 · 토폴로지 · TLS 만료 · 트래픽(Cilium/Hubble 중심) · 비용 · 감사(9규칙 vs 48) · 경로 진단(프로브·HTTPRoute·Gateway 없음) · MCP(조회 20·실행 7, 클러스터 변경 없음) · GitOps(ArgoCD 수집만) · RBAC(발급 화면만) · 단축키(⌘K 만) |
-| 없음 ○ | 이미지 파일 탐색 · Flux · Karpenter · 배포 이미지 취약점(Trivy) · AI 조사(Investigate) · 라벨·어노테이션 사용자 열 · 워크로드 이미지 바로 변경 |
+| 없음 ○ | 이미지 파일 탐색 · Flux · Karpenter · 배포 이미지 취약점(Trivy) · AI 조사(Investigate) |

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Trash2, RotateCw, Scaling, Pencil, Search, RefreshCw, ArrowDownWideNarrow } from 'lucide-react';
+import { Package, Trash2, RotateCw, Scaling, Pencil, Search, RefreshCw, ArrowDownWideNarrow } from 'lucide-react';
 import { Virtuoso } from 'react-virtuoso';
 import { useQuery } from '@tanstack/react-query';
 import { MacCard } from '@/components/ui/MacCard';
@@ -11,10 +11,13 @@ import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { ColumnToggle } from '@/components/k8s/ColumnToggle';
 import { NsQuotaCell } from './NsQuotaCell';
 import { useColumnPrefs } from '@/hooks/useColumnPrefs';
+import { metaColumnLabel, metaColumnTitle, useMetaColumns } from '@/hooks/useMetaColumns';
 import type { K8sResourceRow, K8sResourceCapability, K8sNamespaceQuotaRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn, formatNumber } from '@/lib/utils';
-import { age, errMsg } from './k8sManageHelpers';
+import { ImageDialog } from './ImageDialog';
+import { age, errMsg, keepOnMetaChange, metaValue } from './k8sManageHelpers';
+import { MetaColumnDialog } from './MetaColumnDialog';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
 import { SHEET_HEAD } from '@/components/ui/sheet';
@@ -49,14 +52,20 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
   const serverNs = isNamespaced && nsArr.length === 1 ? nsArr[0] : undefined;
 
   // 수동 새로고침만 서버 목록 캐시를 건너뛴다(자동 재조회·탭 전환은 캐시 사용).
+  const { columns: metaCols, toggle: toggleMeta } = useMetaColumns(kind);
+  const [customizing, setCustomizing] = useState(false);
+  const [imageTarget, setImageTarget] = useState<{ namespace: string; name: string } | null>(null);
+  const listKey = ['k8s-mng-list', clusterId, kind, serverNs ?? (nsArr.length > 1 ? 'multi' : 'all')];
+
   const forceRef = useRef(false);
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['k8s-mng-list', clusterId, kind, serverNs ?? (nsArr.length > 1 ? 'multi' : 'all')],
+    queryKey: [...listKey, ...metaCols],
     queryFn: async () => {
       const refresh = forceRef.current;
       forceRef.current = false;
-      return (await k8sResourcesApi.list(clusterId, kind, serverNs, refresh)).data;
+      return (await k8sResourcesApi.list(clusterId, kind, serverNs, refresh, metaCols)).data;
     },
+    placeholderData: keepOnMetaChange(listKey),
     enabled: !!clusterId,
   });
   // Namespaces 목록 전용 — NS 별 ResourceQuota 사용/한도(전 NS quota 1회 조회). 실패해도 목록은 그대로 보인다.
@@ -91,7 +100,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
     let list = data?.items ?? [];
     if (isNamespaced && selectedNs.size > 1) list = list.filter((r) => r.namespace && selectedNs.has(r.namespace));
     const q = search.trim().toLowerCase();
-    if (q) list = list.filter((r) => `${r.name} ${r.namespace ?? ''} ${r.summary} ${Object.values(r.cols ?? {}).join(' ')}`.toLowerCase().includes(q));
+    if (q) list = list.filter((r) => `${r.name} ${r.namespace ?? ''} ${r.summary} ${Object.values(r.cols ?? {}).join(' ')} ${(r.meta ?? []).join(' ')}`.toLowerCase().includes(q));
     if (isNsList && sortByQuota) {
       list = [...list].sort((a, b) => (quotaByNs.get(b.name)?.maxRatio ?? -1) - (quotaByNs.get(a.name)?.maxRatio ?? -1));
     }
@@ -111,14 +120,18 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
   const columns = allColumns.filter((c) => !hidden.has(c.key) && !c.key.startsWith('quota:'));
   const visibleQuotaCols = quotaColumns.filter((c) => !hidden.has(c.key));
   const useSummary = (data?.columns ?? []).length === 0;
-  const gridTemplate = [
+  const gridTracks = [
     'minmax(160px,1.6fr)',
     isNamespaced ? '130px' : '',
-    ...(useSummary ? ['minmax(120px,1.5fr)'] : columns.map(() => 'minmax(70px,1fr)')),
+    ...(useSummary ? ['minmax(120px,1.5fr)'] : columns.map((c) => (c.key === 'images' ? 'minmax(110px,2fr)' : 'minmax(70px,1fr)'))),
+    ...metaCols.map(() => 'minmax(72px,1fr)'),
     ...visibleQuotaCols.map(() => 'minmax(118px,1fr)'),
     '60px',
     '170px',
-  ].filter(Boolean).join(' ');
+  ].filter(Boolean);
+  // 열 최소 폭의 합 + 사이 간격(8) + 좌우 여백(32) — 이보다 좁으면 가로로 민다
+  const minWidth = Math.max(760, gridTracks.reduce((w, t) => w + Number(/\d+/.exec(t)?.[0]) + 8, 24));
+  const gridTemplate = gridTracks.join(' ');
 
   return (
     <MacCard
@@ -148,7 +161,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
             <ArrowDownWideNarrow className="w-3.5 h-3.5" />
           </button>
         )}
-        <ColumnToggle columns={allColumns} hidden={hidden} onToggle={toggle} />
+        <ColumnToggle columns={allColumns} hidden={hidden} onToggle={toggle} onCustomize={() => setCustomizing(true)} />
         <button onClick={forceRefetch} title="새로고침" aria-label="새로고침" className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground">
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching || quotaQ.isFetching ? 'animate-spin' : ''}`} />
         </button>
@@ -156,11 +169,12 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
     >
 
       <div className="overflow-x-auto">
-      <div className="min-w-[760px]">
+      <div style={{ minWidth }}>
       <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={{ gridTemplateColumns: gridTemplate }}>
         <span>이름</span>
         {isNamespaced && <span>네임스페이스</span>}
         {useSummary ? <span>요약</span> : columns.map((c) => <span key={c.key} className="truncate">{c.label}</span>)}
+        {metaCols.map((c) => <span key={c} className="truncate" title={metaColumnTitle(c)}>{metaColumnLabel(c)}</span>)}
         {visibleQuotaCols.map((c) => <span key={c.key} className="truncate">{c.label}</span>)}
         <span className="text-right">Age</span>
         <span className="text-right pr-2">동작</span>
@@ -186,15 +200,24 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
                   <span className="truncate text-muted-foreground">{r.summary}</span>
                 ) : (
                   columns.map((c) => (
-                    <span key={c.key} className="truncate text-muted-foreground" title={r.cols?.[c.key] ?? ''}>{r.cols?.[c.key] ?? '—'}</span>
+                    <span key={c.key} className="min-w-0 truncate text-muted-foreground" title={r.cols?.[c.key] ?? ''}>
+                      {c.key === 'images' ? <MiddleTruncate text={r.cols?.images ?? '—'} /> : r.cols?.[c.key] ?? '—'}
+                    </span>
                   ))
                 )}
+                {metaCols.map((c) => {
+                  const v = metaValue(r, data?.metaColumns, c);
+                  return <span key={c} className="truncate text-muted-foreground" title={v ?? ''}>{v ?? '—'}</span>;
+                })}
                 {visibleQuotaCols.map((c) => (
                   <NsQuotaCell key={c.key} label={c.label} cell={quotaByNs.get(r.name)?.cells[c.res]} />
                 ))}
                 <span className="text-right text-muted-foreground tabular-nums">{age(r.ageSeconds)}</span>
                 <div className="flex items-center justify-end gap-1">
                   <RoleGate allow={['admin', 'operator']}>
+                    {caps?.imageEditable && (
+                      <IconBtn title="이미지 변경" onClick={() => setImageTarget({ namespace: ns, name: r.name })}><Package className="w-3.5 h-3.5" /></IconBtn>
+                    )}
                     {caps?.scalable && (
                       <IconBtn title="scale" onClick={() => p.onScale(kind, ns, r.name)}><Scaling className="w-3.5 h-3.5" /></IconBtn>
                     )}
@@ -224,6 +247,10 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
           : quotaQ.isLoading ? ' · Quota 불러오는 중…' : null
         )}
       </div>
+      {customizing && (
+        <MetaColumnDialog clusterId={clusterId} kind={kind} namespace={serverNs} columns={metaCols} onToggle={toggleMeta} onClose={() => setCustomizing(false)} />
+      )}
+      {imageTarget && <ImageDialog clusterId={clusterId} kind={kind} {...imageTarget} onClose={() => setImageTarget(null)} />}
     </MacCard>
   );
 }

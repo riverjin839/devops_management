@@ -3450,6 +3450,8 @@ export interface K8sResourceRow {
   namespace?: string | null;
   summary: string;
   cols?: Record<string, string>;
+  /** 응답 `metaColumns` 와 같은 순서의 라벨·어노테이션 값 */
+  meta?: (string | null)[];
   ageSeconds?: number | null;
 }
 export interface K8sColumnDef { key: string; label: string }
@@ -3477,6 +3479,7 @@ export interface K8sNamespaceQuotaResponse {
 export interface K8sResourceListResponse {
   kind: string;
   columns?: K8sColumnDef[];
+  metaColumns?: string[];
   count: number;
   truncated: boolean;
   items: K8sResourceRow[];
@@ -3484,6 +3487,18 @@ export interface K8sResourceListResponse {
   cache?: K8sListCacheState | null;
   cacheAgeSeconds?: number | null;
 }
+
+/** 사용자 열로 고를 수 있는 키 — 많이 쓰는 것부터. `GET /k8s/{id}/resources/{kind}/meta-keys` */
+export interface K8sMetaKeys { labels: string[]; annotations: string[]; sampled: number; truncated: boolean }
+
+export type K8sRolloutState = 'done' | 'progressing' | 'failed' | 'paused' | 'manual';
+export interface K8sWorkloadImages {
+  containers: { name: string; image: string; init: boolean }[];
+  managedBy?: string | null;
+  rollout: { state: K8sRolloutState; desired: number; target: number; updated: number; ready: number; reason?: string | null };
+  waiting: { pod: string; container: string; reason: string; message: string }[];
+}
+export interface K8sImageChange { container: string; current: string; image: string }
 
 export type K8sListCacheState = 'hit' | 'stale' | 'miss';
 export interface K8sResourceYaml {
@@ -3497,6 +3512,7 @@ export interface K8sResourceYaml {
 export interface K8sResourceCapability {
   scalable: boolean;
   restartable: boolean;
+  imageEditable?: boolean;
   deletable: boolean;
   editable: boolean;
   namespaced: boolean;
@@ -3651,8 +3667,10 @@ export interface K8sNodeRichRow {
   memUsage?: string | null;
   unschedulable: boolean;
   ageSeconds?: number | null;
+  meta?: (string | null)[];
 }
 export interface K8sNodesResponse {
+  metaColumns?: string[];
   count: number;
   items: K8sNodeRichRow[];
   metricsAvailable: boolean;
@@ -3683,8 +3701,10 @@ export interface K8sPodRichRow {
   memUsage?: string | null;
   warningCount?: number;         // 최근 Warning 이벤트 수
   warningReason?: string | null; // 최신 Warning reason
+  meta?: (string | null)[];
 }
 export interface K8sPodsResponse {
+  metaColumns?: string[];
   count: number;
   truncated: boolean;
   items: K8sPodRichRow[];

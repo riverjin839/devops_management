@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Scaling, RefreshCw, Ban, CheckCircle2 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { MacCard } from '@/components/ui/MacCard';
@@ -7,9 +7,11 @@ import { RoleGate } from '@/components/auth/RoleGate';
 import { k8sResourcesApi } from '@/services/api';
 import { ColumnToggle } from '@/components/k8s/ColumnToggle';
 import { useColumnPrefs } from '@/hooks/useColumnPrefs';
+import { metaColumnLabel, metaColumnTitle, useMetaColumns } from '@/hooks/useMetaColumns';
 import type { K8sNodeRichRow } from '@/types';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
-import { age, errMsg } from './k8sManageHelpers';
+import { age, errMsg, keepOnMetaChange, metaValue } from './k8sManageHelpers';
+import { MetaColumnDialog } from './MetaColumnDialog';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
 import { cn, formatNumber } from '@/lib/utils';
@@ -23,14 +25,18 @@ interface NodesPanelProps {
   onDrain: (name: string) => void;
 }
 export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: NodesPanelProps) {
+  const { columns: metaCols, toggle: toggleMeta } = useMetaColumns('nodes');
+  const [customizing, setCustomizing] = useState(false);
+  const baseKey = ['k8s-mng-nodes', clusterId];
   const forceRef = useRef(false);
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['k8s-mng-nodes', clusterId],
+    queryKey: [...baseKey, ...metaCols],
     queryFn: async () => {
       const refresh = forceRef.current;
       forceRef.current = false;
-      return (await k8sResourcesApi.richNodes(clusterId, refresh)).data;
+      return (await k8sResourcesApi.richNodes(clusterId, refresh, metaCols)).data;
     },
+    placeholderData: keepOnMetaChange(baseKey),
     enabled: !!clusterId,
   });
   const forceRefetch = () => {
@@ -50,7 +56,7 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
   const { hidden, toggle, isHidden } = useColumnPrefs('nodes');
   const visibleCols = NODES_TOGGLE_COLS.filter((c) => !hidden.has(c.key));
   const gridStyle = {
-    gridTemplateColumns: ['minmax(160px,1.4fr)', ...visibleCols.map((c) => c.width), '160px'].join(' '),
+    gridTemplateColumns: ['minmax(160px,1.4fr)', ...visibleCols.map((c) => c.width), ...metaCols.map(() => 'minmax(80px,1fr)'), '160px'].join(' '),
   };
 
   return (
@@ -60,17 +66,18 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
       titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{formatNumber(rows.length)}개</span>}
       description={data && !data.metricsAvailable ? 'metrics-server 없음(usage 생략)' : undefined}
       actions={<>
-        <ColumnToggle columns={NODES_TOGGLE_COLS} hidden={hidden} onToggle={toggle} />
+        <ColumnToggle columns={NODES_TOGGLE_COLS} hidden={hidden} onToggle={toggle} onCustomize={() => setCustomizing(true)} />
         <button onClick={forceRefetch} title="새로고침" aria-label="새로고침" className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground">
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
         </button>
       </>}
     >
       <div className="overflow-x-auto">
-      <div className="min-w-[720px]">
+      <div style={{ minWidth: 720 + metaCols.length * 88 }}>
       <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={gridStyle}>
         <span>이름</span>
         {visibleCols.map((c) => <span key={c.key} className={c.key === 'age' ? 'text-right' : ''}>{c.label}</span>)}
+        {metaCols.map((c) => <span key={c} className="truncate" title={metaColumnTitle(c)}>{metaColumnLabel(c)}</span>)}
         <span className="text-right pr-2">동작</span>
       </div>
       {isLoading ? (
@@ -98,6 +105,10 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
               {!isHidden('cpu') && <span className="truncate text-muted-foreground">{n.cpuUsage ? `${n.cpuUsage} / ` : ''}{n.cpuCapacity ?? '—'}</span>}
               {!isHidden('memory') && <span className="truncate text-muted-foreground">{n.memUsage ? `${n.memUsage} / ` : ''}{n.memCapacity ?? '—'}</span>}
               {!isHidden('age') && <span className="text-right text-muted-foreground tabular-nums">{age(n.ageSeconds)}</span>}
+              {metaCols.map((c) => {
+                const v = metaValue(n, data?.metaColumns, c);
+                return <span key={c} className="truncate text-muted-foreground" title={v ?? ''}>{v ?? '—'}</span>;
+              })}
               <div className="flex items-center justify-end gap-1">
                 {warn.length > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-status-warning mr-1" title={warn.join(',')}>{formatNumber(warn.length)}<CIRCLE_ICON.warning className="w-3 h-3" /></span>}
                 <RoleGate allow={['admin', 'operator']}>
@@ -113,6 +124,9 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
       )}
       </div>
       </div>
+      {customizing && (
+        <MetaColumnDialog clusterId={clusterId} kind="nodes" columns={metaCols} onToggle={toggleMeta} onClose={() => setCustomizing(false)} />
+      )}
     </MacCard>
   );
 }
