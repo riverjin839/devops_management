@@ -37,13 +37,15 @@ python3 pep_mcp.py chat --area 점검 "ops-prod 정기 점검에서 문제만 �
 
 | 영역 | 조회 | 실행 |
 |---|---|---|
-| 운영 점검 | `list_clusters` `best_practices` `upgrade_impact` `inspection_groups` `inspection_results` `inspection_jobs` `inspection_run` `gitlab_changes` | `run_inspection` `save_inspection_job` `create_gitlab_mr` |
+| 운영 점검 | `list_clusters` `best_practices` `upgrade_impact` `effective_access` `inspection_groups` `inspection_results` `inspection_jobs` `inspection_run` `gitlab_changes` | `run_inspection` `save_inspection_job` `create_gitlab_mr` |
 | 운영 모니터링 | `priority_metrics` `query_metrics`(운영자 이상) `node_health` `service_status` | — |
-| 운영 대응 | `service_path` `incidents` `search_wiki` | `update_incident` `propose_wiki_page` |
+| 운영 대응 | `investigate` `relations` `service_path` `incidents` `search_wiki` | `update_incident` `propose_wiki_page` |
 | 운영 작업 | `get_resource` `list_changes` `gitops_apps` `work_items` `member_work` | `create_work_item` `update_work_item` |
 
 - `run_inspection` 은 정기 실행에 등록된 (클러스터, 그룹)만 돌린다. JOB 의 SSH 계정은 화면에서만 넣는다.
 - `save_inspection_job` 으로 주기만 바꾸면 꺼 둔 JOB 은 꺼진 채로 남는다.
+- `investigate` 는 근거와 발견만 준다. 결론은 부르는 쪽 모델이 내고, 로그·이벤트에 든 비밀번호·토큰은 가린다.
+- `effective_access` 는 위험이 있는 계정만 준다(쿠버네티스 시스템 계정은 수만). 바인딩·규칙은 `namespace`·`name` 을 함께 준다.
 - `inspection_results` 의 명령에 든 비밀번호·토큰은 `****` 로 가린다.
 - `create_gitlab_mr` 은 MR 만 만든다. 승인·병합은 GitLab 에서, 가져오기는 PEP 화면에서 사람이 한다.
 - `propose_wiki_page` 는 변경 제안만 만든다. 관리자가 LLM 위키에서 승인해야 반영된다. 새 페이지는 관리자 토큰만 만든다.
