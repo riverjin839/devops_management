@@ -133,3 +133,90 @@ def test_service_path_named_target_port_missing():
     out = P.diagnose("services", ctx["services"]["front"], ctx)
     port = next(h for h in out["chains"][0]["hops"] if h["step"] == "Service 포트")
     assert port["result"] == "fail" and "http" in port["reason"]
+
+
+_METRICS = """# TYPE apiserver_request_total counter
+apiserver_request_total{code="200",group="flowcontrol.apiserver.k8s.io",resource="flowschemas",verb="LIST",version="v1beta3"} 7
+apiserver_request_total{code="200",group="flowcontrol.apiserver.k8s.io",resource="flowschemas",verb="WATCH",version="v1beta3"} 1.2e+03
+apiserver_request_total{code="200",group="",resource="pods",verb="LIST",version="v1"} 99
+apiserver_requested_deprecated_apis{group="flowcontrol.apiserver.k8s.io",removed_release="1.32",resource="flowschemas",subresource="",version="v1beta3"} 1
+apiserver_requested_deprecated_apis{group="",removed_release="",resource="componentstatuses",subresource="",version="v1"} 1
+"""
+_FLOW = ("flowcontrol.apiserver.k8s.io", "v1beta3", "flowschemas")
+
+
+class _Resp:
+    def stream(self, _n):
+        raw = _METRICS.encode()
+        return iter([raw[:150], raw[150:400], raw[400:]])  # 줄 중간에서 끊겨 온다
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def api_calls(monkeypatch):
+    from app.services.k8s_audit import api_calls as C
+
+    monkeypatch.setattr(C, "_server_addresses", lambda _api: ["10.0.0.1", "10.0.0.2"])
+    return C, NS(call_api=lambda *_a, **_k: _Resp())
+
+
+def test_api_calls_from_one_server(api_calls):
+    C, api = api_calls
+    out = C.load(api, None)
+    assert (out["servers"], out["seen"], out["errors"]) == (2, 1, [])
+    [call] = out["calls"]
+    assert (call["group"], call["version"], call["resource"]) == _FLOW and call["window"] == "start"
+    assert call["verbs"] == [{"verb": "watch", "count": 1200}, {"verb": "list", "count": 7}]
+    [f] = U.scan_calls(31, 32, out["calls"])
+    assert (f["level"], f["kind"], f["source"], f["removed_in"]) == ("warn", "FlowSchema", "request", "1.32")
+    assert U.scan_calls(32, 33, out["calls"]) == U.scan_calls(30, 31, out["calls"]) == []
+
+
+def test_api_calls_outside_the_list_keep_the_resource_name():
+    [f] = U.scan_calls(38, 40, [{"group": "x.k8s.io", "version": "v1beta1", "resource": "things", "removed_release": "1.40",
+                                 "window": "start", "verbs": []}])
+    assert (f["kind"], f["api_version"], f["replacement"]) == ("things", "x.k8s.io/v1beta1", "")
+
+
+def test_api_calls_prefer_prometheus_when_it_sees_every_server(api_calls, monkeypatch):
+    C, api = api_calls
+    labels = dict(zip(("group", "version", "resource"), _FLOW))
+    queries = []
+
+    def prom(_url, _path, params):
+        q = params["query"]
+        queries.append(q)
+        if "inflight" in q:
+            return {"result": [{"metric": {"instance": f"10.0.0.{i}:6443"}} for i in servers]}
+        if "increase" in q:
+            return {"result": [{"metric": {**labels, "verb": "LIST"}, "value": [0, "11.6"]}]}
+        return {"result": [{"metric": {**labels, "removed_release": "1.32"}, "value": [0, "1"]}]}
+
+    monkeypatch.setattr(C, "prom_call", prom)
+    servers = [1, 2]
+    direct = NS(call_api=lambda *_a, **_k: pytest.fail("모든 서버를 봤으면 /metrics 를 읽지 않는다"))
+    out = C.load(direct, "http://prom")
+    assert out["seen"] == 2 and out["calls"][0]["window"] == "24h" and out["calls"][0]["verbs"] == [{"verb": "list", "count": 12}]
+    assert all('instance=~"(10[.]0[.]0[.]1|10[.]0[.]0[.]2):[0-9]+"' in q for q in queries)
+    servers = []  # 다른 클러스터의 Prometheus
+    out = C.load(api, "http://prom")
+    assert out["seen"] == 1 and out["calls"][0]["window"] == "start"
+
+
+def test_api_calls_failures_stay_in_errors(api_calls, monkeypatch):
+    from kubernetes.client import ApiException
+
+    C, _api = api_calls
+
+    def denied(*_a, **_k):
+        raise ApiException(status=403, reason="Forbidden")
+
+    def down(*_a, **_k):
+        raise C.ChartSourceError(502, "연결 실패")
+
+    monkeypatch.setattr(C, "prom_call", down)
+    out = C.load(NS(call_api=denied), "http://prom")
+    assert out["calls"] == [] and out["seen"] == 0
+    assert "연결 실패" in out["errors"][0] and "권한 없음" in out["errors"][1]

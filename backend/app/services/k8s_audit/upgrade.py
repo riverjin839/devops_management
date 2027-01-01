@@ -2,6 +2,7 @@
 
 API 서버는 객체를 지금 제공하는 버전으로 돌려주므로 「어떤 버전으로 만들었나」는 객체 본문으로 알 수 없다.
 그래서 ``managedFields[].apiVersion``·``last-applied-configuration`` 과 Helm 최신 리비전 매니페스트를 본다.
+저장된 것이 없는 호출(스크립트·컨트롤러)은 API 서버 지표로 본다(``api_calls``).
 ``REMOVED`` 는 업스트림 공지(Deprecated API Migration Guide)를 옮긴 사실 목록이라 설정이 아니다.
 """
 from __future__ import annotations
@@ -14,6 +15,7 @@ import yaml
 from kubernetes import client as k8s
 
 from app.services import helm_releases
+from app.services.k8s_audit import api_calls
 
 _TIMEOUT = (5, 30)
 _LIMIT = 2000
@@ -127,6 +129,21 @@ def scan_helm(target: int, records: list[dict[str, Any]]) -> list[dict[str, Any]
     return out
 
 
+def scan_calls(current: int, target: int, calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """API 서버가 받은 제거 예정 API 호출. 지표에는 이미 고친 클라이언트의 옛 호출도 남으므로 주의로 둔다."""
+    known = {(e[0], e[1], e[3]): e for e in REMOVED}
+    out = []
+    for c in calls:
+        minor = minor_of(c["removed_release"])
+        if minor is None or not current < minor <= target:
+            continue
+        group, version, resource = c["group"], c["version"], c["resource"]
+        _g, _v, kind, _p, _m, repl = known.get((group, version, resource), (group, version, resource, resource, minor, None))
+        out.append({**_finding((group, version, kind, resource, minor, repl), "warn", "", "", "request"),
+                    "calls": {"window": c["window"], "verbs": c["verbs"]}})
+    return out
+
+
 def kubelet_skew(target: int, nodes: list[dict[str, Any]]) -> dict[str, Any]:
     """kubelet 은 API 서버보다 최대 3 minor(1.28 미만은 2) 낮을 수 있다."""
     allowed = 3 if target >= 28 else 2
@@ -199,8 +216,11 @@ def scan(api_client: Any, current: int, target: int) -> tuple[list[dict[str, Any
     return findings, errors
 
 
-def analyze(api_client: Any, current: int, git_version: str, target: int) -> dict[str, Any]:
+def analyze(api_client: Any, current: int, git_version: str, target: int, prometheus_url: Optional[str] = None) -> dict[str, Any]:
     findings, errors = scan(api_client, current, target)
+    requested = api_calls.load(api_client, prometheus_url)
+    findings += scan_calls(current, target, requested["calls"])
+    errors += requested["errors"]
     nodes: list[dict[str, Any]] = []
     try:
         resp = k8s.CoreV1Api(api_client).list_node(_preload_content=False, _request_timeout=_TIMEOUT)
@@ -211,5 +231,6 @@ def analyze(api_client: Any, current: int, git_version: str, target: int) -> dic
         "current": f"1.{current}", "git_version": git_version, "target": f"1.{target}",
         "path": [f"1.{m}" for m in range(current, target + 1)],
         "findings": findings, "steps": steps(current, target, findings),
-        "nodes": kubelet_skew(target, nodes), "errors": errors,
+        "nodes": kubelet_skew(target, nodes), "api_servers": {"total": requested["servers"], "seen": requested["seen"]},
+        "errors": errors,
     }

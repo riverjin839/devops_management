@@ -125,7 +125,7 @@ TOOLS: dict[str, Tool] = {
     "best_practices": Tool("inspect", "워크로드 권장 설정 점검 결과(위험·주의)", schema(("cluster",), cluster=CLUSTER),
                            best_practices),
     "upgrade_impact": Tool(
-        "inspect", "목표 버전까지 올릴 때 제거되는 API 사용·kubelet 버전 차이",
+        "inspect", "목표 버전까지 올릴 때 제거되는 API 사용(리소스·Helm·실제 호출)·kubelet 버전 차이",
         schema(("cluster",), cluster=CLUSTER,
                target={"type": "string", "description": "예: 1.32 — 비우면 다음 minor"}), upgrade_impact),
     "service_path": Tool(

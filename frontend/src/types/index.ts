@@ -7977,7 +7977,8 @@ export interface K8sAuditSettings {
 }
 export interface K8sUpgradeFinding {
   level: K8sAuditLevel; kind: string; namespace: string; name: string; apiVersion: string;
-  replacement: string; removedIn: string; source: 'live' | 'helm'; release: string;
+  replacement: string; removedIn: string; source: 'live' | 'helm' | 'request'; release: string;
+  calls?: { window: '24h' | 'start'; verbs: { verb: string; count: number }[] };
 }
 export interface K8sUpgradeResponse {
   current: string;
@@ -7988,6 +7989,7 @@ export interface K8sUpgradeResponse {
   findings: K8sUpgradeFinding[];
   steps: { from: string; to: string; removedApis: string[]; found: number }[];
   nodes: { total: number; allowedSkew: number; incompatible: { name: string; version: string }[] };
+  apiServers: { total: number | null; seen: number };
   errors: string[];
 }
 export type K8sPathResult = 'pass' | 'fail' | 'warn' | 'info';
