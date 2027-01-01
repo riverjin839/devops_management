@@ -83,11 +83,11 @@ def test_mcp_disabled_returns_403(mcp_env):
 
 # ── 실행 도구 권한 ────────────────────────────────────────────────────
 
-def _tool(client, raw, name, **args):
+def _tool(client, raw, name, /, **args):
     return _call(client, raw, "tools/call", {"name": name, "arguments": args}).json()
 
 
-def _ok(client, raw, name, **args):
+def _ok(client, raw, name, /, **args):
     res = _tool(client, raw, name, **args)["result"]
     assert res["isError"] is False, res["content"][0]["text"]
     return json.loads(res["content"][0]["text"])
@@ -296,3 +296,63 @@ def test_gitops_apps_reads_sync_and_health(write_env, monkeypatch):
     _db, client, raw, _read, _user, cluster = write_env
     row = _ok(client, raw, "gitops_apps", cluster=cluster.name)[0]
     assert (row["name"], row["sync"], row["health"], row["path"]) == ("nexus", "OutOfSync", "Healthy", "nexus")
+
+
+# ── K8S 조회 도구 ─────────────────────────────────────────────────────
+
+def test_relations_checks_kind_and_cluster_access(write_env, monkeypatch):
+    from app.models.tenant import ClusterUserGrant
+    from app.routers import k8s_changes
+
+    groups = [{"key": "pods", "label": "파드", "items": [{"kind": "pods", "name": "api-1", "status": "CrashLoopBackOff"}]}]
+    monkeypatch.setattr(k8s_changes, "get_api_client", lambda _c: None)
+    monkeypatch.setattr(k8s_changes.R, "load", lambda _api, *_a: groups)
+    db, client, _raw, raw, user, cluster = write_env
+    args = {"cluster": cluster.name, "kind": "deployments", "namespace": "shop", "name": "api"}
+    assert _ok(client, raw, "relations", **args) == groups
+    assert "kind" in _tool(client, raw, "relations", **{**args, "kind": "nodes"})["result"]["content"][0]["text"]
+    user.role = "viewer"
+    db.add(ClusterUserGrant(user_id=user.id, cluster_id=cluster.id, access="none"))
+    db.commit()
+    for name in ("relations", "investigate", "effective_access"):
+        res = _tool(client, raw, name, **args)["result"]
+        assert res["isError"] and "볼 권한이 없습니다" in res["content"][0]["text"]
+
+
+def test_investigate_masks_log_evidence(write_env, monkeypatch):
+    from app.services.k8s_audit import service as A
+
+    material = {"pods": [], "events": [], "paths": [], "changes": [], "errors": ["로그 api-2: timeout"],
+                "logs": [{"pod": "api-1", "container": "app", "text": "fatal: login refused password=hunter22"}]}
+    monkeypatch.setattr(A, "_client", lambda _c: None)
+    monkeypatch.setattr(A.I, "load", lambda *_a: ({}, material))
+    _db, client, _raw, raw, _user, cluster = write_env
+    out = _ok(client, raw, "investigate", cluster=cluster.name, kind="pods", namespace="shop", name="api-1")
+    assert out["findings"][0]["source"] == "logs" and "hunter22" not in json.dumps(out)
+    assert "login refused" in out["findings"][0]["evidence"] and out["errors"] == material["errors"]
+
+
+def test_effective_access_lists_risky_then_details(write_env, monkeypatch):
+    from app.services import k8s_rbac_effective as E
+
+    def rule(resources, verbs):
+        return {"api_groups": [""], "resources": resources, "verbs": verbs, "resource_names": [], "non_resource_urls": []}
+
+    def bind(name, role, ns, account):
+        return {"kind": "RoleBinding", "name": name, "namespace": ns, "role_kind": "ClusterRole", "role_name": role,
+                "subjects": [{"kind": "ServiceAccount", "name": account, "namespace": ns}]}
+
+    data = E.build([("shop", "api"), ("shop", "web")],
+                   {(None, "reader"): [rule(["secrets"], ["get"])], (None, "pods"): [rule(["pods"], ["get"])]},
+                   [bind("b1", "reader", "shop", "api"), bind("b2", "pods", "shop", "web")], {("shop", "api"): ["api-1"]})
+    monkeypatch.setattr(E, "effective", lambda _svc: {**data, "errors": []})
+    _db, client, _raw, raw, _user, cluster = write_env
+    out = _ok(client, raw, "effective_access", cluster=cluster.name)
+    assert [(a["name"], a["risks"]) for a in out["accounts"]] == [
+        ("api", [{"risk": "Secret 조회", "level": "warning", "scope": ["shop"]}])]
+    assert (out["risky_count"], out["total"]) == (1, 2)
+    one = _ok(client, raw, "effective_access", cluster=cluster.name, namespace="shop", name="api")
+    assert one["pods"] == ["api-1"]
+    assert one["grants"][0]["rules"] == [{"api_groups": [""], "resources": ["secrets"], "verbs": ["get"]}]
+    assert _tool(client, raw, "effective_access", cluster=cluster.name, name="api")["result"]["isError"]
+    assert _tool(client, raw, "effective_access", cluster=cluster.name, namespace="shop", name="nope")["result"]["isError"]
