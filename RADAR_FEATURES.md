@@ -93,7 +93,7 @@
 - Deployment · StatefulSet · DaemonSet · Argo Rollout 의 이미지를 바로 바꿀 수 있다. 롤아웃 진행률을 실시간으로 보인다.
 - Overview 에서 워크로드의 보존 리비전끼리 비교한다. Helm·GitOps 배포 기록이 있는 앱에는 Deploys 탭이 붙는다.
 
-### 2.4 Image Filesystem Viewer: 이미지 파일 탐색 [PEP ○]
+### 2.4 Image Filesystem Viewer: 이미지 파일 탐색 [PEP ● (zstd 레이어 제외)]
 
 - 파드 화면에서 컨테이너 **이미지 안의 파일**을 탐색·검색·다운로드한다. 이미지를 받거나 exec 할 필요가 없다.
 - 공개 레지스트리(Docker Hub · Quay · GHCR)와 사설 레지스트리(GCR · ECR · ACR)를 지원한다. 사설은 클러스터의 ImagePullSecret 을 쓴다.
@@ -258,7 +258,7 @@
   - env · Helm values · 로그는 알려진 비밀 패턴을 가린다.
 - 권한: 로컬에서는 내 kubeconfig 를, 인증을 켰으면 사용자별 RBAC 를 따른다.
 
-### 3.2 AI Investigations: AI 조사 [PEP ○]
+### 3.2 AI Investigations: AI 조사 [PEP ◐ (상세 서랍 「조사」 — 에이전트 CLI 연동 없음)]
 
 - 이미 쓰고 있는 에이전트 CLI(Claude Code · Codex · Cursor · OpenCode)를 내 계정으로 실행한다. Radar 자체 API 키는 필요 없다.
 - 시작하는 곳:
@@ -327,6 +327,6 @@
 
 | 구분 | 기능 |
 |---|---|
-| PEP 에 있음 ● | 리소스 브라우저 · Timeline(변경 기록) · Helm · 리소스 비교(클러스터 간 포함) · 워크로드 지표 · 업그레이드 영향 · 인증(OIDC·LDAP·SSO) |
-| 일부만 ◐ | Issues 대기열 · 토폴로지 · TLS 만료 · 트래픽(Cilium/Hubble 중심) · 비용 · 감사(9규칙 vs 48) · 경로 진단(프로브·HTTPRoute·Gateway 없음) · MCP(조회 20·실행 7, 클러스터 변경 없음) · GitOps(ArgoCD 수집만) · RBAC(발급 화면만) · 단축키(⌘K 만) |
-| 없음 ○ | 이미지 파일 탐색 · Flux · Karpenter · 배포 이미지 취약점(Trivy) · AI 조사(Investigate) |
+| PEP 에 있음 ● | 리소스 브라우저 · Timeline(변경 기록) · Helm · 리소스 비교(클러스터 간 포함) · 워크로드 지표 · 업그레이드 영향 · 이미지 파일 탐색 · 인증(OIDC·LDAP·SSO) |
+| 일부만 ◐ | AI 조사(상세 서랍 「조사」) · Issues 대기열 · 토폴로지 · TLS 만료 · 트래픽(Cilium/Hubble 중심) · 비용 · 감사(9규칙 vs 48) · 경로 진단(프로브·HTTPRoute·Gateway 없음) · MCP(조회 20·실행 7, 클러스터 변경 없음) · GitOps(ArgoCD 수집만) · RBAC(발급 화면만) · 단축키(⌘K 만) |
+| 없음 ○ | Flux · Karpenter · 배포 이미지 취약점(Trivy) |
