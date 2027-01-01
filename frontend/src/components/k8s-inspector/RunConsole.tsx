@@ -163,7 +163,7 @@ export function RunConsole({ state, items, clusterName, operationLevel, onClose 
           </li>
         ))}
         <li className={cn('flex w-16 flex-col items-center gap-0.5 py-0.5 text-xs', running ? 'text-zinc-500' : 'text-zinc-100')}>
-          <StepMark status={running || state.stopped ? 'pending' : state.error ? 'failed' : 'done'} n={state.steps.length + 1} />
+          <StepMark status={running || state.stopped ? 'pending' : state.error || count('fail') || count('error') ? 'failed' : 'done'} n={state.steps.length + 1} />
           <span>결과</span>
         </li>
       </ol>
