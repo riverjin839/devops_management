@@ -23,7 +23,8 @@ export function InvestigationSteps({ steps, live, focus = null, focusKey = 0 }: 
     if (focus != null) setOpen(true);
   }, [focus, focusKey]);
   if (steps.length === 0) return null;
-  const expanded = open ?? live;
+  const expanded = open ?? false;
+  const current = live ? (steps.find((s) => s.status === 'running') ?? steps[steps.length - 1]) : null;
   const total = steps.reduce((a, s) => a + (s.ms || 0), 0);
   const failed = steps.filter((s) => s.status === 'error').length;
   const skipped = steps.filter((s) => s.status === 'skipped').length;
@@ -40,8 +41,19 @@ export function InvestigationSteps({ steps, live, focus = null, focusKey = 0 }: 
           className="inline-flex items-center gap-1 rounded-xl hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-          조사 과정
-          <span className="tabular-nums">{steps.length}단계 · {fmtMs(total)}</span>
+          {current ? (
+            <>
+              <Loader2 className="h-3 w-3 animate-spin" />
+              조사 중
+              <span className="font-mono">{current.tool}</span>
+              <span className="tabular-nums">{steps.length}단계</span>
+            </>
+          ) : (
+            <>
+              조사 과정
+              <span className="tabular-nums">{steps.length}단계 · {fmtMs(total)}</span>
+            </>
+          )}
           {failed > 0 && <span className="text-status-critical">실패 {failed}</span>}
           {skipped > 0 && <span>건너뜀 {skipped}</span>}
           {stopped > 0 && <span>중단 {stopped}</span>}

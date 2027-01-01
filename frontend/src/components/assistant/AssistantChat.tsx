@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowUp, AtSign, Bot, Copy, FileText, Loader2, Paperclip, RotateCcw, ShieldCheck, Square, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CitationList } from '@/components/common/CitationList';
+import { JumpToLatest } from '@/components/common/JumpToLatest';
+import { useChatScroll } from '@/hooks/useChatScroll';
 import { InfoHint, useToast } from '@/components/common';
 import { InfoRequestChips } from '@/components/agent/InfoRequestChips';
 import { StreamHttpError, describeLlmError, streamChat } from '@/components/agent/agentStream';
@@ -77,6 +79,7 @@ export function AssistantChat() {
   const { data: serverMsgs } = useAssistantMessages(conversationId ?? null);
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const { scrollRef, contentRef, spacerRef, behind, onScroll, toEnd, pin, reset } = useChatScroll(messages);
   // 문서 허브 열람의 「묻기」 — 질문과 문서 본문 첨부를 채워 연다(보내기는 사람이). 효과에서 바로 보내면 새 대화 초기화와
   // 엇갈려(StrictMode 이중 실행 포함) 방금 보낸 줄이 지워진다.
   const docAsk = (location.state as { docAsk?: { question: string; name: string; text: string } } | null)?.docAsk;
@@ -93,7 +96,6 @@ export function AssistantChat() {
   const fileRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const createdRef = useRef<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const skills = useMemo(() => (skillsData?.data ?? []).filter((s) => s.enabled), [skillsData]);
@@ -109,7 +111,8 @@ export function AssistantChat() {
     if (conversationId && createdRef.current === conversationId) return;
     abortRef.current = null;
     setBusy(false);
-  }, [conversationId, navKey]);
+    reset();
+  }, [conversationId, navKey, reset]);
 
   // 대화 전환 — 방금 만든 대화(스트림 끝에 주소만 바뀐 것)는 화면 상태를 그대로 둔다.
   useEffect(() => {
@@ -137,7 +140,6 @@ export function AssistantChat() {
     if (project.defaultSkill && !search.get('skill')) setSkill(project.defaultSkill);
   }, [project, conversationId, search]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
   useEffect(() => { inputRef.current?.focus(); }, [conversationId]);
 
   const slashQuery = /^[/@]([a-z0-9-]*)$/.exec(input.trim())?.[1];
@@ -313,6 +315,7 @@ export function AssistantChat() {
     }
     if (raw === undefined) setInput('');
     if (!reuse) setFiles([]);
+    pin();
     push({ role: 'user', content: query, skill: skillSlug, attachments });
     void run(query, skillSlug, attachments);
   };
@@ -465,118 +468,114 @@ export function AssistantChat() {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-3xl px-6 py-6">
-          {empty ? (
-            <div className="flex min-h-[60vh] flex-col justify-center space-y-4">
-              <div className="flex flex-col items-center gap-1.5 text-primary">
-                <Bot className="h-9 w-9" aria-hidden />
-                <span className="text-sm font-semibold tracking-wide">Devops Assistant</span>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-3xl px-6 py-6">
+            {empty ? (
+              <div className="flex min-h-[60vh] flex-col justify-center space-y-4">
+                <div className="flex flex-col items-center gap-1.5 text-primary">
+                  <Bot className="h-9 w-9" aria-hidden />
+                  <span className="text-sm font-semibold tracking-wide">Devops Assistant</span>
+                </div>
+                <h1 className="text-center text-xl font-semibold text-foreground">무엇을 도와드릴까요?</h1>
+                {pinned.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2" aria-label="자주 쓰는 기능">
+                    {pinned.map((s) => (
+                      <button key={s.id} type="button" onClick={() => pickSkill(s)} title={s.description}
+                        className={cn('inline-flex h-8 items-center gap-1.5 rounded-composer border px-3.5 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                          skill === s.slug
+                            ? 'border-primary bg-primary/10 text-primary'
+                            : 'border-border bg-card text-foreground hover:border-primary hover:bg-primary/10 hover:text-primary')}>
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {composer}
               </div>
-              <h1 className="text-center text-xl font-semibold text-foreground">무엇을 도와드릴까요?</h1>
-              {pinned.length > 0 && (
-                <div className="flex flex-wrap justify-center gap-2" aria-label="자주 쓰는 기능">
-                  {pinned.map((s) => (
-                    <button key={s.id} type="button" onClick={() => pickSkill(s)} title={s.description}
-                      className={cn('inline-flex h-8 items-center gap-1.5 rounded-composer border px-3.5 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                        skill === s.slug
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-card text-foreground hover:border-primary hover:bg-primary/10 hover:text-primary')}>
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {composer}
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {messages.map((m) => (
-                <div key={m.id} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
-                  {m.role === 'user' ? (
-                    <div className="max-w-[85%] whitespace-pre-wrap rounded-xl bg-secondary px-3 py-2 text-sm text-foreground">
-                      {m.skill && <span className="mr-1 text-xs text-primary">@{m.skill}</span>}
-                      {m.content}
-                      {!!m.attachments?.length && (
-                        <span className="mt-1 flex flex-wrap gap-1">
-                          {m.attachments.map((f) => (
-                            <span key={f.name} className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3" />{f.name}</span>
-                          ))}
-                        </span>
-                      )}
-                    </div>
-                  ) : m.role === 'system' ? (
-                    <div className="flex w-full items-center gap-1 rounded-xl border border-border px-3 py-2 text-sm text-muted-foreground">
-                      {m.content}
-                      {m.hint && <InfoHint text={m.hint} label={m.content} />}
-                    </div>
-                  ) : (
-                    <div className="w-full space-y-2">
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">{ASSISTANT_NAME}</span>
-                        {m.model && <span>{m.model}</span>}
+            ) : (
+              <div ref={contentRef} className="space-y-5">
+                {messages.map((m) => (
+                  <div key={m.id} data-q={m.role === 'user' || undefined} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
+                    {m.role === 'user' ? (
+                      <div className="max-w-[85%] whitespace-pre-wrap rounded-xl bg-secondary px-3 py-2 text-sm text-foreground">
+                        {m.skill && <span className="mr-1 text-xs text-primary">@{m.skill}</span>}
+                        {m.content}
+                        {!!m.attachments?.length && (
+                          <span className="mt-1 flex flex-wrap gap-1">
+                            {m.attachments.map((f) => (
+                              <span key={f.name} className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3" />{f.name}</span>
+                            ))}
+                          </span>
+                        )}
                       </div>
-                      {!!m.steps?.length && (
-                        <InvestigationSteps steps={m.steps} live={!!m.streaming}
-                          focus={cite?.msgId === m.id ? cite.i : null} focusKey={cite?.key} />
-                      )}
-                      {!m.streaming && <GapNotice steps={m.steps} />}
-                      {m.streaming && !m.content ? (
-                        m.steps?.length ? null : (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />조사 중</div>
-                        )
-                      ) : m.streaming ? (
-                        <p className="whitespace-pre-wrap text-sm text-foreground">
-                          {m.content}
-                          <span className="-mb-0.5 ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-current" aria-hidden />
-                        </p>
-                      ) : (
-                        <div className="prose prose-sm max-w-none text-foreground dark:prose-invert [&_pre]:overflow-x-auto [&_pre]:text-xs">
-                          <AnswerMarkdown content={m.content} steps={m.steps}
+                    ) : m.role === 'system' ? (
+                      <div className="flex w-full items-center gap-1 rounded-xl border border-border px-3 py-2 text-sm text-muted-foreground">
+                        {m.content}
+                        {m.hint && <InfoHint text={m.hint} label={m.content} />}
+                      </div>
+                    ) : (
+                      <div className="w-full space-y-2">
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">{ASSISTANT_NAME}</span>
+                          {m.model && <span>{m.model}</span>}
+                        </div>
+                        {!!m.steps?.length && (
+                          <InvestigationSteps steps={m.steps} live={!!m.streaming && !m.content}
+                            focus={cite?.msgId === m.id ? cite.i : null} focusKey={cite?.key} />
+                        )}
+                        {!m.streaming && <GapNotice steps={m.steps} />}
+                        {m.streaming && !m.content ? (
+                          m.steps?.length ? null : (
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />조사 중</div>
+                          )
+                        ) : (
+                          <AnswerMarkdown content={m.content} streaming={m.streaming} steps={m.steps}
                             onCite={(i) => setCite((c) => ({ msgId: m.id, i, key: (c?.key ?? 0) + 1 }))} />
-                        </div>
-                      )}
-                      {!m.streaming && <DocCitations steps={m.steps} />}
-                      {!!m.citations?.length && <CitationList citations={m.citations} searchQuery={m.searchQuery} />}
-                      {!!m.requests?.length && <InfoRequestChips requests={m.requests} onProvide={(t) => send(t)} />}
-                      {!m.streaming && (
-                        <div className="flex gap-1">
-                          {m.content.trim() !== '' && (
-                            <button type="button" onClick={() => copy(m.content)} title="복사" aria-label="답 복사"
-                              className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                              <Copy className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          {m.id === lastAssistantId && (
-                            <button type="button" onClick={regenerate} disabled={busy} title="다시 생성" aria-label="다시 생성"
-                              className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
-                              <RotateCcw className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                          {m.serverId && (
-                            <FeedbackButtons messageId={m.serverId}
-                              value={{ feedback: m.feedback, feedbackReason: m.feedbackReason, feedbackNote: m.feedbackNote }}
-                              onChange={(v) => {
-                                setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...v } : x)));
-                                if (conversationId) qc.invalidateQueries({ queryKey: assistantKeys.messages(conversationId) });
-                                qc.invalidateQueries({ queryKey: assistantKeys.skills });
-                              }} />
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-              {busy && !messages.some((m) => m.streaming) && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />조사 중
-                </div>
-              )}
-              <div ref={endRef} />
-            </div>
-          )}
+                        )}
+                        {!m.streaming && <DocCitations steps={m.steps} />}
+                        {!!m.citations?.length && <CitationList citations={m.citations} searchQuery={m.searchQuery} />}
+                        {!!m.requests?.length && <InfoRequestChips requests={m.requests} onProvide={(t) => send(t)} />}
+                        {!m.streaming && (
+                          <div className="flex gap-1">
+                            {m.content.trim() !== '' && (
+                              <button type="button" onClick={() => copy(m.content)} title="복사" aria-label="답 복사"
+                                className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                                <Copy className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {m.id === lastAssistantId && (
+                              <button type="button" onClick={regenerate} disabled={busy} title="다시 생성" aria-label="다시 생성"
+                                className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+                                <RotateCcw className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {m.serverId && (
+                              <FeedbackButtons messageId={m.serverId}
+                                value={{ feedback: m.feedback, feedbackReason: m.feedbackReason, feedbackNote: m.feedbackNote }}
+                                onChange={(v) => {
+                                  setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...v } : x)));
+                                  if (conversationId) qc.invalidateQueries({ queryKey: assistantKeys.messages(conversationId) });
+                                  qc.invalidateQueries({ queryKey: assistantKeys.skills });
+                                }} />
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {busy && !messages.some((m) => m.streaming) && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />조사 중
+                  </div>
+                )}
+              </div>
+            )}
+            <div ref={spacerRef} aria-hidden />
+          </div>
         </div>
+        <JumpToLatest show={behind} onClick={() => toEnd()} />
       </div>
 
       {!empty && (

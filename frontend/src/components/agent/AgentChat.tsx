@@ -1,7 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Send, Bot, Loader2, WifiOff, History, Plus, Trash2 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { agentApi } from '@/services/api';
 import { StreamHttpError, describeLlmError, streamChat } from './agentStream';
 import { useClusterStore } from '@/stores/clusterStore';
@@ -11,6 +9,9 @@ import { useNavMetrics } from '@/stores/sidebarStore';
 import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { CitationList } from '@/components/common/CitationList';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ChatMarkdown } from '@/components/common/ChatMarkdown';
+import { JumpToLatest } from '@/components/common/JumpToLatest';
+import { useChatScroll } from '@/hooks/useChatScroll';
 import { InfoRequestChips } from '@/components/agent/InfoRequestChips';
 import type { AgentInfoRequest, RagCitation } from '@/types';
 import { generateUUID, cn } from '@/lib/utils';
@@ -51,16 +52,11 @@ export function AgentChat() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [conversations, setConversations] = useState<{ id: string; title: string; updatedAt: string }[]>([]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { clusters, addons } = useClusterStore();
   const user = useAuthStore((s) => s.user);
   const { data: featureAccess } = useFeatureAccess();
-
-  // Auto-scroll to bottom on new messages
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  const { scrollRef, contentRef, spacerRef, behind, onScroll, toEnd, pin, reset } = useChatScroll(messages, isOpen);
 
   // Focus input when chat opens
   useEffect(() => {
@@ -137,6 +133,7 @@ export function AgentChat() {
 
   const sendQuery = async (query: string) => {
     if (!query || isLoading) return;
+    pin();
     addMessage('user', query);
     setIsLoading(true);
     await runQuery(query, conversationId);
@@ -226,6 +223,7 @@ export function AgentChat() {
   const startNewConversation = () => {
     setConversationId(null);
     setMessages([]);
+    reset();
     setDrawerOpen(false);
   };
 
@@ -243,6 +241,7 @@ export function AgentChat() {
     try {
       const res = await agentApi.messages(id);
       setConversationId(id);
+      reset();
       setMessages(res.data.data.map((m) => ({
         id: m.id,
         role: m.role,
@@ -358,7 +357,9 @@ export function AgentChat() {
           )}
 
           {/* Messages */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div ref={scrollRef} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          <div ref={contentRef} className="space-y-3">
             {messages.length === 0 && (
               <EmptyState
                 icon={Bot}
@@ -374,6 +375,7 @@ export function AgentChat() {
             {messages.map((msg) => (
               <div
                 key={msg.id}
+                data-q={msg.role === 'user' || undefined}
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
@@ -387,18 +389,7 @@ export function AgentChat() {
                 >
                   {msg.role === 'assistant' ? (
                     <div className="space-y-2">
-                      {msg.streaming ? (
-                        // 스트리밍 중엔 마크다운 파서가 미완성 구문(닫히지 않은 ``` 등)을
-                        // 잘못 렌더링할 수 있어 완료 전까지는 순수 텍스트로 표시한다.
-                        <p className="whitespace-pre-wrap">
-                          {msg.content}
-                          <span className="inline-block w-1.5 h-3.5 ml-0.5 -mb-0.5 bg-current animate-pulse" aria-hidden />
-                        </p>
-                      ) : (
-                        <div className="prose prose-sm dark:prose-invert max-w-none [&_pre]:overflow-x-auto [&_pre]:text-xs">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
-                        </div>
-                      )}
+                      <ChatMarkdown content={msg.content} streaming={msg.streaming} />
                       {msg.citations && msg.citations.length > 0 && (
                         <CitationList citations={msg.citations} searchQuery={msg.searchQuery} />
                       )}
@@ -425,7 +416,10 @@ export function AgentChat() {
               </div>
             )}
 
-            <div ref={messagesEndRef} />
+          </div>
+          <div ref={spacerRef} aria-hidden />
+          </div>
+          <JumpToLatest show={behind} onClick={() => toEnd()} />
           </div>
 
           {/* Input */}

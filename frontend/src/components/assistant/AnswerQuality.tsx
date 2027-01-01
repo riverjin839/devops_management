@@ -1,11 +1,10 @@
-import { useState } from 'react';
-import type { ComponentPropsWithoutRef } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { Components } from 'react-markdown';
 import { AlertTriangle, Check, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/components/common';
+import { ChatMarkdown } from '@/components/common/ChatMarkdown';
 import { agentApi } from '@/services/api';
 import type { AssistantFeedbackRating, AssistantStep } from '@/types';
 import { cn } from '@/lib/utils';
@@ -34,38 +33,37 @@ export function GapNotice({ steps }: { steps: AssistantStep[] | undefined }) {
 }
 
 /** 답 본문(마크다운) — 근거 번호는 걸음 요약 툴팁 + 누르면 조사 과정의 그 행으로. */
-export function AnswerMarkdown({ content, steps, onCite }: {
-  content: string; steps?: AssistantStep[]; onCite?: (i: number) => void;
+export function AnswerMarkdown({ content, streaming, steps, onCite }: {
+  content: string; streaming?: boolean; steps?: AssistantStep[]; onCite?: (i: number) => void;
 }) {
-  const byIndex = new Map((steps ?? []).map((s) => [s.i, s]));
-  return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        a: ({ href, children, ...rest }: ComponentPropsWithoutRef<'a'>) => {
-          const m = /^#cite-(\d+)$/.exec(href ?? '');
-          const step = m ? byIndex.get(Number(m[1])) : undefined;
-          if (!m || !step) return <a href={href} {...rest}>{children}</a>;
-          const tip = `${step.i} · ${step.tool}${step.target ? ` ${step.target}` : ''} — ${step.summary}`;
-          return (
-            <Tooltip>
-              <TooltipTrigger
-                type="button"
-                onClick={() => onCite?.(step.i)}
-                aria-label={`근거 ${tip}`}
-                className="relative -top-1 mx-px inline-flex h-4 min-w-4 items-center justify-center rounded border border-border px-1 align-baseline text-xs leading-none text-primary no-underline hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                {step.i}
-              </TooltipTrigger>
-              <TooltipContent className="max-w-[420px]">{tip}</TooltipContent>
-            </Tooltip>
-          );
-        },
-      }}
-    >
-      {linkCitations(content, steps)}
-    </ReactMarkdown>
-  );
+  const citeRef = useRef(onCite);
+  citeRef.current = onCite;
+  const components = useMemo<Components>(() => {
+    const byIndex = new Map((steps ?? []).map((s) => [s.i, s]));
+    return {
+      a: ({ href, children, node: _node, ...rest }) => {
+        const m = /^#cite-(\d+)$/.exec(href ?? '');
+        const step = m ? byIndex.get(Number(m[1])) : undefined;
+        if (!m || !step) return <a href={href} {...rest}>{children}</a>;
+        const tip = `${step.i} · ${step.tool}${step.target ? ` ${step.target}` : ''} — ${step.summary}`;
+        return (
+          <Tooltip>
+            <TooltipTrigger
+              type="button"
+              onClick={() => citeRef.current?.(step.i)}
+              aria-label={`근거 ${tip}`}
+              className="relative -top-1 mx-px inline-flex h-4 min-w-4 items-center justify-center rounded border border-border px-1 align-baseline text-xs leading-none text-primary no-underline hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {step.i}
+            </TooltipTrigger>
+            <TooltipContent className="max-w-[420px]">{tip}</TooltipContent>
+          </Tooltip>
+        );
+      },
+    };
+  }, [steps]);
+  const transform = useCallback((text: string) => linkCitations(text, steps), [steps]);
+  return <ChatMarkdown content={content} streaming={streaming} transform={transform} components={components} />;
 }
 
 const FB_BTN = 'flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
