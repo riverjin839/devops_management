@@ -81,6 +81,7 @@ export default {
           ok:   "hsl(var(--step-ok)   / <alpha-value>)",
           fail: "hsl(var(--step-fail) / <alpha-value>)",
           fg:   "hsl(var(--step-fg)   / <alpha-value>)",
+          run:  "hsl(var(--step-run)  / <alpha-value>)",
         },
         status: {
           healthy:  "hsl(var(--status-healthy)  / <alpha-value>)",
