@@ -38,13 +38,18 @@ from app.services.run_control import RunWatch
 
 Log = Callable[[str, str], None]
 Obs = dict[str, Any]
+Emit = Callable[[dict[str, Any]], None]
 
 
 class RunCtx:
-    """실행 1회 문맥 — DB·클러스터·로그·실행기 설정·SSH 접속 정보(요청에만) + K8S 노드 목록 캐시."""
+    """실행 1회 문맥 — DB·클러스터·로그·실행기 설정·SSH 접속 정보(요청에만) + K8S 노드 목록 캐시.
+
+    ``emit`` 은 진행 이벤트(여러 스레드에서 부른다), ``finish(항목, 관찰)`` 은 항목 하나가 끝났을 때 — 둘 다 없어도 된다.
+    """
 
     def __init__(self, db: Session, cluster: Cluster, cfg: dict[str, dict[str, Any]], log: Log,
-                 creds: Any = None, watch: Optional[RunWatch] = None, options: Optional[dict[str, Any]] = None) -> None:
+                 creds: Any = None, watch: Optional[RunWatch] = None, options: Optional[dict[str, Any]] = None,
+                 emit: Emit = lambda _ev: None, finish: Callable[[Any, Any], None] = lambda _it, _got: None) -> None:
         self.db = db
         self.cluster = cluster
         self.cfg = cfg
@@ -52,7 +57,14 @@ class RunCtx:
         self.creds = creds
         self.watch = watch
         self.options = options or {}   # 구축 화면이 시작한 실행의 작업·대상 노드
+        self.emit = emit
+        self.finish = finish
         self._nodes: Optional[tuple[dict[str, dict], Optional[str]]] = None
+
+    def begin(self, it: Any) -> None:
+        """항목 하나를 시작한다 — 중지 요청이 왔으면 여기서 멈춘다."""
+        self.check_cancel()
+        self.emit({"type": "item", "key": it.key, "status": "running"})
 
     def check_cancel(self) -> None:
         if self.watch:
@@ -81,6 +93,16 @@ def targets(nodes: dict[str, dict], glob: Optional[str]) -> list[str]:
 
 def _no_nodes(items: list[Any], why: str) -> dict[str, list[Obs]]:
     return {it.key: [{"name": "-", "error": why}] for it in items}
+
+
+def _each(ctx: RunCtx, items: list[Any], one: Callable[[Any], Any]) -> dict[str, Any]:
+    """항목을 하나씩 돌리며 끝날 때마다 알린다."""
+    out: dict[str, Any] = {}
+    for it in items:
+        ctx.begin(it)
+        out[it.key] = one(it)
+        ctx.finish(it, out[it.key])
+    return out
 
 
 # ── Bash(SSH) ─────────────────────────────────────────────────────────────────
@@ -112,10 +134,15 @@ def run_bash(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
         return out
     for it in items:
         if it.key not in blocked:
+            ctx.begin(it)
             command_trace.record("ssh", f"노드 · {it.key}", it.spec.get("command") or "")
+
+    def progress(node: str, status: str) -> None:
+        ctx.emit({"type": "node", "name": node, "status": status, "total": len(per_node), "commands": len(per_node[node])})
 
     def one(node: str) -> tuple[str, dict[str, Any], list[Any]]:
         its = per_node[node]
+        progress(node, "running")
         text, _secs, _blk = S.build([{"check_id": it.key, "command": it.spec.get("command")} for it in its], [],
                                     token=token, section_timeout=cfg["section_timeout"])
         host = node if cfg["address"] == "name" else (nodes[node].get("internal_ip") or node)
@@ -127,6 +154,7 @@ def run_bash(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
         for fut in as_completed(futs):
             node, res, its = fut.result()
             ctx.check_cancel()  # 중지로 끊긴 접속을 SSH 실패로 남기지 않는다
+            progress(node, "done" if res.get("ok") else "failed")
             if not res.get("ok"):
                 ctx.log("warn", f"{node}: {res.get('error')}")
                 for it in its:
@@ -238,20 +266,16 @@ def run_ansible(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
     nodes, err = ctx.nodes()
     if not nodes:
         return _no_nodes(items, err or "대상 노드 없음")
-    out: dict[str, list[Obs]] = {}
-    for it in items:
-        ctx.check_cancel()
+
+    def one(it: Any) -> list[Obs]:
         tasks, errs = validate_ansible(it.spec.get("tasks"))
         if errs:
-            out[it.key] = [{"name": "-", "error": "; ".join(errs)[:300]}]
             ctx.log("error", f"{it.key}: {'; '.join(errs)[:300]}")
-            continue
+            return [{"name": "-", "error": "; ".join(errs)[:300]}]
         hosts = targets(nodes, it.node_glob)
-        if not hosts:
-            out[it.key] = []
-            continue
-        out[it.key] = ansible_once(ctx, cfg, binary, it, tasks, {h: nodes[h] for h in hosts}, new_token())
-    return out
+        return ansible_once(ctx, cfg, binary, it, tasks, {h: nodes[h] for h in hosts}, new_token()) if hosts else []
+
+    return _each(ctx, items, one)
 
 
 def ansible_once(ctx: RunCtx, cfg: dict[str, Any], binary: str, it: Any, tasks: list[dict[str, Any]],
@@ -371,14 +395,11 @@ def run_python(ctx: RunCtx, items: list[Any]) -> dict[str, Any]:
     from app.services.lifecycle import probes as P
 
     cfg = ctx.cfg["python"]
-    out: dict[str, Any] = {}
-    pctx: Optional[P.Ctx] = None
-    for it in items:
-        ctx.check_cancel()
+    pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log, ctx.options)
+
+    def one(it: Any) -> Any:
         spec = it.spec or {}
         if spec.get("builtin"):
-            if pctx is None:
-                pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log, ctx.options)
             # 이 클러스터만 다른 기준 값은 공통 값 위에 덮는다.
             own = next((c.get("params") or {} for c in spec.get("cluster_params") or []
                         if str(c.get("cluster_id")) == str(ctx.cluster.id)), {})
@@ -387,17 +408,16 @@ def run_python(ctx: RunCtx, items: list[Any]) -> dict[str, Any]:
             status = {"pending": "error"}.get(r["status"], r["status"])
             nodes = [{"name": n.get("name", "-"), "value": str(n.get("value") or "")[:200],
                       "status": status} for n in r.get("nodes") or []]
-            out[it.key] = {"verdict": {"status": status, "value": r["evidence"], "nodes": nodes}}
-            continue
+            return {"verdict": {"status": status, "value": r["evidence"], "nodes": nodes}}
         errs = validate_python(spec.get("source"))
         if errs:
-            out[it.key] = [{"name": ctx.cluster.name, "error": "; ".join(errs)[:300]}]
-            continue
+            return [{"name": ctx.cluster.name, "error": "; ".join(errs)[:300]}]
         nodes, _err = ctx.nodes() if it.target == "node" else ({}, None)
         payload = {"__source__": spec["source"], "cluster": ctx.cluster.name, "params": spec.get("params") or {},
                    "nodes": [{"name": n, **f} for n, f in nodes.items()] if nodes else []}
-        out[it.key] = [_python_once(ctx, cfg, it, payload)]
-    return out
+        return [_python_once(ctx, cfg, it, payload)]
+
+    return _each(ctx, items, one)
 
 
 def _python_once(ctx: RunCtx, cfg: dict[str, Any], it: Any, payload: dict[str, Any]) -> Obs:
@@ -459,18 +479,17 @@ def run_k8s_api(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
         why = str(getattr(e, "detail", None) or e)[:200]
         return _no_nodes(items, f"K8S 접속 실패: {why}")
     cache: dict[str, Obs] = {}
-    out: dict[str, list[Obs]] = {}
-    for it in items:
-        ctx.check_cancel()
+
+    def one(it: Any) -> list[Obs]:
         path = str((it.spec or {}).get("path") or "").strip()
         errs = validate_k8s_path(path)
         if errs:
-            out[it.key] = [{"name": name, "error": errs[0]}]
-            continue
+            return [{"name": name, "error": errs[0]}]
         if path not in cache:
             cache[path] = _k8s_get(api, name, path, cfg["timeout"])
-        out[it.key] = [{**cache[path], "name_path": (it.spec or {}).get("name_path")}]
-    return out
+        return [{**cache[path], "name_path": (it.spec or {}).get("name_path")}]
+
+    return _each(ctx, items, one)
 
 
 class K8sGetError(Exception):

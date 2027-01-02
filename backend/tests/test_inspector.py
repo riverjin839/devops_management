@@ -320,6 +320,19 @@ def test_run_stream_all_executors_and_gate(db, cluster, client_for, fakes):
     assert r.status_code == 409 and "실패 항목" in r.json()["detail"]
 
 
+def test_progress_is_sent_per_item_and_per_node(db, cluster, client_for, fakes):
+    evts = _sse(client_for("operator").post(f"/api/v1/inspector/clusters/{cluster.id}/runs", json={
+        "item_keys": ["k8s.readyz", "k8s.nodes_ready", "os.swap_off", "os.ip_forward"], "ssh": {"username": "ops", "password": "pw"}}))
+    api = [(e["key"], e["status"]) for e in evts if e["type"] == "item" and e["key"].startswith("k8s.")]
+    assert [st for _, st in api[:2]] == ["running", "pass"] and [st for _, st in api[2:]] == ["running", "fail"]
+    assert api[0][0] == api[1][0] and api[2][0] == api[3][0]
+    nodes = [e for e in evts if e["type"] == "node"]
+    assert {(e["name"], e["status"]) for e in nodes} == {(n, st) for n in fakes for st in ("running", "done")}
+    assert all(e["total"] == 2 and e["commands"] == 2 for e in nodes)
+    last = evts[-1]["result"]["run"]["steps"][-1]
+    assert (last["name"], last["done"], last["total"]) == ("bash", 2, 2) and last["ms"] >= 0
+
+
 def test_bash_without_ssh_is_error_not_crash(db, cluster, client_for, fakes):
     op = client_for("operator")
     evts = _sse(op.post(f"/api/v1/inspector/clusters/{cluster.id}/runs", json={"item_keys": ["os.swap_off"]}))
@@ -499,6 +512,28 @@ def test_cancel_stops_server_side_run_and_keeps_old_results(db, cluster, client_
     db.expire_all()
     assert db.query(InspectorResult).filter_by(cluster_id=cluster.id, item_key="os.swap_off").one().value == "직전"
     assert op.post(f"{base}/runs/{run['id']}/cancel").json() == {"status": "cancelled"}
+
+
+def test_cancel_drops_items_already_shown_from_the_unfinished_executor(db, cluster, client_for, fakes, monkeypatch):
+    from app.models.inspector import InspectorResult
+    from app.services.run_control import RunCancelled, RunWatch
+
+    calls = []
+
+    def check(self):
+        calls.append(1)
+        if len(calls) > 2:   # 실행기 시작 · 첫 항목 다음 — 둘째 항목을 시작할 때 중지
+            raise RunCancelled
+
+    monkeypatch.setattr(RunWatch, "check", check)
+    evts = _sse(client_for("operator").post(f"/api/v1/inspector/clusters/{cluster.id}/runs",
+                                            json={"item_keys": ["k8s.readyz", "k8s.nodes_ready"]}))
+    assert [e["status"] for e in evts if e["type"] == "item"] in (["running", "pass"], ["running", "fail"])
+    assert [e for e in evts if e["type"] == "step"][-1] == {
+        "type": "step", "name": "k8s_api", "label": "K8S API", "status": "pending", "done": 0, "total": 2}
+    run = evts[-1]["result"]["run"]
+    assert run["status"] == "cancelled" and run["results"] == []
+    assert db.query(InspectorResult).filter_by(cluster_id=cluster.id).count() == 0
 
 
 def test_concurrent_create_gives_one_run_per_cluster(db, cluster):

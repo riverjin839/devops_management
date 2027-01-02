@@ -203,8 +203,8 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
             lines.append([ts, level, message])
         emit({"type": "log", "level": level, "ts": ts, "message": message})
 
-    def step(name: str, label: str, status: str, done: int = 0, total: int = 0) -> None:
-        ev = {"name": name, "label": label, "status": status, "done": done, "total": total}
+    def step(name: str, label: str, status: str, done: int = 0, total: int = 0, **extra: Any) -> None:
+        ev = {"name": name, "label": label, "status": status, "done": done, "total": total, **extra}
         for i, s in enumerate(steps):
             if s["name"] == name:
                 steps[i] = ev
@@ -222,12 +222,24 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
     with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
         log("info", f"실행 #{run.seq} 시작 — {cluster.name} · 그룹 {', '.join(run.group_keys) or '선택 항목'}"
                     f" · 항목 {len(pool):,}개 · 요청 {run.requested_by or 'system'}")
-        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds, watch, run.options)
+        judged: dict[str, dict[str, Any]] = {}
+
+        def finish(it: Any, got: Any) -> None:
+            """항목 하나의 판정 — 화면에 바로 보낸다. 저장은 실행기가 끝까지 돌았을 때만 한다."""
+            res = judge_item(it, got)
+            row = {"key": it.key, "status": res["status"], "value": res.get("value") or "", "nodes": res.get("nodes") or []}
+            judged[it.key] = row
+            values = EV.readings(got, it.parse, it.parse_arg) if isinstance(got, list) else []
+            # 항목 판정은 결과 표에 보이는 결과다 — 오류 토스트로 올리지 않도록 info 로 남긴다.
+            log("info", f"{res['status'].upper()} {it.key} {it.title} — {row['value'][:200]}")
+            emit({"type": "item", **row, "readings": values})
+            group = by_ex[it.executor]
+            step(it.executor, CAT.EXECUTOR_LABEL[it.executor], "running", sum(x.key in judged for x in group), len(group))
+
+        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds, watch, run.options, emit=emit, finish=finish)
         for ex in plan:
             group = by_ex[ex]
             step(ex, CAT.EXECUTOR_LABEL[ex], "running", 0, len(group))
-            for it in group:
-                emit({"type": "item", "key": it.key, "status": "running"})
             t0 = time.monotonic()
             try:
                 watch.check()
@@ -242,22 +254,15 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Any], 
                 log("error", f"{CAT.EXECUTOR_LABEL[ex]} 실행기 오류: {str(e)[:300]}")
                 got = {it.key: [{"name": "-", "error": f"실행기 오류: {str(e)[:200]}"}] for it in group}
             ms = int((time.monotonic() - t0) * 1000)
-            worst_bad = False
-            for i, it in enumerate(group, 1):
-                res = judge_item(it, got.get(it.key))
+            for it in group:
+                if it.key not in judged:
+                    finish(it, got.get(it.key))
+                row = judged[it.key]
                 if not (run.options or {}).get("nodes"):  # 일부 서버만 본 구축 점검은 클러스터 전체의 최신 판정이 아니다
-                    _upsert(db, cluster.id, it.key, res, run.id)
-                row = {"key": it.key, "status": res["status"], "value": res.get("value") or "",
-                       "nodes": res.get("nodes") or [], "ms": ms}
-                results.append(row)
-                observed = got.get(it.key)
-                values = EV.readings(observed, it.parse, it.parse_arg) if isinstance(observed, list) else []
-                worst_bad = worst_bad or res["status"] in ("fail", "error")
-                # 항목 판정은 결과 표에 보이는 결과다 — 오류 토스트로 올리지 않도록 info 로 남긴다.
-                log("info", f"{res['status'].upper()} {it.key} {it.title} — {row['value'][:200]}")
-                emit({"type": "item", **row, "readings": values})
-                step(ex, CAT.EXECUTOR_LABEL[ex], "running", i, len(group))
-            step(ex, CAT.EXECUTOR_LABEL[ex], "failed" if worst_bad else "done", len(group), len(group))
+                    _upsert(db, cluster.id, it.key, row, run.id)
+                results.append({**row, "ms": ms})
+            bad = any(judged[it.key]["status"] in ("fail", "error") for it in group)
+            step(ex, CAT.EXECUTOR_LABEL[ex], "failed" if bad else "done", len(group), len(group), ms=ms)
             run.results = list(results)
             run.steps = list(steps)
             run.log_lines = list(lines)

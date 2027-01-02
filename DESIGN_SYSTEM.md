@@ -751,6 +751,8 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 레일은 결과 옆에 서는 "지금 어디까지 왔나" 표시다.
 
 - props: `steps: {id, label, status: pending|running|done|failed, sub?}[]`, `onSelect?`(끝났거나 진행 중인 단계만 버튼), `selected?`, `label?`.
+- 단계 안에 내용을 펼칠 때(D-384, `k8s-inspector/RunSteps`): `marker="dot"`(번호 없는 작은 점) + 단계별 `trailing`(오른쪽 수치)·`body`(내용, 연결선이 그 높이만큼 이어진다)·`expanded`(이름 줄이 펼침 버튼)·`readOnly`.
+  도는 단계만 펼치고 다음 단계로 넘어가면 한 줄 요약으로 접는다. 사용자가 펼친 단계는 접지 않는다.
 - 끝난 단계 = 강조색(`bg-primary`) 체크 원 + 강조색 연결선, 현재 = 번호 + 회전 링(`motion-reduce:animate-none`), 이후 = 중립색 테두리 번호,
   실패 = `status-critical` X 원. 단계 아래 값 1줄(`sub`) — 상태색은 실패 단계의 값 줄에만(정상은 중립색, §12.12).
 - `aria-current="step"` 은 진행 중 단계, 상태는 `sr-only` 텍스트로도 읽힌다.
@@ -841,7 +843,9 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
 > 노드·클러스터로 나가는 명령은 계속 `services/command_trace.py` `record()` 로 기록한다(감사·추적용).
 >
 > **2026-12-30 변경(D-375)** — 상세 로그는 옵션으로 둘 수 있다. 기본 꺼짐, 사용자가 켠 때만, 메인 화면 내용을 최대한 가리지 않게(작은 떠 있는 창·새 창, 화면 안 고정 패널 금지).
-> 레퍼런스: K8S 인스펙터 「로그」(`k8s-inspector/RunConsole`).
+>
+> **2027-01-02 예외(D-384)** — K8S 인스펙터 실행 탭은 로그가 기본 켜짐이고, 떠 있는 창 대신 실행 조건과 결과 사이의 칸에 펼친다(`k8s-inspector/RunSteps`).
+> 실행 중에는 양쪽이 좁아지고, 끝나면 로그가 단계별 한 줄 요약(280px)으로 줄어 결과가 다시 넓어진다. 다른 화면은 위 D-375 그대로다.
 
 CLAUDE.md 사용자 규칙("모든 실행 버튼에는 상세·실시간 로그 + 사용자가 '로그 보기' 를 정할 수 있어야")을 신규
 화면에서 같은 부품으로 지키기 위한 표준이다. 도메인 전용 패널(`EfficiencyRunLog`, `ProvisionConsole`)이 이미 있는

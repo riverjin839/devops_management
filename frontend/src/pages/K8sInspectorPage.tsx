@@ -33,8 +33,8 @@ const BLANK_PARAMS = { panel: '', mode: '', tab: '', run: '', filter: '', view: 
 const CLEAR = Object.fromEntries(Object.keys(BLANK_PARAMS).map((k) => [k, null])) as Record<keyof typeof BLANK_PARAMS, null>;
 
 /** 보기 본문 — 탭을 오가도 그룹 탭에서 정한 실행 설정이 남도록 여기서 쥔다. 클러스터가 바뀌면 key 로 초기화한다. */
-function InspectorBody({ clusterId, clusterName, operationLevel, scope, onRun, onGroups, onItem }: {
-  clusterId: string; clusterName: string; operationLevel: string | null | undefined; scope: Scope;
+function InspectorBody({ clusterId, clusterName, scope, onRun, onGroups, onItem }: {
+  clusterId: string; clusterName: string; scope: Scope;
   onRun: (groupKey: string) => void; onGroups: (groupKey?: string) => void; onItem: (itemKey: string) => void;
 }) {
   const opts = useRunOptions();
@@ -44,7 +44,7 @@ function InspectorBody({ clusterId, clusterName, operationLevel, scope, onRun, o
     case 'groups': return <GroupsTab clusterId={clusterId} opts={opts} onRun={onRun} onItem={onItem} />;
     case 'schedule': return <ScheduleTab clusterId={clusterId} />;
     case 'exec': return <ExecutorsTab />;
-    default: return <RunTab clusterId={clusterId} clusterName={clusterName} operationLevel={operationLevel} opts={opts} onGroups={onGroups} />;
+    default: return <RunTab clusterId={clusterId} clusterName={clusterName} opts={opts} onGroups={onGroups} />;
   }
 }
 
@@ -107,7 +107,7 @@ export function K8sInspectorPage() {
             )} />
           {needsCluster && isLoading && !clusterId ? <LoadingState />
             : needsCluster && !clusterId ? <SelectClusterEmptyState />
-            : <InspectorBody key={clusterId} clusterId={clusterId} clusterName={clusterName} operationLevel={cluster?.operationLevel} scope={scope}
+            : <InspectorBody key={clusterId} clusterId={clusterId} clusterName={clusterName} scope={scope}
               onRun={(g) => setParams({ ...CLEAR, scope: null, groups: g })} onItem={(k) => setParams({ ...CLEAR, scope: 'items', item: k })}
               onGroups={(g) => setParams({ ...CLEAR, scope: 'groups', group: g ?? null, view: g ? 'settings' : null })} />}
         </div>

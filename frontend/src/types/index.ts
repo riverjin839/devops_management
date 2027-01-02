@@ -7762,7 +7762,7 @@ export interface InspectorGroupStats extends InspectorGroup {
   blockers: { key: string; title: string; status: string }[];
   warns: { key: string; title: string; status: string }[];
 }
-export interface InspectorStep { name: InspectorExecutor; label: string; status: 'pending' | 'running' | 'done' | 'failed'; done: number; total: number }
+export interface InspectorStep { name: InspectorExecutor; label: string; status: 'pending' | 'running' | 'done' | 'failed'; done: number; total: number; /** 걸린 시간 — 끝난 단계만. */ ms?: number }
 /** JOB 이 제대로 돌았는가(점검 판정과 별개) — partial 은 결과를 못 모은 항목이 있음. */
 export type InspectorJobStatus = 'queued' | 'running' | 'done' | 'partial' | 'failed' | 'cancelled';
 export interface InspectorRun {
