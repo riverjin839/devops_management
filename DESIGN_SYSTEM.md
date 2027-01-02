@@ -465,6 +465,8 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 | `html.dark.navy-magenta` | 다크 규칙 위에 남색 바탕 `#04183B`·카드 `#0A2452`·링크 `#64B5F7`·액션 마젠타 `#ED1F9E`(버튼 글자는 남색). `dark:` 유틸·다크 분기는 그대로 적용된다(D-376) |
 
+**실행 스텝퍼(D-383)** — K8S 인스펙터 「실행 단계」만 모든 테마에서 정상 = 초록, 실패 = 마젠타빛 로즈다. 면색은 `bg-step-ok`·`bg-step-fail`·`text-step-fg`(테마별 `--step-*`), 라벨은 `text-status-healthy`·`text-step-fail`. 진행 중·진행 막대는 `step-run`(다크도 마젠타).
+
 자원 표의 요청·사용 막대와 선은 `--meter-req`·`--meter-use`(`bg-meter-req`·`bg-meter-use`)를 쓴다. 기본은 차트 1·2번이고 `manager`·`navy-magenta` 만 따로 정한다.
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가

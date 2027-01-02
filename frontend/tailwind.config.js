@@ -77,6 +77,12 @@ export default {
         },
         // ── Semantic status tokens (DESIGN_SYSTEM §2.4) ──
         // raw HEX 사용 금지. 모든 status 색은 이 토큰 경유.
+        step: {
+          ok:   "hsl(var(--step-ok)   / <alpha-value>)",
+          fail: "hsl(var(--step-fail) / <alpha-value>)",
+          fg:   "hsl(var(--step-fg)   / <alpha-value>)",
+          run:  "hsl(var(--step-run)  / <alpha-value>)",
+        },
         status: {
           healthy:  "hsl(var(--status-healthy)  / <alpha-value>)",
           warning:  "hsl(var(--status-warning)  / <alpha-value>)",

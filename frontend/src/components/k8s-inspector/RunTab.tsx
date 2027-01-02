@@ -1,5 +1,5 @@
 // K8S 인스펙터 ▸ 실행 — 좌: 현재 DAY 그룹 + 내가 만든 그룹(그룹명·설명·실행 개수) / 우: 진행(실행기 단계 바·진행 막대) + 결과 시트.
-// 실행 중에는 SSE `step`·`item` 이벤트로 단계가 대기 → 진행(회전, 강조색) → 완료(채움)·실패(위험색)로 바뀌고,
+// 실행 중에는 SSE `step`·`item` 이벤트로 단계가 대기 → 진행(회전, 강조색) → 완료(초록)·실패(마젠타빛 로즈, D-383)로 바뀌고,
 // 행은 대기 → 진행 → 결과(레벨 글자, D-266)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Play, Search, Square, Terminal, X } from 'lucide-react';
@@ -32,11 +32,11 @@ type RowPhase = 'wait' | 'run' | 'done';
 interface Live extends RunConsoleState { clusterId: string; runId: string | null }
 
 function StepDot({ st, n }: { st: InspectorStep['status']; n: number }) {
-  if (st === 'done') return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden /></span>;
-  if (st === 'failed') return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-status-critical text-primary-foreground"><X className="h-3.5 w-3.5" aria-hidden /></span>;
+  if (st === 'done') return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-step-ok text-step-fg ring-4 ring-step-ok/15"><Check className="h-3.5 w-3.5" aria-hidden /></span>;
+  if (st === 'failed') return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-step-fail text-step-fg ring-4 ring-step-fail/15"><X className="h-3.5 w-3.5" aria-hidden /></span>;
   if (st === 'running') return (
-    <span className="relative flex h-6 w-6 items-center justify-center text-xs font-semibold text-primary">
-      <span className="absolute inset-0 animate-spin rounded-full border-2 border-primary/25 border-t-primary motion-reduce:animate-none" aria-hidden />{n}
+    <span className="relative flex h-6 w-6 items-center justify-center text-xs font-semibold text-step-run">
+      <span className="absolute inset-0 animate-spin rounded-full border-2 border-step-run/25 border-t-step-run motion-reduce:animate-none" aria-hidden />{n}
     </span>
   );
   return <span className="flex h-6 w-6 items-center justify-center rounded-full border border-border text-xs text-muted-foreground">{n}</span>;
@@ -63,7 +63,8 @@ function Progress({ live }: { live: Live }) {
     return st ? { ...a, [st]: (a[st] ?? 0) + 1 } : a;
   }, {} as Partial<Record<string, number>>);
   const steps: (Omit<InspectorStep, 'name'> & { name: string })[] = [...live.steps, {
-    name: 'result', label: '결과', status: live.finishedAt !== null && !live.stopped ? 'done' : 'pending', done: 0, total: 0,
+    name: 'result', label: '결과', done: 0, total: 0,
+    status: live.finishedAt === null || live.stopped ? 'pending' : live.error || tally.fail || tally.error ? 'failed' : 'done',
   }];
   return (
     <div className="space-y-2 border-b border-border px-4 py-3" aria-live="polite">
@@ -73,12 +74,12 @@ function Progress({ live }: { live: Live }) {
             <span className="flex flex-col items-center gap-1">
               <StepDot st={s.status} n={i + 1} />
               <span className={cn('whitespace-nowrap text-xs', s.status === 'running' ? 'font-semibold text-foreground'
-                : s.status === 'failed' ? 'text-status-critical' : s.status === 'done' ? 'text-foreground' : 'text-muted-foreground')}>{s.label}</span>
+                : s.status === 'failed' ? 'font-semibold text-step-fail' : s.status === 'done' ? 'text-status-healthy' : 'text-muted-foreground')}>{s.label}</span>
               <span className="h-4 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{s.total ? <LiveCount text={`${formatNumber(s.done)}/${formatNumber(s.total)}`} /> : null}</span>
             </span>
             {i < steps.length - 1 && (
               <span aria-hidden className="mx-2 mt-3 h-0.5 flex-1 overflow-hidden rounded-full bg-border">
-                <span className={cn('block h-full w-full origin-left transition-transform duration-300', s.status === 'failed' ? 'bg-status-critical' : 'bg-primary',
+                <span className={cn('block h-full w-full origin-left transition-transform duration-300', s.status === 'failed' ? 'bg-step-fail' : s.status === 'done' ? 'bg-step-ok' : 'bg-step-run',
                   s.status === 'done' || s.status === 'failed' ? 'scale-x-100' : s.status === 'running' ? 'scale-x-50' : 'scale-x-0')} />
               </span>
             )}
@@ -87,12 +88,12 @@ function Progress({ live }: { live: Live }) {
       </ol>
       <div className="flex items-center gap-3">
         <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="항목 진행">
-          <span className={cn('absolute inset-0 origin-left bg-primary transition-transform duration-300', SCALE_STEPS[Math.round(pct / 5)])} />
-          {live.finishedAt === null && <span className="absolute inset-0 animate-pulse bg-primary/10 motion-reduce:animate-none" />}
+          <span className={cn('absolute inset-0 origin-left bg-step-run transition-transform duration-300', SCALE_STEPS[Math.round(pct / 5)])} />
+          {live.finishedAt === null && <span className="absolute inset-0 animate-pulse bg-step-run/10 motion-reduce:animate-none" />}
         </span>
         <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
           <LiveCount text={`${formatNumber(done)}/${formatNumber(total)}`} />
-          {tally.fail ? <span className="ml-2 font-semibold text-status-critical">실패 <LiveCount text={formatNumber(tally.fail)} /></span> : null}
+          {tally.fail ? <span className="ml-2 font-semibold text-step-fail">실패 <LiveCount text={formatNumber(tally.fail)} /></span> : null}
           {tally.warn ? <span className="ml-2 text-status-warning">경고 <LiveCount text={formatNumber(tally.warn)} /></span> : null}
           {tally.error ? <span className="ml-2">수집 실패 <LiveCount text={formatNumber(tally.error)} /></span> : null}
         </span>
