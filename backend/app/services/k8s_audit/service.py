@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
+from app.services.chart_maker import prometheus_url_for
 from app.services.k8s_audit import best_practice as B
 from app.services.k8s_audit import investigate as I
 from app.services.k8s_audit import service_path as P
@@ -45,7 +46,8 @@ def upgrade(cluster: Any, target: Optional[str]) -> dict[str, Any]:
     want = U.minor_of(target) if target else current + 1
     if want is None or not current < want <= current + U.MAX_STEPS:
         raise AuditError(f"목표 버전은 {choices[0]} ~ {choices[-1]} 중 하나여야 합니다")
-    return {**U.analyze(api, current, git_version, want), "choices": choices}
+    prometheus = prometheus_url_for(cluster) if cluster.prometheus_enabled else None
+    return {**U.analyze(api, current, git_version, want, prometheus), "choices": choices}
 
 
 def service_path(cluster: Any, kind: str, namespace: str, name: str) -> dict[str, Any]:
